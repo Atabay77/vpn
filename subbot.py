@@ -5436,6 +5436,12 @@ async def app_adm(app, dev, o):
                                    x.__setitem__("ubans", [b for b in (x.get("ubans") or []) if b != dv] + ([dv] if on_ else [])),
                                    x.setdefault("ban_at", {}).__setitem__(dv, int(now)) if on_ else (x.get("ban_at") or {}).pop(dv, None)))   # 1.47.21: möhletsiz gadaganlyk (Engelliler 🩼)
                 await asyncio.to_thread(app_send, dv, {"k": "uban", "on": on_})
+                if not on_:   # 1.47.35: gadaganlyk aýryldy — häzirki Premium açary telefona gaýtadan (programma täzeden gurnalan bolsa açar ýitýär)
+                    ks_ = sorted(((k_, v) for k_, v in (app_cfg(load_db_ro()).get("keys") or {}).items() if app_key_devs(v) == [dv] and app_key_prem(v)
+                                  and (int(v.get("exp") or 0) == 0 or v["exp"] > now)), key=lambda kv: -(kv[1].get("exp") or 10 ** 12))
+                    if ks_:
+                        k_, v = ks_[0]; exp_ = int(v.get("exp") or 0)
+                        await asyncio.to_thread(app_send, dv, {"k": "prem", "key": k_, "d": 0 if not exp_ else max(1, round((exp_ - now) / 86400)), "exp": exp_})
                 if on_: asyncio.create_task(asyncio.to_thread(app_g_purge, dv))   # 1.47: gadagan — Global chatdaky habarlary pozulýar
                 try: RUN.__setitem__("app_dirty", True)   # 1.47: fonda (admin jogaby garaşmasyn)
                 except Exception as e2: RUN["app_err"] = str(e2)[:150]
