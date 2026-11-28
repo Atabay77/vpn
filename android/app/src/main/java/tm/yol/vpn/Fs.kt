@@ -21,16 +21,30 @@ object Fs {
     private fun base() = (if (vps()) Sub.fsBase else api) + "/v1/" + root()
     private fun key() = if (vps()) "vps" else Sub.fsKey
 
-    private fun req(method: String, url: String, body: JSONObject?, to: Int = 8000): String? = runCatching {
+    /** 1.47.35: öňdäki VPS Türkmen internetinden açylmasa (Msg ýaly) — VPN birikdirilen bolsa tunel arkaly (ýerli HTTP proksi).
+     *  Öň Fs diňe göni gidýärdi: Global chat ýazgylary bot arkaly barýardy, ýöne suratlar we DM-ler (Fs) gitmeýärdi. */
+    @Volatile private var lastVia = false
+    private fun req(method: String, url: String, body: JSONObject?, to: Int = 8000): String? {
+        val tries = if (State.now == State.ON && State.socks > 0) (if (lastVia) listOf(true, false) else listOf(false, true)) else listOf(false)
+        for (t in tries) {
+            val r = req1(method, url, body, to, t) ?: continue   // birikip bolmady — beýleki ýol
+            lastVia = t; return r.getOrNull()
+        }
+        return null
+    }
+
+    /** null — serwere ýetip bolmady; Result — serwer jogap berdi (2xx däl bolsa failure). */
+    private fun req1(method: String, url: String, body: JSONObject?, to: Int, via: Boolean): Result<String>? = try {
         val u = url + (if (url.contains('?')) "&" else "?") + "key=" + URLEncoder.encode(key(), "UTF-8")
-        val c = URL(u).openConnection() as HttpURLConnection
+        val port = State.socks
+        val c = (if (via && port > 0) URL(u).openConnection(java.net.Proxy(java.net.Proxy.Type.HTTP, java.net.InetSocketAddress("127.0.0.1", port))) else URL(u).openConnection()) as HttpURLConnection
         c.connectTimeout = to; c.readTimeout = to + 7000; c.requestMethod = method
         if (body != null) { c.doOutput = true; c.setRequestProperty("Content-Type", "application/json; charset=utf-8"); c.outputStream.use { it.write(body.toString().toByteArray()) } }
         val code = c.responseCode
         val t = (if (code in 200..299) c.inputStream else c.errorStream)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: ""
         c.disconnect()
-        if (code in 200..299) t else { android.util.Log.d("fs", "$code $t".take(300)); null }
-    }.getOrNull()
+        if (code in 200..299) Result.success(t) else { android.util.Log.d("fs", "$code $t".take(300)); Result.failure(IllegalStateException("$code")) }
+    } catch (e: Exception) { null }
 
     /** Resminama ýazmak: b + t (serweriň wagty). */
     fun write(path: String, b: String, create: Boolean = true): Boolean {
