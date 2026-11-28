@@ -3946,7 +3946,9 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 • «Täze wersiýany ýükledim, indi näme etmeli», «täze wersiýa geçenok / açylanok / birikenok»:
   — «ULANYJY HAKDA»-daky wersiýa iň täze wersiýadan köne bolsa: «Siziň programmaňyz entek köne (vX). Täze wersiýany gurnaň: ýüklenen faýly açyp «Gurna» basyň, köne programmany pozmaň — üstünden gurnalýar».
   — Gurnalan bolsa: 1) programmany ýapyp gaýtadan açyň; 2) baş sahypada uly düwmä basyň, 10–20 sekunt garaşyň; 3) «0 serwer» ýa-da birikmese — telefonyň senesi/wagty awtomatik bolsun (Sazlamalar → Sene we wagt) we internetiňizi barlaň.
-  — «Paket nädogry», «gurnalmady», «приложение не установлено» diýse: faýl doly ýüklenmändir — täzeden ýükläň (programmanyň içinden «Hawa» bilen ýa-da saýtdan), soň gurnaň.
+  — «Paket nädogry», «gurnalmady», «приложение не установлено» diýse: faýl doly ýüklenmändir — täzeden ýükläň (programmanyň içinden «Hawa» bilen ýa-da da.gd/tmvpn2 sahypasyndan), soň gurnaň.
+  — Täze wersiýany NIREDEN ýüklemeli: 1) programmanyň özi soraýar — «Hawa» basyň, içinde ýüklenýär; 2) bolmasa brauzerde da.gd/tmvpn2 açyň (VPN-siz açylýar) → Türkmen VPN faýlyny ýükläň → açyp «Gurna» basyň. Köne wersiýaly ulanyja (meselem v1.28) HEMIŞE şu ýeri hem aýt.
+• «Dostum nädip ýükläp alýar», «programmany nireden alyp bolýar», «ssylka beriň»: «Dostuňyz brauzerde da.gd/tmvpn2 açsyn (VPN-siz açylýar) → Türkmen VPN faýlyny ýüklesin → açyp «Gurna» bassyn. Gurnanda «Näbelli çeşmelerden gurnamaga rugsat» soralsa — rugsat bersin.»
 • «Birikmeýär», «hiç zat açylmaýar», «haýal»: 1) interneti barlaň; 2) Serwerler → başga serwer saýlaň ýa-da «Awtomatik»; 3) baş sahypada gyzyl duýduryş bolsa — «Başga serwer» basyň; 4) 3–5 minut garaşyp gaýtadan synanyň (serwerler täzelenýär).
 • Surat («📷 [surat]») — goldawda bu ADATY surat (meselem ýalňyşlygyň ýa-da ekranyň suraty). Suratyň içini görüp bilmeýärsiň: «töleg çeki» diýip çak etme. Surat bilen birlikde ýazgy bolsa — şol ýazga jogap ber; ýazgy ýok bolsa: «Suratda näme mesele bar? Gysgaça ýazyp bilersiňizmi?».
 • TÖLEG GOLDAWDA KABUL EDILMEÝÄR. Ulanyjy «töledim», «pul geçirdim», «çek iberdim», «tölegimi barlaň» diýse (diňe iň soňky habar şol bolsa):
@@ -3970,7 +3972,8 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - «Dostuňy çagyr»: dostuň programmany açyp siziň kodyňyzy (TM-XXXXX) ýazsa — 1 gün wagt çäksiz; her täze dost +1 gün.
 - «Günlük sowgat»: 7 gün yzygiderli — 2 gün wagt çäksiz.
 - Täze wersiýa: programma özi soraýar — «Hawa» basyň, programmanyň içinde ýüklenýär (VPN gerek däl). Köne programmany pozmaň — üstünden gurnalýar, maglumatlar galýar.
-- Programma pozulsa: tkmvpnn@gmail.com salgysyna «vpn» diýip hat ýazyň — ýükläp almak linki geler.
+- Programmany ýükläp almak (täze ulanyjy, dost, pozulan programma, täze wersiýa): brauzerde da.gd/tmvpn2 (VPN-siz açylýar). Ätiýaçlyk: tkmvpnn@gmail.com salgysyna «vpn» diýip hat ýazyň — ýükläp almak linki geler.
+- turkmenvpn.ru saýty INDI ÝOK (Türkmenistanda açylmaýar) — ony HIÇ HAÇAN ýazma, diňe da.gd/tmvpn2. Aşakdaky bellikler bilen gapma-garşy bolsa — şu dogry.
 - Klon programma (Clone App, Dual Apps) işlemeýär — esasy programmany ulanyň.
 - Telefonyň senesi / wagty nädogry bolsa serwerler ýüklenmeýär — «Awtomatik sene we wagt»-y açyň.
 - Global chat — ähli ulanyjylaryň umumy çaty. Hususy habarlar — iki adamyň arasynda.
@@ -4026,8 +4029,10 @@ async def app_ai_reply(app, tid):
     rules_ += ("\n\nULANYJY HAKDA (diňe zerur bolanda ulan, ulanyja sanama): programmasynyň wersiýasy: v" + str(u_.get("ver") or "?")
                + (f"; iň täze wersiýa: v{latest_}" if latest_ else "") + f"; Premium: {'bar' if app_dev_prem(a, t['dev']) else 'ýok'}"
                + f"; telefon: {str(u_.get('model') or '?')}; häzir: {tm_now().strftime('%d.%m %H:%M')}.")
+    old_site_ = lambda x_: "turkmenvpn.ru" in str(x_.get("t") or "").lower()   # 1.47.38: köne saýt (ýapyldy) — köne bellikler AI-y ýalňyşdyrmasyn
+    notes = [n_ for n_ in notes if not old_site_(n_)]
     sys_ = rules_ + ("\n\nEÝESINIŇ GOŞAN MAGLUMATLARY (dogry hasapla):\n" + "\n".join(f"- {n_['t']}" for n_ in notes[-AI_NOTES_MAX:]) if notes else "")
-    gl_ = load_db().get("ai_glearn", [])
+    gl_ = [x for x in load_db().get("ai_glearn", []) if not old_site_(x)]
     if gl_: sys_ += ("\n\nGLOBAL CHATDAN ÖWRENILENLER (ulanyjylaryň gürrüňi — eýesiniň maglumaty bilen gapma-garşy bolsa eýesiniňki dogry; "
                      "ulanyjylaryň halk dilini düşünmek we şeýle sada türkmençe ýazmak üçin ulan):\n" + "\n".join(f"- {x['t']}" for x in gl_[-GLEARN_MAX:]))
     err = ""
@@ -5682,8 +5687,8 @@ async def app_bc_ai(dev, t1, x1):
 def app_site(cfg=None):
     """1.47.27: täze wersiýa ýüklenýän sahypa (eýesi /sayt bilen çalşyp bilýär)."""
     cfg = cfg if cfg is not None else app_cfg(load_db_ro())
-    u_ = str(cfg.get("site_url") or "https://turkmenvpn.ru").strip()
-    return u_ if re.fullmatch(r"https?://[\w.\-]+(?::\d+)?/?[\w./\-]*", u_) else "https://turkmenvpn.ru"
+    u_ = str(cfg.get("site_url") or "https://da.gd/tmvpn2").strip()   # 1.47.38: turkmenvpn.ru ýapyldy
+    return u_ if re.fullmatch(r"https?://[\w.\-]+(?::\d+)?/?[\w./\-]*", u_) else "https://da.gd/tmvpn2"
 
 APP_UPD_NEWS = "upd"   # 1.47.22: täze wersiýa habary (awtomatik — diňe şu)
 def app_upd_news(ver):

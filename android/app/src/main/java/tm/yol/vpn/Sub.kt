@@ -48,7 +48,7 @@ object Sub {
     @Volatile var tg = "https://t.me/TurkmenVPN_Channel"   // 1.47.31: baş sahypadaky Telegram nyşany (#tvtg)
     @Volatile var rt = ""        // 1.47.31: programmanyň bahasy we saýlanan teswirler (#tvrt, JSON)
     @Volatile var pbuy = ""      // 1.47.31: Premium alanlaryň profilleri (#tvpb, JSON)
-    @Volatile var site = "https://turkmenvpn.ru"   // 1.47.27: täze wersiýa ýüklenýän sahypa (#tvsite — bloklansa bot çalşýar)
+    @Volatile var site = "https://da.gd/tmvpn2"   // 1.47.38: turkmenvpn.ru ýapyldy; 1.47.27: täze wersiýa ýüklenýän sahypa (#tvsite — bloklansa bot çalşýar)
     @Volatile var ubans: Set<String> = emptySet()                      // doly gadagan edilenler (diňe VPN, 20 min)
     @Volatile var pin = ""   // 1.46.4: Global chatda berkidilen habar (JSON: id, n, t)
     @Volatile var roles: Map<String, Pair<String, String>> = emptyMap()   // telefon → (o = owner / a = admin, nik)
