@@ -1243,9 +1243,21 @@ def app_tg_refresh(force=False):
     n_ = app_mut(f)
     if n_: vlog(f"📡 Telegram kanalyndan {n_} täze kod goşuldy"); RUN["app_dirty"] = True; RUN["hunt_now"] = True   # 1.46: kanal täzelendi — kod awy derrew
 
-def app_x_report(dev, pr):
+APP_DEAD_SEC, APP_DEAD_PHONES, APP_DEAD_VER = 600, 2, "1.47.36"   # 1.47.36: mugt serwer 10 minut n/a — Free-den aýrylýar (eýesiniň islegi)
+def app_dead10(v, now=None):
+    """hp_ms ýazgysy [ms, wagt, soňky işlän, n/a başlan, [telefonlar]]: iň az 2 telefonda (1.47.36+) 10 minutdan bäri n/a we şol wagt hiç ýerde işlemedi."""
+    now = now or time.time()
+    try: return len(v) > 4 and int(v[0]) <= 0 and bool(v[3]) and now - float(v[3]) >= APP_DEAD_SEC and now - float(v[2] or 0) >= APP_DEAD_SEC and len(v[4]) >= APP_DEAD_PHONES
+    except Exception: return False
+
+def app_ver_ge(v, w):
+    p_ = lambda x: [int(n) for n in re.findall(r"\d+", str(x or "0"))[:4]]
+    return p_(v) >= p_(w)
+
+def app_x_report(dev, pr, ver=None):
     """Programdan ping netijeleri: {host:port: ms (-1 = jogap ýok)}."""
     if not isinstance(pr, dict): return
+    new_ = app_ver_ge(ver, APP_DEAD_VER)   # 1.47.31–1.47.35 işleýän serweri hem n/a görkezýärdi — olaryň n/a-sy 10 minut düzgünine girmeýär
     def f(x):
         xs = x.get("xcodes") or {}; now = int(time.time()); gone = []
         own_ = dev in set(app_founder_devs(x))   # 1.47.9: eýesiniň telefony kod aýyrmaýar (onuň interneti hasaba alynmaýar)
@@ -1265,7 +1277,15 @@ def app_x_report(dev, pr):
         hm = x.setdefault("hp_ms", {})   # 1.43.2: ähli kodlaryň soňky pingi (mugt serwerleri işleýänlerden saýlamak üçin)
         for hp, ms in list(pr.items())[:400]:
             if own_ and str(ms).lstrip("-").isdigit() and int(ms) <= 0: continue   # 1.47.9: eýesiniň telefonynda işlemese hasaba alynmaýar
-            try: old_ = hm.get(str(hp)[:80]) or []; hm[str(hp)[:80]] = [int(ms), now, now if int(ms) > 0 else (old_[2] if len(old_) > 2 else 0)]   # [soňky ms, wagty, soňky işlän wagty]
+            try:
+                old_ = hm.get(str(hp)[:80]) or []; ms_ = int(ms)
+                if ms_ > 0: hm[str(hp)[:80]] = [ms_, now, now, 0, []]   # [soňky ms, wagty, soňky işlän wagty, n/a başlan, n/a beren telefonlar]
+                else:
+                    fs_ = (old_[3] if len(old_) > 3 else 0) or 0; fd_ = list(old_[4]) if len(old_) > 4 else []
+                    if new_:
+                        fs_ = fs_ or now
+                        if dev[:6] not in fd_: fd_ = (fd_ + [dev[:6]])[-5:]
+                    hm[str(hp)[:80]] = [ms_, now, old_[2] if len(old_) > 2 else 0, fs_, fd_]
             except Exception: pass
         for hp in [h_ for h_, v in hm.items() if now - int(v[1]) > 3 * 86400]: hm.pop(hp, None)
         if len(hm) > 1500:
@@ -1422,6 +1442,7 @@ def app_free_all(codes, php, hpms=None):
         fixed = re.search(r"(?:·|🎮) (?:VIP|tm|aw)$", orig_name(c).strip())
         v = hpms.get(hp)
         if not fixed and v and now - float(v[1]) < 6 * 3600 and int(v[0]) <= 0: continue
+        if v and app_dead10(v, now) and not re.search(r"(?:·|🎮) VIP$", orig_name(c).strip()): continue   # 1.47.36: 10 minut n/a (elle goşulanlar galýar)
         seen_.add(hp); out.append(hp)
     return out
 
@@ -1445,7 +1466,7 @@ def app_free_pick(codes, base1, hpms=None):
             out.append(hp_(c)); k += 1
         return k
     alive = lambda lst: [x for x in sorted(lst, key=score) if score(x)[0] < 2]
-    fx = [x for x in ix if fixed(x[1])]
+    fx = [x for x in ix if fixed(x[1]) and not (app_dead10(hpms.get(hp_(x[1])) or [], now) and not re.search(r"(?:·|🎮) VIP$", orig_name(x[1]).strip()))]   # 1.47.36: 10 minut n/a — aýrylýar (elle goşulanlar galýar)
     take(fx, len(fx))                                                                   # kanal + elle goşulan — hemmesi
     aw = [x for x in ix if re.search(r"(?:·|🎮) aw$", orig_name(x[1]).strip()) and not app_is_game(x[1])]
     aw_n = take([x for x in sorted(aw, key=score) if score(x)[0] == 0], HUNT_FREE)       # 1.46.4: kod awyndan iň köp 5 — diňe Türkmenistanda işläni
@@ -4281,7 +4302,7 @@ async def app_on_msg(app, fid, o):
         r_ = await asyncio.to_thread(app_gpost, dev, o.get("r"), a)
         if not r_[0]: await asyncio.to_thread(app_send, dev, {"k": "gack", "id": r_[2], "ok": False, "why": r_[1]})   # kabul edilse — habar chatda görünýär (jogap gerek däl)
         return
-    if k == "pr": await asyncio.to_thread(app_x_report, dev, o.get("p")); return
+    if k == "pr": await asyncio.to_thread(app_x_report, dev, o.get("p"), o.get("ver")); return
     if k == "pe": await asyncio.to_thread(app_eu_report, dev, o.get("p")); return   # 1.47.18: PUBG Ýewropa pingi
     if k == "cc": await asyncio.to_thread(app_cc_report, dev, o.get("hp"), o.get("c")); return   # 1.47.31: PUBG serweriň telefondan çykyş ýurdy
     if k == "alog": await asyncio.to_thread(alog_add, dev, o.get("e")); return   # 1.47: admin log
