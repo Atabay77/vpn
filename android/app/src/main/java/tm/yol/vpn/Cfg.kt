@@ -102,14 +102,16 @@ object Cfg {
         return o
     }
 
-    /** Tam ayar. tun=true ise VPN arayüzü (TUN) girişi eklenir; false ise yalnız ms ölçümü için. */
-    fun full(uri: String, tun: Boolean, socks: Int = 0, dnsck: Int = 0): String {
+    /** Tam ayar. tun=true ise VPN arayüzü (TUN) girişi eklenir; false ise yalnız ms ölçümü için.
+     *  game — 1.47.41: PUBG serweri: UDP aýratyn çykyşdan («pudp», statistika bilen — oýun wagtynda UDP jogap gelýärmi barlanýar)
+     *  we DNS diňe IPv4 (serwerde IPv6 ýok bolsa oýun IPv6 salgysyna birigip durmasyn). */
+    fun full(uri: String, tun: Boolean, socks: Int = 0, dnsck: Int = 0, game: Boolean = false): String {
         val c = JSONObject()
         c.put("log", JSONObject().put("loglevel", "warning"))
         // 1.47.20: DNS — her sorag täze TCP birikmesi (tcp://). Öň DoH bir uzak birikmäni ulanýardy: 1–2 minutdan ol sessiz kesilýär
         // (Türkmen interneti / mugt serwer), Xray ölen birikmäni ulanyp dur — saýtlar açylmaýar, ýöne ms (serwer özi çözýär) görünýärdi.
         c.put("dns", JSONObject().put("servers", JSONArray().put("tcp://1.1.1.1:53").put("tcp://8.8.8.8:53")
-            .put("https://1.1.1.1/dns-query")))
+            .put("https://1.1.1.1/dns-query")).also { if (game) it.put("queryStrategy", "UseIPv4") })
         if (tun) {
             val ins = JSONArray().put(JSONObject().put("tag", "tun").put("protocol", "tun")
                 .put("settings", JSONObject().put("name", "tun0").put("mtu", 1500)))
@@ -125,7 +127,12 @@ object Cfg {
         c.put("outbounds", JSONArray()
             .put(outbound(uri))
             .put(JSONObject().put("tag", "direct").put("protocol", "freedom"))
-            .put(JSONObject().put("tag", "dns-out").put("protocol", "dns")))
+            .put(JSONObject().put("tag", "dns-out").put("protocol", "dns"))
+            .also { if (tun && game) it.put(outbound(uri).put("tag", "pudp")) })   // 1.47.41: PUBG — UDP üçin şol serwer, aýratyn sanaç
+        if (tun && game) {
+            c.put("stats", JSONObject())
+            c.put("policy", JSONObject().put("system", JSONObject().put("statsOutboundUplink", true).put("statsOutboundDownlink", true)))
+        }
         c.put("routing", JSONObject().put("domainStrategy", "AsIs").put("rules", JSONArray()
             .put(JSONObject().put("type", "field").put("inboundTag", JSONArray().put("tun"))
                 .put("port", "53").put("outboundTag", "dns-out"))
@@ -136,6 +143,8 @@ object Cfg {
                 .put("outboundTag", "direct"))))
         if (tun && dnsck > 0) c.getJSONObject("routing").getJSONArray("rules")
             .put(JSONObject().put("type", "field").put("inboundTag", JSONArray().put("dnsck")).put("outboundTag", "dns-out"))   // 1.47.31: DNS barlagy
+        if (tun && game) c.getJSONObject("routing").getJSONArray("rules")
+            .put(JSONObject().put("type", "field").put("inboundTag", JSONArray().put("tun")).put("network", "udp").put("outboundTag", "pudp"))   // 1.47.41: oýnuň UDP-si (DNS-den soň)
         return c.toString()
     }
 }

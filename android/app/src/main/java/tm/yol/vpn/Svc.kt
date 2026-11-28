@@ -140,14 +140,15 @@ object State {
     private const val CHK_TTL = 40 * 60_000L
     private fun chkOf(s: Server) = chk[s.key]?.takeIf { System.currentTimeMillis() - it.second < CHK_TTL }?.first
     /** Barlagdan geçmedi (DNS ýok / ýüklenmeýär) ýa-da PUBG serweri Russiýa däl. */
-    fun bad(s: Server): Boolean { val f = chkOf(s) ?: return false; return !f.ok || (s.game && f.cc.isNotEmpty() && f.cc != "RU") }
+    fun bad(s: Server): Boolean { val f = chkOf(s) ?: return false; return !f.ok || (s.game && f.cc.isNotEmpty() && f.cc != "RU") || (s.game && f.udp < 0) }   // 1.47.41: PUBG — UDP geçmese oýna girip bolmaýar
     fun badKey(k: String): Boolean = Sub.list.firstOrNull { it.key == k }?.let { bad(it) } ?: false
     fun fullAll(ctx: Context, list: List<Server>, each: ((Server, Pinger.Full) -> Unit)? = null): Map<String, Pinger.Full>? {
         val r = Pinger.runFull(list, each = { s, f ->
             // 1.47.36: barlagyň özi serwere ýetip bilmedi (ms ýok) — netije belli däl, «işlemeýär» diýilmeýär (öň n/a bolýardy, ähli serwerlerde)
             if (f.ms > 0) {
                 chk[s.key] = f to System.currentTimeMillis(); pings[s.key] = f.ms
-                val w = if (!f.dns) "DNS işlemeýär" else if (f.kbps < Pinger.MIN_KBPS) "ýükleme: ${maxOf(f.kbps, 0)} KB/s" else if (s.game && f.cc.isNotEmpty() && f.cc != "RU") "çykyş ${f.cc} (Russiýa däl)" else ""
+                val w = if (!f.dns) "DNS işlemeýär" else if (f.kbps < Pinger.MIN_KBPS) "ýükleme: ${maxOf(f.kbps, 0)} KB/s" else if (s.game && f.udp < 0) "PUBG: UDP geçmeýär (oýna girip bolmaýar)"
+                    else if (s.game && f.cc.isNotEmpty() && f.cc != "RU") "çykyş ${f.cc} (Russiýa däl)" else ""
                 if (w.isNotEmpty()) why[s.key] = w else why.remove(s.key)
             }
             each?.invoke(s, f) }) ?: return null
@@ -157,6 +158,9 @@ object State {
             r.forEach { (k, f) -> if (f.ms > 0 && !f.ok) { o.put(k.substringAfter('|'), -1); bad++ } }
             if (bad > 0 && r.values.count { it.ok } > 0) Msg.send(ctx, org.json.JSONObject().put("k", "pr").put("p", o).put("why", "chk"))
             list.filter { it.game }.forEach { s -> r[s.key]?.cc?.takeIf { it.isNotEmpty() }?.let { cc -> Msg.send(ctx, org.json.JSONObject().put("k", "cc").put("hp", s.hp).put("c", cc)) } }
+            // 1.47.41: PUBG serwerleriniň UDP netijesi (Türkmen telefonyndan) — bot mugt PUBG sanawyny şoňa görä düzýär
+            val pu = org.json.JSONObject(); list.filter { it.game }.forEach { s -> r[s.key]?.takeIf { it.ms > 0 && it.udp != 0L }?.let { pu.put(s.hp, it.udp) } }
+            if (pu.length() > 0) Msg.send(ctx, org.json.JSONObject().put("k", "pu").put("p", pu).put("w", "chk"))
         }
         return r
     }
@@ -175,7 +179,7 @@ object State {
      *  hiç bir kod jogap bermese (internet ýok bolup biler) iberilmeýär — ýalňyş «işlemeýär» diýilmesin. */
     fun report(ctx: Context) {
         val now = System.currentTimeMillis()
-        if (now - repAt < 20 * 60_000L || pings.values.none { it > 0 }) return
+        if (now - repAt < 10 * 60_000L || pings.values.none { it > 0 }) return   // 1.47.41: 20 → 10 minut (10 minut n/a düzgüni çalt işlesin)
         repAt = now
         val o = org.json.JSONObject(); pings.forEach { (k, v) -> o.put(k.substringAfter('|'), v) }
         Msg.send(ctx, org.json.JSONObject().put("k", "pr").put("p", o))
@@ -361,8 +365,40 @@ class Svc : VpnService() {
         Msg.events.add(org.json.JSONObject().put("k", "dlsw").put("c", a.country))
         runCatching { startService(Intent(this, Svc::class.java)) }
     }
+    // ---- 1.47.41: PUBG — oýun wagtynda UDP gözegçiligi ----
+    // PUBG serwerine birikende UDP aýratyn çykyşdan («pudp») gidýär we Xray sanaýar. Telefon UDP iberýär (oýun), ýöne jogap gelmeýär —
+    // bu serwer oýny geçirmeýär (oýna girip bolmaýar / «Network error»): erbet bellenýär, bota habar, başga PUBG serwere özi geçilýär.
+    private val uw = ArrayDeque<LongArray>()   // soňky 3 ölçeg (15 sn-dan): [iberilen, gelen] baýt
+    @Volatile private var uDown = 0L; @Volatile private var uOkSent = false
+    private fun udpWatch(a: Server) {
+        val q = runCatching { core?.queryAllOutboundTrafficStats() }.getOrNull() ?: return
+        var up = 0L; var dn = 0L
+        for (e in q.split(';')) { val p = e.split(','); if (p.size == 3 && p[0] == "pudp") { val v = p[2].toLongOrNull() ?: 0L; if (p[1] == "uplink") up += v else if (p[1] == "downlink") dn += v } }
+        synchronized(uw) { uw.addLast(longArrayOf(up, dn)); while (uw.size > 3) uw.removeFirst() }
+        uDown += dn
+        if (!uOkSent && uDown >= 100_000L) {   // oýun hakykatdan işledi — bota (bu serwer PUBG-a ýaraýar)
+            uOkSent = true
+            runCatching { Msg.send(this, org.json.JSONObject().put("k", "pu").put("p", org.json.JSONObject().put(a.hp, maxOf(State.ms, 1L))).put("w", "play")) }
+        }
+        val (su, sd, n) = synchronized(uw) { Triple(uw.sumOf { it[0] }, uw.sumOf { it[1] }, uw.size) }
+        if (n >= 2 && su >= 30_000L && sd <= 1_000L && State.online(this)) pubgFail(a)
+    }
+    private fun pubgFail(a: Server) {
+        val now = System.currentTimeMillis()
+        synchronized(uw) { uw.clear() }
+        State.chk[a.key] = Pinger.Full(maxOf(State.ms, 1L), true, "", 999, -1) to now
+        State.why[a.key] = "PUBG: oýnuň UDP-sine jogap gelmedi"
+        runCatching { Msg.send(this, org.json.JSONObject().put("k", "pu").put("p", org.json.JSONObject().put(a.hp, -1)).put("w", "play")) }
+        if (now - movedAt < 60_000L) return
+        movedAt = now
+        if (State.selected(this)?.key == a.key) State.selectSameAuto(this)
+        Msg.events.add(org.json.JSONObject().put("k", "pgsw").put("c", a.country))
+        runCatching { startService(Intent(this, Svc::class.java)) }
+    }
+
     private fun health() {
         val c = core ?: return
+        State.active?.takeIf { it.game }?.let { runCatching { udpWatch(it) } }   // 1.47.41
         val v = runCatching { c.measureDelay(State.PING) }.getOrDefault(-1L)
         if (v in 1..2999) {
             State.ms = v; bad = 0
@@ -435,7 +471,8 @@ class Svc : VpnService() {
             if (sel != null) State.ms = State.pings[sel.key]?.takeIf { it > 0 && System.currentTimeMillis() - State.pingAt < 5 * 60_000 } ?: 0L
             State.active = s
             val port = 20000 + java.security.SecureRandom().nextInt(20000)
-            val cfg = Cfg.full(s.uri, true, port, port + 1)
+            val cfg = Cfg.full(s.uri, true, port, port + 1, s.game)   // 1.47.41: PUBG serweri — UDP gözegçiligi we diňe IPv4
+            synchronized(uw) { uw.clear() }; uDown = 0L; uOkSent = false
             dnsPort = port + 1; dnsBad = 0; dnsAt = System.currentTimeMillis() - 40_000L   // ilkinji DNS barlagy birikenden ~20 sn soň
             dlAt = System.currentTimeMillis() - 150_000L   // 1.47.39: ilkinji ýükleme barlagy hem ~20 sn soň
             Libv2ray.initCoreEnv(filesDir.absolutePath, "")

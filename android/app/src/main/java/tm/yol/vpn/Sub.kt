@@ -47,7 +47,7 @@ object Sub {
     @Volatile var gp = false     // 1.47.31: Global chat bot arkaly (#tvgp)
     @Volatile var tg = "https://t.me/TurkmenVPN_Channel"   // 1.47.31: baş sahypadaky Telegram nyşany (#tvtg)
     @Volatile var rt = ""        // 1.47.31: programmanyň bahasy we saýlanan teswirler (#tvrt, JSON)
-    @Volatile var pbuy = ""      // 1.47.31: Premium alanlaryň profilleri (#tvpb, JSON)
+    @Volatile var pbuy = ""      // 1.47.31: Premium alanlaryň profilleri (1.47.41: #tvpq, JSON)
     @Volatile var site = "https://da.gd/tmvpn2"   // 1.47.38: turkmenvpn.ru ýapyldy; 1.47.27: täze wersiýa ýüklenýän sahypa (#tvsite — bloklansa bot çalşýar)
     @Volatile var ubans: Set<String> = emptySet()                      // doly gadagan edilenler (diňe VPN, 20 min)
     @Volatile var pin = ""   // 1.46.4: Global chatda berkidilen habar (JSON: id, n, t)
@@ -89,7 +89,7 @@ object Sub {
             if (p.size >= 2 && p[0] == "#tvgp:") gp2 = p[1] == "1"
             if (p.size >= 2 && p[0] == "#tvtg:" && Regex("^https://(t\\.me|telegram\\.me)/[A-Za-z0-9_+/\\-]{3,64}$").matches(p[1])) tg = p[1]
             if (p.size >= 2 && p[0] == "#tvrt:") rt2 = runCatching { String(android.util.Base64.decode(p[1], android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING), Charsets.UTF_8) }.getOrDefault("")
-            if (p.size >= 2 && p[0] == "#tvpb:") pb2 = runCatching { String(android.util.Base64.decode(p[1], android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING), Charsets.UTF_8) }.getOrDefault("")
+            if (p.size >= 2 && p[0] == "#tvpq:") pb2 = runCatching { String(android.util.Base64.decode(p[1], android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING), Charsets.UTF_8) }.getOrDefault("")   // 1.47.41: «#tvpb» Premium zarpy bilen çaknyşýardy — Premium alanlar boş görünýärdi
             if (p.size >= 2 && p[0] == "#tvsite:" && Regex("^https?://[\\w.\\-]+(:\\d+)?(/[\\w./\\-]*)?$").matches(p[1])) site = p[1]   // 1.47.27: ýükleme sahypasy (botdan)
             if (p.size >= 2 && p[0] == "#tvboth:") bo.addAll(p[1].split(',').map { it.trim() }.filter { it.contains(':') })
             if (p.size >= 2 && p[0] == "#tvfree:") fr.addAll(p[1].split(',').map { it.trim() }.filter { it.contains(':') })

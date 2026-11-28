@@ -101,6 +101,8 @@
   const isOwnShown = (dev) => roleOf(dev) === 'o' && ownOn(dev);
   // 1.43: Premium-ly telefonlar (abuna faýlyndaky açarlardan) — ýalpyldaýan nyşan
   let PDS = null, PDSsrc = null;
+  let UBsrc = null, UBS = new Set();
+  const isUban = (dev) => { if (UBsrc !== INFO.ubans) { UBsrc = INFO.ubans; UBS = new Set(INFO.ubans || []); } return UBS.has(dev); };   // 1.47.41: doly gadagan — adynyň ýanynda gyzyl «BAN»
   const isPrem = (dev) => { if (PDSsrc !== INFO.pdevs) { PDSsrc = INFO.pdevs; PDS = new Set(INFO.pdevs || []); } return PDS.has(dev) && !isOwnShown(dev); };
   // 1.32: mugt birikme wagty (minut, 0 = wagtsyz) — eýesi admin panelinden; «1 sagat» ýazgylary şoňa görä
   const hrsT = (l, m) => { const h = m / 60, w = m % 60 === 0 ? String(h) : m >= 60 && m % 30 === 0 ? Math.floor(h) + ',5' : '';
@@ -136,6 +138,14 @@
   const EMOJI = ['😀', '😁', '😂', '🤣', '😊', '🙂', '😉', '😍', '🥰', '😘', '😎', '🤔', '😅', '😴', '😭', '😡', '😱', '🥳', '👍', '👎', '🙏', '👏', '💪', '🤝', '👋', '🔥', '❤️', '💔', '💯', '🎉', '✅', '❌', '⚡', '🚀', '⭐', '🌙', '☀️', '🎮', '📶', '🔒', '💬', '🇹🇲'];
   // tepkiler: {re: habaryň kimligi, e: emoji, off: aýyrmak}; her adamyň bir habara bir tepkisi
   const RX_E = ['❤️', '👍', '😂', '🔥', '😮'];
+  // 1.47.41: «ähli emojiler» (Telegram ýaly) — tepki saýlamak üçin uly sanaw
+  const RX_ALL = ['👍', '👎', '❤️', '🔥', '🥰', '👏', '😁', '🤔', '🤯', '😱', '🤬', '😢', '🎉', '🤩', '🤮', '💩', '🙏', '👌', '🕊', '🤡', '🥱', '🥴', '😍', '🐳',
+    '❤️‍🔥', '🌚', '💯', '🤣', '⚡', '🏆', '💔', '🤨', '😐', '🍓', '🍾', '💋', '😈', '😴', '😭', '🤓', '👻', '👀', '🎃', '🙈', '😇', '😨', '🤝', '✍️', '🤗', '🫡',
+    '🎅', '🎄', '☃️', '💅', '🤪', '🗿', '🆒', '💘', '🙉', '🦄', '😘', '💊', '🙊', '😎', '👾', '🤷', '😡', '😀', '😃', '😄', '😆', '😅', '😂', '🙂', '🙃', '😉',
+    '😊', '😋', '😛', '😜', '😝', '🤑', '🤭', '🤫', '😶', '😏', '😒', '🙄', '😬', '😌', '😔', '😪', '🤤', '😷', '🤒', '🤕', '🥵', '🥶', '😵', '🤠', '🥳', '😕',
+    '😟', '🙁', '☹️', '😮', '😯', '😲', '😳', '🥺', '😦', '😧', '😰', '😥', '😓', '😩', '😫', '😤', '😠', '💀', '☠️', '👽', '🤖', '😺', '😹', '😻', '💪', '✌️',
+    '🤞', '🤟', '🤘', '👋', '🙌', '👐', '🤲', '💥', '💫', '💦', '💨', '🌹', '🌸', '🌙', '⭐', '🌟', '☀️', '🌈', '🍀', '🎁', '🎮', '⚽', '🏀', '🥇', '💰', '💎',
+    '📱', '🚀', '✅', '❌', '⚠️', '❓', '❗', '🆗', '🔝', '🇹🇲', '🇷🇺', '🇹🇷'].filter((e, i, a) => a.indexOf(e) === i);
   let LRX = [];
   let LCTL = [];   // 1.28: ugradylan, entek gelmedik pozmak/üýtgetmek setirleri
   const editsOf = (rows, who, txt) => { const o = {}, D = {}, E = {}; rows.forEach((m) => { if (!m.re && !m.dl && !m.ed && !m.ty && !m.rd) o[m.id] = m[who]; });
@@ -291,7 +301,7 @@
       ((A && A.tk) || []).forEach((t) => { if (!us[t.u]) { us[t.u] = { name: '?' }; out.push({ id: t.u, name: '?', bg: colorOf(t.u), code: '', model: '', ver: '', lang: 'tk', srv: 0, first: '', seen: '', key: '—', inv: 0 }); } });
       return out;
     };
-    P.seedTickets = function () { return ((A && A.tk) || []).filter((t) => t.msgs && t.msgs.length).map((t) => ({ id: t.id, u: t.u, st: t.st, fb: t.fb, msgs: t.msgs.map((m) => [m[0] === 'u' ? 'u' : m[0] === 'ai' ? 'ai' : 'a', m[1], m[2]]) })); };
+    P.seedTickets = function () { return ((A && A.tk) || []).filter((t) => t.msgs && t.msgs.length).map((t) => ({ id: t.id, u: t.u, st: t.st, fb: t.fb, msgs: t.msgs.map((m) => [m[0] === 'u' ? 'u' : m[0] === 'ai' ? 'ai' : 'a', m[1], m[2], m[3] || '', m[4] || '', m[5] || 0]) })); };
     P.allTickets = function () { return this.seedTickets(); };
     P.codes = function () { return ((A && A.codes) || []).map((c) => ({ code: c.code, role: c.role, u: c.u, made: c.made })); };
     P.allKeys = function () { return (A && A.keys) || []; };
@@ -470,13 +480,13 @@
         const mine = m.i === me, nm = mine ? this.meName : m.n || '?', lvq = mine ? (LS.get('lvl', {}) || {}).lv || 0 : lvOf(m.i, m.lv), rt = rkT(lvq);
         const ph = mine ? s.photo : ((PH[m.i] || {}).d || '');
         return { name: nm + (mine ? ' · ' + tx.g_you : ''), ini: ini(nm), bg: mine ? '#E0B04A' : colorOf(m.i), nc: mine ? '#06100B' : colorOf(m.i), photo: ph, hasPh: !!ph, noPh: !ph,
-          t: m.st ? '' : GE.E[m.id] != null ? GE.E[m.id] : m.t, time: (GE.E[m.id] != null ? tx.m_edited + ' ' : '') + this.hm((m.time || 0) * 1000 || now) + (m.pend ? ' ⏳' : '') + (m.v ? ' · v' + String(m.v).slice(0, 10) : ''), gk: m.id, cls: mine ? 'gm-me' : 'gm-o', bcls: mine ? 'gb-me' : 'gb-o', canDel: false, del: null,
-          prof: () => this.openProf(m.i), isO: isOwnShown(m.i), isA: roleOf(m.i) === 'a', isS: roleOf(m.i) === 's', isP: isPrem(m.i), ncls: isOwnShown(m.i) ? 'goldtxt' : (lvq ? rkNm(rt) : ''), fr: '', hasFr: !!lvq && !isOwnShown(m.i), frN: String(rt), frCls: rt >= 10 ? 'frx' : '',   // 1.47: surat çarçuwa
+          dev: m.i, t: m.st ? '' : GE.E[m.id] != null ? GE.E[m.id] : m.t, time: (GE.E[m.id] != null ? tx.m_edited + ' ' : '') + this.hm((m.time || 0) * 1000 || now) + (m.pend ? ' ⏳' : '') + (m.v ? ' · v' + String(m.v).slice(0, 10) : ''), gk: m.id, cls: mine ? 'gm-me' : 'gm-o', bcls: mine ? 'gb-me' : 'gb-o', canDel: false, del: null,
+          prof: () => this.openProf(m.i), isO: isOwnShown(m.i), isA: roleOf(m.i) === 'a', isS: roleOf(m.i) === 's', isP: isPrem(m.i), isB: isUban(m.i), ncls: isOwnShown(m.i) ? 'goldtxt' : (lvq ? rkNm(rt) : ''), fr: '', hasFr: !!lvq && !isOwnShown(m.i), frN: String(rt), frCls: rt >= 10 ? 'frx' : '',   // 1.47: surat çarçuwa
           isSt: !!m.st, st: m.st || '', hasImg: !!(m.pi && GI[m.pi]), img: (m.pi && GI[m.pi]) || '', zoom: () => this.setState({ zoom: GI[m.pi] || '' }),
           hasRp: !!(m.rp && m.rp.n), rpN: m.rp ? m.rp.n : '', rpT: m.rp ? m.rp.t : '', rpI: m.rp ? m.rp.i || '' : '',
           hasLv: isOwnShown(m.i) ? false : roleOf(m.i) === 'o' ? true : lvq >= 2, lv: String(rt),
           rx: rxList(RXG, m.id, me, (e) => this.gReact(m.id, e)), hasRx: !!RXG[m.id] && Object.keys(RXG[m.id]).length > 0,
-          rxOpen: s.rxFor === m.id, rxPick: RX_E.map((e) => ({ e, go: () => { this.setState({ rxFor: null }); this.gReact(m.id, e); } })), rpGo: () => this.replyTo(m.id) };
+          rxOpen: s.rxFor === m.id, rxPick: RX_E.map((e) => ({ e, go: () => { this.setState({ rxFor: null }); this.gReact(m.id, e); } })).concat([{ e: '➕', go: () => this.setState({ rxFor: null, rxAll: { k: 'g', id: m.id } }) }]), rpGo: () => this.replyTo(m.id) };
       });
       // 1.46.4: eýesiniň we adminleriň salgylary basylýar
       const gSrc = {}; gl.forEach((m) => { gSrc[m.id] = m.i; });
@@ -641,6 +651,11 @@
         if (!ph && !phAsked[at.u]) { phAsked[at.u] = 1; NB.getPhoto(at.u); }
         r.at = Object.assign({}, r.at, { photo: ph, hasPh: !!ph, noPh: !ph }); r.atProf = () => this.openProf(at.u); }
       r.auProf = () => this.openProf(s.admU);
+      // 1.47.41: biletde suratlar görünýär; ulanyjynyň habaryna emoji tepki (Telegram ýaly) — AI hem goýup bilýär
+      if (at && at.msgs) r.atMsgs = r.atMsgs.map((x, i) => { const m = at.msgs[i]; if (!m) return x; const pi = m[3] || '', rx = m[4] || '';
+        if (pi && !GI[pi]) askImg('g', pi);
+        return Object.assign({}, x, { hasImg: !!(pi && GI[pi]), img: (pi && GI[pi]) || '', zoom: () => this.setState({ zoom: GI[pi] || '' }), hasRx: !!rx, rxE: rx,
+          canRx: m[0] === 'u', rxGo: () => this.setState({ rxAll: { k: 'tk', tid: at.id, at: m[5] || 0, i } }) }); });
       if (at && at.fb && at.st === 'closed') r.atMsgs = r.atMsgs.concat([{ t: at.fb === '👍' ? tx.fb_aUp : tx.fb_aDown, time: '', cls: 'bub-s', isAi: false }]);
       // ---- 1.16 ----
       const pg = s.page, me1 = INFO.dev, myRole = roleOf(me1);
@@ -750,7 +765,13 @@
       });
       r.news = r.news.map((n) => Object.assign({}, n, { parts: withMent(withKeys(n.parts, this), this) }));
       r.msgs = r.msgs.map((m) => { const q = /^» [^\n]*\n/.exec(m.t || ''), body = q ? (m.t || '').slice(q[0].length) : m.t || '';   // 1.47: jogap (sitata)
-        return Object.assign({}, m, { hasImg: !!m.img, img: m.img || '', rid: 'tk' + m.id, hasQ: !!q, q: q ? q[0].slice(2).trim() : '', parts: withMent(withKeys(this.lk(body), this), this) }); });
+        return Object.assign({}, m, { hasImg: !!m.img, img: m.img || '', rid: 'tk' + m.id, hasQ: !!q, q: q ? q[0].slice(2).trim() : '', parts: withMent(withKeys(this.lk(body), this), this), hasRx: !!m.rx, rxE: m.rx || '' }); });
+      // 1.47.41: ähli emojiler — tepki saýlamak (Global chat, DM, bilet)
+      { const X = s.rxAll; r.rxAllOn = !!X; r.rxAllX = () => this.setState({ rxAll: null });
+        r.rxAllList = X ? RX_ALL.map((e) => ({ e, go: () => { this.setState({ rxAll: null });
+          if (X.k === 'g') this.gReact(X.id, e);
+          else if (X.k === 'dm') this.dmReact(X.peer, X.id, e);
+          else if (X.k === 'tk') { act('tkre', { tid: X.tid, at: X.at, e }); const tk = A && (A.tk || []).find((q) => q.id === X.tid); const mm = tk && tk.msgs[X.i]; if (mm) { mm[4] = mm[4] === e ? '' : e; } this.setState({ tkTick: Date.now() }); } } })) : []; }
       r.tkRpOn = !!s.tkRp && pg === 'chat'; r.tkRpN = s.tkRp ? s.tkRp.n : ''; r.tkRpT = s.tkRp ? s.tkRp.t : '';
       r.rxWhoOn = !!(s.rxWho && s.rxWho.length); r.rxWhoX = () => this.setState({ rxWho: null });
       r.rxWhoT = ({ ru: 'Реакции', tr: 'Tepkiler' })[s.lang] || 'Tepkiler';
@@ -768,7 +789,7 @@
       r.onBcImg = this.onBcImg; r.bcHasImg = !!s.bcImg; r.bcImg = s.bcImg || ''; r.bcImgDel = () => this.setState({ bcImg: '' });
       const ava = (dev) => { const ph = dev === me1 ? s.photo : thumbOf(dev), nm = dev === me1 ? this.meName : nameOf(dev);
         if (!ph && dev !== me1 && !phAsked[dev]) { phAsked[dev] = 1; NB.getPhoto(dev); }
-        return { photo: ph || '', hasPh: !!ph, noPh: !ph, bg: colorOf(dev), ini: ini(nm), name: nm, isO: isOwnShown(dev), isA: roleOf(dev) === 'a', isS: roleOf(dev) === 's', isP: isPrem(dev), ncls: isOwnShown(dev) ? 'goldtxt' : '' }; };
+        return { photo: ph || '', hasPh: !!ph, noPh: !ph, bg: colorOf(dev), ini: ini(nm), name: nm, isO: isOwnShown(dev), isA: roleOf(dev) === 'a', isS: roleOf(dev) === 's', isP: isPrem(dev), isB: isUban(dev), ncls: isOwnShown(dev) ? 'goldtxt' : '' }; };
       r.rxWhoRows = (s.rxWho || []).map((q) => Object.assign(ava(q.d), { e: q.e, open: () => { this.setState({ rxWho: null }); this.openProf(q.d); } }));   // 1.47
       // başga adamyň profili
       r.isUprof = pg === 'uprof' && !!s.upDev;
@@ -874,7 +895,7 @@
             isSt: !!m.st, st: m.st || '', parts: m.x ? withMent(withKeys(this.lk(m.x), this), this) : [], time: (m.edd ? tx.m_edited + ' ' : '') + this.hm((m.t || 0) * 1000 || now) + (m.pend ? ' ⏳' : ''),
             hasRp: !!(m.rp && m.rp.n), rpN: m.rp ? m.rp.n : '', rpT: m.rp ? m.rp.t : '', rpI: m.rp ? m.rp.i || '' : '',
             rx: rxList(RXD, m.id, me1, (e) => this.dmReact(d, m.id, e)), hasRx: !!RXD[m.id] && Object.keys(RXD[m.id]).length > 0,
-            rxOpen: s.rxFor === m.id, rxPick: RX_E.map((e) => ({ e, go: () => { this.setState({ rxFor: null }); this.dmReact(d, m.id, e); } })), rpGo: () => this.replyTo(m.id) };
+            rxOpen: s.rxFor === m.id, rxPick: RX_E.map((e) => ({ e, go: () => { this.setState({ rxFor: null }); this.dmReact(d, m.id, e); } })).concat([{ e: '➕', go: () => this.setState({ rxFor: null, rxAll: { k: 'dm', peer: d, id: m.id } }) }]), rpGo: () => this.replyTo(m.id) };
         });
         r.dmRpOn = !!s.dmRp; r.dmRpN = s.dmRp ? s.dmRp.n : ''; r.dmRpT = s.dmRp ? s.dmRp.t : '';
         r.dmIn = s.dmIn || ''; r.onDmIn = this.onDmIn; r.dmSendT = this.dmSendT; r.onDmPhoto = this.onDmPhoto; r.dmRef = this.dmRef;
@@ -945,7 +966,7 @@
           const mx = RT ? Math.max(1, ...(RT.s || [0])) : 1;
           r.rtBars = RT ? (RT.s || []).map((v, i) => ({ n: 5 - i, w: Math.round(100 * v / mx) })) : [];
           r.rtList = RT ? (RT.l || []).map((q) => ({ name: q.n || nameOf(q.d) || '?', st: '★'.repeat(q.r || 5), t: q.t || '', open: () => { this.setState({ psh: false }); this.openProf(q.d); } })) : []; r.rtHasL = r.rtList.length > 0;
-          r.pbList = (INFO.pbuy || []).filter((q) => q && q.d && q.d !== me1).slice(0, 24).map((q) => { const a2 = ava(q.d), nm3 = (a2.name && a2.name !== '?') ? a2.name : (q.n || '?'); return { ini: (a2.ini && a2.ini !== '?') ? a2.ini : String(nm3).replace(/[^A-Za-zÀ-ž0-9]/g, '').slice(0, 2).toUpperCase() || '?', name: nm3,
+          r.pbList = (INFO.pbuy || []).filter((q) => q && q.d && q.d !== me1).slice(0, 300).map((q) => { const a2 = ava(q.d), nm3 = (a2.name && a2.name !== '?') ? a2.name : (q.n || '?'); return { ini: (a2.ini && a2.ini !== '?') ? a2.ini : String(nm3).replace(/[^A-Za-zÀ-ž0-9]/g, '').slice(0, 2).toUpperCase() || '?', name: nm3,
             avSt: a2.photo ? 'background-image:url(' + a2.photo + ')' : 'background:' + a2.bg, open: () => { this.setState({ psh: false }); this.openProf(q.d); } }; });
           r.pbList.forEach((x) => { if (x.avSt.indexOf('url(') >= 0) x.ini = ''; }); r.pbOn = r.pbList.length > 0; }
         r.pshOn = !!s.psh; r.pshX = () => this.setState({ psh: false }); r.pshIsPrem = PR; r.pshHaveT = PR ? (pexp <= 0 ? tx.pr_unl : tx.pr_have.replace('{d}', dlT)) : '';
@@ -1122,28 +1143,31 @@
           const im = isV ? (vd ? GI[cur.pi] || 'x' : '') : GI[cur.pi] || '', ag = tn - (cur.time || tn);
           r.svIsVid = isV && !!vd; r.svVid = vd; r.svImg = isV ? '' : im; r.svHasImg = !isV && !!im; r.svNoImg = !im; r.svName = V.d === me1 ? this.meName : (nameOf(V.d) || cur.n || '?');
           r.svAgo = ag < 3600 ? Math.max(1, Math.floor(ag / 60)) + ' min' : tx.wk_h.replace('{h}', String(Math.floor(ag / 3600)));
-          r.svBars = by[V.d].map((m, i) => ({ cls: i < V.i ? 'done' : i === V.i && im ? 'cur' : '' }));
+          r.svBars = by[V.d].map((m, i) => ({ cls: i < V.i ? 'done' : i === V.i && im ? 'cur' + (this._svHold ? ' hold' : '') : '' }));   // 1.47.41: ýazylýarka zolak hem durýar
           if (im && !seen[cur.pi]) { seen[cur.pi] = 1; LS.set('stSeen', seen); }
-          if (im && this._svKey !== cur.id) { this._svKey = cur.id; clearTimeout(this._svT); this._svT = setTimeout(() => this.svNext(), isV ? 17000 : 6000);
-            if (isV) setTimeout(() => { const el = document.querySelector('.svw video'); if (el && !el._tv) { el._tv = 1; el.onended = () => this.svNext(); try { el.play(); } catch (e) {} } }, 60);
+          if (im && this._svKey !== cur.id) { this._svKey = cur.id; clearTimeout(this._svT); if (!(s.svRpIn || '').trim()) this._svHold = false; this._svT = setTimeout(() => this.svAuto(), isV ? 17000 : 6000);
+            if (isV) setTimeout(() => { const el = document.querySelector('.svw video'); if (el && !el._tv) { el._tv = 1; el.onended = () => this.svAuto(); try { el.play(); } catch (e) {} } }, 60);
             // 1.39: kim gördi — eýesine bir gezek habar (diňe täze wersiýada goýlan hekaýalar)
             const sent = LS.get('stSent', {}) || {};
             if (V.d !== me1 && cur.vs && !sent[cur.id]) { sent[cur.id] = Date.now(); const ks = Object.keys(sent); if (ks.length > 300) ks.sort((a, b) => sent[a] - sent[b]).slice(0, ks.length - 300).forEach((k) => delete sent[k]); LS.set('stSent', sent); try { NB.stView(V.d, cur.id, this.meName || ''); } catch (e) {} } }
           // 1.39: öz hekaýam — näçe adam we kimler gördi
           const SV = LS.get('stViews', {}) || {}, vw = V.d === me1 ? SV[cur.id] || {} : {};
           r.svMine = V.d === me1; r.svViews = String(Object.keys(vw).length); r.svvOpen = () => { clearTimeout(this._svT); this.setState({ svv: cur.id }); };
-          r.svvOn = s.svv === cur.id; r.svvX = () => { this.setState({ svv: null }); this._svT = setTimeout(() => this.svNext(), 4000); };
+          r.svvOn = s.svv === cur.id; r.svvX = () => { this.setState({ svv: null }); this._svT = setTimeout(() => this.svAuto(), 4000); };
           r.svvList = Object.keys(vw).sort((a, b) => vw[b][1] - vw[a][1]).map((d) => Object.assign(ava(d), { name: nameOf(d) || vw[d][0] || '?', ago: this.hm(vw[d][1] * 1000) }));
           r.svvEmpty = !r.svvList.length;
           r.svRpOn = V.d !== me1; r.svRpIn = s.svRpIn || '';   // 1.47.31: hekaýa jogap (Telegram ýaly) — eýesine hususy habar + bildiriş
-          r.svRpHold = () => clearTimeout(this._svT);
-          r.onSvRp = (e) => { clearTimeout(this._svT); this.setState({ svRpIn: String(e.target.value || '').slice(0, 600) }); };
+          // 1.47.41: jogap ýazylýarka hekaýa durýar (indikisine özi geçmeýär) — ýazyp gutarýança / iberýänçä
+          r.svRpHold = () => { this._svHold = true; clearTimeout(this._svT); this.setState({ svHoldT: Date.now() }); };
+          r.onSvRp = (e) => { this._svHold = true; clearTimeout(this._svT); this.setState({ svRpIn: String(e.target.value || '').slice(0, 600) }); };
           r.svRpSend = () => { const t = (this.state.svRpIn || '').trim(); if (!t) return;
-            if (this._dmPush) this._dmPush(V.d, { x: t, rp: { i: V.d, n: r.svName, t: '📷 ' + tx.sv_rpQ } }); this.setState({ svRpIn: '' }); this.say('✉️ ' + tx.sv_rpOk); this._svT = setTimeout(() => this.svNext(), 2500); };
+            if (this._dmPush) this._dmPush(V.d, { x: t, rp: { i: V.d, n: r.svName, t: '📷 ' + tx.sv_rpQ } }); this._svHold = false; this.setState({ svRpIn: '' }); this.say('✉️ ' + tx.sv_rpOk); this._svT = setTimeout(() => this.svAuto(), 2500); };
           r.svCanDel = V.d === me1 || !!(s.admOn && full);   // 1.39: doly hukukly adminler hem pozup bilýär
           r.svDel = () => this.confirm(tx.m_delQ, '🗑 ' + tx.m_del, () => { if (V.d === me1) this.gSendX({ dl: cur.id }); else { act('gdel', { id: cur.id }); gDel[cur.id] = true; } this.setState({ sv: null }); this.say('🗑 ' + tx.sty_del); });
         } else { if (this._svKey) { clearTimeout(this._svT); this._svKey = null; } Object.assign(r, { svRpOn: false, svImg: '', svHasImg: false, svNoImg: true, svIsVid: false, svVid: '', svName: '', svAgo: '', svBars: [], svCanDel: false, svDel: null, svMine: false, svViews: '0', svvOn: false, svvList: [], svvEmpty: true, svvOpen: null, svvX: null }); }
-        r.svX = () => this.setState({ sv: null }); r.svNext = this.svNext; r.svPrev = this.svPrev; }
+        r.svX = () => { this._svHold = false; this.setState({ sv: null, svRpIn: '' }); };
+        r.svNext = () => { this._svHold = false; if ((this.state.svRpIn || '').trim()) this.setState({ svRpIn: '' }); this.svNext(); };   // el bilen geçmek — saklamak aýrylýar
+        r.svPrev = () => { this._svHold = false; if ((this.state.svRpIn || '').trim()) this.setState({ svRpIn: '' }); this.svPrev(); }; }
       // 1.28: öz habaryň menýusy we üýtgedilýän habar
       { const M = s.ma; r.maOn = !!M; r.maT = M ? M.t : ''; r.maHasT = !!(M && M.t); r.maCanEd = !!(M && M.t && M.own);
         r.maOwn = !!(M && M.own); r.maPin = !!(M && M.kind === 'g' && this._canPin && !/^[lp]/.test(M.id)); r.maPinGo = () => { const m = this.state.ma; this.setState({ ma: null }); if (m) this.pinMsg(m.id); };   // 1.46.5
@@ -1169,7 +1193,20 @@
         r.gfGo = () => { let to = String(this.state.gfTo || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (/^TM[A-Z0-9]{5}$/.test(to)) to = 'TM-' + to.slice(2); else { this.say('⚠️ ' + tx.gf_e_id); return; }
           if (gd > kl - 1) { this.say('⚠️ ' + tx.gf_e_few); return; }
           this.confirm(tx.gf_q.replace('{to}', to).replace('{d}', String(gd)), '🎁 ' + tx.gf_btn.replace('{d}', String(gd)), () => { NB.send(JSON.stringify({ k: 'kgift', to, d: gd })); this.say(tx.k_wait); }, false); }; }
-      if (s.admOn && isF) r.gMsgs = r.gMsgs.map((g) => Object.assign({}, g, { canDel: true, del: () => this.confirm(tx.cf_gdel, '🗑 ' + tx.cf_yes, () => { act('gdel', { id: g.gk }); gDel[g.gk] = true; this.setState({ gTick: (this.state.gTick || 0) + 1 }); }) }));
+      // 1.47.41: ýokary süýşürilende «aşak» düwmesi (Telegram ýaly) — täze habarlaryň sany bilen
+      C._gLen = (r.gMsgs || []).length;
+      { const nNew = Math.max(0, C._gLen - (s.gDownAt || C._gLen)); r.gDownOn = !!s.gDown; r.gDownNOn = nNew > 0; r.gDownN = nNew > 99 ? '99+' : String(nNew);
+        r.gDownB = 84 + ((s.gRp || s.gEdit) ? 52 : 0);
+        r.gDownGo = () => { const el = C.chatEl; if (el) { try { el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }); } catch (e) { el.scrollTop = el.scrollHeight; } } this.setState({ gDown: false }); }; }
+      // 1.47.41: Telegram ýaly — «diňe şu habar» ýa-da «bu adamyň ähli habarlary» (herkesde pozulýar)
+      if (s.admOn && isF) r.gMsgs = r.gMsgs.map((g) => Object.assign({}, g, { canDel: true, del: () => {
+        const dv = g.dev || '', n = dv ? G.filter((m) => m.i === dv && !m.re && !m.dl && !m.ed && !gDel[m.id]).length : 0;
+        this.setState({ gdx: { gk: g.gk, dev: dv, n, name: String(g.name || '').replace(/ · .*$/, ''), t: g.t || (g.isSt ? g.st : (g.hasImg ? '📷' : '')) } }); } }));
+      { const X = s.gdx; r.gdxOn = !!X; r.gdxName = X ? X.name : ''; r.gdxT = X ? X.t : ''; r.gdxAllOn = !!(X && X.dev && X.n > 1);
+        r.gdxAllT = X ? tx.gd_all.replace('{n}', String(X.n)) : '';
+        r.gdxX = () => this.setState({ gdx: null });
+        r.gdxOne = () => { if (!X) return; act('gdel', { id: X.gk }); gDel[X.gk] = true; this.setState({ gdx: null, gTick: (this.state.gTick || 0) + 1 }); this.say('🗑 ' + tx.gd_done); };
+        r.gdxAll = () => { if (!X || !X.dev) return; act('gdelall', { dev: X.dev }); G.forEach((m) => { if (m.i === X.dev) gDel[m.id] = true; }); this.setState({ gdx: null, gTick: (this.state.gTick || 0) + 1 }); this.say('🗑 ' + tx.gd_done); }; }
       return r;
     };
   };
@@ -1382,6 +1419,7 @@
     C.svOpen = (dev, i) => C.setState({ sv: { d: dev, i: i || 0 } });
     C.svNext = () => { const v = C.state.sv, by = C._stBy || {}, ord = C._stOrder || []; if (!v) return; const L = by[v.d] || [];
       if (v.i + 1 < L.length) { C.setState({ sv: { d: v.d, i: v.i + 1 } }); return; } const k = ord.indexOf(v.d); C.setState({ sv: k >= 0 && k + 1 < ord.length ? { d: ord[k + 1], i: 0 } : null }); };
+    C.svAuto = () => { if (C._svHold) return; C.svNext(); };   // 1.47.41: özi geçmek (wagt / wideo gutardy) — jogap ýazylýarka ýok
     C.svPrev = () => { const v = C.state.sv, ord = C._stOrder || []; if (!v) return; if (v.i > 0) { C.setState({ sv: { d: v.d, i: v.i - 1 } }); return; }
       const k = ord.indexOf(v.d); if (k > 0) C.setState({ sv: { d: ord[k - 1], i: 0 } }); };
     C.onGPhoto = (e) => {
@@ -1617,7 +1655,7 @@
     } else if (e.k === 'ad') {
       showAd(e.link);
     } else if (e.k === 'gfail') {
-      const gw = { ban: '⛔ ' + tx.ub_msg, mute: '🔇 ' + tx.g_muteOn, rate: '⏳ ' + tx.g_rate, link: '🚫 ' + tx.g_link, bad: '⚠️ ' + tx.g_bad, own: '⚠️ ' + tx.g_fail }[e.why];   // 1.47.31: bot kabul etmedi
+      const gw = { ban: '⛔ ' + tx.ub_msg, mute: '🔇 ' + tx.g_muteOn, rate: '⏳ ' + tx.g_rate, link: '🚫 ' + tx.g_link, bad: '⚠️ ' + tx.g_bad, own: '⚠️ ' + tx.g_fail, code: '🗑 ' + tx.g_code }[e.why];   // 1.47.41: TM-kod — pozuldy   // 1.47.31: bot kabul etmedi
       if (gw && LGM.length) { LGM = LGM.slice(0, -1); up.gTick = (s.gTick || 0) + 1; }   // ugradylan (görkezilýän) soňky habar aýrylýar
       C.say(gw || (e.why === 'net' ? '📵 ' + tx.g_net : e.why === 'srv' ? '⚠️ ' + tx.g_srv : tx.g_fail));
     } else if (e.k === 'phfail') {
@@ -1694,6 +1732,8 @@
       C.say('⚠️ ' + (e.w === 'pubg' ? ({ ru: 'Серверы PUBG сейчас не работают — подключено к обычному', tr: 'PUBG sunucuları şu anda çalışmıyor — normal sunucuya bağlandı' }[s.lang] || 'PUBG serwerleri häzir işlemeýär — adaty serwere birikdirildi')
         : ({ ru: 'Коды Premium сейчас обновляются — подключено к бесплатному', tr: 'Premium kodları şu anda yenileniyor — ücretsiz koda bağlandı' }[s.lang] || 'Premium kodlar häzir täzelenýär — mugt koda birikdirildi')));
       if (e.w === 'pubg') up.pubg = false; else { up.autoP = false; up.autoB = false; up.pick = -1; }
+    } else if (e.k === 'pgsw') {   // 1.47.41: PUBG serweri oýnuň UDP-sine jogap bermedi — başga PUBG serwere özi geçildi
+      C.say('🎮 ' + ({ ru: 'Сервер не пропускал игру (UDP) — переключаемся на другой сервер PUBG', tr: 'Sunucu oyunu geçirmiyordu (UDP) — başka PUBG sunucusuna geçiliyor' }[s.lang] || 'Serwer oýny geçirmedi (UDP) — başga PUBG serwere geçilýär'));
     } else if (e.k === 'dlsw') {   // 1.47.39: bagly serwerde 100 KB ýüklenmedi — başga serwere özi geçildi
       C.say('⚠️ ' + ({ ru: 'Сервер не загружал данные — переключаемся на другой', tr: 'Sunucu veri indirmiyordu — başka sunucuya geçiliyor' }[s.lang] || 'Serwer maglumat ýüklemedi — başga serwere geçilýär'));
     } else if (e.k === 'pgna') {   // 1.47.2: PUBG serwerleri N/A — düwme özi öçdi, birikme üýtgemedi
@@ -1767,6 +1807,11 @@
       const m = e.m || {}, chat = (up.chat || s.chat).map((x) => (x.who === 'u' ? Object.assign({}, x, { tick: '✓✓' }) : x));
       if (m.k === 'tko') {
         up.tkId = m.tid; up.chat = chat.concat([{ id: t, who: 's', t: tx.c_opened.replace('{n}', String(m.tid)), time: C.hm(t), tick: '' }]);
+      } else if (m.k === 'tk' && m.rx != null && !m.t) {   // 1.47.41: admin / AI habaryňyza emoji tepki goýdy (tekst ýok)
+        const us = chat.filter((x) => x.who === 'u'), at2 = (+m.at || 0) * 1000;
+        const tg = !us.length ? null : at2 ? us.reduce((b2, x) => (Math.abs((+x.id || 0) - at2) < Math.abs((+b2.id || 0) - at2) ? x : b2), us[us.length - 1]) : us[us.length - 1];
+        up.chat = chat.map((x) => (tg && x === tg ? Object.assign({}, x, { rx: m.rx || '' }) : x));
+        if (m.tid) up.tkId = m.tid; up.aiTyping = false;
       } else if (m.k === 'tk') {
         up.chat = chat.concat([{ id: t + Math.random(), who: m.who === 'ai' ? 'ai' : 'a', t: m.t, time: C.hm(t), tick: '' }]);
         if (m.tid) up.tkId = m.tid;
@@ -1984,6 +2029,14 @@
   DC.after.push(() => {
     const C = window.C; if (!C || !C.chatEl || !C.chatEl.isConnected) return;
     const el = C.chatEl, h = el.scrollHeight;
+    if (!el.__dn) {   // 1.47.41: Global chat — ýokary süýşürilende «aşak» düwmesi (ýagdaý diňe üýtgände — her süýşmede täzeden çyzylmaýar)
+      el.__dn = true;
+      el.addEventListener('scroll', () => {
+        if (C.state.page !== 'global') return;
+        const up = el.scrollTop + el.clientHeight < el.scrollHeight - 160;
+        if (up !== !!C.state.gDown) C.setState(up ? { gDown: true, gDownAt: C._gLen || 0 } : { gDown: false });
+      }, { passive: true });
+    }
     if (el.__h !== h) { const near = !el.__h || el.scrollTop + el.clientHeight >= el.__h - 80; el.__h = h; if (near) el.scrollTop = h; }
   });
 

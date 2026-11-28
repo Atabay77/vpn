@@ -27,21 +27,30 @@ object Pinger {
     const val CC_HOST = "ip-api.com"; const val CC_PATH = "/line/?fields=countryCode"
     const val DL_HOST = "cachefly.cachefly.net"; const val DL_PATH = "/100kb.test"
     private val EXTRA = listOf("d" to ("1.1.1.1" to 53), "c" to (CC_HOST to 80), "s" to (DL_HOST to 80))
+    // 1.47.41: PUBG serwerlerine UDP barlagy — oýun UDP bilen işleýär (TCP ping bar, ýöne UDP geçmese oýna girip bolmaýar).
+    // Telefondan (Türkmen interneti bilen) serwer arkaly DNS soragy UDP bilen: 8.8.8.8 we 1.1.1.1 (biri jogap berse — UDP işleýär).
+    private val UDP_EXTRA = listOf("u" to "8.8.8.8", "v" to "1.1.1.1")
+    const val STRIDE = 6   // doly barlagda her serwere 6 port: ping, DNS (TCP), ýurt, ýükleme, UDP-1, UDP-2
 
     /** Xray sazlamasy: i<n> giriş → o<n> çykyş. Goldanmaýan kod — geçilýär. Dönüş: (sazlama, [serweriň belgisi → port]).
-     *  full — her serwer üçin 4 port (ping, DNS, ýurt, tizlik): ports[i*4 .. i*4+3]. */
+     *  full — her serwer üçin STRIDE port (ping, DNS, ýurt, tizlik; PUBG serwerinde + 2 UDP): ports[i*STRIDE ..]. */
     fun config(list: List<Server>, ports: IntArray, host: String = HOST, port: Int = 80, full: Boolean = false): Pair<String, Map<Int, Int>> {
         val ins = JSONArray(); val outs = JSONArray(); val rules = JSONArray(); val used = HashMap<Int, Int>()
         list.forEachIndexed { i, s ->
             val ob = runCatching { Cfg.outbound(s.uri) }.getOrNull() ?: return@forEachIndexed
             ob.put("tag", "o$i"); outs.put(ob)
-            val p0 = if (full) ports[i * 4] else ports[i]
+            val p0 = if (full) ports[i * STRIDE] else ports[i]
             ins.put(JSONObject().put("tag", "i$i").put("protocol", "dokodemo-door").put("listen", "127.0.0.1").put("port", p0)
                 .put("settings", JSONObject().put("address", host).put("port", port).put("network", "tcp")))
             val tags = JSONArray().put("i$i")
             if (full) EXTRA.forEachIndexed { k, (t, hp) ->
-                ins.put(JSONObject().put("tag", "$t$i").put("protocol", "dokodemo-door").put("listen", "127.0.0.1").put("port", ports[i * 4 + 1 + k])
+                ins.put(JSONObject().put("tag", "$t$i").put("protocol", "dokodemo-door").put("listen", "127.0.0.1").put("port", ports[i * STRIDE + 1 + k])
                     .put("settings", JSONObject().put("address", hp.first).put("port", hp.second).put("network", "tcp")))
+                tags.put("$t$i")
+            }
+            if (full && s.game) UDP_EXTRA.forEachIndexed { k, (t, ip) ->
+                ins.put(JSONObject().put("tag", "$t$i").put("protocol", "dokodemo-door").put("listen", "127.0.0.1").put("port", ports[i * STRIDE + 4 + k])
+                    .put("settings", JSONObject().put("address", ip).put("port", 53).put("network", "udp")))
                 tags.put("$t$i")
             }
             rules.put(JSONObject().put("type", "field").put("inboundTag", tags).put("outboundTag", "o$i"))
@@ -88,9 +97,32 @@ object Pinger {
         }
     }.getOrDefault(-1L)
 
-    /** Doly barlagyň netijesi. ok — saýtlar açylar (ms bar, DNS işleýär, ýükleme bolýar). */
-    data class Full(val ms: Long, val dns: Boolean, val cc: String, val kbps: Int) {
+    /** Doly barlagyň netijesi. ok — saýtlar açylar (ms bar, DNS işleýär, ýükleme bolýar).
+     *  udp — 1.47.41: PUBG serwerinde UDP gidip-gelme (ms); -1 — UDP geçmeýär (oýna girip bolmaýar); 0 — barlanmady (adaty serwer). */
+    data class Full(val ms: Long, val dns: Boolean, val cc: String, val kbps: Int, val udp: Long = 0) {
         val ok get() = ms > 0 && dns && kbps >= MIN_KBPS
+    }
+
+    /** 1.47.41: UDP DNS soragy (ýerli dokodemo-door UDP porty → serwer → DNS). Dönüş: gidip-gelme ms ýa-da -1. */
+    fun udpDns(port: Int, timeoutMs: Int = 2500): Long = runCatching {
+        java.net.DatagramSocket().use { so ->
+            so.soTimeout = timeoutMs
+            val id = (System.nanoTime() and 0xffff).toInt(); val q = Dns.query("www.google.com", id)
+            val t0 = System.nanoTime(); val end = System.currentTimeMillis() + timeoutMs
+            so.send(java.net.DatagramPacket(q, q.size, java.net.InetAddress.getByName("127.0.0.1"), port))
+            val buf = ByteArray(1500); val p = java.net.DatagramPacket(buf, buf.size)
+            while (System.currentTimeMillis() < end) {
+                so.receive(p)
+                if (Dns.answered(buf, p.length, id)) return@use maxOf(1L, (System.nanoTime() - t0) / 1_000_000)
+            }
+            -1L
+        }
+    }.getOrDefault(-1L)
+
+    /** PUBG serwerinde UDP: 8.8.8.8 (2 gezek), bolmasa 1.1.1.1 (2 gezek) — biri jogap berse işleýär. */
+    fun udpCheck(ports: IntArray, base: Int): Long {
+        for (k in 0 until 4) { val v = udpDns(ports[base + 4 + k / 2]); if (v > 0) return v }
+        return -1L
     }
     const val MIN_KBPS = 15   // 100 KB-dan haýal ýüklenýän serwer — «hiç zat açylmaýar» diýip hasaplanýar
 
@@ -122,14 +154,15 @@ object Pinger {
         }
     }.getOrNull()
 
-    fun fullCheck(ports: IntArray, base: Int): Full {
+    fun fullCheck(ports: IntArray, base: Int, game: Boolean = false): Full {
         val ms = measure(ports[base])
         if (ms <= 0) return Full(-1, false, "", -1)
+        val udp = if (game) udpCheck(ports, base) else 0L   // 1.47.41: PUBG — UDP geçýärmi
         val dns = tcpDns(ports[base + 1]) || tcpDns(ports[base + 1])
         val cc = httpGet(ports[base + 2], CC_HOST, CC_PATH, 64, 6000)?.first?.toString(Charsets.UTF_8)?.trim()?.uppercase()?.takeIf { Regex("^[A-Z]{2}$").matches(it) } ?: ""
         val dl = httpGet(ports[base + 3], DL_HOST, DL_PATH, 102400, 9000)
         val kbps = if (dl == null || dl.first.size < 50_000) -1 else (dl.first.size * 1000L / 1024 / maxOf(1L, dl.second)).toInt()
-        return Full(ms, dns, cc, kbps)
+        return Full(ms, dns, cc, kbps, udp)
     }
 
     /** 1.47.32: doly barlag (birikmezden öň): ping + DNS + ýurt + 100 KB ýükleme. each — her netije. Dönüş null — Xray açylmady / başga barlag bar. */
@@ -138,7 +171,7 @@ object Pinger {
         if (!busy.compareAndSet(false, true)) return null
         val res = ConcurrentHashMap<String, Full>(); var core: libv2ray.CoreController? = null
         try {
-            val ports = freePorts(list.size * 4)
+            val ports = freePorts(list.size * STRIDE)
             val (cfg, used) = config(list, ports, full = true)
             if (used.isEmpty()) return res
             core = Libv2ray.newCoreController(object : CoreCallbackHandler {
@@ -153,7 +186,7 @@ object Pinger {
                 Thread.sleep(40)
             }
             val pool = Executors.newFixedThreadPool(minOf(parallel, used.size))
-            used.keys.forEach { i -> val s = list[i]; pool.execute { val f = fullCheck(ports, i * 4); res[s.key] = f; runCatching { each?.invoke(s, f) } } }
+            used.keys.forEach { i -> val s = list[i]; pool.execute { val f = fullCheck(ports, i * STRIDE, s.game); res[s.key] = f; runCatching { each?.invoke(s, f) } } }
             pool.shutdown()
             pool.awaitTermination(maxWaitMs, TimeUnit.MILLISECONDS); pool.shutdownNow()
             return res
