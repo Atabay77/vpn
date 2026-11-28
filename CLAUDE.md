@@ -16,6 +16,11 @@
 - 5 MB'tan küçük dosyalar (subbot.py vb.) sohbete doğrudan dosya olarak gönderilir (bot «subbot» adlı dosyayı tanır).
 - Programın abonelik linkindeki API anahtarı koda / depoya yazılmaz.
 
+## AI goldaw (programmanyň «Admine ýaz» AI-sy) — kullanıcının kalıcı isteği
+- Programda / botda / kampaniýada (sowgat, töleg tertibi, ýükleme salgysy, täze düwme…) her üýtgeşmede `subbot.py`-daky `APP_AI_RULES`-y
+  hem şol bada täzele (ÝYGY SORAGLAR + FAKTLAR) we `subbot.py`-ny gönder — kullanıcı her gezek skrinşot bilen aýtmaly bolmasyn.
+- Ýükleme salgysy: da.gd/tmvpn2 (turkmenvpn.ru ýapyldy — AI-da ýazylmaly däl). Goldawda töleg kabul edilmeýär (diňe Premium → satyjy).
+
 ## Çözülmüş sorunlar — geri bozma (kullanıcı: «unutma»)
 - **1–2 dakika sonra hiçbir şey açılmıyor, ama ms görünüyor ve sunucu kırmızı olmuyor** (1.47.20'de çözüldü, kullanıcı onayladı):
   sebep DNS'ti. `Cfg.full` DNS'i tek uzun DoH bağlantısıyla (`https://1.1.1.1/dns-query`) çözüyordu; bağlantı 1–2 dakikada
