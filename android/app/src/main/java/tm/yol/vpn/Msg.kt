@@ -377,6 +377,7 @@ object Msg {
                 if (!on) Sub.ubans = Sub.ubans - dev(c)
                 else if (State.now == State.ON || State.now == State.WAIT) runCatching { c.startService(android.content.Intent(c, Svc::class.java).setAction(Svc.STOP)) }
             }
+            if (o.optString("k") == "dmn") Chat.pushDm()   // 1.47.38: täze hususy habar (bot habar serweri arkaly — Google bildirişi Türkmenistanda ygtybarly däl): söhbetler derrew barlanýar
             if (o.optString("k") == "clone") {   // 1.47.31: şol telefonda esasy programma bar — bu klon işlemeýär (VPN derrew kesilýär)
                 Lic.setClone(c, o.optBoolean("on", true))
                 if (Lic.clone(c) && (State.now == State.ON || State.now == State.WAIT)) runCatching { c.startService(android.content.Intent(c, Svc::class.java).setAction(Svc.STOP)) }

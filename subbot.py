@@ -3948,7 +3948,11 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
   — Gurnalan bolsa: 1) programmany ýapyp gaýtadan açyň; 2) baş sahypada uly düwmä basyň, 10–20 sekunt garaşyň; 3) «0 serwer» ýa-da birikmese — telefonyň senesi/wagty awtomatik bolsun (Sazlamalar → Sene we wagt) we internetiňizi barlaň.
   — «Paket nädogry», «gurnalmady», «приложение не установлено» diýse: faýl doly ýüklenmändir — täzeden ýükläň (programmanyň içinden «Hawa» bilen ýa-da saýtdan), soň gurnaň.
 • «Birikmeýär», «hiç zat açylmaýar», «haýal»: 1) interneti barlaň; 2) Serwerler → başga serwer saýlaň ýa-da «Awtomatik»; 3) baş sahypada gyzyl duýduryş bolsa — «Başga serwer» basyň; 4) 3–5 minut garaşyp gaýtadan synanyň (serwerler täzelenýär).
-• Töleg / çek suraty («🧾 [surat iberdi…]») — DIŇE iň soňky habar şol bolsa: «Sag boluň! Tölegi satyjy barlaýar — baş sahypadaky «👑 Premium» bölüminde öz satyjyňyza ýazyň». Premium açyldy diýme. Çek barada özüň hiç zat barlap bilmeýärsiň.
+• Surat («📷 [surat]») — goldawda bu ADATY surat (meselem ýalňyşlygyň ýa-da ekranyň suraty). Suratyň içini görüp bilmeýärsiň: «töleg çeki» diýip çak etme. Surat bilen birlikde ýazgy bolsa — şol ýazga jogap ber; ýazgy ýok bolsa: «Suratda näme mesele bar? Gysgaça ýazyp bilersiňizmi?».
+• TÖLEG GOLDAWDA KABUL EDILMEÝÄR. Ulanyjy «töledim», «pul geçirdim», «çek iberdim», «tölegimi barlaň» diýse (diňe iň soňky habar şol bolsa):
+  «Töleg bu ýerde (goldawda) kabul edilmeýär. Baş sahypadaky «👑 Premium» → möhleti we satyjyny saýlaň → satyja ýazyň we çekiňizi şoňa iberiň. Satyjy jogap berende baş sahypadaky «👑 Premium» düwmesinde gyzyl san (1) çykar — basyň, göni satyjy bilen söhbet açylar.»
+  Premium açyldy diýme, tölegi özüň barlap bilmeýärsiň.
+• «Satyja ýazdym, jogap ýok», «satyjy nirede»: «Satyjy jogap berende baş sahypadaky «👑 Premium» düwmesinde gyzyl san çykar — basyň, söhbet açylar. Satyjylar adatça birnäçe minutdan birnäçe sagada çenli jogap berýär; garaşyň ýa-da «👑 Premium»-da başga satyjy saýlaň.»
 • Premium satyn almak isleýär («premium aljak», «näçe töleýän», «хочу премиум»):
   👑 Premium: 1 hepde — 50 TMT · 1 aý — 100 TMT · 1 ýyl — 700 TMT (iň amatlysy)
   👉 Baş sahypadaky «👑 Premium» → möhleti we satyjyny saýlaň → satyja ýazyň. Satyjy Premium-y profiliňize özi açýar.
@@ -3960,6 +3964,8 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Serwerler: Menýu → Serwerler — ms (ping) özi ölçenýär; iň kiçi ms iň çalt. «Awtomatik» iň çaltyny özi saýlaýar.
 - {PUBG_FACT}
 - Premium: ähli serwerler («Premium» we «PUBG» bölümleri), wagt çägi ýok, profilde we chatda 👑 nyşan. Satyjylardan 15 minutlyk synag Premium soramak bolýar.
+- Premium diňe satyjydan alynýar: baş sahypa → «👑 Premium» → möhlet → satyjy → satyja hususy habar (çek şol ýerde iberilýär). Goldaw (bu söhbet) töleg kabul etmeýär.
+- Satyjy jogap ýazanda baş sahypadaky «👑 Premium» düwmesinde gyzyl san görünýär; oňa basylsa göni şol satyjy bilen söhbet açylýar (gözläp ýörmek gerek däl). Menýu düwmesinde hem täze hususy habarlaryň sany görünýär.
 - AÇAR satylmaýar, sowgat bolýar (dost çagyrmak, günlük sowgat, admin): Menýu → «Açar ýaz» → açary ýazyň → «Barla». Açar wagt çägini aýyrýar (Premium däl).
 - «Dostuňy çagyr»: dostuň programmany açyp siziň kodyňyzy (TM-XXXXX) ýazsa — 1 gün wagt çäksiz; her täze dost +1 gün.
 - «Günlük sowgat»: 7 gün yzygiderli — 2 gün wagt çäksiz.
@@ -4384,8 +4390,8 @@ async def app_on_msg(app, fid, o):
         return
     if k == "tk":
         text = str(o.get("t") or "").strip()[:1000]
-        pi_ = str(o.get("pi") or "") if re.fullmatch(r"[\w\-]{4,40}", str(o.get("pi") or "")) else ""   # 1.47.6: surat (töleg çeki)
-        if pi_: text = "🧾 [surat iberdi — töleg çeki]" + ("" if text in ("", "🧾") else " " + text)
+        pi_ = str(o.get("pi") or "") if re.fullmatch(r"[\w\-]{4,40}", str(o.get("pi") or "")) else ""   # 1.47.6: surat
+        if pi_: text = "📷 [surat]" + ("" if text in ("", "🧾", "📷") else " " + text)   # 1.47.38: adaty surat — goldawda töleg kabul edilmeýär (diňe Premium → satyjy)
         if not text: return
         mm_ = MIG_RE.search(text)
         if mm_ and len(text) < 60:   # 1.47: köne programmadan GOC- kody — göçürmek (bilet açylmaýar)
@@ -4500,6 +4506,8 @@ async def app_on_msg(app, fid, o):
         to_ = str(o.get("to") or "")
         if DEV_RE.match(to_) and to_ != dev and time.time() - RUN.setdefault("dmp_at", {}).get(dev + to_, 0) > 15:
             RUN["dmp_at"][dev + to_] = time.time(); fcm_bg(to_, {"k": "dm"})
+            try: await asyncio.to_thread(app_send, to_, {"k": "dmn"})   # 1.47.38: habar serweri arkaly hem (Google bildirişi Türkmenistanda ygtybarly däl) — programma söhbetleri derrew barlaýar
+            except Exception as e: log.info("dmn %s: %s", to_, e)
     elif k == "reach":   # 1.37: telefonyň operatoryndan (VPN-siz) haýsy hyzmatlar açylýar
         rr_ = o.get("r") if isinstance(o.get("r"), dict) else {}
         clean_ = {}
@@ -7330,6 +7338,38 @@ async def cmd_chatgorag(u: Update, c: ContextTypes.DEFAULT_TYPE):
 
 def relay_health_raw(url):
     with urllib.request.urlopen(urllib.request.Request(url.rstrip("/") + "/health", headers={"User-Agent": "subbot"}), timeout=12) as r_: return r_.read(80).decode("utf-8", "ignore").split()
+
+def app_gchat_dump(n=1000):
+    """1.47.38: Global chatyň soňky n habary (açylan) — tekst faýly (eýesi okap / Claude-a berip AI düzgünlerine goşmak üçin)."""
+    a = app_cfg(load_db()); fid = a.get("fid")
+    if not (fid and a.get("fs_ok") and a.get("fs_proj")): return None, 0
+    got = fs_query(a["fs_proj"], "", "g", None, int(n), True) or []
+    rows = []
+    for name, b, t in got:
+        try: o = json.loads(app_dec(fid, b) or "null")
+        except Exception: continue
+        if not isinstance(o, dict) or o.get("dl") or o.get("re") or o.get("ed"): continue
+        tx = re.sub(r"\s+", " ", str(o.get("t") or "")).strip()
+        if o.get("pi"): tx = ("📷 " + tx).strip()
+        if o.get("st"): tx = (tx + " " + str(o.get("st"))).strip()
+        if o.get("sty"): tx = "[hekaýa] " + tx
+        if not tx: continue
+        try: import calendar; tm_ = datetime.datetime.fromtimestamp(calendar.timegm(time.strptime(str(t)[:19], "%Y-%m-%dT%H:%M:%S")), TM_TZ).strftime("%d.%m %H:%M")
+        except Exception: tm_ = str(t)[:16]
+        rows.append((str(t), f"{tm_} {str(o.get('n') or '?')[:24]}: {tx[:600]}"))
+    rows.sort()
+    return "\n".join(r for _, r in rows), len(rows)
+
+async def cmd_gchat(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """1.47.38: /gchat [san] — Global chatyň soňky habarlary faýl bolup (diňe esasy eýesi)."""
+    if u.effective_user.id not in ORIG_ADMINS: return
+    try: n_ = max(50, min(1000, int((c.args or ["1000"])[0])))   # habar serweri bir soragda iň köp 1000
+    except Exception: n_ = 1000
+    txt_, k_ = await asyncio.to_thread(app_gchat_dump, n_)
+    if not txt_:
+        await c.bot.send_message(u.effective_user.id, "⚠️ Global chat okalmady (habar serweri / baza birikmesi ýok ýa-da habar ýok)."); return
+    await c.bot.send_document(chat_id=u.effective_user.id, document=io.BytesIO(txt_.encode("utf-8")), filename=f"global_chat_{datetime.datetime.now():%Y-%m-%d_%H%M}.txt",
+                              caption=f"💬 Global chat — soňky {k_} habar")
 
 async def cmd_vpsip(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """1.47.28: /vpsip 1.2.3.4 — täze wersiýa şu VPS IP-sinden (http, 80 port — Caddy → apk_srv) programmanyň içinde ýüklenýär; saýt hem şol IP."""
@@ -13547,6 +13587,7 @@ def main():
     app.add_handler(CommandHandler("chatgorag", cmd_chatgorag))   # 1.47.31
     app.add_handler(CommandHandler("sayt", cmd_sayt))   # 1.47.27
     app.add_handler(CommandHandler("vpsip", cmd_vpsip))   # 1.47.28
+    app.add_handler(CommandHandler("gchat", cmd_gchat))   # 1.47.38: Global chat faýl bolup
     app.add_handler(CommandHandler("pubgfree", cmd_pubgfree))
     app.add_handler(MessageHandler(filters.COMMAND, other_cmd))
     app.add_handler(CallbackQueryHandler(cb))

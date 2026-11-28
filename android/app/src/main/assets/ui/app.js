@@ -926,7 +926,11 @@
           r.autoFreeS = ({ ru: 'Бесплатный код — нажмите и подключайтесь', tr: 'Ücretsiz kod — dokun ve bağlan' })[s.lang] || 'Mugt kod — basyň we birikiň';
           // 1.46.8: Premium ýok — «Awtomatik» iň gowy mugt serwere; Premium bar — iň gowy Premium serwere
           r.autoPick = () => this.setState({ pick: -1, autoP: PF ? PR : tab !== 'free', autoB: false, page: 'main' }); }
-        r.premOpen = () => { INFO = J(NB.info(), INFO); this.setState({ psh: true, pstep: 1, menu: false }); };
+        // 1.47.38: satyjy jogap berdi — baş sahypadaky «👑 Premium» düwmesinde gyzyl san; basylanda göni şol satyjy bilen söhbet açylýar
+        const selUn = Object.keys(DMS).filter((d) => !MUTE[d] && (roleOf(d) === 's' || roleOf(d) === 'o') && (DMS[d].un || 0) > 0).sort((a, b) => (DMS[b].lt || 0) - (DMS[a].lt || 0));
+        const selUnN = selUn.reduce((a, d) => a + (DMS[d].un || 0), 0);
+        r.premUn = selUnN > 0; r.premUnT = selUnN > 9 ? '9+' : String(selUnN);
+        r.premOpen = () => { if (selUn.length) { this.setState({ menu: false }); this.openDm(selUn[0]); return; } INFO = J(NB.info(), INFO); this.setState({ psh: true, pstep: 1, menu: false }); };
         r.premPillOn = pg === 'main' && (PF || PR); r.premPillCls = PR ? 'ppill-on' : '';
         r.premPillT = PR ? (pexp <= 0 ? 'Premium ♾' : 'Premium · ' + dlT) : tx.pr_buy; r.premPillS = PR ? (pexp <= 0 ? '♾' : dlT) : '';   // 1.46.6: möhletsiz (eýesi) — ♾, «0 gün» däl   // 1.44: «satyn al» ýazgysy aýryldy
         // Premium sahypasy
