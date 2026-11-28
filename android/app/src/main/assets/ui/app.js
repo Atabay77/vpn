@@ -169,7 +169,7 @@
       return { e, n: String(c[e]), showN: c[e] > 3, avs, cls: x[me] === e ? 'me' : '', tog: () => tog(e) }; });
   }
   const STICKERS = ['😂', '🤣', '😍', '🥰', '😎', '😭', '😡', '👍', '🙏', '🔥', '❤️', '💯', '🎉', '🤝', '😱', '🤔', '😴', '🥳', '💪', '👑', '🇹🇲', '🚀', '😘', '👋'];
-  const LINK_RE = /(https?:\/\/|www\.|t\.me\/|\b[\w-]{2,}\.(com|net|org|ru|tm|me|io|xyz|info|top|site|online|link|app|dev|tk|ly|gg|uz|kz|tr|de|co|su|pro|club|shop|store|live|tv|cc|biz|ua|by)\b)/i;
+  const LINK_RE = /(https?:\/\/|www\.|t\.me\/|\b[\w-]{2,}\.(com|net|org|ru|tm|me|io|xyz|info|top|site|online|link|app|dev|tk|ly|gg|gd|uz|kz|tr|de|co|su|pro|club|shop|store|live|tv|cc|biz|ua|by)\b)/i;
   const roleOf = (dev) => (((INFO.roles || {})[dev] || [])[0] || '');
   const isStaff = (dev) => { const r0 = roleOf(dev); return r0 === 'o' || r0 === 'a'; };   // 1.46.4: eýesi / adminler (chat admin hem)
   let GPIN = null;   // 1.46.4: öz berkiden habarym (abuna täzelenýänçä)
@@ -484,8 +484,13 @@
       const mParts = (parts) => [].concat(...parts.map((p) => !p.isT ? [p] : String(p.t).split(/(@[\w.\-]{2,20})/).filter((x) => x).map((x) => {
         const d = x[0] === '@' ? NKD[x.slice(1).toLowerCase()] : null;
         return d ? { isM: true, isT: false, isL: false, t: x, go: () => this.openProf(d) } : MENT_X.test(x) ? { isM: true, isT: false, isL: false, t: x, go: () => this.openTag(x.slice(1)) } : { isT: true, isL: false, isM: false, t: x }; })));
-      r.gMsgs = r.gMsgs.map((g) => { const lk = !!g.t && isStaff(gSrc[g.gk]) && LINK_RE.test(g.t), mn = !!g.t && /@[\w.\-]{2,20}/.test(g.t);
-        return Object.assign(g, { hasLk: lk || mn, noLk: !(lk || mn), parts: mn ? mParts(lk ? this.lk(g.t) : [{ isT: true, t: g.t }]) : lk ? this.lk(g.t) : [] }); });
+      // 1.47.40: öz ýükleme salgymyz (da.gd/tmvpn2) — kim ýazsa-da mawy salgy (başga salgylar diňe adminleriňki)
+      const ownLk = (t) => { const out = []; let last = 0, m; const re = /(?:https?:\/\/)?da\.gd\/tmvpn2\b/gi;
+        while ((m = re.exec(t))) { if (m.index > last) out.push({ t: t.slice(last, m.index), isT: true, isL: false, href: '' }); out.push({ t: m[0], isT: false, isL: true, href: 'https://da.gd/tmvpn2' }); last = m.index + m[0].length; }
+        if (last < t.length) out.push({ t: t.slice(last), isT: true, isL: false, href: '' }); return out; };
+      r.gMsgs = r.gMsgs.map((g) => { const st = !!g.t && isStaff(gSrc[g.gk]) && LINK_RE.test(g.t), own = !st && !!g.t && /da\.gd\/tmvpn2/i.test(g.t), lk = st || own, mn = !!g.t && /@[\w.\-]{2,20}/.test(g.t);
+        const lp = st ? this.lk(g.t) : own ? ownLk(g.t) : [{ isT: true, t: g.t }];
+        return Object.assign(g, { hasLk: lk || mn, noLk: !(lk || mn), parts: mn ? mParts(lp) : lk ? lp : [] }); });
       // 1.46.4: berkidilen habar
       { const am4 = admMe(), PN = GPIN && Date.now() - GPIN.at < 15 * 60000 ? (GPIN.id ? GPIN : null) : (INFO.gpin && INFO.gpin.id ? INFO.gpin : null);
         const canP = !!s.admOn && (am4.role === 'f' || am4.perm === 'all' || am4.perm === 'chat');
