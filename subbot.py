@@ -963,7 +963,9 @@ def app_meta(cfg):
     except Exception: ai_on = False
     if ai_on: out.append("#tvai: 1")
     mv_ = [d_ for d_, u_ in (cfg.get("devs") or {}).items() if u_.get("mvto")][-1500:]   # 1.47: täze programma geçirilen köne telefonlar — Global chatda görünmeýär
-    if cfg.get("gbans") or mv_: out.append("#tvban: " + ",".join(list(cfg.get("gbans") or [])[-200:] + mv_))
+    ub_ = set(cfg.get("ubans") or [])
+    gb_ = [d_ for d_ in (cfg.get("gbans") or []) if d_ not in ub_]   # 1.47.41: doly gadaganlaryň öňki habarlary Global chatda galýar (adynyň ýanynda «BAN») — diňe ýazyp bilmeýär
+    if gb_ or mv_: out.append("#tvban: " + ",".join(gb_[-200:] + mv_))
     if cfg.get("ubans"): out.append("#tvuban: " + ",".join(cfg["ubans"][-1000:]))   # 1.47.21: möhletsiz gadaganlyk — sanaw uly bolup biler
     seen_, devs_ = set(), cfg.get("devs") or {}
     for x in sorted((cfg.get("apw") or {}).values(), key=lambda x: x.get("role") != "f"):   # 1.16: 👑 Owner / 🛡 Admin
@@ -3931,7 +3933,8 @@ def app_user_info(a, dv):
             "ban": dv in set(a.get("gbans") or []) or dv in set(a.get("ubans") or []), "mv": u_.get("mvf") or ""}
 
 def app_g_purge(dv):
-    """1.47: gadagan edilen ulanyjynyň Global chat habarlary pozulýar (Firestore + VPS). Dönüş: pozulan sany."""
+    """Ulanyjynyň Global chat habarlary pozulýar (Firestore + VPS). Dönüş: pozulan sany.
+    1.47.41: diňe admin «Bu ulanyjynyň ähli habarlary» saýlanda (gdelall) — doly gadaganlykda däl."""
     a = app_cfg(load_db()); fid = a.get("fid")
     if not fid or not DEV_RE.match(dv or ""): return 0
     gids = set()
@@ -4015,7 +4018,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 • «Serwerleriň köpüsi n/a», «serwerler işlemeýär»: «Işlemeýän serwerler 10 minutyň içinde sanawdan aýrylýar, täzeleri yzygiderli goşulýar. «Awtomatik» saýlaň — işleýän serwere özi birikýär.»
 • «PUBG-e girip bolmaýar», «PUBG serweri işlemeýär», «oýna girenok», «oýunda kesilýär»: 1) iň täze wersiýany gurnaň — PUBG serwerleri birikmezden öň oýnuň ýoly (UDP) bilen barlanýar, oýna goýbermeýän serwer n/a bolup aşakda galýar we saýlanmaýar; 2) baş sahypadaky «PUBG» düwmesine basyň — barlagdan geçen serwere özi birikýär (mugt PUBG öçük bolsa — aşakdaky PUBG faktyna görä diňe Premium-da); 3) oýun wagtynda serwer kesilse programma özi başga PUBG serwere geçýär.
 • «Global chatda habarym pozuldy», «habarym gitmedi»: «Global chatda TM-XXXXX kody bolan habarlar özi pozulýar (kod paýlaşmak gadagan) — kodyňyzy dostuňyza hususy habarda iberiň. Düzgüni bozýan habarlary adminler hem pozýar (hemmelerden şol bada).»
-• «Adynyň ýanynda gyzyl BAN näme?»: «Ol ulanyjy düzgün bozandygy üçin doly gadagan edildi — programmany ulanyp bilmeýär. Gadaganlygy diňe eýesi aýyrýar.»
+• «Adynyň ýanynda gyzyl BAN näme?»: «Ol ulanyjy düzgün bozandygy üçin doly gadagan edildi — programmany ulanyp we täzeden ýazyp bilmeýär (öňki habarlary chatda galýar). Gadaganlygy diňe eýesi aýyrýar.»
 • Surat («📷 [surat]») — suraty görýärsiň (habar bilen berilýär). Ekrandaky ýalňyşlygy / ýazgyny oka we şoňa görä kömek et (meselem «0 serwer», «birikmeýär», «paket nädogry» ekrany). Töleg çeki bolsa — aşakdaky «TÖLEG» düzgüni.
   Suratda näme bardygyna düşünmeseň ýa-da surat gelmedik bolsa: «Suratda näme mesele bar? Gysgaça ýazyp bilersiňizmi?».
 • TÖLEG GOLDAWDA KABUL EDILMEÝÄR. Ulanyjy «töledim», «pul geçirdim», «çek iberdim», «tölegimi barlaň» diýse (diňe iň soňky habar şol bolsa):
@@ -4939,6 +4942,7 @@ async def app_gmod(app):
     if not got: return
     now = time.time(); mutes = dict(a.get("gmutes") or {}); strikes = dict(a.get("gstrikes") or {})
     staff = {dv for x in (a.get("apw") or {}).values() if apw_valid(x) for dv in (x.get("hist") or []) + ([x["dev"]] if x.get("dev") else [])}
+    ub_, bat_ = set(a.get("ubans") or []), a.get("ban_at") or {}
     rows, last, junk, tmap = [], a.get("gmod_since"), [], {}
     for name, b, t in got:
         last = t
@@ -4958,7 +4962,8 @@ async def app_gmod(app):
     for i, (name, o) in enumerate(rows):
         dv, txt = str(o.get("i") or ""), str(o.get("t") or "")
         if dv in staff: continue
-        if float(mutes.get(dv) or 0) > now or dv in (a.get("ubans") or []): dele.append((name, dv, "mute")); continue
+        if float(mutes.get(dv) or 0) > now: dele.append((name, dv, "mute")); continue
+        if dv in ub_ and fs_epoch(tmap.get(name)) >= int(bat_.get(dv) or 0): dele.append((name, dv, "mute")); continue   # 1.47.41: doly gadagan — diňe gadaganlykdan SOŇ ýazylan habar (serweriň wagty); öňkiler galýar
         if GCHAT_LINK.search(txt): dele.append((name, dv, "link")); continue
         if GP_CODE_RE.search(txt): dele.append((name, dv, "code")); continue   # 1.47.41: TM-kod (köne wersiýalardan gelen hem)
         if GCHAT_BAD.search(txt): dele.append((name, dv, "bad")); continue
@@ -5631,7 +5636,7 @@ async def app_adm(app, dev, o):
                     if ks_:
                         k_, v = ks_[0]; exp_ = int(v.get("exp") or 0)
                         await asyncio.to_thread(app_send, dv, {"k": "prem", "key": k_, "d": 0 if not exp_ else max(1, round((exp_ - now) / 86400)), "exp": exp_})
-                if on_: asyncio.create_task(asyncio.to_thread(app_g_purge, dv))   # 1.47: gadagan — Global chatdaky habarlary pozulýar
+                # 1.47.41: gadaganlykda Global chatdaky öňki habarlary POZULMAÝAR (eýesiniň islegi) — gerek bolsa «Bu ulanyjynyň ähli habarlary» (gdelall)
                 try: RUN.__setitem__("app_dirty", True)   # 1.47: fonda (admin jogaby garaşmasyn)
                 except Exception as e2: RUN["app_err"] = str(e2)[:150]
         elif act == "mksel" and f_:   # 1.44: eýesi profilden satyjy edýär (açar söz özi döredilýär we telefona gidýär) ýa-da aýyrýar
