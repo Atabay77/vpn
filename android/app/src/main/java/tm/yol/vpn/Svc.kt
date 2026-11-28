@@ -107,7 +107,28 @@ object State {
             while (!pool.isTerminated && !done.get() && System.currentTimeMillis() < end) pool.awaitTermination(80, java.util.concurrent.TimeUnit.MILLISECONDS)
             pool.shutdownNow(); r = got
         }
+        if (stop == null) r = hyRetry(list, r, cb)   // 1.47.34: birikmek üçin ölçegde däl (garaşdyrmasyn)
         pingAt = System.currentTimeMillis()
+        return r
+    }
+
+    /** 1.47.34: Hysteria (UDP) umumy Xray-da n/a bolsa — birikmedäki sazlamanyň özi bilen ýene bir gezek (aýratyn Xray, HTTPS).
+     *  Ulanyjy n/a Hysteria-a birigende saýtlar açylýardy. Ýalňyşlygyň sebäbi err-e ýazylýar (diňe adminlere görkezilýär). */
+    val hyErr = ConcurrentHashMap<String, String>()
+    private fun hyRetry(list: List<Server>, r0: Map<String, Long>, cb: (Server, Long) -> Unit): Map<String, Long> {
+        val r = HashMap(r0)
+        list.forEach { if ((r[it.key] ?: -1L) > 0) hyErr.remove(it.key) }
+        val xs = list.filter { it.proto == "Hysteria" && (r[it.key] ?: -1L) <= 0 }
+        if (xs.isEmpty()) return r
+        val got = ConcurrentHashMap<String, Long>()
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(minOf(xs.size, 3))
+        xs.forEach { s -> pool.execute {
+            val v = runCatching { Libv2ray.measureOutboundDelay(Cfg.full(s.uri, false), PING) }
+                .onFailure { e -> hyErr[s.key] = (e.message ?: e.javaClass.simpleName).replace(Regex("\\s+"), " ").take(140) }.getOrDefault(-1L)
+            if (v > 0) { hyErr.remove(s.key); got[s.key] = v; runCatching { cb(s, v) } } else if (!hyErr.containsKey(s.key)) hyErr[s.key] = "-1"
+        } }
+        pool.shutdown(); pool.awaitTermination(20, java.util.concurrent.TimeUnit.SECONDS); pool.shutdownNow()
+        r.putAll(got)
         return r
     }
 
@@ -120,7 +141,10 @@ object State {
     fun bad(s: Server): Boolean { val f = chkOf(s) ?: return false; return !f.ok || (s.game && f.cc.isNotEmpty() && f.cc != "RU") }
     fun badKey(k: String): Boolean = Sub.list.firstOrNull { it.key == k }?.let { bad(it) } ?: false
     fun fullAll(ctx: Context, list: List<Server>, each: ((Server, Pinger.Full) -> Unit)? = null): Map<String, Pinger.Full>? {
-        val r = Pinger.runFull(list, each = { s, f -> chk[s.key] = f to System.currentTimeMillis(); pings[s.key] = if (f.ok) f.ms else -1L; each?.invoke(s, f) }) ?: return null
+        val r = Pinger.runFull(list, each = { s, f ->
+            // 1.47.34: Hysteria umumy Xray-da jogap bermedi, ýöne aýratyn barlagda ms bar — «işlemeýär» diýilmeýär (barlanmadyk galýar)
+            if (!(s.proto == "Hysteria" && f.ms <= 0 && (pings[s.key] ?: -1L) > 0)) { chk[s.key] = f to System.currentTimeMillis(); pings[s.key] = if (f.ok) f.ms else -1L }
+            each?.invoke(s, f) }) ?: return null
         fullAt = System.currentTimeMillis()
         runCatching {   // bota: işlemeýänler (-1) we PUBG serwerleriniň çykyş ýurdy
             val o = org.json.JSONObject(); var bad = 0
