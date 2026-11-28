@@ -1,4 +1,4 @@
-import os, sys, io, re, json, marshal, html, uuid, base64, asyncio, types, zipfile, shutil, fcntl, logging, datetime, time, socket, random, hashlib, hmac, warnings, unicodedata, threading
+import os, sys, io, re, json, marshal, html, uuid, base64, asyncio, types, zipfile, shutil, fcntl, logging, datetime, time, socket, random, hashlib, hmac, warnings, unicodedata, threading, atexit
 import urllib.request, urllib.parse, urllib.error
 from contextlib import contextmanager
 from concurrent.futures import ThreadPoolExecutor
@@ -93,17 +93,16 @@ def db_lock():
         try: fcntl.flock(fp, fcntl.LOCK_UN)
         finally: fp.close()
 
-# 1.47: baza her okalanda faýl täzeden açylmaýar — üýtgemedik bolsa (wagt, ölçeg) ýatdaky nusga (bot haýallaýardy:
-# programmadan gelen her habarda baza 6–10 gezek okalýardy)
-_DBC = {"key": None, "blob": None, "ro": None}
-_DBC_LOCK = threading.Lock()
-def _db_key():
-    st_ = os.stat(DB_FILE); return (st_.st_mtime_ns, st_.st_size, st_.st_ino)
+# 1.47.35: baza RAM-da (esasy nusga) — her üýtgemede faýl täzeden ýazylmaýar / okalmaýar. Profil (py-spy): botuň CPU-synyň
+# ~50%-i her habarda tutuş bazany JSON-a ýazmak (save_db) we yzyndan täzeden okamakdy (telefonlaryň ping hasabaty — app_x_report).
+# Indi: üýtgeme RAM-da; diske fonda 2 sekuntda bir (üýtgän bolsa), bot ýapylanda / täzeden açylanda hem. Bot çökse iň köp ~2 sn ýitýär.
+_MEM = {"db": None, "dirty": False}
+_DBC = {"blob": None, "ro": None}   # RAM nusgasynyň marshal görnüşi (okamak üçin nusgalar şondan — JSON-dan 5–10 esse çalt)
+_DBC_LOCK = threading.RLock()
+_FLUSH_LOCK = threading.Lock()
 
-def _db_fill():
-    k_ = _db_key()
-    with _DBC_LOCK:
-        if _DBC["key"] == k_ and _DBC["blob"] is not None: return _DBC["blob"]
+def _db_disk():
+    if not os.path.exists(DB_FILE): return json.loads(json.dumps(DEFAULT_DB))
     try:
         with open(DB_FILE, encoding="utf-8") as f: db = json.load(f)
         if not isinstance(db, dict): raise ValueError("root is not an object")
@@ -113,38 +112,66 @@ def _db_fill():
         raise RuntimeError(f"subbot.json bozuk, kopyası: {bak} ({e})")
     for k, v in DEFAULT_DB.items():
         db.setdefault(k, json.loads(json.dumps(v)))
-    blob = marshal.dumps(db)
-    with _DBC_LOCK: _DBC.update(key=k_, blob=blob, ro=None)
-    return blob
+    return db
+
+def _mem():
+    """Esasy nusga (_DBC_LOCK içinde çagyrylýar)."""
+    if _MEM["db"] is None: _MEM["db"] = _db_disk()
+    return _MEM["db"]
+
+def _db_fill():
+    with _DBC_LOCK:
+        if _DBC["blob"] is None: _DBC["blob"] = marshal.dumps(_mem())
+        return _DBC["blob"]
+
+def _db_changed():
+    with _DBC_LOCK: _MEM["dirty"] = True; _DBC.update(blob=None, ro=None)
 
 def load_db():
-    if not os.path.exists(DB_FILE):
-        return json.loads(json.dumps(DEFAULT_DB))
     return marshal.loads(_db_fill())   # özbaşdak nusga (üýtgetmek bolýar)
 
 def load_db_ro():
     """1.47: diňe okamak üçin (üýtgetmeli däl!) — iň çalt: ýatdaky umumy nusga."""
-    if not os.path.exists(DB_FILE): return json.loads(json.dumps(DEFAULT_DB))
-    blob = _db_fill()
     with _DBC_LOCK:
-        if _DBC["blob"] is blob and _DBC["ro"] is not None: return _DBC["ro"]
-    ro = marshal.loads(blob)
-    with _DBC_LOCK:
-        if _DBC["blob"] is blob: _DBC["ro"] = ro
-    return ro
+        if _DBC["ro"] is None: _DBC["ro"] = marshal.loads(_db_fill())
+        return _DBC["ro"]
 
 def save_db(db):
-    tmp = DB_FILE + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f: json.dump(db, f, ensure_ascii=False, separators=(",", ":"))   # 1.47: gysga — baza uly, her ýazgy çalt bolsun
-    os.replace(tmp, DB_FILE)
-    with _DBC_LOCK: _DBC.update(key=None, blob=None, ro=None)
+    """Tutuş bazany çalyşmak (load_db nusgasy üýtgedilip). Diske fonda ýazylýar (db_flush)."""
+    with _DBC_LOCK: _MEM["db"] = db; _db_changed()
+
+def db_flush():
+    """Üýtgän bolsa diske ýazmak (atomik). Fonda 2 sn-da bir, ýapylanda we ätiýaçlykdan öň."""
+    with _FLUSH_LOCK:
+        with _DBC_LOCK:
+            if not _MEM["dirty"] or _MEM["db"] is None: return False
+            blob = _db_fill(); _MEM["dirty"] = False
+        try:
+            tmp = DB_FILE + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f: json.dump(marshal.loads(blob), f, ensure_ascii=False, separators=(",", ":"))
+            os.replace(tmp, DB_FILE)
+            return True
+        except Exception:
+            with _DBC_LOCK: _MEM["dirty"] = True   # indiki gezek gaýtadan
+            raise
+
+def db_reload():
+    """Faýl daşyndan çalşyldy (ätiýaçlykdan dikeltmek) — RAM nusgasy taşlanýar."""
+    with _DBC_LOCK: _MEM.update(db=None, dirty=False); _DBC.update(blob=None, ro=None)
+
+def _db_flush_loop():
+    while True:
+        time.sleep(2)
+        try: db_flush()
+        except Exception as e: print("db flush:", e, file=sys.stderr)
+threading.Thread(target=_db_flush_loop, name="dbflush", daemon=True).start()
+atexit.register(lambda: db_flush())
 
 def mutate(fn):
-    with db_lock():
-        db = load_db()
-        r = fn(db)
-        save_db(db)
-        return r
+    with db_lock(), _DBC_LOCK:
+        db = _mem()
+        try: return fn(db)
+        finally: _db_changed()
 
 
 # ───────── logs ─────────
@@ -5898,7 +5925,7 @@ def restore_backup(data):
         elif n_.startswith("relay/"):
             dst = os.path.realpath(os.path.join(RELAY_DATA, n_[6:]))
             if dst.startswith(rroot + os.sep): put(dst, zf.read(n_)); rn += 1
-    with _DBC_LOCK: _DBC.update(key=None, blob=None, ro=None)
+    db_reload()
     with _OUT_LOCK: _OUTQ["d"] = None
     return done, rn
 
@@ -5960,6 +5987,8 @@ STATE_HANDOFF = {}
 
 def make_backup():
     """Botun bütün verisi: ayarlar, veritabanı, loglar, banner'lar, ülke önbellekleri, AI sohbet kayıtları."""
+    try: db_flush()   # 1.47.35: RAM-daky soňky üýtgemeler hem ätiýaçlyga girsin
+    except Exception: pass
     buf = io.BytesIO(); n = 0
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         for f in [DB_FILE, SA_FILE, ENV_FILE, VIP_LOG, AUDIT_LOG, USERS_LOG, GEO_FILE, EXIT_FILE, "/root/sohbet.txt", os.path.abspath(__file__), BANNER_FILE]:
@@ -13310,7 +13339,7 @@ def check_new_bot(path):
 
 def restart_self():
     """Aynı süreçte yeni dosyayla yeniden başlar (systemd için PID değişmez)."""
-    try: app_out_flush(True); app_mut_flush()   # 1.47: giden habarlaryň nobaty / garaşýan ýazgylar ýitmesin
+    try: app_out_flush(True); app_mut_flush(); db_flush()   # 1.47: giden habarlaryň nobaty / garaşýan ýazgylar ýitmesin (1.47.35: RAM bazasy hem)
     except Exception: pass
     os.execv(sys.executable, [sys.executable, SELF])
 
