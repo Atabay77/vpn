@@ -71,7 +71,7 @@ object Pinger {
     }
 
     /** Ýerli porta iki sorag (KeepAlive). Dönüş: ms ýa-da -1. */
-    fun measure(port: Int, host: String = HOST, path: String = PATH, firstMs: Int = 5000, secondMs: Int = 3000): Long = runCatching {
+    fun measure(port: Int, host: String = HOST, path: String = PATH, firstMs: Int = 7000, secondMs: Int = 3000): Long = runCatching {
         Socket().use { so ->
             so.tcpNoDelay = true
             so.connect(InetSocketAddress("127.0.0.1", port), 1000)

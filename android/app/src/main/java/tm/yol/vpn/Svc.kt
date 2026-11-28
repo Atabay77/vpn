@@ -107,27 +107,29 @@ object State {
             while (!pool.isTerminated && !done.get() && System.currentTimeMillis() < end) pool.awaitTermination(80, java.util.concurrent.TimeUnit.MILLISECONDS)
             pool.shutdownNow(); r = got
         }
-        if (stop == null) r = hyRetry(list, r, cb)   // 1.47.34: birikmek üçin ölçegde däl (garaşdyrmasyn)
+        if (stop == null) r = retry(list, r, cb)   // 1.47.34 (1.47.36: ähli serwerler): birikmek üçin ölçegde däl (garaşdyrmasyn)
         pingAt = System.currentTimeMillis()
         return r
     }
 
-    /** 1.47.34: Hysteria (UDP) umumy Xray-da n/a bolsa — birikmedäki sazlamanyň özi bilen ýene bir gezek (aýratyn Xray, HTTPS).
-     *  Ulanyjy n/a Hysteria-a birigende saýtlar açylýardy. Ýalňyşlygyň sebäbi err-e ýazylýar (diňe adminlere görkezilýär). */
-    val hyErr = ConcurrentHashMap<String, String>()
-    private fun hyRetry(list: List<Server>, r0: Map<String, Long>, cb: (Server, Long) -> Unit): Map<String, Long> {
+    /** 1.47.36: umumy Xray-da (Pinger) n/a ýa-da ölçenmedik (wagt ýetmedi) serwerler — köne usul bilen (1.47.30-a çenli: her serwer
+     *  aýratyn Xray, birikmedäki sazlama, HTTPS) ýene bir gezek. Öň diňe Hysteria-dy; köp serwer (SS, VLESS hem) nähak n/a görünýärdi.
+     *  Sebäbi why-a ýazylýar (diňe adminlere görkezilýär). */
+    val why = ConcurrentHashMap<String, String>()
+    private fun retry(list: List<Server>, r0: Map<String, Long>, cb: (Server, Long) -> Unit): Map<String, Long> {
         val r = HashMap(r0)
-        list.forEach { if ((r[it.key] ?: -1L) > 0) hyErr.remove(it.key) }
-        val xs = list.filter { it.proto == "Hysteria" && (r[it.key] ?: -1L) <= 0 }
+        list.forEach { if ((r[it.key] ?: -1L) > 0) why.remove(it.key) }
+        val xs = list.filter { (r[it.key] ?: -1L) <= 0 }
         if (xs.isEmpty()) return r
         val got = ConcurrentHashMap<String, Long>()
-        val pool = java.util.concurrent.Executors.newFixedThreadPool(minOf(xs.size, 3))
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(minOf(xs.size, 8))
         xs.forEach { s -> pool.execute {
-            val v = runCatching { Libv2ray.measureOutboundDelay(Cfg.full(s.uri, false), PING) }
-                .onFailure { e -> hyErr[s.key] = (e.message ?: e.javaClass.simpleName).replace(Regex("\\s+"), " ").take(140) }.getOrDefault(-1L)
-            if (v > 0) { hyErr.remove(s.key); got[s.key] = v; runCatching { cb(s, v) } } else if (!hyErr.containsKey(s.key)) hyErr[s.key] = "-1"
+            val v = if (s.proto != "Hysteria" && !tcpOk(s, 2000)) { why[s.key] = "TCP: serwere birikip bolmady"; -1L }
+                else runCatching { Libv2ray.measureOutboundDelay(Cfg.full(s.uri, false), PING) }
+                    .onFailure { e -> why[s.key] = (e.message ?: e.javaClass.simpleName).replace(Regex("\\s+"), " ").take(140) }.getOrDefault(-1L)
+            if (v > 0) { why.remove(s.key); got[s.key] = v; runCatching { cb(s, v) } } else if (!why.containsKey(s.key)) why[s.key] = "jogap ýok"
         } }
-        pool.shutdown(); pool.awaitTermination(20, java.util.concurrent.TimeUnit.SECONDS); pool.shutdownNow()
+        pool.shutdown(); pool.awaitTermination(30, java.util.concurrent.TimeUnit.SECONDS); pool.shutdownNow()
         r.putAll(got)
         return r
     }
@@ -142,8 +144,12 @@ object State {
     fun badKey(k: String): Boolean = Sub.list.firstOrNull { it.key == k }?.let { bad(it) } ?: false
     fun fullAll(ctx: Context, list: List<Server>, each: ((Server, Pinger.Full) -> Unit)? = null): Map<String, Pinger.Full>? {
         val r = Pinger.runFull(list, each = { s, f ->
-            // 1.47.34: Hysteria umumy Xray-da jogap bermedi, ýöne aýratyn barlagda ms bar — «işlemeýär» diýilmeýär (barlanmadyk galýar)
-            if (!(s.proto == "Hysteria" && f.ms <= 0 && (pings[s.key] ?: -1L) > 0)) { chk[s.key] = f to System.currentTimeMillis(); pings[s.key] = if (f.ok) f.ms else -1L }
+            // 1.47.36: barlagyň özi serwere ýetip bilmedi (ms ýok) — netije belli däl, «işlemeýär» diýilmeýär (öň n/a bolýardy, ähli serwerlerde)
+            if (f.ms > 0) {
+                chk[s.key] = f to System.currentTimeMillis(); pings[s.key] = f.ms
+                val w = if (!f.dns) "DNS işlemeýär" else if (f.kbps < Pinger.MIN_KBPS) "ýükleme: ${maxOf(f.kbps, 0)} KB/s" else if (s.game && f.cc.isNotEmpty() && f.cc != "RU") "çykyş ${f.cc} (Russiýa däl)" else ""
+                if (w.isNotEmpty()) why[s.key] = w else why.remove(s.key)
+            }
             each?.invoke(s, f) }) ?: return null
         fullAt = System.currentTimeMillis()
         runCatching {   // bota: işlemeýänler (-1) we PUBG serwerleriniň çykyş ýurdy
