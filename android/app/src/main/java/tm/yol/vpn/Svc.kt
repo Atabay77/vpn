@@ -260,6 +260,26 @@ object State {
         ms = got[pick] ?: 0L
         return pick
     }
+    val DL_URLS = listOf("http://cachefly.cachefly.net/100kb.test", "http://speedtest.tele2.net/100KB.zip")
+    /** 1.47.39: VPN arkaly (ýerli HTTP proksi) 100 KB ýüklenýärmi — iki salgydan biri ýetýär. */
+    fun dlOk(port: Int, urls: List<String> = DL_URLS): Boolean {
+        val proxy = java.net.Proxy(java.net.Proxy.Type.HTTP, java.net.InetSocketAddress("127.0.0.1", port))
+        for (u in urls) {
+            val n = runCatching {
+                val c = java.net.URL(u).openConnection(proxy) as java.net.HttpURLConnection
+                c.connectTimeout = 8000; c.readTimeout = 8000; c.useCaches = false
+                try {
+                    if (c.responseCode != 200) 0 else c.inputStream.use { inp ->
+                        val buf = ByteArray(16384); var got = 0; val end = System.currentTimeMillis() + 12_000
+                        while (got < 100_000 && System.currentTimeMillis() < end) { val k = inp.read(buf); if (k < 0) break; got += k }
+                        got
+                    }
+                } finally { c.disconnect() }
+            }.getOrDefault(0)
+            if (n >= 100_000) return true
+        }
+        return false
+    }
     const val PING = "https://www.gstatic.com/generate_204"
 }
 
@@ -327,6 +347,20 @@ class Svc : VpnService() {
     }
 
     @Volatile private var dnsPort = 0; @Volatile private var dnsBad = 0; @Volatile private var dnsAt = 0L
+    @Volatile private var dlAt = 0L
+    /** Bagly serwer ýüklemeden geçmedi: erbet diýip bellenýär (40 minut saýlanmaýar), bota habar, başga serwere geçilýär. */
+    private fun dlFail() {
+        val a = State.active ?: return
+        val now = System.currentTimeMillis()
+        State.chk[a.key] = Pinger.Full(maxOf(State.ms, 1L), true, "", -1) to now
+        State.why[a.key] = "birikip durka 100 KB ýüklenmedi"
+        runCatching { Msg.send(this, org.json.JSONObject().put("k", "pr").put("p", org.json.JSONObject().put(a.hp, -1)).put("why", "dl")) }
+        if (now - movedAt < 60_000L) return
+        movedAt = now
+        if (State.selected(this)?.key == a.key) State.selectSameAuto(this)   // elle saýlanan serwer hem işlemeýär — awtomatik (şol bölüm)
+        Msg.events.add(org.json.JSONObject().put("k", "dlsw").put("c", a.country))
+        runCatching { startService(Intent(this, Svc::class.java)) }
+    }
     private fun health() {
         val c = core ?: return
         val v = runCatching { c.measureDelay(State.PING) }.getOrDefault(-1L)
@@ -344,6 +378,13 @@ class Svc : VpnService() {
                 }
             }
             if (dnsBad < 2) State.dead = false
+            // 1.47.39: hakyky ýükleme — 2,5 minutda bir (birikenden ~20 sn soň ilkinji) 100 KB. Ping bar, ýöne maglumat gelmeýär (YouTube açylmaýar,
+            // «birikýär ↔ birikdi») — serwer erbet diýip bellenýär we iň gowy başga serwere özi geçilýär (eýesiniň islegi).
+            val port = State.socks
+            if (dnsBad < 2 && port > 0 && now - dlAt > 150_000L && State.online(this)) {
+                dlAt = now
+                if (!State.dlOk(port) && !State.dlOk(port) && State.now == State.ON && State.online(this)) dlFail()
+            }
             return
         }
         if (++bad >= 2) {
@@ -396,6 +437,7 @@ class Svc : VpnService() {
             val port = 20000 + java.security.SecureRandom().nextInt(20000)
             val cfg = Cfg.full(s.uri, true, port, port + 1)
             dnsPort = port + 1; dnsBad = 0; dnsAt = System.currentTimeMillis() - 40_000L   // ilkinji DNS barlagy birikenden ~20 sn soň
+            dlAt = System.currentTimeMillis() - 150_000L   // 1.47.39: ilkinji ýükleme barlagy hem ~20 sn soň
             Libv2ray.initCoreEnv(filesDir.absolutePath, "")
             val b = Builder().setSession(getString(R.string.app_name)).setMtu(1500)
                 .addAddress("172.19.0.1", 30).addRoute("0.0.0.0", 0)

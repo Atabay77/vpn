@@ -1689,6 +1689,8 @@
       C.say('⚠️ ' + (e.w === 'pubg' ? ({ ru: 'Серверы PUBG сейчас не работают — подключено к обычному', tr: 'PUBG sunucuları şu anda çalışmıyor — normal sunucuya bağlandı' }[s.lang] || 'PUBG serwerleri häzir işlemeýär — adaty serwere birikdirildi')
         : ({ ru: 'Коды Premium сейчас обновляются — подключено к бесплатному', tr: 'Premium kodları şu anda yenileniyor — ücretsiz koda bağlandı' }[s.lang] || 'Premium kodlar häzir täzelenýär — mugt koda birikdirildi')));
       if (e.w === 'pubg') up.pubg = false; else { up.autoP = false; up.autoB = false; up.pick = -1; }
+    } else if (e.k === 'dlsw') {   // 1.47.39: bagly serwerde 100 KB ýüklenmedi — başga serwere özi geçildi
+      C.say('⚠️ ' + ({ ru: 'Сервер не загружал данные — переключаемся на другой', tr: 'Sunucu veri indirmiyordu — başka sunucuya geçiliyor' }[s.lang] || 'Serwer maglumat ýüklemedi — başga serwere geçilýär'));
     } else if (e.k === 'pgna') {   // 1.47.2: PUBG serwerleri N/A — düwme özi öçdi, birikme üýtgemedi
       up.pubg = false; C.say('⚠️ ' + ({ ru: 'Серверы PUBG сейчас не отвечают (N/A) — кнопка выключена, попробуйте позже', tr: 'PUBG sunucuları şu an yanıt vermiyor (N/A) — düğme kapatıldı, sonra tekrar deneyin' }[s.lang] || 'PUBG serwerleri häzir jogap bermeýär (N/A) — düwme öçürildi, soňrak synanyşyň'));
     } else if (e.k === 'plock') {   // 1.43: Premium serwer saýlandy (Premium ýok)
