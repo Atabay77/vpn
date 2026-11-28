@@ -1618,8 +1618,18 @@ def app_pubg_ok(a, now=None):
     1.47.31: diňe hakyky çykyş IP-si Russiýa bolanlar (adyndaky baýdaga / PUBG pingine däl) — eýesiniň islegi.
     1.47.41: UDP — Türkmen telefonlarynyň netijesi esasy (VPS ABŞ-da — onuň synagy Türkmenistanyň ýoluny görkezmeýär): telefonda UDP geçen — goşulýar
     (VPS synagy geçmese hem), 2 telefonda geçmedik — aýrylýar (VPS synagy geçse hem)."""
+    return app_ru_proven(a, now) & app_pubg_udp(a, now)
+
+def app_pubg_udp(a, now=None):
+    """1.47.42: oýna goýberýän (UDP geçirýän) kodlar — ýurduna garamazdan: VPS synagy ýa-da Türkmen telefonynda UDP geçen; 2 telefonda geçmedik — ýok."""
     pok, pbad = app_pu_sets(a, now)
-    return (app_ru_proven(a, now) & (app_udp_ok(a, now) | pok)) - pbad
+    return (app_udp_ok(a, now) | pok) - pbad
+
+def app_pubg_all(a, now=None):
+    """1.47.42: PUBG — ähli ýurtlar (eýesiniň islegi): Russiýa (subut edilen) ýa-da Russiýa däl, ýöne Türkmen telefonlaryndan oýun ms-i gowy;
+    ikisinde hem oýna goýbermeli (UDP). Öň diňe Russiýa — beýlekiler (app_eu_good) UDP şerti sebäpli hiç haçan goşulmaýardy."""
+    u_ = app_pubg_udp(a, now)
+    return (app_ru_proven(a, now) & u_) | (app_eu_good(a, now) & u_)
 
 async def app_ru_loop(app):
     await asyncio.sleep(90)
@@ -1687,7 +1697,7 @@ def app_x_named(base_codes, a):
     hosts = [code_host(v["c"]) for v in xs.values() if code_host(v["c"])]
     try: geo = geo_lookup(hosts)
     except Exception: geo = {}
-    out = []; pg_ok = app_pubg_ok(a); ru_ok = app_ru_proven(a) & pg_ok; eu_ok = app_eu_good(a) & pg_ok   # 1.47.19: UDP geçirmeýän — PUBG däl
+    out = []; ru_ok = app_pubg_ok(a); eu_ok = app_eu_good(a) & app_pubg_udp(a)   # 1.47.19: UDP geçirmeýän — PUBG däl; 1.47.42: Russiýa däl hem (ms gowy bolsa)
     for k, v in sorted(xs.items(), key=lambda kv: (kv[1].get("src") != "m", kv[1].get("ts", 0))):
         # 1.47: kanal abunasynyň kodlary derrew sanawda (supervpntm ýaly); işlemeýänler telefon hasabatynda aýrylýar
         cc = exit_country(v["c"], geo)[0] or ""
@@ -2844,7 +2854,7 @@ def app_sync(force=False):
                 if hp_: php.add(hp_)
                 if code_key(c) not in keys: keys.add(code_key(c)); codes.append(c)
         plast = {k_: v_ for k_, v_ in plast.items() if k_ in {hashlib.md5(u.encode()).hexdigest()[:8] for u in psubs}}
-        ru_ok_ = app_pubg_ok(cfg)   # 1.47.31: diňe çykyş IP-si Russiýa subut edilen we UDP geçirýän kanal kodlary
+        ru_ok_ = app_pubg_all(cfg)   # 1.47.31: UDP geçirýän kanal kodlary; 1.47.42: Russiýa ýa-da oýun ms-i gowy beýleki ýurtlar
         codes = [c for c in codes if not app_is_game(c) or app_x_hp(c) in php or app_x_hp(c) in ru_ok_]   # 1.47.17: PUBG — Premium abunasy (diňe Premium-da) ýa-da kanaldan synalyp çykyşy Russiýa subut edilen (Free)
         keys = {code_key(c) for c in codes}
         try:   # 1.47.15: her serweriň çeşmesi (diňe eýesiniň admin panelinde görünýär — ulanyjylara gitmeýär)
@@ -4114,7 +4124,7 @@ async def app_ai_reply(app, tid):
     rules_ = APP_AI_RULES.replace("her birikme 1 sagat dowam edýär (profilde nigini üýtgedenlere 1,5 sagat), soň täzeden birigip bolýar",
                                   "birikme wagty çäksiz" if sm_ == 0 else f"her birikme {app_sess_txt(sm_)} dowam edýär (profilde nigini üýtgedenlere {app_sess_txt(sm_ + 30)}), soň täzeden birigip bolýar")
     pubg_ = ("Mugt PUBG serwerleri HÄZIR ÖÇÜK — PUBG diňe Premium-da." if a.get("pubg_free_off") else
-             "PUBG: mugt ulanyjylar üçin hem bar (baş sahypadaky «PUBG» düwmesi — hakyky Russiýa serwerleri; käwagt ýok bolsa birnäçe minutdan synanyň). Premium-da has durnukly PUBG serwerleri.")
+             "PUBG: mugt ulanyjylar üçin hem bar (baş sahypadaky «PUBG» düwmesi — Russiýa we beýleki ýurtlaryň oýna goýberýän, ms-i gowy serwerleri; iň çaltyna özi birikýär; käwagt ýok bolsa birnäçe minutdan synanyň). Premium-da has durnukly PUBG serwerleri. «Awtomatik» Russiýa serwerine birikmeýär (Russiýa diňe PUBG bölüminde).")
     rules_ = rules_.replace("{PUBG_FACT}", pubg_)
     u_ = (a.get("devs") or {}).get(t["dev"]) or {}; latest_ = str((a.get("upd_link") or {}).get("ver") or "")
     rules_ += ("\n\nULANYJY HAKDA (diňe zerur bolanda ulan, ulanyja sanama): programmasynyň wersiýasy: v" + str(u_.get("ver") or "?")
@@ -7418,7 +7428,7 @@ async def cmd_minver(u: Update, c: ContextTypes.DEFAULT_TYPE):
 
 def app_eu_view(a):
     """1.47.18: /pubgms — Türkmen telefonlaryndan ölçenen PUBG (Avrupa, Frankfurt) pingi."""
-    eu = app_eu_ms(a); ru = app_ru_proven(a); good = app_pubg_ok(a); uo = app_udp_ok(a); ut = a.get("udp_ok") or {}
+    eu = app_eu_ms(a); ru = app_ru_proven(a); good = app_pubg_all(a); uo = app_udp_ok(a); ut = a.get("udp_ok") or {}   # 1.47.42: Russiýa däl PUBG hem
     if not eu: return "🎮 <b>PUBG ms (Avrupa)</b>\nHenüz ölçüm yok — 1.47.19 telefonlar 20 dakikada bir ölçüp gönderir; bir sunucu en az 3 farklı telefonda ölçülünce görünür."
     ref = [eu[h] for h in ru if h in eu]
     src = {}

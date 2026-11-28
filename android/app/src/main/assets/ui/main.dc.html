@@ -2459,7 +2459,7 @@ class Component extends DCLogic {
     const uSub = (u) => u.model + ' · ' + { tk: '🇹🇲', ru: '🇷🇺', tr: '🇹🇷' }[u.lang] + ' · v' + u.ver;
     const myTk = s.chat.length ? (s.myTkSt || 'open') : '';
     const pv = (i) => s.pings[sv[i].id], okP = (i) => pv(i) != null && pv(i) >= 0, loads = [34, 58, 21, 72, 45, 18, 63, 29, 41];
-    const byP = sv.map((v, i) => i).filter((i) => !sv[i].game).filter(okP).sort((a, b) => pv(a) - pv(b)), bestI = byP.length ? byP[0] : -1;
+    const byP = sv.map((v, i) => i).filter((i) => !sv[i].ru).filter(okP).sort((a, b) => pv(a) - pv(b)), bestI = byP.length ? byP[0] : -1;
     const svIdx = (s.svTab === 'fast' ? byP.slice(0, 3) : s.svTab === 'fav' ? sv.map((v, i) => i).filter((i) => s.favs[sv[i].id]) : sv.map((v, i) => i)).filter((i) => !sv[i].game);
     const mkRow = (i, j) => {
       const v = sv[i], m = pv(i), nb = m == null || m < 0 ? 0 : m < 120 ? 4 : m < 250 ? 3 : m < 600 ? 2 : 1, c = m != null && m < 0 ? '#FF8A78' : m < 300 ? '#6FDB9C' : m < 800 ? '#FFD27A' : '#FF8A78', off = 'rgba(243,231,208,.18)', ld = loads[i % loads.length];

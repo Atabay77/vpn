@@ -205,8 +205,8 @@ object Sub {
                 val (flag, country, title) = splitName(name)
                 // 1.47: Özbegistan / Gazagystan serwerleri hem PUBG (öz baýdagy bilen)
                 val game = name.contains("🎮") || flag == "🇺🇿" || flag == "🇰🇿" || Regex("pubg|gaming|oýun|game|uzbek|kazak|kazakh", RegexOption.IGNORE_CASE).containsMatchIn(name)
-                val ru = game || flag == "🇷🇺" || country.equals("Russia", true) || country.equals("Rossiýa", true)
-                if (game) Server(flag.ifEmpty { "🇷🇺" }, country.ifEmpty { "Russia" }, title, proto, line, true, true)
+                val ru = flag == "🇷🇺" || country.equals("Russia", true) || country.equals("Rossiýa", true)   // 1.47.42: PUBG ähli ýurtlar — «ru» diňe hakyky Russiýa
+                if (game) Server(flag.ifEmpty { "🇷🇺" }, country.ifEmpty { "Russia" }, title, proto, line, true, ru || flag.isEmpty())
                 else Server(flag, country, title, proto, line, false, ru)
             }.toList().numbered()
     }

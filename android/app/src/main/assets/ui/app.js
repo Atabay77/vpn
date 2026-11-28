@@ -280,7 +280,7 @@
     SV = r.list.map((s) => {
       const c = CO[cc(s.flag)];
       const num = (String(s.country || '').match(/\s(\d{1,2})$/) || [])[1], sfx = num ? ' ' + num : '';
-      return { id: s.key, f: s.flag, n: c ? { tk: c[2] + sfx, ru: c[3] + sfx, tr: c[4] + sfx } : { tk: s.country, ru: s.country, tr: s.country }, t: s.title || s.country, p: s.proto, lat: c ? c[0] : 50, lon: c ? c[1] : 10, game: s.game, free: s.free !== false, both: !!s.both, lock: !!s.lock, e: s.err || '' };
+      return { id: s.key, f: s.flag, n: c ? { tk: c[2] + sfx, ru: c[3] + sfx, tr: c[4] + sfx } : { tk: s.country, ru: s.country, tr: s.country }, t: s.title || s.country, p: s.proto, lat: c ? c[0] : 50, lon: c ? c[1] : 10, game: s.game, ru: !!s.ru, free: s.free !== false, both: !!s.both, lock: !!s.lock, e: s.err || '' };
     });
     return r.pings;
   }

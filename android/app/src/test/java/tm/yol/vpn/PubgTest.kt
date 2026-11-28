@@ -72,6 +72,23 @@ class PubgTest {
         State.chk.clear(); Sub.list = emptyList()
     }
 
+    /** 1.47.42: PUBG ähli ýurtlar (oýna goýberse — UDP); «Awtomatik» Russiýa birikmeýär (baýdak ýa-da ölçenen çykyş). */
+    @Test fun allCountriesAutoNotRussia() {
+        val b = ss.substringBefore('#')
+        val l = Sub.parse("$b#🇩🇪 Germaniýa · 🎮 tm\n${b.replace("5.6.7.8", "5.6.7.7")}#🇷🇺 Russia · 🎮 tm")
+        val de = l[0]; val ru = l[1]
+        assertTrue(de.game && !de.ru); assertTrue(ru.game && ru.ru)
+        Sub.list = l
+        State.chk[de.key] = Pinger.Full(120, true, "DE", 200, 80) to System.currentTimeMillis()
+        assertFalse(State.bad(de)); assertFalse(State.ruOf(de))   // Germaniýa PUBG — indi bolýar (öň n/a)
+        State.chk[de.key] = Pinger.Full(120, true, "DE", 200, -1) to System.currentTimeMillis()
+        assertTrue(State.bad(de))   // UDP geçmese — oýna goýbermeýär
+        State.chk[de.key] = Pinger.Full(120, true, "RU", 200, 80) to System.currentTimeMillis()
+        assertTrue(State.ruOf(de)); assertFalse(State.bad(de))   // çykyşy Russiýa — PUBG-da bolýar, «Awtomatik» däl
+        assertTrue(State.ruOf(ru))
+        State.chk.clear(); Sub.list = emptyList()
+    }
+
     @Test fun gameTunConfigSplitsUdpWithStats() {
         val j = JSONObject(Cfg.full(ss, true, 30000, 30001, game = true))
         val outs = j.getJSONArray("outbounds"); val tags = (0 until outs.length()).map { outs.getJSONObject(it).getString("tag") }

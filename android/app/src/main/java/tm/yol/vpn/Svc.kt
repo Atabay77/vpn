@@ -74,7 +74,7 @@ object State {
     private fun cands(): List<Server> {
         val c = app
         if (c != null && pubg(c)) return Sub.list.filter { it.game && allowed(c, it) && !bad(it) }   // 1.47: PUBG düwmesi; 1.47.32: barlagdan geçmedik / Russiýa däl — ýok
-        val base = Sub.list.filter { !it.ru && !it.game && allowed(c, it) && !bad(it) }.ifEmpty { Sub.list.filter { !it.ru && allowed(c, it) && !bad(it) } }
+        val base = Sub.list.filter { !ruOf(it) && allowed(c, it) && !bad(it) }   // 1.47.42: «Awtomatik» — PUBG serwerleri hem (Russiýa däl bolsa); Russiýa diňe PUBG bölüminde
         if (c == null || Sub.free.isEmpty() || !Lic.prem(c)) return base
         if (autoBoth(c)) return base   // 1.47.9: Auto — ikisinden iň gowy ms
         return if (autoPrem(c)) base.filter { it.hp !in Sub.free || it.hp in Sub.both } else base.filter { it.hp in Sub.free }.ifEmpty { base }   // 1.46.4 (1.47: Premium-da kod ýok — bestFb mugta geçirýär)
@@ -139,16 +139,17 @@ object State {
     @Volatile var fullAt = 0L
     private const val CHK_TTL = 40 * 60_000L
     private fun chkOf(s: Server) = chk[s.key]?.takeIf { System.currentTimeMillis() - it.second < CHK_TTL }?.first
-    /** Barlagdan geçmedi (DNS ýok / ýüklenmeýär) ýa-da PUBG serweri Russiýa däl. */
-    fun bad(s: Server): Boolean { val f = chkOf(s) ?: return false; return !f.ok || (s.game && f.cc.isNotEmpty() && f.cc != "RU") || (s.game && f.udp < 0) }   // 1.47.41: PUBG — UDP geçmese oýna girip bolmaýar
+    /** Barlagdan geçmedi (DNS ýok / ýüklenmeýär) ýa-da PUBG serweri oýna goýbermeýär (UDP geçmeýär). 1.47.42: PUBG ähli ýurtlar (öň diňe Russiýa). */
+    fun bad(s: Server): Boolean { val f = chkOf(s) ?: return false; return !f.ok || (s.game && f.udp < 0) }   // 1.47.41: PUBG — UDP geçmese oýna girip bolmaýar
+    /** 1.47.42: Russiýa — adyndaky baýdak ýa-da telefonyň ölçän hakyky çykyş ýurdy («Awtomatik» Russiýa birikmeýär). */
+    fun ruOf(s: Server): Boolean = s.ru || chkOf(s)?.cc == "RU"
     fun badKey(k: String): Boolean = Sub.list.firstOrNull { it.key == k }?.let { bad(it) } ?: false
     fun fullAll(ctx: Context, list: List<Server>, each: ((Server, Pinger.Full) -> Unit)? = null): Map<String, Pinger.Full>? {
         val r = Pinger.runFull(list, each = { s, f ->
             // 1.47.36: barlagyň özi serwere ýetip bilmedi (ms ýok) — netije belli däl, «işlemeýär» diýilmeýär (öň n/a bolýardy, ähli serwerlerde)
             if (f.ms > 0) {
                 chk[s.key] = f to System.currentTimeMillis(); pings[s.key] = f.ms
-                val w = if (!f.dns) "DNS işlemeýär" else if (f.kbps < Pinger.MIN_KBPS) "ýükleme: ${maxOf(f.kbps, 0)} KB/s" else if (s.game && f.udp < 0) "PUBG: UDP geçmeýär (oýna girip bolmaýar)"
-                    else if (s.game && f.cc.isNotEmpty() && f.cc != "RU") "çykyş ${f.cc} (Russiýa däl)" else ""
+                val w = if (!f.dns) "DNS işlemeýär" else if (f.kbps < Pinger.MIN_KBPS) "ýükleme: ${maxOf(f.kbps, 0)} KB/s" else if (s.game && f.udp < 0) "PUBG: UDP geçmeýär (oýna girip bolmaýar)" else ""
                 if (w.isNotEmpty()) why[s.key] = w else why.remove(s.key)
             }
             each?.invoke(s, f) }) ?: return null
@@ -256,11 +257,12 @@ object State {
         if (got.isEmpty()) { if (online(ctx)) noPing = true else noNet = true; return null }
         // 1.47.32: saýlanan serwer täze barlanmadyk bolsa — birikmezden öň doly barlag (DNS, ýükleme, PUBG-da ýurt); geçmese indiki
         val order = got.entries.sortedBy { it.value }.map { it.key }
+        val pg = pubg(ctx); val good = { s: Server -> !bad(s) && (pg || !ruOf(s)) }   // 1.47.42: «Awtomatik» — barlagda çykyşy Russiýa çykan serwere hem birikmeýär
         for (s in order.take(4)) {
             if (chkOf(s) == null) fullAll(ctx, listOf(s))
-            if (!bad(s)) { ms = got[s] ?: 0L; return s }
+            if (good(s)) { ms = got[s] ?: 0L; return s }
         }
-        val pick = order.firstOrNull { !bad(it) } ?: order.first()
+        val pick = order.firstOrNull { good(it) } ?: order.first()
         ms = got[pick] ?: 0L
         return pick
     }
