@@ -1138,36 +1138,57 @@ def app_hq_score(e, now):
     ok_ = (now - float(e[5] or 0) < FREE_OK_AGE and o + n >= 3 and av >= FREE_AV_MIN and dfr <= FREE_DF_MAX and 0 < ms <= FREE_MS_MAX and ph >= FREE_PH_MIN)
     return ok_, sc, {"av": av, "df": dfr, "ms": ms, "n": o + n + d, "ph": ph}
 
+FREE_RESEL = 600                    # 1.47.51: sanaw iň köp 10 minutda bir täzeden düzülýär (bozulan serwer — derrew çykýar)
+FREE_STAY_AV, FREE_STAY_DF = 0.5, 0.4   # Free-däki serwer şundan pese düşse çykýar (girmek üçin 0.75 / 0.25 — çäk aratapawudy: ýygy çalşylmasyn)
+
 def app_free_best(codes, free_, cfg, now=None):
     """1.47.51: Free-de diňe iň gowy N adaty serwer (taryhy baha boýunça — durnukly, maglumat geçirýän, haýal däl), iň gowusy öňde.
-    Elle goşulan (VIP) we PUBG serwerlerine degilmeýär. Saýlanmadyklar telefonlarda synalyp durýar (n/probe) — gowulansa Free-e gaýdýar.
-    Dönüş: (täze mugt sanawy — tertip boýunça, ätiýaç kodlar — synag üçin, [(host:port, kod, baha) — eýesiniň /freeliste-si üçin])."""
+    Durnukly sanaw: Free-däki serwer işläp dursa galýar (çykmak çägi girmekden ýumşak); sanaw 10 minutda bir täzeden düzülýär we tertiplenýär,
+    arada diňe bozulan serwer çykýar we ýerine şertden geçen goşulýar (ahyryna). Elle goşulan (VIP) we PUBG serwerlerine degilmeýär.
+    Saýlanmadyklar telefonlarda synalyp durýar (n/probe) — gowulansa Free-e gaýdýar.
+    Dönüş: (täze mugt sanawy — tertip boýunça, ätiýaç kodlar — synag üçin, [(host:port, kod, baha, şertden geçdimi)] — /freeliste üçin)."""
     now = now or time.time(); hq = cfg.get("hq") or {}; hm = cfg.get("hp_ms") or {}
-    n_max = max(1, int(cfg.get("free_n") or FREE_N)); prev = set(RUN.get("free_sel") or [])
+    n_max = max(1, int(cfg.get("free_n") or FREE_N)); prev = list(RUN.get("free_sel") or [])
     byhp = {}
     for c in codes:
         hp = app_x_hp(c)
         if hp and hp not in byhp: byhp[hp] = c
-    keep, rows = [], []
+    keep, R = [], {}
     for hp in free_:
         c = byhp.get(hp)
-        if c is None or app_is_game(c) or re.search(r"(?:·|🎮) VIP$", orig_name(c).strip()): keep.append(hp); continue   # PUBG / elle goşulan — öňküsi ýaly
+        if c is None or app_is_game(c) or re.search(r"(?:·|🎮) VIP$", orig_name(c).strip()):   # PUBG / elle goşulan — öňküsi ýaly
+            if hp not in keep: keep.append(hp)
+            continue
         e = hq.get(hp)
         ok_, sc, st = app_hq_score(e, now) if e else (False, 0.0, None)
-        if hp in prev: sc *= 1.2   # häzir Free-de — sanaw her minut çalşylmasyn (durnuklylyk)
         lo_ = max(float(e[5] or 0) if e else 0.0, float(hm[hp][2]) if hp in hm and len(hm[hp]) > 2 else 0.0)   # soňky işlän (taryh ýa-da soňky ping)
-        rows.append((ok_, sc, hp, st, lo_))
-    good = sorted([r for r in rows if r[0]], key=lambda r: -r[1])
-    sel = [r[2] for r in good[:n_max]]
-    if len(sel) < FREE_MIN:   # subutly serwer az (meselem täze açylanda) — soňky 1 sagatda işlänler (bal boýunça), soň synalmadyk täze kodlar
-        sel += [r[2] for r in sorted([r for r in rows if not r[0] and now - r[4] < 3600], key=lambda r: (-r[1], -r[4]))][:FREE_MIN - len(sel)]
+        ms_ = int(st["ms"]) if st and st["ms"] > 0 else (int(hm[hp][0]) if hp in hm and int(hm[hp][0]) > 0 else 99999)
+        R[hp] = (ok_, sc, st, lo_, ms_)
+    def stay(hp):   # Free-däki serwer galýarmy (girmekden ýumşak çäk)
+        ok_, sc, st, lo_, ms_ = R[hp]
+        if now - lo_ >= FREE_OK_AGE: return False
+        return st is None or (st["av"] >= FREE_STAY_AV and st["df"] <= FREE_STAY_DF and 0 < st["ms"] <= FREE_MS_MAX * 1.5)
+    rank = lambda hp: (-R[hp][1], R[hp][4], hp)   # bal, soň ms, soň at (deň bolsa hem tertip üýtgemesin)
+    sel = [hp for hp in prev if hp in R and stay(hp)][:n_max]
+    if now - float(RUN.get("free_sel_t") or 0) >= FREE_RESEL or not prev:   # 10 minutda bir: täze gowular goşulýar, gowşaklar (1.5 esse gowusy bar bolsa, iň köp 2) çalşylýar, tertiplenýär
+        new = sorted([hp for hp in R if R[hp][0] and hp not in sel], key=rank)
+        sw = 0
+        while new and len(sel) >= n_max and sw < 2:
+            w = min(sel, key=lambda h: R[h][1])
+            if R[new[0]][1] <= 1.5 * R[w][1]: break
+            sel.remove(w); sel.append(new.pop(0)); sw += 1
+        sel += new[:max(0, n_max - len(sel))]
+        sel.sort(key=rank); RUN["free_sel_t"] = now
+    elif len(sel) < len(prev):   # arada bozulan serwer çykdy — ýerine şertden geçen (ahyryna, tertip üýtgemesin)
+        sel += sorted([hp for hp in R if R[hp][0] and hp not in sel], key=rank)[:max(0, min(len(prev), n_max) - len(sel))]
+    if len(sel) < FREE_MIN:   # subutly serwer az (meselem täze açylanda) — soňky 45 minutda işlänler (bal, ms), soň synalmadyk täze kodlar
+        sel += sorted([hp for hp in R if hp not in sel and now - R[hp][3] < FREE_OK_AGE], key=rank)[:FREE_MIN - len(sel)]
     if len(sel) < FREE_MIN:
-        sel += [r[2] for r in rows if r[3] is None and not r[4] and r[2] not in sel][:FREE_MIN - len(sel)]
-    if not sel: sel = [r[2] for r in rows][:FREE_MIN]
+        sel += sorted([hp for hp in R if hp not in sel and R[hp][2] is None and not R[hp][3]])[:FREE_MIN - len(sel)]
+    if not sel: sel = sorted(R)[:FREE_MIN]
     ss = set(sel)
-    rsv = [byhp[r[2]] for r in sorted([r for r in rows if r[2] not in ss], key=lambda r: (r[3] is not None, -r[1]))][:40]   # synalmadyklar ilki, soň bal boýunça
-    rw_ = {r[2]: r for r in rows}
-    info = [(hp, byhp.get(hp, ""), rw_[hp][3] if hp in rw_ else None, bool(rw_[hp][0]) if hp in rw_ else False) for hp in sel]
+    rsv = [byhp[hp] for hp in sorted([hp for hp in R if hp not in ss], key=lambda hp: (R[hp][2] is not None, -R[hp][1], hp))][:40]   # synalmadyklar ilki, soň bal boýunça
+    info = [(hp, byhp.get(hp, ""), R[hp][2], bool(R[hp][0])) for hp in sel]
     return sel + keep, rsv, info
 
 APP_TG_EVERY, APP_TG_MAX, APP_X_DEAD = 60, 20, 3   # 1.44.2: kanal her minutda barlanýar (täze kod — derrew programa)
@@ -2999,13 +3020,14 @@ def app_sync(force=False):
             hm_ = cfg.get("hp_ms") or {}
             now_r = time.time()
             def _rank(c):   # 0 — soňky 3 sagatda işledi (ms boýunça), 1 — näbelli, 2 — soňky 1 sagatda işlemedi; 1.47.51: Free içinde — baha tertibi
-                v_ = hm_.get(app_x_hp(c)); fp_ = fpos_.get(app_x_hp(c), 10 ** 6)
+                if app_x_hp(c) in fpos_: return (0, fpos_[app_x_hp(c)], 0)   # Free — saýlaw tertibi (durnukly: her ping bilen orny / belgisi üýtgemesin)
+                v_ = hm_.get(app_x_hp(c))
                 try:
                     ms_, ts_ = int(v_[0]), float(v_[1])
-                    if ms_ > 0 and now_r - ts_ < 3 * 3600: return (0, fp_, ms_)
-                    if ms_ <= 0 and now_r - ts_ < 3600: return (2, fp_, 0)
+                    if ms_ > 0 and now_r - ts_ < 3 * 3600: return (0, 10 ** 6, ms_)
+                    if ms_ <= 0 and now_r - ts_ < 3600: return (2, 10 ** 6, 0)
                 except Exception: pass
-                return (1, fp_, 0)
+                return (1, 10 ** 6, 0)
             codes = sorted(codes, key=_rank)
         except Exception as e: log.info("rank: %s", e)
         codes = app_brand_names(codes)   # 1.29: abunanyň atlary görünmesin
@@ -8211,13 +8233,13 @@ async def cmd_freeliste(u: Update, c: ContextTypes.DEFAULT_TYPE):
     if not is_fo(uid): return
     a0 = str((c.args or [""])[0]).strip().lower()
     if a0.isdigit():
-        n_ = max(3, min(60, int(a0))); app_mut(lambda x: x.update({"free_n": n_, "free_best_off": False})); RUN["app_dirty"] = True
+        n_ = max(3, min(60, int(a0))); app_mut(lambda x: x.update({"free_n": n_, "free_best_off": False})); RUN["app_dirty"] = True; RUN["free_sel_t"] = 0   # derrew täzeden düzülsin
         await c.bot.send_message(uid, f"✅ Free'de en fazla {n_} sunucu olacak (en iyileri). Liste 1–2 dakikada yenilenir."); return
     if a0 in ("kapat", "off"):
         app_mut(lambda x: x.__setitem__("free_best_off", True)); RUN["app_dirty"] = True
         await c.bot.send_message(uid, "⏸ Seçim kapatıldı — Free eski düzende (bütün çalışan kodlar). Açmak: /freeliste ac"); return
     if a0 in ("ac", "aç", "on"):
-        app_mut(lambda x: x.__setitem__("free_best_off", False)); RUN["app_dirty"] = True
+        app_mut(lambda x: x.__setitem__("free_best_off", False)); RUN["app_dirty"] = True; RUN["free_sel_t"] = 0
         await c.bot.send_message(uid, "▶️ Seçim açık — Free'de sadece en iyi sunucular. Liste 1–2 dakikada yenilenir."); return
     cfg = app_cfg(load_db_ro())
     if cfg.get("free_best_off"):
@@ -8235,6 +8257,7 @@ async def cmd_freeliste(u: Update, c: ContextTypes.DEFAULT_TYPE):
     txt = (f"🏆 <b>Free — {ok_n} sunucu şartları geçti</b> (en fazla {n_})\n\n" + "\n".join(lines)
            + f"\n\n🔄 Telefonlarda test edilen yedek: {len(RUN.get('free_rsv') or [])}"
            + f"\n<i>Şart: son 45 dk çalıştı · ≥%{FREE_AV_MIN * 100:.0f} çalışma · ≤%{FREE_DF_MAX * 100:.0f} veri hatası (ping var, açmıyor) · ≤{FREE_MS_MAX} ms · ≥{FREE_PH_MIN} telefon. "
+           + f"Listedeki sunucu %{FREE_STAY_AV * 100:.0f} çalışmanın altına düşmedikçe kalır; liste 10 dakikada bir düzenlenir, bozulan hemen çıkar. "
            + "PUBG ve elle eklenen (VIP) sunucular ayrıca kalır.\nSayı: /freeliste 15 · kapat: /freeliste kapat</i>")
     if len(txt) <= 3900:
         await c.bot.send_message(uid, txt, parse_mode="HTML", disable_web_page_preview=True); return
