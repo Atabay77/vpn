@@ -362,9 +362,10 @@ class Svc : VpnService() {
     private fun dlFail() {
         val a = State.active ?: return
         val now = System.currentTimeMillis()
-        State.chk[a.key] = Pinger.Full(maxOf(State.ms, 1L), true, "", -1) to now
+        State.chk[a.key] = Pinger.Full(maxOf(State.ms, 1L), true, "", 0) to now   // 1.47.47: 0 — ölçendi, gelmedi (-1 indi «belli däl»)
         State.why[a.key] = "birikip durka 100 KB ýüklenmedi"
         runCatching { Msg.send(this, org.json.JSONObject().put("k", "pr").put("p", org.json.JSONObject().put(a.hp, -1)).put("why", "dl")) }
+        if (!Sub.autoSw) return   // 1.47.47: başga serwere özi geçmek öçük (eýesiniň islegi; bot /otogecis ac bilen açýar) — diňe bota habar
         if (now - movedAt < 60_000L) return
         movedAt = now
         if (State.selected(this)?.key == a.key) State.selectSameAuto(this)   // elle saýlanan serwer hem işlemeýär — awtomatik (şol bölüm)
@@ -395,6 +396,7 @@ class Svc : VpnService() {
         State.chk[a.key] = Pinger.Full(maxOf(State.ms, 1L), true, "", 999, -1) to now
         State.why[a.key] = "PUBG: oýnuň UDP-sine jogap gelmedi"
         runCatching { Msg.send(this, org.json.JSONObject().put("k", "pu").put("p", org.json.JSONObject().put(a.hp, -1)).put("w", "play")) }
+        if (!Sub.autoSw) return   // 1.47.47: başga PUBG serwere özi geçmek öçük (bot /otogecis ac)
         if (now - movedAt < 60_000L) return
         movedAt = now
         if (State.selected(this)?.key == a.key) State.selectSameAuto(this)

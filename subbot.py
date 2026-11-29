@@ -991,7 +991,8 @@ def app_meta(cfg):
         ul_ = cfg.get("upd_link") or {}
         if ul_.get("ver") and ul_.get("url"): out.append(f"#tvul: {ul_['ver']} {app_ul_url(ul_)}")   # 1.44.3: göni salgy (köne programmalar okamaýar)
     out.append(f"#tvsite: {app_site(cfg)}")
-    if cfg.get("upd_mode") == "site": out.append("#tvupm: site")   # 1.47.43: täze wersiýa — programmanyň içinde däl, saýt brauzerde açylýar (/tazelenme site)
+    if cfg.get("upd_mode") == "site": out.append("#tvupm: site")
+    if cfg.get("asw_on"): out.append("#tvasw: 1")   # 1.47.47: birikip durka işlemese başga serwere özi geçmek (/otogecis; adaty öçük)   # 1.47.43: täze wersiýa — programmanyň içinde däl, saýt brauzerde açylýar (/tazelenme site)
     try:   # 1.47.31: programmanyň bahasy (ortaça ýyldyz) we saýlanan gowy teswirler; Premium alanlar (profilleri); Telegram kanaly
         rs_ = app_rate_sum(cfg)
         if rs_: out.append("#tvrt: " + base64.urlsafe_b64encode(json.dumps(rs_, ensure_ascii=False).encode()).decode().rstrip("="))
@@ -4051,7 +4052,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 • «Dostum nädip ýükläp alýar», «programmany nireden alyp bolýar», «ssylka beriň»: «Dostuňyz brauzerde da.gd/tmvpn2 açsyn (VPN-siz açylýar) → Türkmen VPN faýlyny ýüklesin → açyp «Gurna» bassyn. Gurnanda «Näbelli çeşmelerden gurnamaga rugsat» soralsa — rugsat bersin.»
 • «Birikmeýär», «hiç zat açylmaýar», «haýal»: 1) interneti barlaň; 2) Serwerler → başga serwer saýlaň ýa-da «Awtomatik»; 3) baş sahypada gyzyl duýduryş bolsa — «Başga serwer» basyň; 4) 3–5 minut garaşyp gaýtadan synanyň (serwerler täzelenýär).
 • «Serwerleriň köpüsi n/a», «serwerler işlemeýär»: «Işlemeýän serwerler 10 minutyň içinde sanawdan aýrylýar, täzeleri yzygiderli goşulýar. «Awtomatik» saýlaň — işleýän serwere özi birikýär.»
-• «PUBG-e girip bolmaýar», «PUBG serweri işlemeýär», «oýna girenok», «oýunda kesilýär»: 1) iň täze wersiýany gurnaň — PUBG serwerleri birikmezden öň oýnuň ýoly (UDP) bilen barlanýar, oýna goýbermeýän serwer n/a bolup aşakda galýar we saýlanmaýar; 2) baş sahypadaky «PUBG» düwmesine basyň — barlagdan geçen serwere özi birikýär (mugt PUBG öçük bolsa — aşakdaky PUBG faktyna görä diňe Premium-da); 3) oýun wagtynda serwer kesilse programma özi başga PUBG serwere geçýär.
+• «PUBG-e girip bolmaýar», «PUBG serweri işlemeýär», «oýna girenok», «oýunda kesilýär»: 1) iň täze wersiýany gurnaň — PUBG serwerleri birikmezden öň oýnuň ýoly (UDP) bilen barlanýar, oýna goýbermeýän serwer n/a bolup aşakda galýar we saýlanmaýar; 2) baş sahypadaky «PUBG» düwmesine basyň — barlagdan geçen serwere özi birikýär (mugt PUBG öçük bolsa — aşakdaky PUBG faktyna görä diňe Premium-da); 3) oýun wagtynda serwer kesilse — PUBG düwmesini öçürip täzeden açyň ýa-da başga PUBG serwer saýlaň.
 • «Global chatda habarym pozuldy», «habarym gitmedi»: «Global chatda TM-XXXXX kody bolan (ýa-da diňe kod ýazylan, mysal «R5Q4Q») habarlar özi pozulýar (kod paýlaşmak gadagan) — kodyňyzy dostuňyza hususy habarda iberiň. Düzgüni bozýan habarlary adminler hem pozýar (hemmelerden şol bada). Şol bir habary 1 minutyň içinde gaýtalamak ýa-da minutda 12-den köp habar ýazmak spam hasaplanýar — şeýle habarlar pozulýar, 3 gezek gaýtalansa 10 minut ýazyp bilmeýärsiňiz. 31, 69 ýaly ahlaksyz sanlar we saçmalamak — habar pozulýar we 10 minut ýazyp bilmeýärsiňiz (chatdaky AI hem öçürip bilýär).»
 • «Adynyň ýanynda gyzyl BAN näme?»: «Ol ulanyjy düzgün bozandygy üçin doly gadagan edildi — programmany ulanyp we täzeden ýazyp bilmeýär (öňki habarlary chatda galýar). Gadaganlygy diňe eýesi aýyrýar.»
 • Surat («📷 [surat]») — suraty görýärsiň (habar bilen berilýär). Ekrandaky ýalňyşlygy / ýazgyny oka we şoňa görä kömek et (meselem «0 serwer», «birikmeýär», «paket nädogry» ekrany). Töleg çeki bolsa — aşakdaky «TÖLEG» düzgüni.
@@ -4090,7 +4091,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Global chat: habara basyň — emoji tepki (➕ — ähli emojiler); iki gezek basylsa ❤️. Ýokary çykanyňyzda aşakda «Aşak» düwmesi (täze habarlaryň sany bilen) çykýar.
 - Hekaýa: jogap ýazyp başlasaňyz hekaýa saklanýar, iberenden soň dowam edýär.
 - Surat: Global chatda, hususy habarda we «Admine ýaz»-da birnäçe suraty (iň köp 10) birden saýlap iberip bolýar. Adamlaryň profil suratlary chatda özi görünýär.
-- Birikenden soň programma serweri yzygiderli barlaýar (her 2–3 minutda kiçi ýükleme synagy); hakykatdanam işlemese başga serwere özi geçýär.
+- Birikenden soň programma serweri yzygiderli barlaýar (her 2–3 minutda kiçi ýükleme synagy). Serwer işlemese — Serwerler bölüminden başga serwer saýlaň ýa-da «Awtomatik» basyň (indiki birikmede işlemeýän serwer saýlanmaýar).
 - «Premium» bölüminde diňe Premium (VIP) serwerler bar. «👑 Premium» sahypasynda Premium alan ähli ulanyjylaryň profilleri görünýär.
 - Adynyň ýanynda gyzyl «⛔ BAN» — doly gadagan edilen ulanyjy; 👑 PREMIUM — Premium-ly ulanyjy.
 - Her ulanyjynyň @belgisi we TM-XXXXX ID-si profilde.
@@ -7772,6 +7773,7 @@ CMD_HELP = {
     "minver": "En düşük sürüm — eski sürümler çalışmasın",
     "koruma": "Modlanmış (değiştirilmiş) uygulamalara karşı koruma",
     "chatai": "Global chat AI («TurkmenVPN») — aç / kapat, durum, son hata",
+    "otogecis": "Bağlıyken sunucu bozulunca otomatik başka sunucuya geçme — aç / kapat (varsayılan kapalı)",
     "chatgorag": "Global chat sadece bot üzerinden (modlu uygulama spam yapamaz)",
     "gchat": "Global chat'in son mesajları (dosya)",
     "pubgfree": "Free'de PUBG sunucusu aç / kapat",
@@ -7802,6 +7804,19 @@ async def cmd_vpn(u: Update, c: ContextTypes.DEFAULT_TYPE):
                     d_ = esc(re.sub(r"^\d+(\.\d+)*:\s*", "", doc_))[:160] or "—"
                 rows.append(f"/{cmd_} — {d_}")
     await c.bot.send_message(u.effective_user.id, f"📋 <b>Bütün komutlar</b> ({len(rows)})\n\n" + "\n".join(rows), parse_mode="HTML", disable_web_page_preview=True)
+
+async def cmd_otogecis(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """1.47.47: /otogecis ac|dur — VPN bağlıyken sunucu bozulunca başka sunucuya otomatik geçmek (1.47.47+)."""
+    if not is_fo(u.effective_user.id): return
+    a_ = (c.args or [""])[0].lower()
+    if a_ in ("ac", "aç", "on"): app_mut(lambda x: x.__setitem__("asw_on", True)); RUN["app_dirty"] = True
+    elif a_ in ("dur", "off", "kapat"): app_mut(lambda x: x.pop("asw_on", None)); RUN["app_dirty"] = True
+    on_ = bool(app_cfg(load_db()).get("asw_on"))
+    await c.bot.send_message(u.effective_user.id,
+        f"🔁 <b>Otomatik sunucu değiştirme:</b> {'🟢 AÇIK' if on_ else '🔴 KAPALI'}\n"
+        "Bağlıyken sunucu bozulunca (indirme gelmiyor / PUBG'de UDP kesildi) başka sunucuya kendisi geçer. "
+        "Kapalıyken sadece sunucuyu bota «bozuk» diye bildirir, kullanıcı aynı sunucuda kalır. <i>(1.47.47+)</i>\n\n"
+        "<code>/otogecis ac</code> — açmak · <code>/otogecis dur</code> — kapatmak", parse_mode="HTML")
 
 async def cmd_chatai(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """1.47.46: /chatai ac|dur — Global chatda AI («TurkmenVPN»); ýagdaýy we soňky ýalňyşlyk."""
@@ -14095,6 +14110,7 @@ def main():
     app.add_handler(CommandHandler("tazelenme", cmd_tazelenme))   # 1.47.27
     app.add_handler(CommandHandler("chatgorag", cmd_chatgorag))   # 1.47.31
     app.add_handler(CommandHandler("chatai", cmd_chatai))   # 1.47.46: Global chat AI
+    app.add_handler(CommandHandler("otogecis", cmd_otogecis))   # 1.47.47: awtomatik serwer çalyşmak
     app.add_handler(CommandHandler("sayt", cmd_sayt))   # 1.47.27
     app.add_handler(CommandHandler("vpsip", cmd_vpsip))   # 1.47.28
     app.add_handler(CommandHandler("gchat", cmd_gchat))   # 1.47.38: Global chat faýl bolup

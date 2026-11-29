@@ -26,5 +26,7 @@ class BuyersTest {
         assertTrue(Sub.updSite); assertEquals("https://da.gd/tmvpn2", Sub.site)
         Sub.meta("#tvsite: https://da.gd/tmvpn2")
         assertTrue(!Sub.updSite)
+        assertTrue(!Sub.autoSw)   // 1.47.47: awtomatik serwer çalyşmak adaty öçük
+        Sub.meta("#tvasw: 1"); assertTrue(Sub.autoSw)
     }
 }
