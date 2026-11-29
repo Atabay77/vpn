@@ -19,4 +19,12 @@ class BuyersTest {
         Sub.meta("#tvpb: ${b64("zarp")}")
         assertEquals("", Sub.pbuy)   // köne tag — sanaw däl
     }
+
+    /** 1.47.43: täze wersiýa ýoly botdan — «#tvupm: site» bolsa saýt, ýok bolsa programmanyň içi. */
+    @Test fun updMode() {
+        Sub.meta("#tvupm: site\n#tvsite: https://da.gd/tmvpn2")
+        assertTrue(Sub.updSite); assertEquals("https://da.gd/tmvpn2", Sub.site)
+        Sub.meta("#tvsite: https://da.gd/tmvpn2")
+        assertTrue(!Sub.updSite)
+    }
 }

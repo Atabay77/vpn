@@ -989,6 +989,7 @@ def app_meta(cfg):
         ul_ = cfg.get("upd_link") or {}
         if ul_.get("ver") and ul_.get("url"): out.append(f"#tvul: {ul_['ver']} {app_ul_url(ul_)}")   # 1.44.3: göni salgy (köne programmalar okamaýar)
     out.append(f"#tvsite: {app_site(cfg)}")
+    if cfg.get("upd_mode") == "site": out.append("#tvupm: site")   # 1.47.43: täze wersiýa — programmanyň içinde däl, saýt brauzerde açylýar (/tazelenme site)
     try:   # 1.47.31: programmanyň bahasy (ortaça ýyldyz) we saýlanan gowy teswirler; Premium alanlar (profilleri); Telegram kanaly
         rs_ = app_rate_sum(cfg)
         if rs_: out.append("#tvrt: " + base64.urlsafe_b64encode(json.dumps(rs_, ensure_ascii=False).encode()).decode().rstrip("="))
@@ -4057,7 +4058,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - AÇAR satylmaýar, sowgat bolýar (dost çagyrmak, günlük sowgat, admin): Menýu → «Açar ýaz» → açary ýazyň → «Barla». Açar wagt çägini aýyrýar (Premium däl).
 - «Dostuňy çagyr»: dostuň programmany açyp siziň kodyňyzy (TM-XXXXX) ýazsa — 1 gün wagt çäksiz; her täze dost +1 gün.
 - «Günlük sowgat»: 7 gün yzygiderli — 2 gün wagt çäksiz.
-- Täze wersiýa: programma özi soraýar — «Hawa» basyň, programmanyň içinde ýüklenýär (VPN gerek däl). Köne programmany pozmaň — üstünden gurnalýar, maglumatlar galýar.
+- Täze wersiýa: programma özi soraýar — «Hawa» basyň: programmanyň içinde ýüklenýär ýa-da ýükleme sahypasy (da.gd/tmvpn2) brauzerde açylýar — şol ýerden ýükläň (VPN gerek däl). Köne programmany pozmaň — üstünden gurnalýar, maglumatlar galýar.
 - Programmany ýükläp almak (täze ulanyjy, dost, pozulan programma, täze wersiýa): brauzerde da.gd/tmvpn2 (VPN-siz açylýar). Ätiýaçlyk: tkmvpnn@gmail.com salgysyna «vpn» diýip hat ýazyň — ýükläp almak linki geler.
 - turkmenvpn.ru saýty INDI ÝOK (Türkmenistanda açylmaýar) — ony HIÇ HAÇAN ýazma, diňe da.gd/tmvpn2. Aşakdaky bellikler bilen gapma-garşy bolsa — şu dogry.
 - Klon programma (Clone App, Dual Apps) işlemeýär — esasy programmany ulanyň.
@@ -7456,17 +7457,23 @@ async def cmd_tazelenme(u: Update, c: ContextTypes.DEFAULT_TYPE):
         app_mut(lambda x: x.__setitem__("upd_hold", False)); RUN["app_dirty"] = True
         try: app_upd_news((app_cfg(load_db()).get("upd_link") or {}).get("ver"))   # 1.47.30: yglan — «Habarlar»-a hem
         except Exception as e: log.info("upd news: %s", e)
+    elif a_ in ("site", "sayt", "saýt"):   # 1.47.43: täze wersiýa saýtdan (brauzerde) — täze APK gerek däl
+        app_mut(lambda x: x.__setitem__("upd_mode", "site")); RUN["app_dirty"] = True
+    elif a_ in ("program", "programma", "app", "ic", "iç"):   # programmanyň içinde VPS IP-sinden (öňki ýaly)
+        app_mut(lambda x: x.__setitem__("upd_mode", "app")); RUN["app_dirty"] = True
     elif a_ in ("dur", "off", "sakla"):   # 1.47.30: saklamak — awtomatik wersiýa habary hem aýrylýar
         app_mut(lambda x: (x.__setitem__("upd_hold", True), x.__setitem__("news", [n_ for n_ in (x.get("news") or []) if n_.get("auto") != APP_UPD_NEWS])))
         RUN["app_dirty"] = True
     if a_:
         try: await asyncio.to_thread(app_sync, True)   # derrew programlara
         except Exception as e: log.info("tazelenme sync: %s", e)
-    cfg = app_cfg(load_db()); hold = cfg.get("upd_hold", True); ul_ = cfg.get("upd_link") or {}
+    cfg = app_cfg(load_db()); hold = cfg.get("upd_hold", True); ul_ = cfg.get("upd_link") or {}; site_m = cfg.get("upd_mode") == "site"
     await c.bot.send_message(u.effective_user.id,
         f"🔄 <b>Zorunlu güncelleme:</b> {'🟡 DURDURULDU (kimse kilitlenmez)' if hold else '🟢 AÇIK (eski sürümler VPN kullanamaz, siteye yönlendirilir)'}\n"
-        f"Sunucudaki sürüm: <code>{esc(str(ul_.get('ver') or '—'))}</code> · Site: <code>{esc(app_site(cfg))}</code>\n\n"
-        "<code>/tazelenme ac</code> — açmak · <code>/tazelenme dur</code> — durdurmak\n<code>/sayt https://…</code> — indirme sitesini değiştir\n"
+        f"Sunucudaki sürüm: <code>{esc(str(ul_.get('ver') or '—'))}</code> · Site: <code>{esc(app_site(cfg))}</code>\n"
+        f"📥 <b>İndirme yolu:</b> {'🌐 SİTE — «Evet»e basınca site tarayıcıda (Chrome) açılır' if site_m else '📱 UYGULAMA İÇİ — VPS IP linkinden indirip kendisi kurar'} <i>(1.47.43+; eski sürümler hep uygulama içi)</i>\n\n"
+        "<code>/tazelenme ac</code> — açmak · <code>/tazelenme dur</code> — durdurmak\n"
+        "<code>/tazelenme site</code> — yeni sürüm siteden · <code>/tazelenme program</code> — uygulama içinden\n<code>/sayt https://…</code> — indirme sitesini değiştir\n"
         "<i>Site Türkmenistan'da engelliyken AÇMA: 1.47.17–1.47.26 kullanıcıları VPN'e bağlanamaz. Yeni sürüm zaten «Habarlar»da duyurulur.</i>", parse_mode="HTML")
 
 async def cmd_chatgorag(u: Update, c: ContextTypes.DEFAULT_TYPE):

@@ -431,7 +431,7 @@ open class Main : Activity() {
         if (Lic.banned(this)) { push(JSONObject().put("k", "in").put("m", JSONObject().put("k", "uban").put("on", true))); return }   // 1.47.21: gadagan — VPN ýok
         if (Upd.busy(this)) { toast(t("Täze wersiýa ýüklenýär, gutarýança garaşyň", "Идёт загрузка новой версии, подождите", "Yeni sürüm iniyor, bitene kadar bekleyin")); return }
         Upd.available(Msg.ver(this))?.let { u ->   // 1.47.28: zorunlu täzelenme (öňki ýaly) — programmanyň içinde VPS IP-sinden ýüklenýär; salgy işlemese birikmäge rugsat
-            if (!(Upd.isLink(u.second) && Upd.linkFail == u.first)) { askUpdate(true); return }
+            if (!(Upd.isLink(u.second) && Upd.linkFail == u.first) && siteShown != u.first) { askUpdate(true); return }   // 1.47.43: saýt açylandan soň birikmäge rugsat
             toast(t("Täze wersiýany ýükläp bolmady — häzirki wersiýa bilen birigýär", "Не удалось загрузить новую версию — подключаемся текущей", "Yeni sürüm indirilemedi — mevcut sürümle bağlanılıyor"))
         }
         if (State.now == State.OFF && State.warming()) { toast(t("Birneme garaşyň — 1 minutdan täzeden synanyşyň", "Подождите немного — попробуйте через минуту", "Biraz bekleyin — 1 dakika sonra tekrar deneyin")); return }   // 1.47.9: açylyşdaky barlag gutarýança
@@ -499,12 +499,27 @@ open class Main : Activity() {
         // 1.47.17: täze wersiýa programmanyň içinden däl — turkmenvpn.ru saýtyndan ýüklenýär (VPN-siz açylýar)
         // 1.47.28: öňki ýaly — programmanyň içinde ýüklenýär (VPS IP-sinden, VPN-siz); ýüklenmese saýt brauzerde açylýar
         if (Upd.ready(this, u.first)) { installHint(); Upd.install(this, u.first); return }
+        if (Sub.updSite) {   // 1.47.43: bot «/tazelenme site» — täze wersiýa saýtdan (brauzerde, Chrome ileri); programmanyň içinde ýüklenmeýär
+            ask(t("Täze wersiýa ${u.first} bar. Ýükleme sahypasyny açaýynmy? (${Sub.site.removePrefix("https://")})", "Доступна версия ${u.first}. Открыть страницу загрузки? (${Sub.site.removePrefix("https://")})",
+                "Yeni sürüm ${u.first} var. İndirme sayfası açılsın mı? (${Sub.site.removePrefix("https://")})"), t("Hawa", "Да", "Evet"), t("Ýok", "Нет", "Hayır")) { siteShown = u.first; openWeb(Sub.site) }
+            return
+        }
         if (Upd.busy(this)) { toast(t("Täze wersiýa ýüklenýär, garaşyň", "Новая версия загружается, подождите", "Yeni sürüm iniyor, bekleyin")); return }
         val msg = if (vpn) t("VPN-i işletmek üçin VPN-iň täze wersiýasyny ýüklemeli! Size täze wersiýany ýükläýinmi?",
             "Чтобы пользоваться VPN, нужно загрузить новую версию! Загрузить новую версию?",
             "VPN'i kullanmak için yeni sürümü indirmelisiniz! Yeni sürüm indirilsin mi?")
         else t("Täze wersiýa ${u.first} bar. Ýükläýinmi?", "Доступна версия ${u.first}. Загрузить?", "Yeni sürüm ${u.first} var. İndirilsin mi?")
         ask(msg, t("Hawa", "Да", "Evet"), t("Ýok", "Нет", "Hayır")) { startUpdate(u) }
+    }
+
+    @Volatile private var siteShown: String? = null
+    /** 1.47.43: salgy brauzerde — ilki Chrome (we belli brauzerler), SHAREit ýaly programmalar faýly «.apk»-syz ýazýar. */
+    private fun openWeb(url: String) {
+        val uri = Uri.parse(url)
+        for (pk in listOf("com.android.chrome", "com.yandex.browser", "org.mozilla.firefox", "com.opera.browser", "com.sec.android.app.sbrowser", "com.mi.globalbrowser", "com.android.browser")) {
+            if (runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage(pk).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)) return
+        }
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 
     private fun startUpdate(u: Pair<String, String>) {
@@ -524,7 +539,8 @@ open class Main : Activity() {
             if (q.status == DownloadManager.STATUS_FAILED) {
                 getSharedPreferences("p", 0).edit().remove("dl").apply(); info(Upd.errText(this, q.reason))
                 // 1.44.3: salgydan ýüklenmedi — salgyny brauzerde açýarys (ulanyjy özi ýükläp biler)
-                Upd.available(Msg.ver(this))?.second?.takeIf { Upd.isLink(it) }?.let { url -> runCatching { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+                // 1.47.43: APK salgysy däl — ýükleme sahypasy, Chrome-da (öň telefonyň adaty programmasy, käbirinde SHAREit, faýly «.apk»-syz ýazýardy)
+                openWeb(Sub.site)
             }
         }
         if (q.status == DownloadManager.STATUS_PAUSED && !slowShown && System.currentTimeMillis() - getSharedPreferences("p", 0).getLong("dlAt", 0) > 40_000) {
