@@ -4072,6 +4072,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Klon programma (Clone App, Dual Apps) işlemeýär — esasy programmany ulanyň.
 - Telefonyň senesi / wagty nädogry bolsa serwerler ýüklenmeýär — «Awtomatik sene we wagt»-y açyň.
 - Global chat — ähli ulanyjylaryň umumy çaty. Hususy habarlar — iki adamyň arasynda.
+- Global chatda «TurkmenVPN» (AI kömekçi) bar: habaryňyzda @AI ýa-da @TurkmenVPN ýazyp sorag beriň — şol ýerde jogap berýär; VPN barada açyk soraglara özi hem jogap berýär.
 - Global chat: habara basyň — emoji tepki (➕ — ähli emojiler); iki gezek basylsa ❤️. Ýokary çykanyňyzda aşakda «Aşak» düwmesi (täze habarlaryň sany bilen) çykýar.
 - Hekaýa: jogap ýazyp başlasaňyz hekaýa saklanýar, iberenden soň dowam edýär.
 - Surat: Global chatda, hususy habarda we «Admine ýaz»-da birnäçe suraty (iň köp 10) birden saýlap iberip bolýar. Adamlaryň profil suratlary chatda özi görünýär.
@@ -4081,6 +4082,16 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Her ulanyjynyň @belgisi we TM-XXXXX ID-si profilde.
 - Derejeler: 15 dereje (Bürünç I … Rowaýat); bal ýygnadygyňça dereje ösýär.
 Jogaby diňe şu JSON görnüşinde ber: {"answer": "..."} — ýa-da jogap gerek däl habar üçin diňe {"react": "emoji"}."""
+
+def app_ai_rules_base(a):
+    """1.47.46: AI düzgünleri (birikme wagty, PUBG fakty) — goldaw AI-sy we Global chat AI-sy üçin."""
+    sm_ = app_sess(a)
+    rules_ = APP_AI_RULES.replace("her birikme 1 sagat dowam edýär (profilde nigini üýtgedenlere 1,5 sagat), soň täzeden birigip bolýar",
+                                  "birikme wagty çäksiz" if sm_ == 0 else f"her birikme {app_sess_txt(sm_)} dowam edýär (profilde nigini üýtgedenlere {app_sess_txt(sm_ + 30)}), soň täzeden birigip bolýar")
+    pubg_ = ("Mugt PUBG serwerleri HÄZIR ÖÇÜK — PUBG diňe Premium-da." if a.get("pubg_free_off") else
+             "PUBG: mugt ulanyjylar üçin hem bar (baş sahypadaky «PUBG» düwmesi — Russiýa we beýleki ýurtlaryň oýna goýberýän, ms-i gowy serwerleri; iň çaltyna özi birikýär; käwagt ýok bolsa birnäçe minutdan synanyň). Premium-da has durnukly PUBG serwerleri. «Awtomatik» Russiýa serwerine birikmeýär (Russiýa diňe PUBG bölüminde).")
+    rules_ = rules_.replace("{PUBG_FACT}", pubg_)
+    return rules_
 
 APP_AI_HOLD = 3600   # 1.47: admin bilete ýazandan soň AI 1 sagat dymýar (soň iň soňky habara jogap berilmedik bolsa jogap berýär)
 def app_adm_last(t):
@@ -4132,12 +4143,7 @@ async def app_ai_reply(app, tid):
             imgs_.append({"type": "image", "source": {"type": "base64", "media_type": mt_, "data": base64.b64encode(raw_).decode()}})
     if imgs_: msgs[-1] = {"role": "user", "content": imgs_ + [{"type": "text", "text": msgs[-1]["content"] + "\n(Ulanyjy suraty iberdi — suraty gör we şoňa görä jogap ber.)"}]}
     notes = load_db().get("ai_notes", [])   # botuň öz ýeňilikleri programma degişli däl: diňe eýesiniň goşan maglumatlary
-    sm_ = app_sess(a)
-    rules_ = APP_AI_RULES.replace("her birikme 1 sagat dowam edýär (profilde nigini üýtgedenlere 1,5 sagat), soň täzeden birigip bolýar",
-                                  "birikme wagty çäksiz" if sm_ == 0 else f"her birikme {app_sess_txt(sm_)} dowam edýär (profilde nigini üýtgedenlere {app_sess_txt(sm_ + 30)}), soň täzeden birigip bolýar")
-    pubg_ = ("Mugt PUBG serwerleri HÄZIR ÖÇÜK — PUBG diňe Premium-da." if a.get("pubg_free_off") else
-             "PUBG: mugt ulanyjylar üçin hem bar (baş sahypadaky «PUBG» düwmesi — Russiýa we beýleki ýurtlaryň oýna goýberýän, ms-i gowy serwerleri; iň çaltyna özi birikýär; käwagt ýok bolsa birnäçe minutdan synanyň). Premium-da has durnukly PUBG serwerleri. «Awtomatik» Russiýa serwerine birikmeýär (Russiýa diňe PUBG bölüminde).")
-    rules_ = rules_.replace("{PUBG_FACT}", pubg_)
+    rules_ = app_ai_rules_base(a)
     u_ = (a.get("devs") or {}).get(t["dev"]) or {}; latest_ = str((a.get("upd_link") or {}).get("ver") or "")
     rules_ += ("\n\nULANYJY HAKDA (diňe zerur bolanda ulan, ulanyja sanama): programmasynyň wersiýasy: v" + str(u_.get("ver") or "?")
                + (f"; iň täze wersiýa: v{latest_}" if latest_ else "") + f"; Premium: {'bar' if app_dev_prem(a, t['dev']) else 'ýok'}"
@@ -4813,6 +4819,82 @@ def app_clone_of(a, dev, hw, bt, local=False):
 
 GP_ID_RE = re.compile(r"^[\w\-]{6,40}$")
 GAUTH = {}   # 1.47.31: Global chat setiriniň kimligi → ýazan telefon (bot goýan / VPS-den okalan)
+# ---- 1.47.46: Global chatda AI («TurkmenVPN») — çagyrylanda (@AI, @TurkmenVPN, AI-nyň habaryna jogap) we VPN barada açyk soraglara özi ----
+GAI_DEV = "0000000000a1"; GAI_NAME = "TurkmenVPN"
+GAI_LOGO = "data:image/jpeg;base64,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"
+GAI_TAG = re.compile(r"@\s?(?:ai|turkmen\s?vpn)\b", re.I)
+GAI_Q = re.compile(r"\?|(?:^|\W)(?:nädip|näme üçin|nämüçin|nirede|nireden|nähili|näçe|haçan|barmy|bolýarmy|bolarmy|işlänok|işlemeýär|açylanok|açylmaýar|birikenok|birikmeýär|как|почему|где|сколько|когда|не работает|nasıl|neden|nerede|ne zaman|kaç|çalışmıyor|olmuyor)(?:\W|$)", re.I)
+GAI_TOPIC = re.compile(r"vpn|premi|serwer|server|сервер|\bkod|код|açar|ключ|birik|подключ|bağlan|pubg|ping|\bms\b|n/a|wersi|верси|sürüm|ýükle|скач|indir|satyjy|продав|satıcı|töleg|\btmt\b|sowgat|dereje|hekaýa|programma|програм|uygulama|haýal|tormoz|медлен|yavaş|açylmaýar|açylanok", re.I)
+GAI_RULES = """═══ GLOBAL CHAT (häzirki ýagdaý — ýokardaky düzgünlerden öňde) ═══
+Sen häzir programmanyň Global chatynda (hemmeler görýär) «TurkmenVPN» ady bilen ýazýarsyň. Ýokardaky FAKTLARA daýan.
+- Jogap gysga: 1–3 sözlem, soraýanyň dilinde, «siz» diý.
+- Ulanyjynyň şahsy maglumatyny, töleg maglumatyny (telefon, kart) ÝAZMA; Premium — diňe «👑 Premium» → satyjy.
+- Syýasat, din, jedel, sögünç — goşulma. Bilmeýän zadyňy oýlap tapma: «Admine ýaz» bölümine ýazmagy maslahat ber.
+- «react» ulanma. Jogaby diňe JSON: {"answer": "..."} ýa-da jogap gerek däl bolsa {"skip": true}."""
+GAI_MAX = 12; GAI_AUTO_MAX = 4   # 10 minutda: jemi / özi (çagyrylmadyk)
+
+def app_gai_pick(rows, a, now):
+    """gmod-dan geçen täze habarlar [(o, wagt)] → AI jogap bermeli [(o, çagyryldymy)]. Çäkler RUN["gai"]-da."""
+    if a.get("gai_off") or not ai_key(): return []
+    st = RUN.setdefault("gai", {"at": [], "u": {}, "ids": []})
+    st["at"] = [x for x in st["at"] if now - x[0] < 600]
+    out = []
+    for o, ts_ in rows:
+        dv = str(o.get("i") or ""); txt = str(o.get("t") or "").strip()
+        if not txt or dv == GAI_DEV or now - ts_ > 300 or any(o.get(f_) for f_ in ("re", "dl", "ed", "sty")): continue
+        rp = o.get("rp") if isinstance(o.get("rp"), dict) else {}
+        tag = bool(GAI_TAG.search(txt)) or (rp.get("i") and rp.get("i") in st["ids"])
+        auto = not tag and not rp.get("i") and len(txt) >= 8 and bool(GAI_Q.search(txt)) and bool(GAI_TOPIC.search(txt))
+        if not (tag or auto): continue
+        last_ = st["u"].get(dv, 0)
+        if tag and (now - last_ < 30 or len(st["at"]) >= GAI_MAX): continue
+        if auto and (now - last_ < 600 or len(st["at"]) >= GAI_MAX or sum(1 for x in st["at"] if x[1] == "a") >= GAI_AUTO_MAX): continue
+        st["u"][dv] = now; st["at"].append((now, "t" if tag else "a")); out.append((o, bool(tag)))
+    return out
+
+def app_gai_answer(a, o, tag, ctx):
+    """AI jogaby (tekst) ýa-da None (gerek däl / ýalňyşlyk)."""
+    nick = str(o.get("n") or "?")[:32]; txt = str(o.get("t") or "")[:600]
+    msg = ("Global chatdaky soňky habarlar:\n" + "\n".join(f"{n_}: {t_}" for n_, t_ in ctx[-12:]) + f"\n\nJogap berilmeli habar — {nick}: {txt}\n"
+           + ("(Ulanyjy seni çagyrdy — hökman gysga jogap ber.)" if tag else
+              "(Ulanyjy seni çagyrmady — diňe Türkmen VPN / programma barada anyk sorag bolsa we ýokarda entek jogap berilmedik bolsa jogap ber, ýogsa {\"skip\": true}.)"))
+    try:
+        raw = ai_call(app_ai_rules_base(a) + "\n\n" + GAI_RULES, [{"role": "user", "content": msg}], None, 500, 45)
+        m_ = re.search(r"\{.*\}", raw, re.S); j = json.loads(m_.group(0)) if m_ else {"answer": raw}
+    except Exception as e:
+        log.info("gai: %s", e); return None
+    ans = str(j.get("answer") or "").strip()
+    if j.get("skip") or not ans: return None
+    if GCHAT_LINK.search(ans) and "da.gd/tmvpn2" not in ans: return None
+    return ans[:600]
+
+def app_gai_post(a, text, o):
+    """AI habaryny Global chata goýýar (VPS + Firestore), soraga jogap görnüşinde."""
+    fid = a.get("fid")
+    if not fid or not text: return False
+    gid = "ai" + uuid.uuid4().hex[:18]; now = int(time.time())
+    m = {"i": GAI_DEV, "n": GAI_NAME, "t": text, "id": gid, "ts": now,
+         "rp": {"i": str(o.get("id") or "")[:40], "n": str(o.get("n") or "")[:32], "t": str(o.get("t") or "")[:90]}}
+    ok_ = False
+    if app_relay():
+        try: ok_ = bool(ntfy_pub(app_topic(fid) + "g", app_enc(fid, json.dumps(m, ensure_ascii=False))))
+        except Exception as e: log.info("gai pub: %s", e)
+    if a.get("fs_ok") and a.get("fs_proj"):
+        try: fs_write(a["fs_proj"], f"g/{gid}", app_enc(fid, json.dumps(dict(m, rl=1) if ok_ else m, ensure_ascii=False))); ok_ = True
+        except Exception as e: log.info("gai fs: %s", e)
+        if not RUN.get("gai_ph"):   # AI-nyň suraty (programmanyň nyşany) — bir gezek
+            try: fs_write(a["fs_proj"], f"p/{GAI_DEV}", app_enc(fid, json.dumps({"ph": GAI_LOGO, "v": now}))); RUN["gai_ph"] = 1
+            except Exception as e: log.info("gai ph: %s", e)
+    if ok_:
+        GAUTH[gid] = GAI_DEV
+        st = RUN.setdefault("gai", {"at": [], "u": {}, "ids": []}); st["ids"] = (st["ids"] + [gid])[-200:]
+    return ok_
+
+async def app_gai_run(a, picks, ctx):
+    for o, tag in picks:
+        ans = await asyncio.to_thread(app_gai_answer, a, o, tag, list(ctx))
+        if ans: await asyncio.to_thread(app_gai_post, a, ans, o)
+
 GP_RATE = (4, 12)   # 2 sn-da 1, minutda iň köp 12 habar (tepki / pozmak hasaba alynmaýar)
 
 def app_gauth_load(fid):
@@ -4983,7 +5065,7 @@ async def app_gmod(app):
     dele, ask = list(junk), []
     for i, (name, o) in enumerate(rows):
         dv, txt = str(o.get("i") or ""), str(o.get("t") or "")
-        if dv in staff: continue
+        if dv in staff or dv == GAI_DEV: continue
         if float(mutes.get(dv) or 0) > now: dele.append((name, dv, "mute")); continue
         if dv in ub_ and fs_epoch(tmap.get(name)) >= int(bat_.get(dv) or 0): dele.append((name, dv, "mute")); continue   # 1.47.41: doly gadagan — diňe gadaganlykdan SOŇ ýazylan habar (serweriň wagty); öňkiler galýar
         if not (o.get("re") or o.get("dl") or o.get("ed") or o.get("sty")):   # 1.47.45: spam — şol bir habar 60 sn-da gaýtalanýar ýa-da minutda 12-den köp
@@ -5016,6 +5098,14 @@ async def app_gmod(app):
             else: notes.append((dv, {"k": "gwarn", "n": strikes[dv]}))
         elif name not in why_ and str(o.get("t") or "").strip(): strikes.pop(dv, None)
     if dele: await asyncio.to_thread(fs_delete, a["fs_proj"], [n_ for n_, _, _ in dele])
+    try:   # 1.47.46: Global chat AI («TurkmenVPN») — çagyrylan ýa-da VPN barada açyk sorag
+        ctx_ = RUN.setdefault("gai_ctx", []); kept_ = [(o_, fs_epoch(tmap.get(n_))) for n_, o_ in rows if n_ not in why_]
+        for o_, _ in kept_:
+            if str(o_.get("t") or "").strip() and not any(o_.get(f_) for f_ in ("re", "dl", "ed", "sty")): ctx_.append((str(o_.get("n") or "?")[:32], str(o_.get("t"))[:200]))
+        del ctx_[:-30]
+        picks_ = app_gai_pick(kept_, a, now)
+        if picks_: asyncio.create_task(app_gai_run(a, picks_, list(ctx_)))
+    except Exception as e: log.info("gai pick: %s", e)
     # 1.40: VPS — köne wersiýalaryň habarlary VPS-e geçirilýär (täze wersiýa ony ýazanda «rl» goýýar), pozulanlar VPS-den hem aýrylýar
     if app_relay():
         try: await asyncio.to_thread(app_g_bridge, fid, [(n_, o_, tmap.get(n_)) for n_, o_ in rows if n_ not in why_ and not o_.get("rl")], [n_ for n_, _, _ in dele])
@@ -7496,6 +7586,21 @@ async def cmd_tazelenme(u: Update, c: ContextTypes.DEFAULT_TYPE):
         "<code>/tazelenme ac</code> — açmak · <code>/tazelenme dur</code> — durdurmak\n"
         "<code>/tazelenme site</code> — yeni sürüm siteden · <code>/tazelenme program</code> — uygulama içinden\n<code>/sayt https://…</code> — indirme sitesini değiştir\n"
         "<i>Site Türkmenistan'da engelliyken AÇMA: 1.47.17–1.47.26 kullanıcıları VPN'e bağlanamaz. Yeni sürüm zaten «Habarlar»da duyurulur.</i>", parse_mode="HTML")
+
+async def cmd_chatai(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """1.47.46: /chatai ac|dur — Global chatda AI («TurkmenVPN»)."""
+    if not is_fo(u.effective_user.id): return
+    a_ = (c.args or [""])[0].lower()
+    if a_ in ("ac", "aç", "on"): app_mut(lambda x: x.pop("gai_off", None))
+    elif a_ in ("dur", "off", "sakla"): app_mut(lambda x: x.__setitem__("gai_off", True))
+    off_ = bool(app_cfg(load_db()).get("gai_off")); st = RUN.get("gai") or {}
+    n10 = len([x for x in st.get("at", []) if time.time() - x[0] < 600])
+    await c.bot.send_message(u.effective_user.id,
+        f"🤖 <b>Global chat AI («{GAI_NAME}»):</b> {'🔴 KAPALI' if off_ else '🟢 AÇIK'}\n"
+        f"Son 10 dakikada cevap: {n10}/{GAI_MAX} (kendiliğinden en fazla {GAI_AUTO_MAX})\n\n"
+        "Cevap verir: mesajda <code>@AI</code> ya da <code>@TurkmenVPN</code> varsa, AI'nın mesajına yanıt verilirse "
+        "ve VPN hakkında açık bir soru sorulursa (kişi başına 10 dakikada 1).\n"
+        "<code>/chatai ac</code> — açmak · <code>/chatai dur</code> — kapatmak", parse_mode="HTML")
 
 async def cmd_chatgorag(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """1.47.31: /chatgorag ac|dur — Global chat-a diňe bot arkaly ýazmak (modlanan programma spam / başganyň habaryny pozmak edip bilmeýär)."""
@@ -13763,6 +13868,7 @@ def main():
     app.add_handler(CommandHandler("pubgms", cmd_pubgms))   # 1.47.18
     app.add_handler(CommandHandler("tazelenme", cmd_tazelenme))   # 1.47.27
     app.add_handler(CommandHandler("chatgorag", cmd_chatgorag))   # 1.47.31
+    app.add_handler(CommandHandler("chatai", cmd_chatai))   # 1.47.46: Global chat AI
     app.add_handler(CommandHandler("sayt", cmd_sayt))   # 1.47.27
     app.add_handler(CommandHandler("vpsip", cmd_vpsip))   # 1.47.28
     app.add_handler(CommandHandler("gchat", cmd_gchat))   # 1.47.38: Global chat faýl bolup
