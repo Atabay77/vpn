@@ -4930,15 +4930,25 @@ def app_gai_pick(rows, a, now):
     if a.get("gai_off") or not ai_key(): return []
     st = RUN.setdefault("gai", {"at": [], "ids": []}); st.setdefault("ids", [])
     ids_db = set(a.get("gai_ids") or []); out = []
+    # 1.47.51: AI-a eýýäm görkezilen habarlar — bot täzeden açylanda soňky 2 minut gaýtadan okalýar (ýa-da şol bir habar iki gezek gelýär);
+    # öň şol bir habara 2–3 gezek jogap berýärdi («Gowmy hemma» → 3 × «Gowy, sag bol»)
+    if st.get("done") is None: st["done"] = list(a.get("gai_done") or [])
+    done_ = set(st["done"])
     for o, ts_ in rows:
         dv = str(o.get("i") or ""); txt = str(o.get("t") or "").strip()
+        if str(o.get("id") or "") in done_: continue
         if not (txt or o.get("pi")) or dv == GAI_DEV or now - ts_ > 300 or any(o.get(f_) for f_ in ("re", "dl", "ed", "sty")): continue   # 1.47.46: surat hem
         rp = o.get("rp") if isinstance(o.get("rp"), dict) else {}
         to_ai = bool(rp.get("i")) and (rp.get("i") in st["ids"] or rp.get("i") in ids_db)   # ady däl (eýesiniň ady hem «TurkmenVPN») — AI habarynyň belgisi
         tag = bool(GAI_TAG.search(txt)) or to_ai
         if rp.get("i") and not tag: continue   # 1.47.46: başga adama alynty bilen jogap — AI gatyşmaýar (eýesiniň islegi)
         out.append((o, tag))
-    return out[-25:]
+        if o.get("id"): done_.add(str(o["id"]))
+    out = out[-25:]; new_ = [str(o.get("id") or "") for o, _ in out if o.get("id")]
+    if new_:
+        st["done"] = (st["done"] + new_)[-500:]
+        app_mut_later(lambda x: x.__setitem__("gai_done", ((x.get("gai_done") or []) + new_)[-500:]))   # bot täzeden açylsa hem
+    return out
 
 def app_gai_ensure():
     """1.47.46: AI-nyň Premium nyşany — diňe öz kimligine bagly möhletsiz açar (bir gezek). «Premium alanlar»-da görünmeýär (satylmadyk)."""
