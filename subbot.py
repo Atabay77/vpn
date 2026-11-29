@@ -1115,25 +1115,52 @@ FREE_HALF = 2 * 3600
 FREE_OK_AGE = 45 * 60               # soňky 45 minutda işlän bolmaly
 FREE_AV_MIN, FREE_DF_MAX, FREE_MS_MAX, FREE_PH_MIN = 0.75, 0.25, 2500, 2   # iň az işlemek paýy · iň köp «ping bar, maglumat ýok» paýy · iň haýal ms · iň az dürli telefon
 
-def app_hq_add(x, hp, now, ok=False, na=False, df=False, ms=0, dev=""):
-    """Bir telefon habary → serweriň taryhy (köne sanlar ýarym-ömür bilen azalýar)."""
-    hq = x.setdefault("hq", {}); e = hq.get(hp) or [0, 0, 0, 0, now, 0, []]
-    k_ = 0.5 ** (max(0.0, now - float(e[4])) / FREE_HALF)
-    e = [round(float(e[0]) * k_, 3), round(float(e[1]) * k_, 3), round(float(e[2]) * k_, 3), int(e[3] or 0), int(now), int(e[5] or 0), list(e[6]) if len(e) > 6 else []]
+FREE_PH_AGE, FREE_PH_KEEP = 2 * 3600, 8   # telefon sanawy: soňky 2 sagatda «işledi» diýen dürli telefonlar (iň köp 8 ýatda — «8+»)
+FREE_DQ_LIST, FREE_DQ_GOOD = 5, 0.7    # telefonyň interneti: bir habarda iň az 5 sanawdaky serwer; şonuň 70%+ işlese — n/a doly hasaplanýar
+
+def app_hq_phones(e, now):
+    """Soňky 2 sagatda «işledi» diýen dürli telefonlar {telefon: wagt}. Köne nusga (diňe sanaw) — soňky işlän wagty bilen."""
+    p_ = e[6] if len(e) > 6 and e[6] else {}
+    if isinstance(p_, list): p_ = {str(d_): int(e[5] or 0) for d_ in p_}
+    return {d_: int(t_) for d_, t_ in p_.items() if now - float(t_) < FREE_PH_AGE}
+
+def app_hq_add(x, hp, now, ok=False, na=0.0, df=False, ms=0, dev=""):
+    """Bir telefon habary → serweriň taryhy (köne sanlar ýarym-ömür bilen azalýar).
+    na — n/a-nyň agramy (0.1–1): interneti erbet telefonyň (hemme zady n/a görýän) n/a-sy az hasaplanýar (app_dev_q)."""
+    hq = x.setdefault("hq", {}); e0 = hq.get(hp) or [0, 0, 0, 0, now, 0, {}]
+    k_ = 0.5 ** (max(0.0, now - float(e0[4])) / FREE_HALF)
+    e = [round(float(e0[0]) * k_, 3), round(float(e0[1]) * k_, 3), round(float(e0[2]) * k_, 3), int(e0[3] or 0), int(now), int(e0[5] or 0), app_hq_phones(e0, now)]
     if ok:
         e[0] += 1; e[3] = int(ms) if not e[3] else int(e[3] * 0.7 + int(ms) * 0.3); e[5] = int(now)
         d6 = str(dev or "")[:6]   # hp_ms ýaly — telefonyň 12 harply kimliginiň başy
-        if d6 and d6 not in e[6]: e[6] = (e[6] + [d6])[-4:]
-    if na: e[1] += 1
+        if d6:
+            e[6][d6] = int(now)
+            if len(e[6]) > FREE_PH_KEEP: e[6] = dict(sorted(e[6].items(), key=lambda kv: -kv[1])[:FREE_PH_KEEP])
+    if na: e[1] = round(e[1] + float(na), 3)
     if df: e[2] += 1
     hq[hp] = e
 
+def app_dev_q(dev, pr):
+    """1.47.51: telefonyň öz interneti — şu habardaky sanawdaky (Free / Premium) serwerleriň näçesi işledi (ortaça, öňki habarlar bilen).
+    Köp serwer işleýän telefonyň n/a-sy — güýçli subutnama (1); hemme zady n/a görýän (interneti erbet) telefonyňky — gowşak (0.1-e çenli).
+    Sanawdaky serwer az bolan habarda (kod synagy, bir serwer) — öňki bahasy; hiç bahasy ýok bolsa 1 (öňküsi ýaly). Dönüş: n/a-nyň agramy."""
+    lst = RUN.get("sub_hps") or set(); dq = RUN.setdefault("dq", {}); vals = []
+    for hp, ms in list(pr.items())[:400]:
+        if str(hp) in lst:
+            try: vals.append(1 if int(ms) > 0 else 0)
+            except Exception: pass
+    if len(vals) >= FREE_DQ_LIST:
+        q = sum(vals) / len(vals); old = dq.pop(dev, None)
+        dq[dev] = q if old is None else 0.5 * old + 0.5 * q
+        while len(dq) > 5000: dq.pop(next(iter(dq)))
+    return max(0.1, min(1.0, dq.get(dev, 1.0) / FREE_DQ_GOOD))
+
 def app_hq_score(e, now):
-    """Serweriň bahasy: (Free-e girip bilermi, bal, {av: işlemek paýy, df: maglumat geçmedik paýy, ms, n: habar, ph: telefon}).
+    """Serweriň bahasy: (Free-e girip bilermi, bal, {av: işlemek paýy, df: maglumat geçmedik paýy, ms, n: habar, ph: soňky 2 sagatda işledi diýen telefon}).
     Bal = av³ · (1 − df)² / (1 + ms/1500) — ilki durnuklylyk we maglumat, soň tizlik. Az habarly täze serwer ýokary çykmaýar (av = (işledi+1)/(jemi+2))."""
     k_ = 0.5 ** (max(0.0, now - float(e[4])) / FREE_HALF)
     o, n, d = float(e[0]) * k_, float(e[1]) * k_, float(e[2]) * k_
-    av = (o + 1) / (o + n + 2); dfr = d / (o + d + 2); ms = int(e[3] or 0); ph = len(e[6]) if len(e) > 6 else 0
+    av = (o + 1) / (o + n + 2); dfr = d / (o + d + 2); ms = int(e[3] or 0); ph = len(app_hq_phones(e, now))
     sc = (av ** 3) * ((1 - min(dfr, 1.0)) ** 2) / (1 + ms / 1500.0) if ms > 0 else 0.0
     ok_ = (now - float(e[5] or 0) < FREE_OK_AGE and o + n >= 3 and av >= FREE_AV_MIN and dfr <= FREE_DF_MAX and 0 < ms <= FREE_MS_MAX and ph >= FREE_PH_MIN)
     return ok_, sc, {"av": av, "df": dfr, "ms": ms, "n": o + n + d, "ph": ph}
@@ -1369,6 +1396,7 @@ def app_x_report(dev, pr, ver=None, why=None):
     why="dl" (1.47.49+): birikip durka maglumat geçmedi (ping bar, ýükleme ýok) — «ms bar, hiç zat açylmaýar» serwer."""
     if not isinstance(pr, dict): return
     fok_ = app_fail_ok(ver)   # 1.47.31–1.47.35 işleýän serweri hem n/a görkezýärdi — olaryň n/a-sy hiç ýerde hasaba alynmaýar
+    naw_ = app_dev_q(str(dev), pr) if why != "dl" else 1.0   # 1.47.51: n/a-nyň agramy — telefonyň öz internetine görä (Free saýlawy üçin)
     def f(x):
         xs = x.get("xcodes") or {}; now = int(time.time()); gone = []
         own_ = dev in set(app_founder_devs(x))   # 1.47.9: eýesiniň telefony kod aýyrmaýar (onuň interneti hasaba alynmaýar)
@@ -1417,7 +1445,7 @@ def app_x_report(dev, pr, ver=None, why=None):
                 try: ms_ = int(ms)
                 except Exception: continue
                 if ms_ > 0: app_hq_add(x, str(hp)[:80], now, ok=True, ms=ms_, dev=dev)
-                elif fok_: app_hq_add(x, str(hp)[:80], now, df=why in ("chk", "dns"), na=why not in ("chk", "dns"))
+                elif fok_: app_hq_add(x, str(hp)[:80], now, df=why in ("chk", "dns"), na=0.0 if why in ("chk", "dns") else naw_)
             hq_ = x.get("hq") or {}
             for hp in [h_ for h_, e in hq_.items() if now - float(e[4]) > 2 * 86400]: hq_.pop(hp, None)
             if len(hq_) > 2000:
@@ -3015,6 +3043,7 @@ def app_sync(force=False):
             except Exception as e: log.info("free best: %s", e)
         if not fpos_: RUN.pop("free_rsv", None); RUN.pop("free_info", None)
         codes = app_list_keep(codes, free_, php)   # 1.47.41: mugtdan çykarylan (n/a, PUBG däl…) kodlar Premium-a düşmesin — sanawdan aýrylýar
+        RUN["sub_hps"] = {app_x_hp(c) for c in codes}   # 1.47.51: telefonyň internetini bahalamak üçin (app_dev_q)
         if (fb_ or {}).get("hp") != (cfg.get("fborrow") or {}).get("hp"): vlog(f"🔁 Mugt serwer: {'Premium-dan wagtlaýyn ' + fb_['hp'] if fb_ else 'wagtlaýyn Premium serwer yzyna alyndy'}")   # 1.43.2: mugt — her ýurtdan iň gowy işleýän bir kod + kanal + 2 PUBG
         try:   # 1.47.17: Türkmenistanda telefonlarda işleýändigi ölçülen kodlar sanawyň başynda — programma ilki şolary barlaýar (9 s içinde işleýän tapylsyn)
             hm_ = cfg.get("hp_ms") or {}
@@ -8251,12 +8280,13 @@ async def cmd_freeliste(u: Update, c: ContextTypes.DEFAULT_TYPE):
     for i, (hp, cd, st, ok_) in enumerate(inf, 1):
         m_ = re.search(r"[\U0001F1E6-\U0001F1FF]{2}", orig_name(cd) if cd else ""); fl_ = m_.group(0) if m_ else "🌐"
         s_ = esc(str(src_.get(hp) or ""))
-        if st: lines.append(f"{i}. {fl_} <code>{esc(hp)}</code> — {'🏆' if ok_ else '⚠️ yedek'} · ✅ {st['av'] * 100:.0f}% · 📶 {st['ms']} ms · 📥 veri hatası {st['df'] * 100:.0f}% · 📱 {st['ph']} · {s_}")
+        if st: lines.append(f"{i}. {fl_} <code>{esc(hp)}</code> — {'🏆' if ok_ else '⚠️ yedek'} · ✅ {st['av'] * 100:.0f}% · 📶 {st['ms']} ms · 📥 veri hatası {st['df'] * 100:.0f}% · 📱 {st['ph']}{'+' if st['ph'] >= FREE_PH_KEEP else ''} · {s_}")
         else: lines.append(f"{i}. {fl_} <code>{esc(hp)}</code> — ⏳ henüz ölçülmedi (yedek) · {s_}")
     n_ = int(cfg.get("free_n") or FREE_N); ok_n = sum(1 for x_ in inf if x_[3])
     txt = (f"🏆 <b>Free — {ok_n} sunucu şartları geçti</b> (en fazla {n_})\n\n" + "\n".join(lines)
            + f"\n\n🔄 Telefonlarda test edilen yedek: {len(RUN.get('free_rsv') or [])}"
-           + f"\n<i>Şart: son 45 dk çalıştı · ≥%{FREE_AV_MIN * 100:.0f} çalışma · ≤%{FREE_DF_MAX * 100:.0f} veri hatası (ping var, açmıyor) · ≤{FREE_MS_MAX} ms · ≥{FREE_PH_MIN} telefon. "
+           + f"\n<i>Şart: son 45 dk çalıştı · ≥%{FREE_AV_MIN * 100:.0f} çalışma · ≤%{FREE_DF_MAX * 100:.0f} veri hatası (ping var, açmıyor) · ≤{FREE_MS_MAX} ms · ≥{FREE_PH_MIN} telefon (📱 — son 2 saatte çalıştı diyen telefon sayısı). "
+           + "İnterneti kötü telefonun (listedeki sunucuların çoğunu n/a gören) n/a'sı az sayılır. "
            + f"Listedeki sunucu %{FREE_STAY_AV * 100:.0f} çalışmanın altına düşmedikçe kalır; liste 10 dakikada bir düzenlenir, bozulan hemen çıkar. "
            + "PUBG ve elle eklenen (VIP) sunucular ayrıca kalır.\nSayı: /freeliste 15 · kapat: /freeliste kapat</i>")
     if len(txt) <= 3900:
