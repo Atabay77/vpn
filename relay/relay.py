@@ -29,6 +29,10 @@ RATE_GET, RATE_POST = 300000, 60000
 
 lock = threading.Lock()
 cond = threading.Condition(lock)         # 1.40.1: garaşýan soraglar (täze habar gelen badyna jogap)
+# 1.47.50: her konunyň öz garaşýanlary — täze habar diňe şol konuny garaşýanlary oýarýar (öň notify_all ÄHLI garaşýan telefonlary oýarýardy:
+# her habarda ýüzlerçe sorag gulpy alyp sanawy täzeden barlaýardy — 1 ýadroly VPS-de täze birikmeler kabul edilmän galýardy, Recv-Q 300+)
+tconds = {}                              # konu → [Condition(lock), garaşýan sany]
+dirty = set()                            # 1.47.50: diske ýazylmaly konular (fonda 2 sn-da bir; öň her habarda tutuş konu gulp içinde ýazylýardy)
 topics = {}                              # konu → [habar]
 seq = [0]
 hits = {}                                # (ip, kind) → [minut, sany]
@@ -58,10 +62,24 @@ def load():
     seq[0] = max([int(m["id"][1:]) for L in topics.values() for m in L] + [0])
 
 
-def save(t):
+def save(t, L=None):
     p = os.path.join(DATA, t + ".json")
-    with open(p + ".tmp", "w") as f: json.dump(topics[t], f)
+    with open(p + ".tmp", "w") as f: json.dump(topics[t] if L is None else L, f)
     os.replace(p + ".tmp", p)
+
+
+def flush():
+    """1.47.50: üýtgän konular diske — gulpdan daşarda (gulp içinde diňe sanawyň nusgasy alynýar)."""
+    with lock:
+        snap = {t: list(topics.get(t, [])) for t in dirty}; dirty.clear()
+    for t, L in snap.items():
+        try: save(t, L)
+        except Exception: pass
+
+
+def flusher():
+    while True:
+        time.sleep(2); flush()
 
 
 def prune(t, now):
@@ -351,8 +369,12 @@ class H(BaseHTTPRequestHandler):
         # 1.40.1: «wait=N» (≤30 sn) — täze habar ýok bolsa şonça garaşýar, gelen badyna berýär (gijikme ýok, sorag az)
         w = (q.get("wait") or ["0"])[0]; wait = min(30, int(w)) if w.isdigit() else 0
         end = time.time() + wait
-        with cond:
-            while True:
+        with lock:
+            tc = tconds.get(t)
+            if tc is None: tc = tconds[t] = [threading.Condition(lock), 0]
+            tc[1] += 1
+            try:
+              while True:
                 prune(t, int(time.time())); L = list(topics.get(t, []))
                 if since == "all": out = L
                 elif re.fullmatch(r"r\d+", since): n = int(since[1:]); out = [m for m in L if int(m["id"][1:]) > n]
@@ -362,7 +384,10 @@ class H(BaseHTTPRequestHandler):
                     out = [m for m in L if now - m["time"] <= sec]
                 left = end - time.time()
                 if out or left <= 0 or not re.fullmatch(r"r\d+", since): break
-                cond.wait(left)
+                tc[0].wait(left)
+            finally:
+                tc[1] -= 1
+                if tc[1] <= 0: tconds.pop(t, None)
         body = "".join(json.dumps(dict(m, event="message", topic=t)) + "\n" for m in out).encode()
         self.send(200, body, "application/x-ndjson")
 
@@ -389,8 +414,9 @@ class H(BaseHTTPRequestHandler):
             if t not in topics and len(topics) > 200000: return self.send(507, b"doly")
             seq[0] += 1
             m = {"id": "r%d" % seq[0], "time": now, "message": body}
-            topics.setdefault(t, []).append(m); prune(t, now); save(t)
-            cond.notify_all()
+            topics.setdefault(t, []).append(m); prune(t, now); dirty.add(t)   # 1.47.50: diske fonda (flusher)
+            tc = tconds.get(t)
+            if tc: tc[0].notify_all()   # diňe şu konuny garaşýanlar
         self.send(200, json.dumps(m).encode(), "application/json")
 
 
@@ -447,6 +473,10 @@ elif __name__ == "__main__":
     SID = sid()
     load(); fs_load()
     threading.Thread(target=fs_pruner, daemon=True).start()
+    threading.Thread(target=flusher, daemon=True).start()   # 1.47.50
+    import signal
+    def _bye(*_): flush(); os._exit(0)   # 1.47.50: öçürilende (systemctl stop / restart) soňky 2 sn-yň habarlary ýitmesin
+    signal.signal(signal.SIGTERM, _bye); signal.signal(signal.SIGINT, _bye)
     print("tvrelay %d portda" % PORT, flush=True)
     ThreadingHTTPServer.request_queue_size = 1024   # köp telefon birden birikýär (garaşýan soraglar)
     srv = ThreadingHTTPServer(("0.0.0.0", PORT), H); srv.daemon_threads = True

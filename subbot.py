@@ -3750,10 +3750,27 @@ def _outq():
             except Exception: pass
             _OUTQ["dirty"] = True
         _OUTQ["d"] = d_
+        app_out_prune(d_)   # 1.47.50: açylanda hem (bot täzeden açylanda RAM derrew azalsyn)
     return _OUTQ["d"]
+
+APP_OUT_IDLE = 14 * 86400   # 1.47.50: şondan köp görünmedik telefonyň garaşýan habarlary pozulýar (sany galýar)
+def app_out_prune(d_=None):
+    """1.47.50: giden habarlaryň nobaty arassalanýar — öň hiç pozulmaýardy (her telefon üçin soňky 20 habar, 26 MB faýl,
+    tutuşlygyna RAM-da we 5 sn-dan bir täzeden ýazylýardy). Uzak wagt görünmedik telefonlaryň habarlary pozulýar.
+    «seq» sanagy HIÇ pozulmaýar: programma öz sanagyndan kiçi habary öňki diýip geçýär — sanak nola düşse täze habarlar ýetmezdi."""
+    d_ = _OUTQ["d"] if d_ is None else d_
+    if not d_: return 0
+    devs = app_cfg(load_db_ro()).get("devs") or {}; now = time.time(); n = 0
+    for dv, ob in d_.items():
+        if ob.get("items") and now - float((devs.get(dv) or {}).get("l") or 0) > APP_OUT_IDLE:
+            ob["items"] = []; n += 1
+    if n: _OUTQ["dirty"] = True
+    _OUTQ["pr"] = now
+    return n
 
 def app_out_flush(force=False):
     with _OUT_LOCK:
+        if _OUTQ["d"] is not None and time.time() - _OUTQ.get("pr", 0) > 3600: app_out_prune()   # sagatda bir
         if not _OUTQ["dirty"] or (not force and time.time() - _OUTQ["at"] < 5): return
         s_ = json.dumps(_OUTQ["d"], ensure_ascii=False, separators=(",", ":")); _OUTQ["dirty"] = False; _OUTQ["at"] = time.time()
     tmp = OUT_FILE + ".tmp"
@@ -3785,6 +3802,9 @@ def app_resend(fid, dev, ack):
     """Program son aldığı sıra numarasını bildirir; eksik kalanlar yeniden gider (10 dakikada bir en çok)."""
     with _OUT_LOCK:
         ob = _outq().get(dev) or {}
+        its_ = list(ob.get("items") or [])
+        keep_ = [o for o in its_ if int(o.get("seq") or 0) > ack]   # 1.47.50: telefon alanlaryny tassyklady (ack) — nobatdan pozulýar (sany galýar)
+        if len(keep_) != len(its_): ob["items"] = keep_; _OUTQ["dirty"] = True
         if not ob or ob.get("seq", 0) <= ack: return
         if time.time() - ob.get("rs", 0) < 600: return
         ob["rs"] = time.time(); _OUTQ["dirty"] = True; items_ = list(ob.get("items", []))

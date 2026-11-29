@@ -1,7 +1,15 @@
 # 1.44.3: APK paylamak (Google Drive bloklasa). Ulanylyşy: python3 apk_srv.py [port]  →  ýüklemek: http://IP:8091/up , ýüklemek linki: http://IP:8091/<ady>.apk
 # Açar sözsiz: bar faýlyň üstüne ýazmak bolmaýar (başga biri siziň APK-ňyzy çalşyp bilmez), iň köp 80 MB, iň köp 20 faýl.
+# 1.47.50: /up adatça ÖÇÜK — açarsyz islendik adam «TurkmenVPN-9.99.apk» ýükläp bilýärdi we «iň täze» diýlip hemmelere şol berilýärdi.
+# Gerek bolsa: APK_UP_KEY=gizlin_söz bilen işlediň we http://IP:8091/up?k=gizlin_söz açyň. (VPS-e curl bilen /root/apk-a goýmak — öňki ýaly.)
 import http.server, os, sys, urllib.parse, re, time, glob
 D = os.environ.get("APK_DIR", "/root/apk"); PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8091; UP = "/up"
+UPKEY = os.environ.get("APK_UP_KEY", "")
+def up_ok(q):
+    """1.47.50: /up diňe APK_UP_KEY goýlan bolsa we ?k= dogry bolsa."""
+    import hmac
+    k = (urllib.parse.parse_qs(q).get("k") or [""])[0]
+    return bool(UPKEY) and len(UPKEY) >= 8 and hmac.compare_digest(k, UPKEY)
 os.makedirs(D, exist_ok=True)
 LATEST = ("/turkmenvpn.apk", "/latest.apk")   # 1.45.4: hemişe iň täze APK (link üýtgemeýär)
 def dirs():
@@ -36,14 +44,14 @@ def newest():
     return (n, a[n][2])
 PAGE = ("<meta name=viewport content='width=device-width'><h3>APK yukle</h3><input type=file id=f><br><br><button onclick='u()'>Yukle</button><pre id=o></pre>"
         "<script>async function u(){const f=document.getElementById('f').files[0];if(!f)return;const o=document.getElementById('o');o.textContent='yuklenyar...';"
-        "const r=await fetch(location.pathname+'?n='+encodeURIComponent(f.name),{method:'POST',body:f});o.textContent=await r.text();}</script>").encode()
+        "const k=new URLSearchParams(location.search).get('k')||'';const r=await fetch(location.pathname+'?k='+encodeURIComponent(k)+'&n='+encodeURIComponent(f.name),{method:'POST',body:f});o.textContent=await r.text();}</script>").encode()
 class H(http.server.SimpleHTTPRequestHandler):
     def __init__(s, *a, **k): super().__init__(*a, directory=D, **k)
     def send(s, code, b, ct="text/plain; charset=utf-8"):
         s.send_response(code); s.send_header("Content-Type", ct); s.send_header("Content-Length", str(len(b))); s.end_headers(); s.wfile.write(b)
     def do_GET(s):
         p = urllib.parse.urlparse(s.path).path
-        if p == UP: return s.send(200, PAGE, "text/html; charset=utf-8")
+        if p == UP: return s.send(200, PAGE, "text/html; charset=utf-8") if up_ok(urllib.parse.urlparse(s.path).query) else s.send(404, b"yok")
         if p == "/":   # ýükläp almak sahypasy (Gmail APK salgyly hatlary ret edýär — hatda şu sahypa)
             nm_, _ = newest()
             if not nm_: return s.send(404, b"entek APK yok")
@@ -104,7 +112,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             except (BrokenPipeError, ConnectionResetError): pass
     def do_POST(s):
         u = urllib.parse.urlparse(s.path)
-        if u.path != UP: return s.send(404, b"yok")
+        if u.path != UP or not up_ok(u.query): return s.send(404, b"yok")   # 1.47.50: açarsyz ýükläp bolmaýar
         n = os.path.basename(urllib.parse.parse_qs(u.query).get("n", ["app.apk"])[0]).replace(" ", "_")
         if not n.lower().endswith(".apk"): return s.send(400, b"dine .apk")
         L = int(s.headers.get("Content-Length", 0))
