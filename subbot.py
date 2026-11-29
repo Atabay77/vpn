@@ -4862,7 +4862,8 @@ def app_gai_answer(a, picks, ctx):
         raw = ai_call(app_ai_rules_base(a) + "\n\n" + GAI_RULES + app_gai_mem(), [{"role": "user", "content": msg}], None, 1500, 60)
         m_ = re.search(r"\{.*\}", raw, re.S); j = json.loads(m_.group(0)) if m_ else {}
     except Exception as e:
-        log.info("gai: %s", e); return []
+        RUN["gai_err"] = f"AI: {str(e)[:120]}"; log.info("gai: %s", e); return []
+    RUN["gai_ask"] = RUN.get("gai_ask", 0) + 1; RUN.pop("gai_err", None)
     ids = {str(o.get("id")) for o, _ in picks}; out = []
     for r_ in (j.get("replies") or [])[:25]:
         if not isinstance(r_, dict): continue
@@ -4882,7 +4883,10 @@ def app_gai_post(a, text, o):
     ok_ = False
     if app_relay():
         try: ok_ = bool(ntfy_pub(app_topic(fid) + "g", app_enc(fid, json.dumps(m, ensure_ascii=False))))
-        except Exception as e: log.info("gai pub: %s", e)
+        except Exception as e: RUN["gai_err"] = f"ýazmak: {str(e)[:120]}"; log.info("gai pub: %s", e)
+        if ok_ and not RUN.get("gai_phr"):   # AI-nyň suraty VPS-de hem (Firestore-syz programmalar şol ýerden okaýar)
+            try: ntfy_pub(app_topic(fid) + "p" + GAI_DEV, app_enc(fid, json.dumps({"ph": GAI_LOGO, "v": now}))); RUN["gai_phr"] = 1
+            except Exception as e: log.info("gai ph relay: %s", e)
     if a.get("fs_ok") and a.get("fs_proj"):
         try: fs_write(a["fs_proj"], f"g/{gid}", app_enc(fid, json.dumps(dict(m, rl=1) if ok_ else m, ensure_ascii=False))); ok_ = True
         except Exception as e: log.info("gai fs: %s", e)
@@ -4894,6 +4898,35 @@ def app_gai_post(a, text, o):
         st = RUN.setdefault("gai", {"at": [], "ids": []}); st["ids"] = (st.get("ids", []) + [gid])[-200:]
         st["at"] = [x for x in st.get("at", []) if now - x[0] < 600] + [(now, "r")]
     return ok_
+
+async def app_gai_loop(app):
+    """1.47.46: Global chat AI — VPS (relay) bar bolsa chaty şol ýerden okaýar (gmod diňe Firestore bilen işleýär)."""
+    await asyncio.sleep(25)
+    while True:
+        try:
+            a = app_cfg(load_db_ro()); fid = a.get("fid")
+            if fid and app_relay() and not a.get("gai_off") and ai_key():
+                since = RUN.get("gai_since") or "2m"; now = time.time()
+                got = await asyncio.to_thread(ntfy_poll, app_topic(fid) + "g", since)
+                RUN["gai_poll"] = now; rows = []; ctx_ = RUN.setdefault("gai_ctx", [])
+                for j in got or []:
+                    if j.get("id"): RUN["gai_since"] = j["id"]
+                    try: o = json.loads(app_dec(fid, j.get("message") or "") or "null")
+                    except Exception: o = None
+                    if not isinstance(o, dict) or o.get("del") or not o.get("id"): continue
+                    ts_ = float(o.get("ts") or j.get("time") or now)
+                    if str(o.get("t") or "").strip() and not any(o.get(f_) for f_ in ("re", "dl", "ed", "sty")): ctx_.append((str(o.get("n") or "?")[:32], str(o.get("t"))[:200]))
+                    if str(o.get("i") or "") in set(a.get("ubans") or []) | set(a.get("gbans") or []) or GP_CODE_RE.search(str(o.get("t") or "")): continue
+                    rows.append((o, ts_))
+                del ctx_[:-30]
+                picks_ = app_gai_pick(rows, a, now)
+                RUN["gai_seen"] = RUN.get("gai_seen", 0) + len(rows)
+                if not (a.get("fs_ok") and a.get("fs_proj")) and now - RUN.get("glearn_at", 0) >= APP_GLEARN_EVERY:   # öwrenmek hem VPS-den
+                    RUN["glearn_at"] = now; asyncio.create_task(app_glearn_safe(app))
+                if picks_: asyncio.create_task(app_gai_run(a, picks_, list(ctx_)))
+        except Exception as e:
+            RUN["gai_err"] = f"okamak: {str(e)[:120]}"; log.info("gai loop: %s", e)
+        await asyncio.sleep(10)
 
 async def app_gai_run(a, picks, ctx):
     reps = await asyncio.to_thread(app_gai_answer, a, picks, ctx)
@@ -5015,8 +5048,12 @@ async def app_glearn_safe(app):
 async def app_glearn(app):
     """1.47.16: Global chatdaky soňky 200 habary okap AI öwrenýär (chata ýazmaýar); öwrenenlerini eýesine Telegramda habar berýär."""
     a = app_cfg(load_db()); fid = a.get("fid")
-    if not (fid and a.get("fs_ok") and a.get("fs_proj") and ai_key() and load_db().get("ai_sup", True)): return
-    got = await asyncio.to_thread(fs_query, a["fs_proj"], "", "g", None, 200, True)
+    fs_ = bool(a.get("fs_ok") and a.get("fs_proj"))
+    if not (fid and (fs_ or app_relay()) and ai_key() and load_db().get("ai_sup", True)): return
+    if fs_: got = await asyncio.to_thread(fs_query, a["fs_proj"], "", "g", None, 200, True)
+    else:   # 1.47.46: Firestore ýok — VPS-den (relay) soňky 6 sagat
+        ev_ = await asyncio.to_thread(ntfy_poll, app_topic(fid) + "g", "6h")
+        got = [("", j.get("message") or "", datetime.datetime.fromtimestamp(int(j.get("time") or 0), datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000000Z")) for j in (ev_ or [])][-200:]   # Firestore wagty ýaly (glearn_last bilen deňeşdirilýär)
     rows = []
     for name, b, t in got or []:
         try: o = json.loads(app_dec(fid, b) or "null")
@@ -5110,7 +5147,7 @@ async def app_gmod(app):
         for o_, _ in kept_:
             if str(o_.get("t") or "").strip() and not any(o_.get(f_) for f_ in ("re", "dl", "ed", "sty")): ctx_.append((str(o_.get("n") or "?")[:32], str(o_.get("t"))[:200]))
         del ctx_[:-30]
-        picks_ = app_gai_pick(kept_, a, now)
+        picks_ = [] if app_relay() else app_gai_pick(kept_, a, now)   # 1.47.46: VPS bar bolsa AI VPS-den okaýar (app_gai_loop)
         if picks_: asyncio.create_task(app_gai_run(a, picks_, list(ctx_)))
     except Exception as e: log.info("gai pick: %s", e)
     # 1.40: VPS — köne wersiýalaryň habarlary VPS-e geçirilýär (täze wersiýa ony ýazanda «rl» goýýar), pozulanlar VPS-den hem aýrylýar
@@ -6531,6 +6568,7 @@ async def post_init(app):
     except Exception as e: log.info("apw restore: %s", e)
     app.bot_data["appmsg"] = asyncio.create_task(app_msg_loop(app))
     app.bot_data["apprel"] = asyncio.create_task(app_relay_loop(app))
+    app.bot_data["appgai"] = asyncio.create_task(app_gai_loop(app))   # 1.47.46: Global chat AI (VPS-den)
     try: ADMINS.update(int(k) for k in load_db().get("temp_admins", {}))   # acil yetkililer yeniden başlatmada kalır
     except Exception: pass
     if ADMINS: asyncio.create_task(pad_old_photos(app))
@@ -7595,20 +7633,25 @@ async def cmd_tazelenme(u: Update, c: ContextTypes.DEFAULT_TYPE):
         "<i>Site Türkmenistan'da engelliyken AÇMA: 1.47.17–1.47.26 kullanıcıları VPN'e bağlanamaz. Yeni sürüm zaten «Habarlar»da duyurulur.</i>", parse_mode="HTML")
 
 async def cmd_chatai(u: Update, c: ContextTypes.DEFAULT_TYPE):
-    """1.47.46: /chatai ac|dur — Global chatda AI («TurkmenVPN»)."""
+    """1.47.46: /chatai ac|dur — Global chatda AI («TurkmenVPN»); ýagdaýy we soňky ýalňyşlyk."""
     if not is_fo(u.effective_user.id): return
     a_ = (c.args or [""])[0].lower()
     if a_ in ("ac", "aç", "on"): app_mut(lambda x: x.pop("gai_off", None))
     elif a_ in ("dur", "off", "sakla"): app_mut(lambda x: x.__setitem__("gai_off", True))
-    off_ = bool(app_cfg(load_db()).get("gai_off")); st = RUN.get("gai") or {}
+    cfg = app_cfg(load_db()); off_ = bool(cfg.get("gai_off")); st = RUN.get("gai") or {}
     n10 = len([x for x in st.get("at", []) if time.time() - x[0] < 600])
-    await c.bot.send_message(u.effective_user.id,
-        f"🤖 <b>Global chat AI («{GAI_NAME}»):</b> {'🔴 KAPALI' if off_ else '🟢 AÇIK'}\n"
-        f"Son 10 dakikada cevap: {n10} (sınır yok)\n"
-        f"Chat'ten öğrendikleri: {len(load_db_ro().get('ai_glearn') or [])} (son {GAI_MEM}'ini kullanır)\n\n"
-        "Chat'in canlı üyesi gibi: yeni mesajların hepsini okur, istediğine cevap verir (şakalı, emojili); "
-        "<code>@AI</code> / <code>@TurkmenVPN</code> yazana ve kendi mesajına yanıt verene mutlaka cevap verir.\n"
-        "<code>/chatai ac</code> — açmak · <code>/chatai dur</code> — kapatmak", parse_mode="HTML")
+    src_ = "VPS (relay)" if app_relay() else ("Firestore (gmod)" if cfg.get("fs_ok") and cfg.get("fs_proj") else "❌ YOK — ne VPS ne Firestore")
+    poll_ = f" · son okuma: {int(time.time() - RUN['gai_poll'])} sn önce" if RUN.get("gai_poll") else ""
+    err_ = f"\n⚠️ Son hata: <code>{esc(RUN['gai_err'])}</code>" if RUN.get("gai_err") else ""
+    txt = (f"🤖 <b>Global chat AI («{GAI_NAME}»):</b> {'🔴 KAPALI' if off_ else '🟢 AÇIK'}\n"
+           f"Son 10 dakikada cevap: {n10} (sınır yok)\n"
+           f"Okuma: {src_} · AI anahtarı: {'✅' if ai_key() else '❌ yok'}{poll_}\n"
+           f"Okunan mesaj: {RUN.get('gai_seen', 0)} · AI'ya soruldu: {RUN.get('gai_ask', 0)}{err_}\n"
+           f"Chat'ten öğrendikleri: {len(load_db_ro().get('ai_glearn') or [])} (son {GAI_MEM}'ini kullanır)\n\n"
+           "Chat'in canlı üyesi gibi: yeni mesajların hepsini okur, istediğine cevap verir (şakalı, emojili); "
+           "<code>@AI</code> / <code>@TurkmenVPN</code> yazana ve kendi mesajına yanıt verene mutlaka cevap verir.\n"
+           "<code>/chatai ac</code> — açmak · <code>/chatai dur</code> — kapatmak")
+    await c.bot.send_message(u.effective_user.id, txt, parse_mode="HTML")
 
 async def cmd_chatgorag(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """1.47.31: /chatgorag ac|dur — Global chat-a diňe bot arkaly ýazmak (modlanan programma spam / başganyň habaryny pozmak edip bilmeýär)."""
