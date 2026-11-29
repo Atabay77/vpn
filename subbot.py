@@ -1445,7 +1445,8 @@ def app_x_report(dev, pr, ver=None, why=None):
                 try: ms_ = int(ms)
                 except Exception: continue
                 if ms_ > 0: app_hq_add(x, str(hp)[:80], now, ok=True, ms=ms_, dev=dev)
-                elif fok_: app_hq_add(x, str(hp)[:80], now, df=why in ("chk", "dns"), na=0.0 if why in ("chk", "dns") else naw_)
+                elif fok_ and not (why in ("chk", "dns") and not app_ver_ge(ver, "1.47.46")):   # 1.47.46-dan köne barlag işleýän serweri hem «0 KB/s» diýýärdi — hasaba alynmaýar
+                    app_hq_add(x, str(hp)[:80], now, df=why in ("chk", "dns"), na=0.0 if why in ("chk", "dns") else naw_)
             hq_ = x.get("hq") or {}
             for hp in [h_ for h_, e in hq_.items() if now - float(e[4]) > 2 * 86400]: hq_.pop(hp, None)
             if len(hq_) > 2000:
