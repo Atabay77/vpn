@@ -175,7 +175,9 @@
   function rxList(map, key, me, tog) {
     const x = map[key] || {}, c = {}, who = {}; Object.keys(x).forEach((d) => { c[x[d]] = (c[x[d]] || 0) + 1; (who[x[d]] = who[x[d]] || []).push(d); });
     return Object.keys(c).sort((a, b) => c[b] - c[a]).map((e) => {   // 1.47: Telegram ýaly — ilkinji 3 adamyň suraty, köp bolsa sany hem
-      const avs = who[e].slice(0, 3).map((d) => { const ph = thumbOf(d); return { hasPh: !!ph, noPh: !ph, photo: ph || '', bg: colorOf(d), ini: ini(nameOf(d)) }; });
+      const avs = who[e].slice(0, 3).map((d) => { const ph = d === me ? ((window.C && window.C.state.photo) || '') : thumbOf(d);   // 1.47.47: öz suratym; ýok bolsa soralýar
+        if (!ph && d !== me && !(PH[d] && Date.now() - PH[d].at < 6 * 3600000) && (!phAsked[d] || Date.now() - phAsked[d] > 120000)) { phAsked[d] = Date.now(); try { NB.getPhoto(d); } catch (e2) {} }
+        return { hasPh: !!ph, noPh: !ph, photo: ph || '', bg: colorOf(d), ini: ini(nameOf(d)) }; });
       return { e, n: String(c[e]), showN: c[e] > 3, avs, cls: x[me] === e ? 'me' : '', tog: () => tog(e) }; });
   }
   const STICKERS = ['😂', '🤣', '😍', '🥰', '😎', '😭', '😡', '👍', '🙏', '🔥', '❤️', '💯', '🎉', '🤝', '😱', '🤔', '😴', '🥳', '💪', '👑', '🇹🇲', '🚀', '😘', '👋'];

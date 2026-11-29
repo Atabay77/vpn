@@ -39,3 +39,4 @@
 ## Bir sonraki APK'da yapılacak (kullanıcı onayladı — sadece yeni APK yapılırken ekle)
 - Global chat AI'nın profili (dev `0000000000a1`, ad «TurkmenVPN»): «Bu adam heniz programmanyň täze wersiýasyny gurmady — häzir ýazyp bolmaýar»
   yerine «🤖 Türkmen VPN AI kömekçisi — chatda @AI ýazyň» gibi bir yazı; DM / Engelle düğmeleri gizli. Bu iş için ayrıca APK yapma.
+- Tepki avatarları (mesajın altındaki küçük yuvarlaklar): fotoğraf yoksa isteniyor, kendi tepkinde kendi fotoğrafın — KOD HAZIR (app.js, commit edildi), sadece APK'ya girmesi bekleniyor.
