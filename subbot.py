@@ -1107,6 +1107,69 @@ def app_df_bad(cfg, now=None):
     """1.47.50: ping bar, ýöne soňky 2 sagatda APP_X_PHONES dürli telefonda maglumat geçmedi («ms bar, hiç zat açylmaýar») — {host:port}."""
     now = now or time.time()
     return {hp for hp, e in (cfg.get("hp_df") or {}).items() if sum(1 for t_ in (e or {}).values() if now - int(t_) < APP_DF_SEC) >= APP_X_PHONES}
+# ---- 1.47.51: Free — diňe iň gowy we durnukly serwerler (eýesiniň islegi: «100+ serweriň ýarysy n/a; işläp hiç zat açmaýanlar gerek däl») ----
+# Her serwer üçin telefonlaryň habarlaryndan taryh (cfg["hq"][host:port] = [işledi, n/a, maglumat geçmedi, ms (EMA), täzelenen wagty, soňky işlän wagty, [telefonlar]]).
+# Sanlar 2 sagatda ýarym bolýar (serwerler 4–6 sagatda bloklanýar — täze ýagdaý möhüm). Eýesiniň telefony hasaba alynmaýar.
+FREE_N, FREE_MIN = 20, 6            # Free-de iň köp adaty serwer (/freeliste N) / subutly ýetmese — iň az şonça (soňky 1 sagatda işlänlerden)
+FREE_HALF = 2 * 3600
+FREE_OK_AGE = 45 * 60               # soňky 45 minutda işlän bolmaly
+FREE_AV_MIN, FREE_DF_MAX, FREE_MS_MAX, FREE_PH_MIN = 0.75, 0.25, 2500, 2   # iň az işlemek paýy · iň köp «ping bar, maglumat ýok» paýy · iň haýal ms · iň az dürli telefon
+
+def app_hq_add(x, hp, now, ok=False, na=False, df=False, ms=0, dev=""):
+    """Bir telefon habary → serweriň taryhy (köne sanlar ýarym-ömür bilen azalýar)."""
+    hq = x.setdefault("hq", {}); e = hq.get(hp) or [0, 0, 0, 0, now, 0, []]
+    k_ = 0.5 ** (max(0.0, now - float(e[4])) / FREE_HALF)
+    e = [round(float(e[0]) * k_, 3), round(float(e[1]) * k_, 3), round(float(e[2]) * k_, 3), int(e[3] or 0), int(now), int(e[5] or 0), list(e[6]) if len(e) > 6 else []]
+    if ok:
+        e[0] += 1; e[3] = int(ms) if not e[3] else int(e[3] * 0.7 + int(ms) * 0.3); e[5] = int(now)
+        d6 = str(dev or "")[:6]   # hp_ms ýaly — telefonyň 12 harply kimliginiň başy
+        if d6 and d6 not in e[6]: e[6] = (e[6] + [d6])[-4:]
+    if na: e[1] += 1
+    if df: e[2] += 1
+    hq[hp] = e
+
+def app_hq_score(e, now):
+    """Serweriň bahasy: (Free-e girip bilermi, bal, {av: işlemek paýy, df: maglumat geçmedik paýy, ms, n: habar, ph: telefon}).
+    Bal = av³ · (1 − df)² / (1 + ms/1500) — ilki durnuklylyk we maglumat, soň tizlik. Az habarly täze serwer ýokary çykmaýar (av = (işledi+1)/(jemi+2))."""
+    k_ = 0.5 ** (max(0.0, now - float(e[4])) / FREE_HALF)
+    o, n, d = float(e[0]) * k_, float(e[1]) * k_, float(e[2]) * k_
+    av = (o + 1) / (o + n + 2); dfr = d / (o + d + 2); ms = int(e[3] or 0); ph = len(e[6]) if len(e) > 6 else 0
+    sc = (av ** 3) * ((1 - min(dfr, 1.0)) ** 2) / (1 + ms / 1500.0) if ms > 0 else 0.0
+    ok_ = (now - float(e[5] or 0) < FREE_OK_AGE and o + n >= 3 and av >= FREE_AV_MIN and dfr <= FREE_DF_MAX and 0 < ms <= FREE_MS_MAX and ph >= FREE_PH_MIN)
+    return ok_, sc, {"av": av, "df": dfr, "ms": ms, "n": o + n + d, "ph": ph}
+
+def app_free_best(codes, free_, cfg, now=None):
+    """1.47.51: Free-de diňe iň gowy N adaty serwer (taryhy baha boýunça — durnukly, maglumat geçirýän, haýal däl), iň gowusy öňde.
+    Elle goşulan (VIP) we PUBG serwerlerine degilmeýär. Saýlanmadyklar telefonlarda synalyp durýar (n/probe) — gowulansa Free-e gaýdýar.
+    Dönüş: (täze mugt sanawy — tertip boýunça, ätiýaç kodlar — synag üçin, [(host:port, kod, baha) — eýesiniň /freeliste-si üçin])."""
+    now = now or time.time(); hq = cfg.get("hq") or {}; hm = cfg.get("hp_ms") or {}
+    n_max = max(1, int(cfg.get("free_n") or FREE_N)); prev = set(RUN.get("free_sel") or [])
+    byhp = {}
+    for c in codes:
+        hp = app_x_hp(c)
+        if hp and hp not in byhp: byhp[hp] = c
+    keep, rows = [], []
+    for hp in free_:
+        c = byhp.get(hp)
+        if c is None or app_is_game(c) or re.search(r"(?:·|🎮) VIP$", orig_name(c).strip()): keep.append(hp); continue   # PUBG / elle goşulan — öňküsi ýaly
+        e = hq.get(hp)
+        ok_, sc, st = app_hq_score(e, now) if e else (False, 0.0, None)
+        if hp in prev: sc *= 1.2   # häzir Free-de — sanaw her minut çalşylmasyn (durnuklylyk)
+        lo_ = max(float(e[5] or 0) if e else 0.0, float(hm[hp][2]) if hp in hm and len(hm[hp]) > 2 else 0.0)   # soňky işlän (taryh ýa-da soňky ping)
+        rows.append((ok_, sc, hp, st, lo_))
+    good = sorted([r for r in rows if r[0]], key=lambda r: -r[1])
+    sel = [r[2] for r in good[:n_max]]
+    if len(sel) < FREE_MIN:   # subutly serwer az (meselem täze açylanda) — soňky 1 sagatda işlänler (bal boýunça), soň synalmadyk täze kodlar
+        sel += [r[2] for r in sorted([r for r in rows if not r[0] and now - r[4] < 3600], key=lambda r: (-r[1], -r[4]))][:FREE_MIN - len(sel)]
+    if len(sel) < FREE_MIN:
+        sel += [r[2] for r in rows if r[3] is None and not r[4] and r[2] not in sel][:FREE_MIN - len(sel)]
+    if not sel: sel = [r[2] for r in rows][:FREE_MIN]
+    ss = set(sel)
+    rsv = [byhp[r[2]] for r in sorted([r for r in rows if r[2] not in ss], key=lambda r: (r[3] is not None, -r[1]))][:40]   # synalmadyklar ilki, soň bal boýunça
+    rw_ = {r[2]: r for r in rows}
+    info = [(hp, byhp.get(hp, ""), rw_[hp][3] if hp in rw_ else None, bool(rw_[hp][0]) if hp in rw_ else False) for hp in sel]
+    return sel + keep, rsv, info
+
 APP_TG_EVERY, APP_TG_MAX, APP_X_DEAD = 60, 20, 3   # 1.44.2: kanal her minutda barlanýar (täze kod — derrew programa)
 TG_CODE_RE = re.compile(r"(?:vless|ss|hysteria2|hy2)://[^\s<>\"']+", re.I)
 
@@ -1299,6 +1362,7 @@ def app_x_report(dev, pr, ver=None, why=None):
                 except Exception: continue
                 e = {d_: t_ for d_, t_ in (hd.get(str(hp)[:80]) or {}).items() if now - int(t_) < APP_DF_SEC}; e[str(dev)[:12]] = now
                 hd[str(hp)[:80]] = dict(sorted(e.items(), key=lambda kv: -kv[1])[:10])
+                app_hq_add(x, str(hp)[:80], now, df=True)   # 1.47.51: Free saýlawy üçin taryh
             for hp in [h_ for h_, e in hd.items() if not e or now - max(int(t_) for t_ in e.values()) >= APP_DF_SEC]: hd.pop(hp, None)
             return len(app_df_bad(x, now) - was)
         for hp, ms in list(pr.items())[:400]:   # 1.47: 80 → 400 (Premium sanawy uly — galanlary hasaba alynmaýardy, işlemeýänler sanawda galýardy)
@@ -1327,6 +1391,16 @@ def app_x_report(dev, pr, ver=None, why=None):
         for hp in [h_ for h_, v in hm.items() if now - int(v[1]) > 3 * 86400]: hm.pop(hp, None)
         if len(hm) > 1500:
             for hp in sorted(hm, key=lambda h_: hm[h_][1])[:len(hm) - 1500]: hm.pop(hp, None)
+        if not own_:   # 1.47.51: Free saýlawy üçin taryh — işledi / n/a / «ping bar, maglumat ýok» (chk: birikmezden öňki doly barlag, dns: birikip durka)
+            for hp, ms in list(pr.items())[:400]:
+                try: ms_ = int(ms)
+                except Exception: continue
+                if ms_ > 0: app_hq_add(x, str(hp)[:80], now, ok=True, ms=ms_, dev=dev)
+                elif fok_: app_hq_add(x, str(hp)[:80], now, df=why in ("chk", "dns"), na=why not in ("chk", "dns"))
+            hq_ = x.get("hq") or {}
+            for hp in [h_ for h_, e in hq_.items() if now - float(e[4]) > 2 * 86400]: hq_.pop(hp, None)
+            if len(hq_) > 2000:
+                for hp in sorted(hq_, key=lambda h_: hq_[h_][4])[:len(hq_) - 2000]: hq_.pop(hp, None)
         for k in gone:
             xs.pop(k, None); x.setdefault("xdead", {})[k] = now   # kanal kody (tgs) 6 sagatdan soň gaýtadan synanylýar — app_tg_subs
         dd = x.get("xdead") or {}
@@ -2753,6 +2827,7 @@ def hunt_probe_docs():
         urg = [v["c"] for v in sorted(xs_.values(), key=lambda v: -int(v.get("ts") or 0)) if v.get("src") == "tgs" and not v.get("ok")][:60] + urg
         # 1.47.41: 10 minut n/a sebäpli sanawdan aýrylan kanal kodlary — telefonlar synap dursun (işlese Free-e yzyna gaýdýar)
         urg = [v["c"] for v in xs_.values() if app_dead10(hm_.get(app_x_hp(v["c"])) or [], now_)][:30] + urg
+        urg = list(RUN.get("free_rsv") or [])[:30] + urg   # 1.47.51: Free-e saýlanmadyk serwerler synalyp dursun (gowulansa Free-e gaýdýar)
     except Exception: pass
     u_ = urg[:60]; head = u_ + new_[:120 - len(u_)]; rest = new_[120 - len(u_):][:480]
     parts = [rest[i:i + 60] for i in range(0, len(rest), 60)]
@@ -2910,19 +2985,27 @@ def app_sync(force=False):
         free_ = app_free_pubg(codes, free_)   # 1.47: mugt adaty serwerlerde PUBG ýok
         fb_ = None; RUN["free_hps"] = list(free_)   # 1.47.15: Premium-dan mugta wagtlaýyn serwer berilmeýär (eýesiniň islegi) — diňe PUBG/Russiýa düzgüni (aşakda) galýar
         free_ = app_free_pubg(codes, free_, cfg.get("hp_ms"), add=False)   # 1.47.17: Premium-yň Russiýa/PUBG serweri diňe Premium-da galýar   # 1.47: Premium-da 2+ PUBG bolsa biri mugta (eýesi öçürip bilýär — trafik köp bolanda)
+        fpos_ = {}
+        if not cfg.get("free_best_off"):   # 1.47.51: Free-de diňe iň gowy N serwer (taryhy baha boýunça; /freeliste)
+            try:
+                free_, rsv_, inf_ = app_free_best(codes, free_, cfg)
+                fpos_ = {h_: i_ for i_, h_ in enumerate(free_)}
+                RUN.update({"free_sel": [x_[0] for x_ in inf_], "free_rsv": rsv_, "free_info": inf_, "free_hps": list(free_)})
+            except Exception as e: log.info("free best: %s", e)
+        if not fpos_: RUN.pop("free_rsv", None); RUN.pop("free_info", None)
         codes = app_list_keep(codes, free_, php)   # 1.47.41: mugtdan çykarylan (n/a, PUBG däl…) kodlar Premium-a düşmesin — sanawdan aýrylýar
         if (fb_ or {}).get("hp") != (cfg.get("fborrow") or {}).get("hp"): vlog(f"🔁 Mugt serwer: {'Premium-dan wagtlaýyn ' + fb_['hp'] if fb_ else 'wagtlaýyn Premium serwer yzyna alyndy'}")   # 1.43.2: mugt — her ýurtdan iň gowy işleýän bir kod + kanal + 2 PUBG
         try:   # 1.47.17: Türkmenistanda telefonlarda işleýändigi ölçülen kodlar sanawyň başynda — programma ilki şolary barlaýar (9 s içinde işleýän tapylsyn)
             hm_ = cfg.get("hp_ms") or {}
             now_r = time.time()
-            def _rank(c):   # 0 — soňky 3 sagatda işledi (ms boýunça), 1 — näbelli, 2 — soňky 1 sagatda işlemedi
-                v_ = hm_.get(app_x_hp(c))
+            def _rank(c):   # 0 — soňky 3 sagatda işledi (ms boýunça), 1 — näbelli, 2 — soňky 1 sagatda işlemedi; 1.47.51: Free içinde — baha tertibi
+                v_ = hm_.get(app_x_hp(c)); fp_ = fpos_.get(app_x_hp(c), 10 ** 6)
                 try:
                     ms_, ts_ = int(v_[0]), float(v_[1])
-                    if ms_ > 0 and now_r - ts_ < 3 * 3600: return (0, ms_)
-                    if ms_ <= 0 and now_r - ts_ < 3600: return (2, 0)
+                    if ms_ > 0 and now_r - ts_ < 3 * 3600: return (0, fp_, ms_)
+                    if ms_ <= 0 and now_r - ts_ < 3600: return (2, fp_, 0)
                 except Exception: pass
-                return (1, 0)
+                return (1, fp_, 0)
             codes = sorted(codes, key=_rank)
         except Exception as e: log.info("rank: %s", e)
         codes = app_brand_names(codes)   # 1.29: abunanyň atlary görünmesin
@@ -4141,6 +4224,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Programma mugt: her birikme 1 sagat dowam edýär (profilde nigini üýtgedenlere 1,5 sagat), soň täzeden birigip bolýar. Premium bilen çäk ýok.
 - Mugt birikmek: baş sahypadaky uly düwme ýa-da aşakdaky «Awtomatik · 🎁 MUGT KOD» kartasy — iň gowy mugt serwere özi birikýär. Kod ýazmak gerek däl.
 - Serwerler: Menýu → Serwerler — ms (ping) özi ölçenýär; iň kiçi ms iň çalt. «Awtomatik» iň çaltyny özi saýlaýar.
+- Mugt (Free) serwerler: köp serwer goýulmaýar — Türkmenistandaky telefonlarda durnukly işleýän, maglumat geçirýän (saýtlar açylýan) we haýal däl iň gowy serwerler saýlanýar; sanaw özi täzelenýär: bozulan ýa-da hiç zat açmaýan serwer aýrylýar, gowulary goşulýar.
 - {PUBG_FACT}
 - Premium: ähli serwerler («Premium» we «PUBG» bölümleri), wagt çägi ýok, profilde we chatda 👑 nyşan. Satyjylardan 15 minutlyk synag Premium soramak bolýar.
 - Mahabat sowgady: Türkmen VPN-i sosial ulgamlarda (TikTok, Instagram, Telegram, imo, YouTube…) mahabat edip köp görülme alanlara eýesi Premium sowgat berýär; şertler we möçberler «Habarlar» bölüminde. Arza «Admine ýaz» arkaly: akkaunt linki, wideo linki, görülme skrinşoty, akkauntyň özüňkidigini subut, TM-ID.
@@ -8001,6 +8085,7 @@ CMD_HELP = {
     "otogecis": "Bağlıyken sunucu bozulunca otomatik başka sunucuya geçme — aç / kapat (varsayılan kapalı)",
     "chatgorag": "Global chat sadece bot üzerinden (modlu uygulama spam yapamaz)",
     "gchat": "Global chat'in son mesajları (dosya)",
+    "freeliste": "Free'de sadece en iyi sunucular — sıralama ve puanlar · <code>/freeliste 15</code> (kaç sunucu) · <code>/freeliste kapat</code> / <code>ac</code>",
     "oneriler": "AI'ın topladığı şikayet ve öneriler (yeni sürüm için) · <code>/oneriler sil 3 5</code> · <code>/oneriler temizle</code>",
     "pubgfree": "Free'de PUBG sunucusu aç / kapat",
     "pubgms": "PUBG ms ölçümleri ve sınırı",
@@ -8119,6 +8204,42 @@ async def cmd_gchat(u: Update, c: ContextTypes.DEFAULT_TYPE):
         await c.bot.send_message(u.effective_user.id, "⚠️ Global chat okalmady (habar serweri / baza birikmesi ýok ýa-da habar ýok)."); return
     await c.bot.send_document(chat_id=u.effective_user.id, document=io.BytesIO(txt_.encode("utf-8")), filename=f"global_chat_{datetime.datetime.now():%Y-%m-%d_%H%M}.txt",
                               caption=f"💬 Global chat — soňky {k_} habar")
+
+async def cmd_freeliste(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """1.47.51: Free sıralaması — en iyi sunucular ve puanları · /freeliste 15 (kaç sunucu) · /freeliste kapat | ac"""
+    uid = u.effective_user.id
+    if not is_fo(uid): return
+    a0 = str((c.args or [""])[0]).strip().lower()
+    if a0.isdigit():
+        n_ = max(3, min(60, int(a0))); app_mut(lambda x: x.update({"free_n": n_, "free_best_off": False})); RUN["app_dirty"] = True
+        await c.bot.send_message(uid, f"✅ Free'de en fazla {n_} sunucu olacak (en iyileri). Liste 1–2 dakikada yenilenir."); return
+    if a0 in ("kapat", "off"):
+        app_mut(lambda x: x.__setitem__("free_best_off", True)); RUN["app_dirty"] = True
+        await c.bot.send_message(uid, "⏸ Seçim kapatıldı — Free eski düzende (bütün çalışan kodlar). Açmak: /freeliste ac"); return
+    if a0 in ("ac", "aç", "on"):
+        app_mut(lambda x: x.__setitem__("free_best_off", False)); RUN["app_dirty"] = True
+        await c.bot.send_message(uid, "▶️ Seçim açık — Free'de sadece en iyi sunucular. Liste 1–2 dakikada yenilenir."); return
+    cfg = app_cfg(load_db_ro())
+    if cfg.get("free_best_off"):
+        await c.bot.send_message(uid, "⏸ Seçim kapalı — Free eski düzende. Açmak: /freeliste ac"); return
+    inf = RUN.get("free_info") or []
+    if not inf:
+        await c.bot.send_message(uid, "⏳ Henüz hesaplanmadı — bot listeyi yenileyince (birkaç dakika) tekrar deneyin."); return
+    src_ = RUN.get("hp_src") or {}; lines = []
+    for i, (hp, cd, st, ok_) in enumerate(inf, 1):
+        m_ = re.search(r"[\U0001F1E6-\U0001F1FF]{2}", orig_name(cd) if cd else ""); fl_ = m_.group(0) if m_ else "🌐"
+        s_ = esc(str(src_.get(hp) or ""))
+        if st: lines.append(f"{i}. {fl_} <code>{esc(hp)}</code> — {'🏆' if ok_ else '⚠️ yedek'} · ✅ {st['av'] * 100:.0f}% · 📶 {st['ms']} ms · 📥 veri hatası {st['df'] * 100:.0f}% · 📱 {st['ph']} · {s_}")
+        else: lines.append(f"{i}. {fl_} <code>{esc(hp)}</code> — ⏳ henüz ölçülmedi (yedek) · {s_}")
+    n_ = int(cfg.get("free_n") or FREE_N); ok_n = sum(1 for x_ in inf if x_[3])
+    txt = (f"🏆 <b>Free — {ok_n} sunucu şartları geçti</b> (en fazla {n_})\n\n" + "\n".join(lines)
+           + f"\n\n🔄 Telefonlarda test edilen yedek: {len(RUN.get('free_rsv') or [])}"
+           + f"\n<i>Şart: son 45 dk çalıştı · ≥%{FREE_AV_MIN * 100:.0f} çalışma · ≤%{FREE_DF_MAX * 100:.0f} veri hatası (ping var, açmıyor) · ≤{FREE_MS_MAX} ms · ≥{FREE_PH_MIN} telefon. "
+           + "PUBG ve elle eklenen (VIP) sunucular ayrıca kalır.\nSayı: /freeliste 15 · kapat: /freeliste kapat</i>")
+    if len(txt) <= 3900:
+        await c.bot.send_message(uid, txt, parse_mode="HTML", disable_web_page_preview=True); return
+    await c.bot.send_document(chat_id=uid, document=io.BytesIO(re.sub(r"<[^>]+>", "", txt).encode("utf-8")), filename=f"free_{datetime.datetime.now():%Y-%m-%d_%H%M}.txt",
+                              caption=f"🏆 Free — {ok_n} sunucu şartları geçti (en fazla {n_})")
 
 def app_fb_text(L, html_=True):
     """1.47.51: /oneriler — şikaýatlar we teklipler (köp aýdylan ilki)."""
@@ -14400,6 +14521,7 @@ def main():
     app.add_handler(CommandHandler("vpsip", cmd_vpsip))   # 1.47.28
     app.add_handler(CommandHandler("gchat", cmd_gchat))   # 1.47.38: Global chat faýl bolup
     app.add_handler(CommandHandler("oneriler", cmd_oneriler))   # 1.47.51: AI-nyň ýygnan şikaýatlary we teklipleri
+    app.add_handler(CommandHandler("freeliste", cmd_freeliste))   # 1.47.51: Free — diňe iň gowy serwerler
     app.add_handler(CommandHandler("pubgfree", cmd_pubgfree))
     app.add_handler(MessageHandler(filters.COMMAND, other_cmd))
     app.add_handler(CallbackQueryHandler(cb))
