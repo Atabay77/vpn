@@ -965,7 +965,8 @@ def app_meta(cfg):
     mv_ = [d_ for d_, u_ in (cfg.get("devs") or {}).items() if u_.get("mvto")][-1500:]   # 1.47: täze programma geçirilen köne telefonlar — Global chatda görünmeýär
     ub_ = set(cfg.get("ubans") or [])
     gb_ = [d_ for d_ in (cfg.get("gbans") or []) if d_ not in ub_]   # 1.47.41: doly gadaganlaryň öňki habarlary Global chatda galýar (adynyň ýanynda «BAN») — diňe ýazyp bilmeýär
-    if gb_ or mv_: out.append("#tvban: " + ",".join(gb_[-200:] + mv_))
+    md_ = [d_ for d_ in app_mod_devs(cfg) if d_ not in ub_ and d_ not in set(gb_)][-500:]   # 1.47.48: modly telefonlarda Global chat ýok
+    if gb_ or mv_ or md_: out.append("#tvban: " + ",".join(gb_[-200:] + md_ + mv_))
     if cfg.get("ubans"): out.append("#tvuban: " + ",".join(cfg["ubans"][-1000:]))   # 1.47.21: möhletsiz gadaganlyk — sanaw uly bolup biler
     seen_, devs_ = set(), cfg.get("devs") or {}
     for x in sorted((cfg.get("apw") or {}).values(), key=lambda x: x.get("role") != "f"):   # 1.16: 👑 Owner / 🛡 Admin
@@ -3352,6 +3353,24 @@ def app_y_stats(cfg, days=3):
                 r["mods"].append({"code": app_ref_code(d), "nick": str(u.get("nick") or "?"), "cert": f8, "fl": fl, "ver": u.get("ver") or "?"})
     return r
 
+def app_is_mod(u):
+    """1.47.48: modlanan (başga gol bilen gaýtadan gollanan ýa-da zäherleýän barlagy tutulan) programma — /koruma bilen birmeňzeş ölçeg.
+    Köne wersiýa (sg ýok) we «açyp bilmeýär» (gol okalmady) mod hasaplanmaýar — ýalňyş gadaganlyk bolmasyn."""
+    if not isinstance(u, dict) or _vk(u.get("ver") or "0") < _vk(APP_YVER): return False
+    p_ = str(u.get("sg") or "").split(".")
+    f8 = p_[0] if p_ and p_[0] else "-"
+    if f8 == "-": return False
+    fl = int(p_[2], 16) if len(p_) > 2 and re.fullmatch(r"[0-9a-f]{1,4}", p_[2]) else 0
+    return f8.lower() != APP_CERT[:len(f8)].lower() or bool(fl & APP_YMASK)
+
+def app_staff_devs(a):
+    return set(app_founder_devs(a)) | {dv for x in (a.get("apw") or {}).values() if apw_valid(x) for dv in (x.get("hist") or []) + ([x["dev"]] if x.get("dev") else [])}
+
+def app_mod_devs(a, days=14):
+    """Modly telefonlar — Global chat olmaýar (habarlary hiç kime görünmeýär, ýazyp bilmeýär). Eýeler / adminler / satyjylar däl."""
+    now = time.time(); staff = app_staff_devs(a)
+    return [d for d, u in (a.get("devs") or {}).items() if d not in staff and not u.get("mvto") and now - float(u.get("l") or 0) < days * 86400 and app_is_mod(u)]
+
 def app_ref_code(dev):
     h = _sha("tvref|" + dev)
     return "TM-" + "".join(REF_ABC[h[i] % len(REF_ABC)] for i in range(5))
@@ -4085,6 +4104,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Programmany ýükläp almak (täze ulanyjy, dost, pozulan programma, täze wersiýa): brauzerde da.gd/tmvpn2 (VPN-siz açylýar). Ätiýaçlyk: tkmvpnn@gmail.com salgysyna «vpn» diýip hat ýazyň — ýükläp almak linki geler.
 - turkmenvpn.ru saýty INDI ÝOK (Türkmenistanda açylmaýar) — ony HIÇ HAÇAN ýazma, diňe da.gd/tmvpn2. Aşakdaky bellikler bilen gapma-garşy bolsa — şu dogry.
 - Klon programma (Clone App, Dual Apps, telefonyň öz «Ikili programma / App Twin / Ikinji giňişlik / Iş profili») işlemeýär — esasy programmany ulanyň.
+- Modlanan (üýtgedilen, başga ýerden alnan) programmada Global chat ýok — habarlary hiç kime görünmeýär we ýazyp bilmeýär. Asyl programmany da.gd/tmvpn2 salgysyndan ýükläň.
 - Telefonyň senesi / wagty nädogry bolsa serwerler ýüklenmeýär — «Awtomatik sene we wagt»-y açyň.
 - Global chat — ähli ulanyjylaryň umumy çaty. Hususy habarlar — iki adamyň arasynda.
 - Global chatda «TurkmenVPN» (AI kömekçi) bar: chatyň gürrüňine goşulýar, degişýär, soraglara jogap berýär; habaryňyzda @AI ýa-da @TurkmenVPN ýazsaňyz hökman jogap berýär.
@@ -5060,6 +5080,7 @@ def app_gpost(dev, r, a):
     gid = str(r.get("id") or "")
     if not GP_ID_RE.match(gid): return (False, "bad_req", "")
     if dev in (a.get("ubans") or []) or dev in (a.get("gbans") or []): return (False, "ban", gid)
+    if app_is_mod((a.get("devs") or {}).get(dev)) and dev not in app_staff_devs(a): return (False, "ban", gid)   # 1.47.48: modly telefon
     now = time.time()
     if float((a.get("gmutes") or {}).get(dev) or 0) > now: return (False, "mute", gid)
     staff = {dv for x in (a.get("apw") or {}).values() if apw_valid(x) for dv in (x.get("hist") or []) + ([x["dev"]] if x.get("dev") else [])}
