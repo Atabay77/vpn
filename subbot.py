@@ -1027,8 +1027,14 @@ def app_prem_buyers(cfg, n=300):
     1.47.41: ähli Premium açarlary (öň diňe «prem:» bilen başlanýanlar — satyjy uzaldanda köne açar galýardy, adam görünmeýärdi); 30 → 300 (hemmesi)."""
     devs = cfg.get("devs") or {}; bans = set(cfg.get("ubans") or []) | set(cfg.get("gbans") or []); now = time.time()
     staff = set(app_founder_devs(cfg)) | set(app_seller_devs(cfg)); got = {}
+    # 1.47.45: diňe satyjylaryň satanlary (eýesiniň elden beren, dereje sowgady we ş.m. däl) — köne ýazgylar satyjynyň ady boýunça
+    apw_ = [x for x in (cfg.get("apw") or {}).values() if isinstance(x, dict)]
+    fnm_ = {str(x.get("name") or "") for x in apw_ if x.get("role") == "f"}
+    snm_ = {str(x.get("name") or "") for x in apw_ if x.get("perm") == "sel" and x.get("role") != "f"} - fnm_ - {""}
+    sold_ = {q.get("dev") for q in cfg.get("prem_log") or [] if q.get("sold") or str(q.get("by") or "") in snm_}
     for v in (cfg.get("keys") or {}).values():
         if v.get("trial") or not app_key_prem(v): continue
+        if not (v.get("sold") or set(app_key_devs(v)) & sold_): continue
         if int(v.get("exp") or 0) and int(v["exp"]) <= now: continue
         for d_ in app_key_devs(v): got[d_] = max(got.get(d_, 0), int(v.get("ts") or 0))
     for q in cfg.get("prem_log") or []:   # soňky berlen wagty (uzaldylan bolsa)
@@ -3750,7 +3756,7 @@ def app_key_make(days, dev, by, n=1):
     app_mut(lambda a: a.setdefault("keys", {}).__setitem__(k, rec))
     return k, exp
 
-def app_prem_give(dev, days, who):
+def app_prem_give(dev, days, who, sold=False):
     """1.43: Premium = telefona baglanan açar. Bar bolsa möhleti uzaldylýar, ýok bolsa täze açar. Dönüş: (açar, möhlet; 0 = çäksiz)."""
     now = time.time(); res = {}
     def f(x):
@@ -3764,12 +3770,14 @@ def app_prem_give(dev, days, who):
             v = ks[cur]
             v["exp"] = 0 if (days == 0 or not v.get("exp")) else int(max(v["exp"], now) + days * 86400)
             v["prem"] = 1; k_, exp = cur, v["exp"]
+            if sold: v["sold"] = 1   # 1.47.45: satyjy satdy («Premium alanlar» sanawy üçin)
         else:
             k_ = app_key_new(); exp = int(now + days * 86400) if days else 0
             ks[k_] = {"exp": exp, "ts": int(now), "by": f"prem:{who}", "dev": dev, "prem": 1}
+            if sold: ks[k_]["sold"] = 1
         for q in (x.get("preq") or {}).values():
             if q.get("dev") == dev and q.get("st") != "done": q.update({"st": "done", "by": who, "dt": int(now)})
-        x["prem_log"] = ((x.get("prem_log") or []) + [{"dev": dev, "d": days, "by": who, "ts": int(now)}])[-300:]
+        x["prem_log"] = ((x.get("prem_log") or []) + [dict({"dev": dev, "d": days, "by": who, "ts": int(now)}, **({"sold": 1} if sold else {}))])[-300:]
         res.update(k=k_, exp=exp)
     app_mut(f)
     return res["k"], res["exp"]
@@ -5422,7 +5430,7 @@ async def app_adm(app, dev, o):
             elif not DEV_RE.match(dv) or dv not in (a.get("devs") or {}): err = "ulanyjy tapylmady"
             elif not ((f_ and 0 <= d_ <= 3650) or d_ in (7, 30, 365)): err = "diňe 1 hepde, 1 aý ýa-da 1 ýyl"
             else:
-                k_, exp_ = await asyncio.to_thread(app_prem_give, dv, d_, who)
+                k_, exp_ = await asyncio.to_thread(app_prem_give, dv, d_, who, (not f_) and e.get("perm") == "sel")   # 1.47.45: satyjy satdy — «Premium alanlar»-da görünýär
                 try: RUN.__setitem__("app_dirty", True)   # 1.47: fonda (admin jogaby garaşmasyn)
                 except Exception as e2: RUN["app_err"] = str(e2)[:150]
                 nk_ = ((app_cfg(load_db()).get("devs") or {}).get(dv) or {}).get("nick") or "?"
