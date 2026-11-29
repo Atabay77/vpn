@@ -975,6 +975,8 @@ def app_meta(cfg):
             seen_.add(dv); u_ = devs_.get(dv) or {}
             nk_ = u_.get("nk") or u_.get("nick") or x.get("name") or ""
             out.append(f"#tvrole: {dv} {'o' if x.get('role') == 'f' else ('s' if x.get('perm') == 'sel' else 'a')} " + base64.urlsafe_b64encode(nk_[:32].encode()).decode().rstrip("="))   # 1.43: s — Premium satyjy
+    if not cfg.get("gai_off"):   # 1.47.46: Global chat AI-sy — 🛡 ADMIN nyşany (diňe görnüş; AI telefon däl, hiç zat edip bilmeýär)
+        out.append(f"#tvrole: {GAI_DEV} a " + base64.urlsafe_b64encode(GAI_NAME.encode()).decode().rstrip("="))
     rel = app_relay_pub(cfg)   # 1.42: telefonlar öňdäki VPS-e (bellenen bolsa) — maglumat bazada (botuň VPS-i)
     if rel: out.append(f"#tvrel: {rel}")
     if cfg.get("fs_mode") == "vps":   # 1.41: Google ýok — täze programa VPS bazasy (#tvdb), köneler habar serweriniň konularyny ulanýar
@@ -4660,6 +4662,7 @@ async def app_on_msg(app, fid, o):
         ds_ = [str(x_) for x_ in (o.get("d") or []) if DEV_RE.match(str(x_))][:60]
         a_ = app_cfg(load_db()); dv_ = a_.get("devs") or {}
         out_ = {d_: app_lvl(app_xp(a_, d_)[0]) for d_ in ds_ if d_ in dv_}
+        if GAI_DEV in ds_: out_[GAI_DEV] = GAI_LV   # 1.47.46: AI-nyň derejesi (eýesiniň islegi)
         await asyncio.to_thread(app_send, dev, {"k": "lvs", "m": out_})
     elif k == "kgift":   # 1.28: öz açaryňdan dostuňa (ID bilen) gün sowgat etmek
         to_ = str(o.get("to") or "").upper().strip()
@@ -4820,7 +4823,7 @@ def app_clone_of(a, dev, hw, bt, local=False):
 GP_ID_RE = re.compile(r"^[\w\-]{6,40}$")
 GAUTH = {}   # 1.47.31: Global chat setiriniň kimligi → ýazan telefon (bot goýan / VPS-den okalan)
 # ---- 1.47.46: Global chatda AI («TurkmenVPN») — çagyrylanda (@AI, @TurkmenVPN, AI-nyň habaryna jogap) we VPN barada açyk soraglara özi ----
-GAI_DEV = "0000000000a1"; GAI_NAME = "TurkmenVPN"
+GAI_DEV = "0000000000a1"; GAI_NAME = "TurkmenVPN"; GAI_LV = 12   # 1.47.46: AI-nyň derejesi (nyşan) we 🛡 ADMIN
 GAI_LOGO = "data:image/jpeg;base64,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"
 GAI_TAG = re.compile(r"@\s?(?:ai|turkmen\s?vpn)\b", re.I)
 GAI_Q = re.compile(r"\?|(?:^|\W)(?:nädip|näme üçin|nämüçin|nirede|nireden|nähili|näçe|haçan|barmy|bolýarmy|bolarmy|işlänok|işlemeýär|açylanok|açylmaýar|birikenok|birikmeýär|как|почему|где|сколько|когда|не работает|nasıl|neden|nerede|ne zaman|kaç|çalışmıyor|olmuyor)(?:\W|$)", re.I)
