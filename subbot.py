@@ -4109,7 +4109,8 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Global chat: habara basyň — emoji tepki (➕ — ähli emojiler); iki gezek basylsa ❤️. Ýokary çykanyňyzda aşakda «Aşak» düwmesi (täze habarlaryň sany bilen) çykýar.
 - Hekaýa: jogap ýazyp başlasaňyz hekaýa saklanýar, iberenden soň dowam edýär.
 - Surat: Global chatda, hususy habarda we «Admine ýaz»-da birnäçe suraty (iň köp 10) birden saýlap iberip bolýar. Adamlaryň profil suratlary chatda özi görünýär.
-- Birikenden soň programma serweri yzygiderli barlaýar (her 2–3 minutda kiçi ýükleme synagy). Serwer işlemese — Serwerler bölüminden başga serwer saýlaň ýa-da «Awtomatik» basyň (indiki birikmede işlemeýän serwer saýlanmaýar).
+- Birikenden soň programma serweri barlaýar (birikende we 10 minutda bir kiçi ýükleme synagy). Birikip durka başga serwere ÖZI GEÇMEÝÄR. Serwer işlemese — Serwerler bölüminden başga serwer saýlaň ýa-da «Awtomatik» basyň (indiki birikmede işlemeýän serwer saýlanmaýar).
+- «Serwer maglumat ýüklemedi — başga serwere geçilýär» diýip, işleýän serwerden hem özi başga serwere geçýär / serwerler «ýükleme: 0 KB/s» bilen n/a bolýar — bu köne wersiýalaryň ýalňyşy (barlag faýly internetden aýryldy). 1.47.49-da düzedildi: iň täze wersiýany da.gd/tmvpn2-den ýükläň.
 - «Premium» bölüminde diňe Premium (VIP) serwerler bar. «👑 Premium» sahypasynda Premium alan ähli ulanyjylaryň profilleri görünýär.
 - Adynyň ýanynda gyzyl «⛔ BAN» — doly gadagan edilen ulanyjy; 👑 PREMIUM — Premium-ly ulanyjy.
 - Her ulanyjynyň @belgisi we TM-XXXXX ID-si profilde.
@@ -4477,6 +4478,7 @@ async def app_on_msg(app, fid, o):
         r_ = await asyncio.to_thread(app_gpost, dev, o.get("r"), a)
         if not r_[0]: await asyncio.to_thread(app_send, dev, {"k": "gack", "id": r_[2], "ok": False, "why": r_[1]})   # kabul edilse — habar chatda görünýär (jogap gerek däl)
         return
+    if k == "pr" and o.get("why") == "dl" and _vk(o.get("ver") or "0") < _vk("1.47.49"): return   # 1.47.49: köne wersiýalaryň ýükleme barlagy öli salgylary ulanýar (cachefly 404, tele2 ýok) — her serwer ýalňyşlyk bilen «işlemeýär»
     if k == "pr": await asyncio.to_thread(app_x_report, dev, o.get("p"), o.get("ver")); return
     if k == "pe": await asyncio.to_thread(app_eu_report, dev, o.get("p")); return   # 1.47.18: PUBG Ýewropa pingi
     if k == "pu": await asyncio.to_thread(app_pu_report, dev, o.get("p"), str(o.get("w") or ""), o.get("ver")); return   # 1.47.41: PUBG UDP (telefondan)

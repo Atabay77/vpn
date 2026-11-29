@@ -270,16 +270,23 @@ object State {
         ms = got[pick] ?: 0L
         return pick
     }
-    val DL_URLS = listOf("http://cachefly.cachefly.net/100kb.test", "http://speedtest.tele2.net/100KB.zip")
-    /** 1.47.39: VPN arkaly (ýerli HTTP proksi) 100 KB ýüklenýärmi — iki salgydan biri ýetýär. */
-    fun dlOk(port: Int, urls: List<String> = DL_URLS): Boolean {
+    /** 1.47.49: öňki salgylar öldi — cachefly 100kb.test aýryldy (404), speedtest.tele2.net jogap bermeýär. Şonuň üçin barlag HER serwerde
+     *  «ýüklenmedi» diýip başga serwere geçirýärdi / serweri n/a edýärdi. Indi uly CDN-lerdäki wersiýaly (üýtgemeýän) faýllar — biri ýetýär. */
+    val DL_URLS = listOf("http://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.js", "http://code.jquery.com/jquery-3.7.1.js", "http://cachefly.cachefly.net/1mb.test")
+    /** 1.47.39: VPN arkaly (ýerli HTTP proksi) 100 KB ýüklenýärmi. true — hawa; false — hiç birinden gelmedi (wagt geçdi, kesildi, 5xx — Xray özi 503 berýär);
+     *  null — 1.47.49: belli däl — saýt özi jogap berdi (3xx/4xx, meselem faýl aýrylypdyr): maglumat VPN-den geçýär, günä barlag faýlynda, serwer erbet däl. */
+    fun dlOk(port: Int, urls: List<String> = DL_URLS): Boolean? {
         val proxy = java.net.Proxy(java.net.Proxy.Type.HTTP, java.net.InetSocketAddress("127.0.0.1", port))
+        var answered = false
         for (u in urls) {
             val n = runCatching {
                 val c = java.net.URL(u).openConnection(proxy) as java.net.HttpURLConnection
                 c.connectTimeout = 8000; c.readTimeout = 8000; c.useCaches = false
+                c.setRequestProperty("Accept-Encoding", "identity")   // gysylan (gzip) däl — hakyky 100 KB
                 try {
-                    if (c.responseCode != 200) 0 else c.inputStream.use { inp ->
+                    val code = c.responseCode
+                    if (code in 300..499) answered = true
+                    if (code != 200) 0 else c.inputStream.use { inp ->
                         val buf = ByteArray(16384); var got = 0; val end = System.currentTimeMillis() + 12_000
                         while (got < 100_000 && System.currentTimeMillis() < end) { val k = inp.read(buf); if (k < 0) break; got += k }
                         got
@@ -288,7 +295,7 @@ object State {
             }.getOrDefault(0)
             if (n >= 100_000) return true
         }
-        return false
+        return if (answered) null else false
     }
     const val PING = "https://www.gstatic.com/generate_204"
 }
@@ -425,9 +432,10 @@ class Svc : VpnService() {
             // 1.47.39: hakyky ýükleme — 2,5 minutda bir (birikenden ~20 sn soň ilkinji) 100 KB. Ping bar, ýöne maglumat gelmeýär (YouTube açylmaýar,
             // «birikýär ↔ birikdi») — serwer erbet diýip bellenýär we iň gowy başga serwere özi geçilýär (eýesiniň islegi).
             val port = State.socks
-            if (dnsBad < 2 && port > 0 && now - dlAt > 150_000L && State.online(this)) {
+            // 1.47.49: başga serwere geçmek öçük bolsa (adaty) — 10 minutda bir (her 2,5 minutda 100 KB mobil interneti iýmesin); belli däl (null) — erbet däl
+            if (dnsBad < 2 && port > 0 && now - dlAt > (if (Sub.autoSw) 150_000L else 600_000L) && State.online(this)) {
                 dlAt = now
-                if (!State.dlOk(port) && !State.dlOk(port) && State.now == State.ON && State.online(this)) dlFail()
+                if (State.dlOk(port) == false && State.dlOk(port) == false && State.now == State.ON && State.online(this)) dlFail()
             }
             return
         }
@@ -482,7 +490,7 @@ class Svc : VpnService() {
             val cfg = Cfg.full(s.uri, true, port, port + 1, s.game)   // 1.47.41: PUBG serweri — UDP gözegçiligi we diňe IPv4
             synchronized(uw) { uw.clear() }; uDown = 0L; uOkSent = false
             dnsPort = port + 1; dnsBad = 0; dnsAt = System.currentTimeMillis() - 40_000L   // ilkinji DNS barlagy birikenden ~20 sn soň
-            dlAt = System.currentTimeMillis() - 150_000L   // 1.47.39: ilkinji ýükleme barlagy hem ~20 sn soň
+            dlAt = System.currentTimeMillis() - 600_000L   // 1.47.39: ilkinji ýükleme barlagy hem ~20 sn soň (1.47.49: 10 minutlyk aralykda hem)
             Libv2ray.initCoreEnv(filesDir.absolutePath, "")
             val b = Builder().setSession(getString(R.string.app_name)).setMtu(1500)
                 .addAddress("172.19.0.1", 30).addRoute("0.0.0.0", 0)
