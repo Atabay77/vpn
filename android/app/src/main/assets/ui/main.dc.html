@@ -2309,6 +2309,7 @@ class Component extends DCLogic {
     text = String(text || '');
     while ((m = re.exec(text))) {
       let u = m[0].replace(/[.,!?)»]+$/, ''); if (m.index > last) out.push({ t: text.slice(last, m.index), isT: true, isL: false, href: '' });
+      const own = /^(?:https?:\/\/)?da\.gd\/tmvpn2(?=$|[-‐–'’])/i.exec(u); if (own) u = own[0];   // 1.47.50: «da.gd/tmvpn2-den» — goşulma salga girmesin (basylanda ýalňyş salgy açylýardy)
       out.push({ t: u, isT: false, isL: true, href: /^https?:/i.test(u) ? u : 'https://' + u }); last = m.index + u.length; re.lastIndex = last;
     }
     if (last < text.length) out.push({ t: text.slice(last), isT: true, isL: false, href: '' });

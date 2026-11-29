@@ -3363,12 +3363,14 @@ def app_is_mod(u):
     fl = int(p_[2], 16) if len(p_) > 2 and re.fullmatch(r"[0-9a-f]{1,4}", p_[2]) else 0
     return f8.lower() != APP_CERT[:len(f8)].lower() or bool(fl & APP_YMASK)
 
-def app_staff_devs(a):
+def app_mod_exempt(a):
+    """1.47.48: modly telefon gadaganlygyndan boşadylanlar — eýeler, adminler, satyjylar (ähli telefonlary, hist hem).
+    (app_staff_devs däl — ol at bilet bildirişleri üçin aşakda bar, diňe bilet alýan adminleri berýär.)"""
     return set(app_founder_devs(a)) | {dv for x in (a.get("apw") or {}).values() if apw_valid(x) for dv in (x.get("hist") or []) + ([x["dev"]] if x.get("dev") else [])}
 
 def app_mod_devs(a, days=14):
     """Modly telefonlar — Global chat olmaýar (habarlary hiç kime görünmeýär, ýazyp bilmeýär). Eýeler / adminler / satyjylar däl."""
-    now = time.time(); staff = app_staff_devs(a)
+    now = time.time(); staff = app_mod_exempt(a)
     return [d for d, u in (a.get("devs") or {}).items() if d not in staff and not u.get("mvto") and now - float(u.get("l") or 0) < days * 86400 and app_is_mod(u)]
 
 def app_ref_code(dev):
@@ -4101,6 +4103,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Täze wersiýa: programma özi soraýar — «Hawa» basyň: programmanyň içinde ýüklenýär ýa-da ýükleme sahypasy (da.gd/tmvpn2) brauzerde açylýar — şol ýerden ýükläň (VPN gerek däl). Köne programmany pozmaň — üstünden gurnalýar, maglumatlar galýar.
 - Programmany ýükläp almak (täze ulanyjy, dost, pozulan programma, täze wersiýa): brauzerde da.gd/tmvpn2 (VPN-siz açylýar). Ätiýaçlyk: tkmvpnn@gmail.com salgysyna «vpn» diýip hat ýazyň — ýükläp almak linki geler.
 - turkmenvpn.ru saýty INDI ÝOK (Türkmenistanda açylmaýar) — ony HIÇ HAÇAN ýazma, diňe da.gd/tmvpn2. Aşakdaky bellikler bilen gapma-garşy bolsa — şu dogry.
+- Salgyny HEMIŞE aýratyn söz edip ýaz, oňa goşulma ÝELME: «da.gd/tmvpn2-den», «da.gd/tmvpn2-ä», «da.gd/tmvpn2'den» — ÝALŇYŞ (goşulma salgynyň içine girýär, basylanda açylmaýar). Dogry: «da.gd/tmvpn2 salgysyndan ýükläň», «brauzerde da.gd/tmvpn2 açyň».
 - Klon programma (Clone App, Dual Apps, telefonyň öz «Ikili programma / App Twin / Ikinji giňişlik / Iş profili») işlemeýär — esasy programmany ulanyň.
 - Modlanan (üýtgedilen, başga ýerden alnan) programmada Global chat ýok — habarlary hiç kime görünmeýär we ýazyp bilmeýär. Asyl programmany da.gd/tmvpn2 salgysyndan ýükläň.
 - Telefonyň senesi / wagty nädogry bolsa serwerler ýüklenmeýär — «Awtomatik sene we wagt»-y açyň.
@@ -5081,7 +5084,7 @@ def app_gpost(dev, r, a):
     gid = str(r.get("id") or "")
     if not GP_ID_RE.match(gid): return (False, "bad_req", "")
     if dev in (a.get("ubans") or []) or dev in (a.get("gbans") or []): return (False, "ban", gid)
-    if app_is_mod((a.get("devs") or {}).get(dev)) and dev not in app_staff_devs(a): return (False, "ban", gid)   # 1.47.48: modly telefon
+    if app_is_mod((a.get("devs") or {}).get(dev)) and dev not in app_mod_exempt(a): return (False, "ban", gid)   # 1.47.48: modly telefon
     now = time.time()
     if float((a.get("gmutes") or {}).get(dev) or 0) > now: return (False, "mute", gid)
     staff = {dv for x in (a.get("apw") or {}).values() if apw_valid(x) for dv in (x.get("hist") or []) + ([x["dev"]] if x.get("dev") else [])}
@@ -9979,12 +9982,27 @@ def img_fetch(url):
     req = urllib.request.Request(url, headers={"User-Agent": "subbot/1.0"})
     with urllib.request.urlopen(req, timeout=60) as r: return r.read()
 
+# 1.47.49: AI salgyny goşulma bilen ýazýardy («da.gd/tmvpn2-den») — programmada goşulma hem salgynyň içine girýär we basylanda
+# da.gd/tmvpn2-den açylýar (ýalňyş salgy). Goşulma aýrylýar we sözi bilen ýazylýar: «-den» → «da.gd/tmvpn2 salgysyndan» (türkçe «'den» → «adresinden»).
+AI_LINK_SUF = re.compile(r"((?:https?://)?da\.gd/tmvpn2)([-‐–'’])([A-Za-zÄäÖöÜüÇçŞşŇňÝýŽžİıĞğА-Яа-яЁё]+)")
+_AI_SUF_TK = [({"den", "dan", "dän", "ten", "tan", "tän"}, "salgysyndan"), ({"de", "da", "te", "ta", "dä", "tä"}, "salgysynda"),
+              ({"e", "a", "ä", "ge", "ga", "ke", "ka", "ýe", "ýa"}, "salgysyna"), ({"ni", "ny", "i", "y"}, "salgysyny"), ({"niň", "nyň", "iň", "yň"}, "salgysynyň")]
+_AI_SUF_TR = [({"den", "dan", "ten", "tan"}, "adresinden"), ({"de", "da", "te", "ta"}, "adresinde"), ({"e", "a", "ye", "ya"}, "adresine"),
+              ({"i", "ı", "yi", "yı"}, "adresini"), ({"in", "ın", "nin", "nın"}, "adresinin")]
+def ai_link_fix(t):
+    def r_(m):
+        suf = m.group(3).lower()
+        for keys, w in (_AI_SUF_TR if m.group(2) in "'’" else _AI_SUF_TK):
+            if suf in keys: return m.group(1) + " " + w
+        return m.group(1) + " " + m.group(3)   # näbelli goşulma / söz — boşluk bilen aýrylýar (salgy dogry açylsyn, söz ýitmesin)
+    return AI_LINK_SUF.sub(r_, t)
+
 def ai_call(system, msgs, key=None, max_tokens=4000, timeout=120, model=None):
     """Tek istek. Dönüş: cevap yazısı. Hata: RuntimeError."""
     j = ai_req(system, msgs, key, max_tokens, timeout, model)
     txt = "".join(b.get("text", "") for b in j.get("content", []) if b.get("type") == "text").strip()
     if not txt: raise RuntimeError("boş cevap")
-    return txt
+    return ai_link_fix(txt)
 
 def ai_req(system, msgs, key=None, max_tokens=4000, timeout=120, model=None, tools=None):
     """Ham /v1/messages cevabı (içerik blokları: text / tool_use)."""
