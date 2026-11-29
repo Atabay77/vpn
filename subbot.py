@@ -4900,30 +4900,38 @@ def app_gai_post(a, text, o):
     return ok_
 
 async def app_gai_loop(app):
-    """1.47.46: Global chat AI — VPS (relay) bar bolsa chaty şol ýerden okaýar (gmod diňe Firestore bilen işleýär)."""
+    """1.47.46: Global chat — VPS-den (relay) 10 sn-dan: gözegçilik (spam, TM-kod, link, sögünç, gadagan), AI («TurkmenVPN»), öwrenmek.
+    Eýesiniň islegi: hemme zat VPS-den (Firestore-a garaşly däl)."""
     await asyncio.sleep(25)
     while True:
         try:
             a = app_cfg(load_db_ro()); fid = a.get("fid")
-            if fid and app_relay() and not a.get("gai_off") and ai_key():
+            if fid and app_relay():
                 since = RUN.get("gai_since") or "2m"; now = time.time()
                 got = await asyncio.to_thread(ntfy_poll, app_topic(fid) + "g", since)
-                RUN["gai_poll"] = now; rows = []; ctx_ = RUN.setdefault("gai_ctx", [])
+                RUN["gai_poll"] = now; rows, tsm = [], {}
                 for j in got or []:
                     if j.get("id"): RUN["gai_since"] = j["id"]
                     try: o = json.loads(app_dec(fid, j.get("message") or "") or "null")
                     except Exception: o = None
                     if not isinstance(o, dict) or o.get("del") or not o.get("id"): continue
-                    ts_ = float(o.get("ts") or j.get("time") or now)
-                    if str(o.get("t") or "").strip() and not any(o.get(f_) for f_ in ("re", "dl", "ed", "sty")): ctx_.append((str(o.get("n") or "?")[:32], str(o.get("t"))[:200]))
-                    if str(o.get("i") or "") in set(a.get("ubans") or []) | set(a.get("gbans") or []) or GP_CODE_RE.search(str(o.get("t") or "")): continue
-                    rows.append((o, ts_))
-                del ctx_[:-30]
-                picks_ = app_gai_pick(rows, a, now)
+                    k_ = str(o["id"]); rows.append((k_, o)); tsm[k_] = float(o.get("ts") or j.get("time") or now)
                 RUN["gai_seen"] = RUN.get("gai_seen", 0) + len(rows)
-                if not (a.get("fs_ok") and a.get("fs_proj")) and now - RUN.get("glearn_at", 0) >= APP_GLEARN_EVERY:   # öwrenmek hem VPS-den
+                if rows:
+                    a = app_cfg(load_db())
+                    dele, kept, notes, mutes, strikes = await app_gmod_core(a, rows, lambda k_: tsm.get(k_, now), now)
+                    if dele:   # VPS-den pozmak (hemmelerde derrew), baza bar bolsa şol ýerden hem
+                        tp_ = app_topic(fid) + "g"
+                        for k_, _, _ in dele:
+                            try: await asyncio.to_thread(ntfy_pub, tp_, app_enc(fid, json.dumps({"del": k_})))
+                            except Exception as e2: log.info("g del: %s", e2)
+                        if a.get("fs_ok") and (a.get("fs_proj") or FSV.get("url")):
+                            try: await asyncio.to_thread(fs_delete, a.get("fs_proj") or "", ["g/" + k_ for k_, _, _ in dele])
+                            except Exception as e2: log.info("g del fs: %s", e2)
+                        log.info("gmod (VPS): %d pozuldy", len(dele))
+                    await app_gmod_after(a, kept, notes, mutes, strikes, now)
+                if now - RUN.get("glearn_at", 0) >= APP_GLEARN_EVERY:   # öwrenmek hem VPS-den
                     RUN["glearn_at"] = now; asyncio.create_task(app_glearn_safe(app))
-                if picks_: asyncio.create_task(app_gai_run(a, picks_, list(ctx_)))
         except Exception as e:
             RUN["gai_err"] = f"okamak: {str(e)[:120]}"; log.info("gai loop: %s", e)
         await asyncio.sleep(10)
@@ -5050,8 +5058,8 @@ async def app_glearn(app):
     a = app_cfg(load_db()); fid = a.get("fid")
     fs_ = bool(a.get("fs_ok") and a.get("fs_proj"))
     if not (fid and (fs_ or app_relay()) and ai_key() and load_db().get("ai_sup", True)): return
-    if fs_: got = await asyncio.to_thread(fs_query, a["fs_proj"], "", "g", None, 200, True)
-    else:   # 1.47.46: Firestore ýok — VPS-den (relay) soňky 6 sagat
+    if not app_relay(): got = await asyncio.to_thread(fs_query, a["fs_proj"], "", "g", None, 200, True)
+    else:   # 1.47.46: VPS bar bolsa hemişe VPS-den (relay) soňky 6 sagat (eýesiniň islegi)
         ev_ = await asyncio.to_thread(ntfy_poll, app_topic(fid) + "g", "6h")
         got = [("", j.get("message") or "", datetime.datetime.fromtimestamp(int(j.get("time") or 0), datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000000Z")) for j in (ev_ or [])][-200:]   # Firestore wagty ýaly (glearn_last bilen deňeşdirilýär)
     rows = []
@@ -5082,38 +5090,20 @@ async def app_glearn(app):
     await notify_founders(app, "🎓 <b>AI Global chatdan öwrendi</b> (biletlerde we Global chatda ulanar)\n<blockquote>" + "\n".join(f"{ic.get(x['k'], '💡')} {esc(x['t'])}" for x in new) + "</blockquote>",
                           silent=True, kb=KB([[B("🎓 Ählisi", "ai_glv"), B("🗑 Arassala", "ai_glclr", "danger")]]))
 
-async def app_gmod(app):
-    """Global chat: link we sögünç pozulýar; yzly-yzyna 3 gezek sögen 10 minut ýazyp bilmeýär."""
-    a = app_cfg(load_db()); fid = a.get("fid")
-    if not (fid and a.get("fs_ok") and a.get("fs_proj")): return
-    got = await asyncio.to_thread(fs_query, a["fs_proj"], "", "g", a.get("gmod_since"), 50)
-    if not got: return
-    now = time.time(); mutes = dict(a.get("gmutes") or {}); strikes = dict(a.get("gstrikes") or {}); notes = []
+async def app_gmod_core(a, rows, tsof, now):
+    """1.47.46: Global chat gözegçiligi (VPS we Firestore ýollary üçin bir düzgün). rows — [(açar, o)], tsof(açar) — serweriň wagty (sn).
+    Dönüş: (dele [(açar, dv, sebäp)], galan [(o+id, wagt)], notes, mutes, strikes)."""
+    mutes = dict(a.get("gmutes") or {}); strikes = dict(a.get("gstrikes") or {}); notes = []
     staff = {dv for x in (a.get("apw") or {}).values() if apw_valid(x) for dv in (x.get("hist") or []) + ([x["dev"]] if x.get("dev") else [])}
     ub_, bat_ = set(a.get("ubans") or []), a.get("ban_at") or {}
-    rows, last, junk, tmap = [], a.get("gmod_since"), [], {}
-    for name, b, t in got:
-        last = t
-        try: o = json.loads(app_dec(fid, b) or "null")
-        except Exception: o = None
-        if not isinstance(o, dict): junk.append((name, "", "junk")); continue   # açylmaýan (programdan däl) ýazgy
-        rows.append((name, o)); tmap[name] = t
-    # 1.39: hekaýa 24 sagatdan soň görünmeýär — 25 sagatdan soň özi we suraty / wideo bölekleri pozulýar (Firestore ýeri dolmasyn)
-    gx_ = []
-    for name, o in rows:
-        if o.get("sty"):
-            ids_ = ["g/" + str(name).split("/")[-1]] + (["gi/" + str(o["pi"])] if re.fullmatch(r"[\w\-]{4,40}", str(o.get("pi") or "")) else [])
-            ids_ += ["gi/" + x_ for x_ in str(o.get("vc") or "").split(",") if re.fullmatch(r"[\w\-]{4,40}", x_)][:14]
-            gx_.append([int(now + 25 * 3600)] + ids_)
-    if gx_: app_mut(lambda a_: a_.__setitem__("g_exp", (a_.get("g_exp") or []) + gx_))
-    dele, ask = list(junk), []
+    dele, ask = [], []
     for i, (name, o) in enumerate(rows):
         dv, txt = str(o.get("i") or ""), str(o.get("t") or "")
         if dv in staff or dv == GAI_DEV: continue
         if float(mutes.get(dv) or 0) > now: dele.append((name, dv, "mute")); continue
-        if dv in ub_ and fs_epoch(tmap.get(name)) >= int(bat_.get(dv) or 0): dele.append((name, dv, "mute")); continue   # 1.47.41: doly gadagan — diňe gadaganlykdan SOŇ ýazylan habar (serweriň wagty); öňkiler galýar
+        if dv in ub_ and tsof(name) >= int(bat_.get(dv) or 0): dele.append((name, dv, "mute")); continue   # 1.47.41: doly gadagan — diňe gadaganlykdan SOŇ ýazylan habar (serweriň wagty); öňkiler galýar
         if not (o.get("re") or o.get("dl") or o.get("ed") or o.get("sty")):   # 1.47.45: spam — şol bir habar 60 sn-da gaýtalanýar ýa-da minutda 12-den köp
-            ts_ = fs_epoch(tmap.get(name)); h_ = RUN.setdefault("gm_at", {}).setdefault(dv, [])
+            ts_ = tsof(name); h_ = RUN.setdefault("gm_at", {}).setdefault(dv, [])
             h_[:] = [t_ for t_ in h_ if ts_ - t_ < 60]
             k_ = re.sub(r"\s+", " ", txt).strip().lower() or str(o.get("st") or "")
             l_ = RUN.setdefault("gm_last", {}).get(dv)
@@ -5141,25 +5131,58 @@ async def app_gmod(app):
             if strikes[dv] >= 3: mutes[dv] = now + 600; strikes.pop(dv, None); notes.append((dv, {"k": "mute", "until": int(now + 600)}))
             else: notes.append((dv, {"k": "gwarn", "n": strikes[dv]}))
         elif name not in why_ and str(o.get("t") or "").strip(): strikes.pop(dv, None)
-    if dele: await asyncio.to_thread(fs_delete, a["fs_proj"], [n_ for n_, _, _ in dele])
-    try:   # 1.47.46: Global chat AI («TurkmenVPN») — çagyrylan ýa-da VPN barada açyk sorag
-        ctx_ = RUN.setdefault("gai_ctx", []); kept_ = [(dict(o_, id=o_.get("id") or str(n_).split("/")[-1]), fs_epoch(tmap.get(n_))) for n_, o_ in rows if n_ not in why_]
-        for o_, _ in kept_:
-            if str(o_.get("t") or "").strip() and not any(o_.get(f_) for f_ in ("re", "dl", "ed", "sty")): ctx_.append((str(o_.get("n") or "?")[:32], str(o_.get("t"))[:200]))
-        del ctx_[:-30]
-        picks_ = [] if app_relay() else app_gai_pick(kept_, a, now)   # 1.47.46: VPS bar bolsa AI VPS-den okaýar (app_gai_loop)
+    kept = [(dict(o_, id=o_.get("id") or str(n_).split("/")[-1]), tsof(n_)) for n_, o_ in rows if n_ not in why_]
+    return dele, kept, notes, mutes, strikes
+
+async def app_gmod_after(a, kept, notes, mutes, strikes, now, extra=None):
+    """Gözegçilikden soň: ýagdaýy saklamak, bildirişler, AI («TurkmenVPN»)."""
+    ctx_ = RUN.setdefault("gai_ctx", [])
+    for o_, _ in kept:
+        if str(o_.get("t") or "").strip() and not any(o_.get(f_) for f_ in ("re", "dl", "ed", "sty")): ctx_.append((str(o_.get("n") or "?")[:32], str(o_.get("t"))[:200]))
+    del ctx_[:-30]
+    try:
+        picks_ = app_gai_pick(kept, a, now)
         if picks_: asyncio.create_task(app_gai_run(a, picks_, list(ctx_)))
     except Exception as e: log.info("gai pick: %s", e)
-    # 1.40: VPS — köne wersiýalaryň habarlary VPS-e geçirilýär (täze wersiýa ony ýazanda «rl» goýýar), pozulanlar VPS-den hem aýrylýar
-    if app_relay():
-        try: await asyncio.to_thread(app_g_bridge, fid, [(n_, o_, tmap.get(n_)) for n_, o_ in rows if n_ not in why_ and not o_.get("rl")], [n_ for n_, _, _ in dele])
-        except Exception as e: log.info("g bridge: %s", e)
     mutes = {d_: u_ for d_, u_ in mutes.items() if float(u_) > now}
-    app_mut(lambda x: x.update({"gmod_since": last, "gmutes": mutes, "gstrikes": strikes}))
+    app_mut(lambda x: x.update(dict({"gmutes": mutes, "gstrikes": strikes}, **(extra or {}))))
     for dv, m_ in notes:
         if DEV_RE.match(dv):
             try: await asyncio.to_thread(app_send, dv, m_)
             except Exception: pass
+
+async def app_gmod(app):
+    """Global chat (baza ýoly): link, sögünç, spam, TM-kod pozulýar. 1.47.46: VPS (relay) bar bolsa gözegçilik VPS-den (app_gai_loop) —
+    bu ýerde diňe hekaýalaryň möhleti we köne wersiýalaryň habarlaryny VPS-e geçirmek."""
+    a = app_cfg(load_db()); fid = a.get("fid")
+    if not (fid and a.get("fs_ok") and a.get("fs_proj")): return
+    got = await asyncio.to_thread(fs_query, a["fs_proj"], "", "g", a.get("gmod_since"), 50)
+    if not got: return
+    now = time.time()
+    rows, last, junk, tmap = [], a.get("gmod_since"), [], {}
+    for name, b, t in got:
+        last = t
+        try: o = json.loads(app_dec(fid, b) or "null")
+        except Exception: o = None
+        if not isinstance(o, dict): junk.append((name, "", "junk")); continue   # açylmaýan (programdan däl) ýazgy
+        rows.append((name, o)); tmap[name] = t
+    # 1.39: hekaýa 24 sagatdan soň görünmeýär — 25 sagatdan soň özi we suraty / wideo bölekleri pozulýar (Firestore ýeri dolmasyn)
+    gx_ = []
+    for name, o in rows:
+        if o.get("sty"):
+            ids_ = ["g/" + str(name).split("/")[-1]] + (["gi/" + str(o["pi"])] if re.fullmatch(r"[\w\-]{4,40}", str(o.get("pi") or "")) else [])
+            ids_ += ["gi/" + x_ for x_ in str(o.get("vc") or "").split(",") if re.fullmatch(r"[\w\-]{4,40}", x_)][:14]
+            gx_.append([int(now + 25 * 3600)] + ids_)
+    if gx_: app_mut(lambda a_: a_.__setitem__("g_exp", (a_.get("g_exp") or []) + gx_))
+    if app_relay():   # 1.40: köne wersiýalaryň habarlary VPS-e geçirilýär; gözegçilik we AI — VPS-den
+        if junk: await asyncio.to_thread(fs_delete, a["fs_proj"], [n_ for n_, _, _ in junk])
+        try: await asyncio.to_thread(app_g_bridge, fid, [(n_, o_, tmap.get(n_)) for n_, o_ in rows if not o_.get("rl")], [])
+        except Exception as e: log.info("g bridge: %s", e)
+        app_mut(lambda x: x.update({"gmod_since": last})); return
+    dele, kept, notes, mutes, strikes = await app_gmod_core(a, rows, lambda n_: fs_epoch(tmap.get(n_)), now)
+    dele = list(junk) + dele
+    if dele: await asyncio.to_thread(fs_delete, a["fs_proj"], [n_ for n_, _, _ in dele])
+    await app_gmod_after(a, kept, notes, mutes, strikes, now, {"gmod_since": last})
     if dele: log.info("gmod: %d pozuldy", len(dele))
 
 async def app_msg_loop(app):
