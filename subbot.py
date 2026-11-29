@@ -4032,9 +4032,7 @@ def app_who(a, dev):
 
 # Programyň AI-sy: çalt we çäklendirilmedik modeller (Claude modelleri xKiro-da diňe Anthropic-iň öz gurallaryna açyk — 403)
 # None = botuň öz modeli (ai_model); işlemese ätiýaçlyklar. 1.47.46: giňeldildi (gemini 404, mugt qwen-iň günlük çägi gutarýar, opus 403)
-APP_AI_MODELS = ["anthropic/claude-fable-5", "anthropic/claude-opus-5.5", "openai/gpt-6.2-sol", None, "x-ai/grok-4.7", "openai/gpt-6.1-sol", "xiaomi/mimo-v2.6-pro", "moonshotai/kimi-k3-agent", "mistralai/mistral-large-4-0",
-                 "nvidia/nemotron-3-ultra", "qwen/qwen3.8-max:free", "cohere/command-a-plus", "mistralai/mistral-large-2512",
-                 "qwen/qwen3.8-omni-flash:free", "google/gemini-3.8-flash"]
+APP_AI_MODELS = ["openai/gpt-6.1-terra", "openai/gpt-6.1-sol", "x-ai/grok-4.7"]   # eýesiniň islegi: diňe Pro, arzan we dili gowy (Terra $1/$5); işlemese — Sol, Grok
 def ai_models_live():
     """1.47.46: işlemeýän modeller wagtlaýyn geçilýär (403/404 — 6 sagat, 429 / çäk — 1 sagat); hemmesi geçilýän bolsa — hemmesi."""
     bad = RUN.get("ai_bad") or {}; now = time.time()
