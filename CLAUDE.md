@@ -38,8 +38,3 @@
 ## Türkmenistan'da VPN'siz açılan siteler
 - Liste ve test yöntemi: `docs/tm_acik_siteler.md` (kullanıcının telefonundan test). Dosya / site / sunucu seçerken önce ona bak.
 - Önemli: github.com ve raw.githubusercontent.com TM'de VPN'siz AÇILMIYOR; turkmenvpn.ru alan adı engelli. İndirme: VPS IP'si (http) ya da `da.gd/tmvpn2` → sites.google.com.
-
-## Bir sonraki APK (commit edildi, henüz derlenmedi)
-- UI `lk()` (main.dc.html): «da.gd/tmvpn2-den» — ek linke girmesin, link `https://da.gd/tmvpn2` açılsın (admin / AI mesajları; bot tarafı `ai_link_fix` zaten düzeltiyor).
-- `Svc.health()`: yavaş ping (3000+ ms) artık «sunucu çalışmıyor» (kırmızı) değil — herhangi bir cevap = çalışıyor (`State.pingAlive`, `HealthTest`).
-  Bağlıyken sunucu sadece elle değişir (otomatik geçiş sadece bot `/otogecis ac` ile, varsayılan kapalı).

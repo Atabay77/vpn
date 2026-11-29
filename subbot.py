@@ -1101,6 +1101,12 @@ APP_TG_DEFAULT = ["supervpntm", "happvpn"]   # 1.46.7: happvpn — abuna salgyla
 APP_TGS_DEAD = 6 * 3600   # 1.47.12: işlemedik kanal kody 6 sagatdan soň gaýtadan synanylýar
 APP_TGS_MAX, APP_TGS_EVERY = 60, 900   # kanaldaky abunadan iň köp 60 kod; abuna 15 minutda bir täzeden okalýar (täze salgy gelse — derrew)
 APP_X_PHONES = 5   # 1.47.12: kod aýrylmazdan öň şonça dürli telefonda synalýar
+APP_DF_SEC = 7200   # 1.47.50: «ping bar, maglumat ýok» habarlary şu wagtyň içinde hasaplanýar; gizlenen serwer şondan soň özi gaýdyp gelýär
+
+def app_df_bad(cfg, now=None):
+    """1.47.50: ping bar, ýöne soňky 2 sagatda APP_X_PHONES dürli telefonda maglumat geçmedi («ms bar, hiç zat açylmaýar») — {host:port}."""
+    now = now or time.time()
+    return {hp for hp, e in (cfg.get("hp_df") or {}).items() if sum(1 for t_ in (e or {}).values() if now - int(t_) < APP_DF_SEC) >= APP_X_PHONES}
 APP_TG_EVERY, APP_TG_MAX, APP_X_DEAD = 60, 20, 3   # 1.44.2: kanal her minutda barlanýar (täze kod — derrew programa)
 TG_CODE_RE = re.compile(r"(?:vless|ss|hysteria2|hy2)://[^\s<>\"']+", re.I)
 
@@ -1274,8 +1280,9 @@ def app_fail_ok(ver):
     1.47.30-a çenli (köne usul, ähli serwerde ms görkezýärdi) we 1.47.36+ — ynamly."""
     return not ver or not app_ver_ge(ver, "1.47.31") or app_ver_ge(ver, APP_DEAD_VER)
 
-def app_x_report(dev, pr, ver=None):
-    """Programdan ping netijeleri: {host:port: ms (-1 = jogap ýok)}."""
+def app_x_report(dev, pr, ver=None, why=None):
+    """Programdan ping netijeleri: {host:port: ms (-1 = jogap ýok)}.
+    why="dl" (1.47.49+): birikip durka maglumat geçmedi (ping bar, ýükleme ýok) — «ms bar, hiç zat açylmaýar» serwer."""
     if not isinstance(pr, dict): return
     fok_ = app_fail_ok(ver)   # 1.47.31–1.47.35 işleýän serweri hem n/a görkezýärdi — olaryň n/a-sy hiç ýerde hasaba alynmaýar
     def f(x):
@@ -1283,6 +1290,17 @@ def app_x_report(dev, pr, ver=None):
         own_ = dev in set(app_founder_devs(x))   # 1.47.9: eýesiniň telefony kod aýyrmaýar (onuň interneti hasaba alynmaýar)
         byhp = {}
         for k, v in xs.items(): byhp.setdefault(app_x_hp(v["c"]), []).append(k)
+        if why == "dl":   # 1.47.50: «ping bar, maglumat ýok» — aýratyn ýazgy (hp_df). Öň ping ýalňyşy ýaly hasaplanyp, beýleki telefonlaryň pingi bilen derrew pozulýardy — şeýle serwer HIÇ aýrylmaýardy
+            if own_: return 0   # eýesiniň telefony hasaba alynmaýar
+            hd = x.setdefault("hp_df", {}); was = app_df_bad(x, now); n0 = 0
+            for hp, ms in list(pr.items())[:20]:
+                try:
+                    if int(ms) > 0: continue
+                except Exception: continue
+                e = {d_: t_ for d_, t_ in (hd.get(str(hp)[:80]) or {}).items() if now - int(t_) < APP_DF_SEC}; e[str(dev)[:12]] = now
+                hd[str(hp)[:80]] = dict(sorted(e.items(), key=lambda kv: -kv[1])[:10])
+            for hp in [h_ for h_, e in hd.items() if not e or now - max(int(t_) for t_ in e.values()) >= APP_DF_SEC]: hd.pop(hp, None)
+            return len(app_df_bad(x, now) - was)
         for hp, ms in list(pr.items())[:400]:   # 1.47: 80 → 400 (Premium sanawy uly — galanlary hasaba alynmaýardy, işlemeýänler sanawda galýardy)
             for k in byhp.get(str(hp), []):
                 v = xs[k]
@@ -1315,6 +1333,9 @@ def app_x_report(dev, pr, ver=None):
         for k in [k for k, t in dd.items() if now - t > 14 * 86400]: dd.pop(k, None)
         return len(gone)
     n_ = app_mut(f)
+    if why == "dl":   # 1.47.50: sanawdan gizlenýär (app_df_bad) — kod awy / mugt sanaw hasabyna goşulmaýar (ping işleýär)
+        if n_: vlog(f"🚫 {n_} serwer: ping bar, ýöne 2 sagatda {APP_X_PHONES} dürli telefonda maglumat geçmedi (hiç zat açylmaýar) — sanawdan gizlendi (2 sagat)"); RUN["app_dirty"] = True
+        return
     if n_: vlog(f"🗑 {n_} kod 5 dürli telefonda işlemedi — aýryldy"); RUN["app_dirty"] = True
     try:   # 1.46.8: mugt serwer işlemedi — mugt sanaw derrew barlansyn (minutda iň köp bir gezek)
         fr_ = set(RUN.get("free_hps") or ())
@@ -2879,6 +2900,10 @@ def app_sync(force=False):
             for c in codes: hs_.setdefault(app_x_hp(c), "🔎 kod awy")
             hs_.pop("", None); RUN["hp_src"] = hs_
         except Exception as e: log.info("hp src: %s", e)
+        dfb_ = app_df_bad(cfg)   # 1.47.50: ping bar, ýöne 2 sagatda 5 dürli telefonda maglumat geçmedi («hiç zat açylmaýar») — sanawdan gizlenýär (2 sagatdan soň özi gaýdyp gelýär; elle goşulan VIP galýar)
+        if dfb_:
+            codes = [c for c in codes if app_x_hp(c) not in dfb_ or re.search(r"(?:·|🎮) VIP$", orig_name(c).strip())]
+            keys = {code_key(c) for c in codes}
         free_ = app_free_all(codes, php, cfg.get("hp_ms")) if php else app_free_pick(codes, base1, cfg.get("hp_ms"))
         # 1.47.41: Premium-da DIŇE Premium (VIP) abunasynyň kodlary (eýesiniň islegi) — mugt kodlar bilen Premium-y doldurmak (app_prem_fill)
         # we kanal kodlaryny Premium-da hem görkezmek (#tvboth) aýryldy (öňki «Premium diňe öz abunasyndan» düwmesi indi hemişe şeýle)
@@ -4117,6 +4142,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Hekaýa: jogap ýazyp başlasaňyz hekaýa saklanýar, iberenden soň dowam edýär.
 - Surat: Global chatda, hususy habarda we «Admine ýaz»-da birnäçe suraty (iň köp 10) birden saýlap iberip bolýar. Adamlaryň profil suratlary chatda özi görünýär.
 - Birikenden soň programma serweri barlaýar (birikende we 10 minutda bir kiçi ýükleme synagy). Birikip durka başga serwere ÖZI GEÇMEÝÄR. Serwer işlemese — Serwerler bölüminden başga serwer saýlaň ýa-da «Awtomatik» basyň (indiki birikmede işlemeýän serwer saýlanmaýar).
+- «ms görünýär, birikdi, ýöne hiç zat açylmaýar» (YouTube, saýtlar açylmaýar): käbir serwerlerde Türkmen interneti uly maglumaty saklaýar — ping geçýär, sahypa açylmaýar. Serwerler → başga serwer saýlaň ýa-da «Awtomatik» basyp täzeden birigiň. 1.47.50-den başlap «Awtomatik» birikmezden öň serweriň maglumat geçirýändigini barlaýar we şeýle serwere birikmeýär; köp telefonda maglumat geçirmedik serwer sanawdan özi aýrylýar.
 - «Serwer maglumat ýüklemedi — başga serwere geçilýär» diýip, işleýän serwerden hem özi başga serwere geçýär / serwerler «ýükleme: 0 KB/s» bilen n/a bolýar — bu köne wersiýalaryň ýalňyşy (barlag faýly internetden aýryldy). 1.47.49-da düzedildi: iň täze wersiýany da.gd/tmvpn2-den ýükläň.
 - «Premium» bölüminde diňe Premium (VIP) serwerler bar. «👑 Premium» sahypasynda Premium alan ähli ulanyjylaryň profilleri görünýär.
 - Adynyň ýanynda gyzyl «⛔ BAN» — doly gadagan edilen ulanyjy; 👑 PREMIUM — Premium-ly ulanyjy.
@@ -4487,7 +4513,7 @@ async def app_on_msg(app, fid, o):
         if not r_[0]: await asyncio.to_thread(app_send, dev, {"k": "gack", "id": r_[2], "ok": False, "why": r_[1]})   # kabul edilse — habar chatda görünýär (jogap gerek däl)
         return
     if k == "pr" and o.get("why") == "dl" and _vk(o.get("ver") or "0") < _vk("1.47.49"): return   # 1.47.49: köne wersiýalaryň ýükleme barlagy öli salgylary ulanýar (cachefly 404, tele2 ýok) — her serwer ýalňyşlyk bilen «işlemeýär»
-    if k == "pr": await asyncio.to_thread(app_x_report, dev, o.get("p"), o.get("ver")); return
+    if k == "pr": await asyncio.to_thread(app_x_report, dev, o.get("p"), o.get("ver"), o.get("why")); return
     if k == "pe": await asyncio.to_thread(app_eu_report, dev, o.get("p")); return   # 1.47.18: PUBG Ýewropa pingi
     if k == "pu": await asyncio.to_thread(app_pu_report, dev, o.get("p"), str(o.get("w") or ""), o.get("ver")); return   # 1.47.41: PUBG UDP (telefondan)
     if k == "cc": await asyncio.to_thread(app_cc_report, dev, o.get("hp"), o.get("c")); return   # 1.47.31: PUBG serweriň telefondan çykyş ýurdy

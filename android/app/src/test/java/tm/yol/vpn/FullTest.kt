@@ -15,7 +15,7 @@ class FullTest {
         val j = JSONObject(cfg); val ins = j.getJSONArray("inbounds")
         assertEquals(4, ins.length()); assertEquals(41001, used[0])
         val addrs = (0 until 4).map { ins.getJSONObject(it).getJSONObject("settings").getString("address") }
-        assertEquals(listOf("www.gstatic.com", "1.1.1.1", "ip-api.com", "cachefly.cachefly.net"), addrs)
+        assertEquals(listOf("www.gstatic.com", "1.1.1.1", "ip-api.com", "ajax.googleapis.com"), addrs)   // 1.47.50: cachefly 100kb.test aýryldy
         assertEquals(4, j.getJSONObject("routing").getJSONArray("rules").getJSONObject(0).getJSONArray("inboundTag").length())
     }
 

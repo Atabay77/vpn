@@ -25,7 +25,8 @@ object Pinger {
 
     // 1.47.32: doly barlag — her serwer üçin goşmaça girişler: DNS (TCP 1.1.1.1:53 — VPN-iň DNS-i ýaly), çykyş ýurdy (ip-api), ýükleme tizligi (100 KB)
     const val CC_HOST = "ip-api.com"; const val CC_PATH = "/line/?fields=countryCode"
-    const val DL_HOST = "cachefly.cachefly.net"; const val DL_PATH = "/100kb.test"
+    // 1.47.50: öňki salgy (cachefly 100kb.test) aýrylypdy (404) — ýükleme barlagy işlemän, maglumat geçirmeýän serwerlere hem birikilýärdi
+    const val DL_HOST = "ajax.googleapis.com"; const val DL_PATH = "/ajax/libs/jquery/3.7.1/jquery.js"   // Google, wersiýaly faýl (285 KB, üýtgemeýär)
     private val EXTRA = listOf("d" to ("1.1.1.1" to 53), "c" to (CC_HOST to 80), "s" to (DL_HOST to 80))
     // 1.47.41: PUBG serwerlerine UDP barlagy — oýun UDP bilen işleýär (TCP ping bar, ýöne UDP geçmese oýna girip bolmaýar).
     // Telefondan (Türkmen interneti bilen) serwer arkaly DNS soragy UDP bilen: 8.8.8.8 we 1.1.1.1 (biri jogap berse — UDP işleýär).
@@ -161,10 +162,40 @@ object Pinger {
         val udp = if (game) udpCheck(ports, base) else 0L   // 1.47.41: PUBG — UDP geçýärmi
         val dns = tcpDns(ports[base + 1]) || tcpDns(ports[base + 1])
         val cc = httpGet(ports[base + 2], CC_HOST, CC_PATH, 64, 6000)?.first?.toString(Charsets.UTF_8)?.trim()?.uppercase()?.takeIf { Regex("^[A-Z]{2}$").matches(it) } ?: ""
-        val dl = httpGet(ports[base + 3], DL_HOST, DL_PATH, 102400, 9000)
-        val kbps = if (dl == null || dl.first.isEmpty()) -1 else if (dl.first.size < 8_000) 0 else (dl.first.size * 1000L / 1024 / maxOf(1L, dl.second)).toInt()   // 1.47.46: gelen bölekden tizlik
+        val kbps = dlKbps(ports[base + 3])   // 1.47.50: başlap duran (doňan) ýükleme — 0 (öň «belli däl» bolup geçýärdi)
         return Full(ms, dns, cc, kbps, udp)
     }
+
+    /** 1.47.50: ýükleme barlagy (birikmezden öň) — «ms bar, hiç zat açylmaýar» serwerleri tapmak üçin.
+     *  Türkmen internetinde käbir serwerlerde ping we kiçi soraglar geçýär, ýöne uly maglumat ilkinji KB-lardan soň DURÝAR (doňýar) —
+     *  sahypa / YouTube açylmaýar. Öň bu ýagdaý (okamakda wagt geçmesi) «belli däl» diýilip geçýärdi.
+     *  Dönüş: KB/s; 0 — maglumat başlap durdy ýa-da kesildi (erbet); -1 — belli däl (saýt 2xx bermedi / jogap başlamady — serwer günäkär diýilmeýär). */
+    fun dlKbps(port: Int, host: String = DL_HOST, path: String = DL_PATH, max: Int = 102400, stallMs: Int = 6000, deadlineMs: Long = 12_000L): Int = runCatching {
+        Socket().use { so ->
+            so.connect(InetSocketAddress("127.0.0.1", port), 1000)
+            val t0 = System.nanoTime(); val end = System.currentTimeMillis() + deadlineMs
+            val kb = { n: Int -> (n * 1000L / 1024 / maxOf(1L, (System.nanoTime() - t0) / 1_000_000)).toInt() }
+            so.soTimeout = deadlineMs.toInt()   // jogabyň başy gelýänçä — haýal internetde birnäçe sekunt bolup biler
+            so.getOutputStream().apply { write("GET $path HTTP/1.1\r\nHost: $host\r\nUser-Agent: Mozilla/5.0\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n".toByteArray()); flush() }
+            val inp = so.getInputStream(); val buf = ByteArray(16384); val head = java.io.ByteArrayOutputStream()
+            var inBody = false; var got = 0
+            while (System.currentTimeMillis() < end) {
+                val n = try { inp.read(buf) } catch (e: java.net.SocketTimeoutException) { return@use if (inBody) 0 else -1 }   // jogap başlap durdy — doňdy
+                if (n < 0) return@use if (!inBody) -1 else if (got >= max) kb(got) else 0   // jogap ýarym ýolda kesildi
+                if (!inBody) {
+                    head.write(buf, 0, n); val raw = head.toByteArray(); var h = -1
+                    for (i in 0 until raw.size - 3) if (raw[i] == 13.toByte() && raw[i + 1] == 10.toByte() && raw[i + 2] == 13.toByte() && raw[i + 3] == 10.toByte()) { h = i + 4; break }
+                    if (h < 0) { if (raw.size > 16384) return@use -1; continue }
+                    val st = String(raw, 0, minOf(h, 16))
+                    if (!st.startsWith("HTTP/1.1 2") && !st.startsWith("HTTP/1.0 2")) return@use -1
+                    inBody = true; got = raw.size - h; so.soTimeout = stallMs   // indi maglumat durup galsa — doňdy
+                } else got += n
+                if (got >= max) return@use kb(got)
+            }
+            if (!inBody) -1 else if (got < 8_000) 0 else kb(got)   // wagt doldy: haýal, ýöne gelýär — tizligi
+        }
+    }.getOrDefault(-1)
+
 
     /** 1.47.32: doly barlag (birikmezden öň): ping + DNS + ýurt + 100 KB ýükleme. each — her netije. Dönüş null — Xray açylmady / başga barlag bar. */
     fun runFull(list: List<Server>, parallel: Int = 8, maxWaitMs: Long = 60_000, each: ((Server, Full) -> Unit)? = null): Map<String, Full>? {
