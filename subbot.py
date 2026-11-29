@@ -4876,17 +4876,9 @@ def gai_one_emoji(t):
     return re.sub(r"[ \t]{2,}", " ", GAI_EMO.sub(r_, t)).strip()
 
 def app_gai_answer(a, picks, ctx):
-    """Bir AI soragy bilen tutuş topar: [(habaryň belgisi, jogap)]."""
-    lines = []
-    for o, tag in picks:
-        rp = o.get("rp") if isinstance(o.get("rp"), dict) else {}
-        lines.append(f"[{o.get('id')}] {str(o.get('n') or '?')[:32]}: " + ("📷 [surat — aşakda] " if o.get("pi") else "") + f"{str(o.get('t') or '')[:400]}"
-                     + (f"  (→ {str(rp.get('n') or '?')[:20]}: «{str(rp.get('t') or '')[:60]}» habaryna jogap)" if rp.get("i") else "")
-                     + ("  ⭐ SENI ÇAGYRDY — HÖKMAN JOGAP BER" if tag else ""))
-    msg = ("Global chatdaky soňky gürrüň (öňküler):\n" + "\n".join(f"{n_}: {t_}" for n_, t_ in ctx[-30:])
-           + "\n\nTÄZE HABARLAR — jogap berjekleriňi saýla ([belgi] at: habar):\n" + "\n".join(lines))
-    sys_ = app_ai_rules_base(a) + "\n\n" + GAI_RULES + app_gai_mem(); j = None; errs = []
-    imgs_ = []   # 1.47.46: suratlar (iň köp 4, çagyrylanlar ilki) — AI görýär
+    """Bir AI soragy bilen tutuş topar: [(habaryň belgisi, jogap)].
+    1.47.46: AI-nyň görmedik suratyna jogap ýok (surat ýüklenmese ýa-da model surat görmese — şol habar geçilýär)."""
+    imgs_, seen_ = [], set()   # suratlar (iň köp 4, çagyrylanlar ilki) — AI görýär
     for o, tag in sorted([q for q in picks if q[0].get("pi")], key=lambda q: not q[1])[:4]:
         pi_ = str(o.get("pi") or "")
         raw_ = app_gi_img(pi_) if re.fullmatch(r"[\w\-]{4,40}", pi_) else None
@@ -4894,20 +4886,34 @@ def app_gai_answer(a, picks, ctx):
             mt_ = "image/png" if raw_[:4] == b"\x89PNG" else "image/webp" if raw_[8:12] == b"WEBP" else "image/jpeg"
             imgs_ += [{"type": "text", "text": f"[{o.get('id')}] {str(o.get('n') or '?')[:32]} iberen surat:"},
                       {"type": "image", "source": {"type": "base64", "media_type": mt_, "data": base64.b64encode(raw_).decode()}}]
-    variants = ([[{"type": "text", "text": msg}] + imgs_] if imgs_ else []) + [msg]   # surat görmeýän model — tekst bilen
+            seen_.add(str(o.get("id")))
+    def line(o, tag):
+        rp = o.get("rp") if isinstance(o.get("rp"), dict) else {}
+        return (f"[{o.get('id')}] {str(o.get('n') or '?')[:32]}: " + ("📷 [surat — aşakda] " if o.get("pi") else "") + f"{str(o.get('t') or '')[:400]}"
+                + (f"  (→ {str(rp.get('n') or '?')[:20]}: «{str(rp.get('t') or '')[:60]}» habaryna jogap)" if rp.get("i") else "")
+                + ("  ⭐ SENI ÇAGYRDY — HÖKMAN JOGAP BER" if tag else ""))
+    head_ = "Global chatdaky soňky gürrüň (öňküler):\n" + "\n".join(f"{n_}: {t_}" for n_, t_ in ctx[-30:]) + "\n\nTÄZE HABARLAR — jogap berjekleriňi saýla ([belgi] at: habar):\n"
+    txt_picks = [(o, t) for o, t in picks if not o.get("pi")]
+    msg_img = head_ + "\n".join(line(o, t) for o, t in picks if not o.get("pi") or str(o.get("id")) in seen_)   # görülen suratlar + tekstler
+    msg_txt = head_ + "\n".join(line(o, t) for o, t in txt_picks)   # surat görmeýän model — diňe tekst habarlar
+    variants = ([([{"type": "text", "text": msg_img}] + imgs_, seen_ | {str(o.get("id")) for o, _ in txt_picks})] if imgs_ else []) \
+               + ([(msg_txt, {str(o.get("id")) for o, _ in txt_picks})] if txt_picks else [])
+    if not variants: return []
+    sys_ = app_ai_rules_base(a) + "\n\n" + GAI_RULES + app_gai_mem(); j = None; errs = []; ids = set()
     for mdl in APP_AI_MODELS:   # 1.47.46: bilet AI-sy ýaly — botuň öz modeli işlemese (mysal: 403) ätiýaçlyk modeller
-        for cont in variants:
+        for cont, ok_ids in variants:
+            img_ = not isinstance(cont, str)
             try:
                 raw = ai_call(sys_, [{"role": "user", "content": cont}], None, 1500, 60, mdl)
                 m_ = re.search(r"\{.*\}", raw, re.S); j = json.loads(m_.group(0)) if m_ else {}
-                RUN["gai_model"] = (mdl or ai_model()) + (" · 📷" if cont is not msg else ""); break
+                RUN["gai_model"] = (mdl or ai_model()) + (" · 📷" if img_ else ""); ids = ok_ids; break
             except Exception as e:
-                errs.append(f"{mdl or ai_model()}{' 📷' if cont is not msg else ''}: {str(e)[:70]}"); log.info("gai %s: %s", mdl, e)
+                errs.append(f"{mdl or ai_model()}{' 📷' if img_ else ''}: {str(e)[:70]}"); log.info("gai %s: %s", mdl, e)
         if j is not None: break
     if j is None:
         RUN["gai_err"] = "AI: " + " | ".join(errs)[:300]; return []
     RUN["gai_ask"] = RUN.get("gai_ask", 0) + 1; RUN.pop("gai_err", None)
-    ids = {str(o.get("id")) for o, _ in picks}; out = []
+    out = []   # ids — AI-nyň hakykatdan gören habarlary (görülmedik surat — jogap ýok)
     for r_ in (j.get("replies") or [])[:25]:
         if not isinstance(r_, dict): continue
         mid, txt = str(r_.get("id") or "").strip("[] "), str(r_.get("text") or "").strip()
