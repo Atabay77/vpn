@@ -100,7 +100,8 @@ object Pinger {
     /** Doly barlagyň netijesi. ok — saýtlar açylar (ms bar, DNS işleýär, ýükleme bolýar).
      *  udp — 1.47.41: PUBG serwerinde UDP gidip-gelme (ms); -1 — UDP geçmeýär (oýna girip bolmaýar); 0 — barlanmady (adaty serwer). */
     data class Full(val ms: Long, val dns: Boolean, val cc: String, val kbps: Int, val udp: Long = 0) {
-        val ok get() = ms > 0 && dns && kbps >= MIN_KBPS
+        /** 1.47.46: ýükleme diňe tizlik — jogap gelmese (-1) n/a edilmeýär (8 serwer birden 100 KB, Türkmen internetinde wagt ýetmeýärdi → «ýükleme: 0 KB/s», işleýän serwerler n/a); diňe ölçenip gaty haýal bolsa. */
+        val ok get() = ms > 0 && dns && (kbps < 0 || kbps >= MIN_KBPS)
     }
 
     /** 1.47.41: UDP DNS soragy (ýerli dokodemo-door UDP porty → serwer → DNS). Dönüş: gidip-gelme ms ýa-da -1. */
@@ -124,7 +125,7 @@ object Pinger {
         for (k in 0 until 4) { val v = udpDns(ports[base + 4 + k / 2]); if (v > 0) return v }
         return -1L
     }
-    const val MIN_KBPS = 15   // 100 KB-dan haýal ýüklenýän serwer — «hiç zat açylmaýar» diýip hasaplanýar
+    const val MIN_KBPS = 3   // 1.47.46: 9 sekuntda 8 KB-dan az gelýän (diýen ýaly durýan) serwer; öň 15 — parallel barlagda işleýänler hem n/a bolýardy
 
     /** DNS-over-TCP (2 baýt uzynlyk + sorag) — jogapda A ýazgysy barmy. */
     fun tcpDns(port: Int, timeoutMs: Int = 5000): Boolean = runCatching {
@@ -161,7 +162,7 @@ object Pinger {
         val dns = tcpDns(ports[base + 1]) || tcpDns(ports[base + 1])
         val cc = httpGet(ports[base + 2], CC_HOST, CC_PATH, 64, 6000)?.first?.toString(Charsets.UTF_8)?.trim()?.uppercase()?.takeIf { Regex("^[A-Z]{2}$").matches(it) } ?: ""
         val dl = httpGet(ports[base + 3], DL_HOST, DL_PATH, 102400, 9000)
-        val kbps = if (dl == null || dl.first.size < 50_000) -1 else (dl.first.size * 1000L / 1024 / maxOf(1L, dl.second)).toInt()
+        val kbps = if (dl == null || dl.first.isEmpty()) -1 else if (dl.first.size < 8_000) 0 else (dl.first.size * 1000L / 1024 / maxOf(1L, dl.second)).toInt()   // 1.47.46: gelen bölekden tizlik
         return Full(ms, dns, cc, kbps, udp)
     }
 

@@ -144,7 +144,7 @@ object State {
     /** 1.47.44: PUBG serwerinde UDP geçmeýär — oýna goýbermeýär, ýöne internet üçin işleýär (öň n/a görünýärdi — ulanyjy birigip işleýändigini gördi). */
     fun noUdp(s: Server): Boolean = s.game && (chkOf(s)?.udp ?: 0L) < 0
     /** 1.47.44: barlagdan geçmedik serwer — sebäbi (adminlere; öň ping gelende sebäp pozulýardy we n/a sebäpsiz galýardy). */
-    fun badWhy(s: Server): String? { val f = chkOf(s) ?: return null; return if (f.ok) null else if (!f.dns) "DNS işlemeýär" else "ýükleme: ${maxOf(f.kbps, 0)} KB/s" }
+    fun badWhy(s: Server): String? { val f = chkOf(s) ?: return null; return if (f.ok) null else if (f.ms <= 0) "jogap ýok" else if (!f.dns) "DNS işlemeýär" else "ýükleme: ${maxOf(f.kbps, 0)} KB/s" }
     /** 1.47.42: Russiýa — adyndaky baýdak ýa-da telefonyň ölçän hakyky çykyş ýurdy («Awtomatik» Russiýa birikmeýär). */
     fun ruOf(s: Server): Boolean = s.ru || chkOf(s)?.cc == "RU"
     fun badKey(k: String): Boolean = Sub.list.firstOrNull { it.key == k }?.let { bad(it) } ?: false
@@ -153,7 +153,7 @@ object State {
             // 1.47.36: barlagyň özi serwere ýetip bilmedi (ms ýok) — netije belli däl, «işlemeýär» diýilmeýär (öň n/a bolýardy, ähli serwerlerde)
             if (f.ms > 0) {
                 chk[s.key] = f to System.currentTimeMillis(); pings[s.key] = f.ms
-                val w = if (!f.dns) "DNS işlemeýär" else if (f.kbps < Pinger.MIN_KBPS) "ýükleme: ${maxOf(f.kbps, 0)} KB/s" else if (s.game && f.udp < 0) "PUBG: UDP geçmeýär (oýna girip bolmaýar)" else ""
+                val w = if (!f.dns) "DNS işlemeýär" else if (f.kbps in 0 until Pinger.MIN_KBPS) "ýükleme: ${maxOf(f.kbps, 0)} KB/s" else if (s.game && f.udp < 0) "PUBG: UDP geçmeýär (oýna girip bolmaýar)" else ""
                 if (w.isNotEmpty()) why[s.key] = w else why.remove(s.key)
             }
             each?.invoke(s, f) }) ?: return null

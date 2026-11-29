@@ -29,7 +29,9 @@ class FullTest {
     @Test fun okNeedsDnsAndDownload() {
         assertTrue(Pinger.Full(100, true, "DE", 200).ok)
         assertFalse(Pinger.Full(100, false, "DE", 200).ok)   // DNS ýok — hiç zat açylmaýar
-        assertFalse(Pinger.Full(100, true, "DE", -1).ok)    // ýüklenmeýär
+        assertTrue(Pinger.Full(100, true, "DE", -1).ok)     // 1.47.46: ýükleme jogaby gelmedi — belli däl, n/a däl
+        assertFalse(Pinger.Full(100, true, "DE", 0).ok)     // ölçendi: diýen ýaly hiç zat gelmedi
+        assertTrue(Pinger.Full(100, true, "DE", 6).ok)      // haýal, ýöne işleýär (parallel barlag)
         assertFalse(Pinger.Full(-1, true, "DE", 200).ok)
     }
 

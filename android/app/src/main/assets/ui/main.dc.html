@@ -1891,7 +1891,7 @@ label[for="pfph"]{z-index:3}
       </sc-if>
       <sc-if value="{{pbOn}}" hint-placeholder-val="{{false}}">   <!-- 1.47.31: Premium alanlar — basyp profiline girip ýazyp bolýar -->
         <div class="psh-pb-t">👑 {{tx.pbuy_t}}</div>
-        <div class="psh-pb"><sc-for list="{{pbList}}" as="pb" hint-placeholder-count="6"><button onClick="{{pb.open}}" class="psh-pb-i tap"><span class="psh-pb-av" style="{{pb.avSt}}">{{pb.ini}}</span><span class="psh-pb-n">{{pb.name}}</span></button></sc-for></div>
+        <div class="psh-pb {{pbMq}}"><div class="psh-pb-tr" style="{{pbDur}}"><sc-for list="{{pbList2}}" as="pb" hint-placeholder-count="6"><button onClick="{{pb.open}}" class="psh-pb-i tap"><span class="psh-pb-av" style="{{pb.avSt}}">{{pb.ini}}</span><span class="psh-pb-n">{{pb.name}}</span></button></sc-for></div></div>
       </sc-if>
       <div class="psh-plans"><sc-for list="{{pPlans}}" as="pp" hint-placeholder-count="2"><button onClick="{{pp.pick}}" class="pplan tap {{pp.cls}}" aria-pressed="{{pp.p}}"><sc-if value="{{pp.hasBadge}}" hint-placeholder-val="{{false}}"><span class="pplan-b">{{pp.badge}}</span></sc-if><span class="pplan-t">{{pp.t}}</span><span class="pplan-p">{{pp.price}}<small> TMT</small></span><sc-if value="{{pp.hasOld}}" hint-placeholder-val="{{false}}"><span class="pplan-o"><s>{{pp.old}} TMT</s><em>{{pp.save}}</em></span></sc-if><span class="pplan-n">{{pp.note}}</span></button></sc-for></div>
       <button onClick="{{pBuy}}" class="pbuy tap">👑 {{tx.pr_buy}} · {{pBuyT}}</button>

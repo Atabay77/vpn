@@ -973,7 +973,9 @@
           r.rtList = RT ? (RT.l || []).map((q) => ({ name: q.n || nameOf(q.d) || '?', st: '★'.repeat(q.r || 5), t: q.t || '', open: () => { this.setState({ psh: false }); this.openProf(q.d); } })) : []; r.rtHasL = r.rtList.length > 0;
           r.pbList = (INFO.pbuy || []).filter((q) => q && q.d && q.d !== me1).slice(0, 300).map((q) => { const a2 = ava(q.d), nm3 = (a2.name && a2.name !== '?') ? a2.name : (q.n || '?'); return { ini: (a2.ini && a2.ini !== '?') ? a2.ini : String(nm3).replace(/[^A-Za-zÀ-ž0-9]/g, '').slice(0, 2).toUpperCase() || '?', name: nm3,
             avSt: a2.photo ? 'background-image:url(' + a2.photo + ')' : 'background:' + a2.bg, open: () => { this.setState({ psh: false }); this.openProf(q.d); } }; });
-          r.pbList.forEach((x) => { if (x.avSt.indexOf('url(') >= 0) x.ini = ''; }); r.pbOn = r.pbList.length > 0; }
+          r.pbList.forEach((x) => { if (x.avSt.indexOf('url(') >= 0) x.ini = ''; }); r.pbOn = r.pbList.length > 0;
+          { const mq_ = r.pbList.length >= 5;   // 1.47.46: profiller ýuwaşdan, soňsuz çepden saga süýşýär (basyp saklasaň durýar)
+            r.pbMq = mq_ ? 'mq' : ''; r.pbList2 = mq_ ? r.pbList.concat(r.pbList.map((x) => Object.assign({}, x))) : r.pbList; r.pbDur = mq_ ? 'animation-duration:' + Math.max(12, r.pbList.length * 3) + 's' : ''; } }
         r.pshOn = !!s.psh; r.pshX = () => this.setState({ psh: false }); r.pshIsPrem = PR; r.pshHaveT = PR ? (pexp <= 0 ? tx.pr_unl : tx.pr_have.replace('{d}', dlT)) : '';
         r.pFeat = [['🌍', tx.pr_f1], ['⏱', tx.pr_f2], ['🎮', tx.pr_f3], ['👑', tx.pr_f4]].map((q) => ({ i: q[0], t: q[1] }));
         const WK = ({ ru: ['1 неделя', 'Попробуйте неделю'], tr: ['1 hafta', 'Bir hafta deneyin'] })[s.lang] || ['1 hepde', 'Bir hepde synap görüň'];   // 1.47: hepdelik Premium 50 TMT
