@@ -65,10 +65,12 @@ class PubgTest {
         State.chk[g.key] = Pinger.Full(120, true, "RU", 200, 80) to System.currentTimeMillis()
         assertFalse(State.bad(g))
         State.chk[g.key] = Pinger.Full(120, true, "RU", 200, -1) to System.currentTimeMillis()
-        assertTrue(State.bad(g))   // TCP ping bar, ýöne UDP geçmeýär — oýna girip bolmaýar
+        assertTrue(State.noUdp(g)); assertFalse(State.bad(g))   // 1.47.44: UDP geçmeýär — PUBG-a ýaramaýar, ýöne n/a däl (internet işleýär)
         val n = Server("🇩🇪", "G", "A", "SS", ss.replace("5.6.7.8", "5.6.7.9"))
         State.chk[n.key] = Pinger.Full(120, true, "DE", 200, 0) to System.currentTimeMillis()
-        assertFalse(State.bad(n))   // adaty serwer — UDP barlanmaýar
+        assertFalse(State.bad(n)); assertFalse(State.noUdp(n))   // adaty serwer — UDP barlanmaýar
+        State.chk[n.key] = Pinger.Full(120, false, "DE", 200, 0) to System.currentTimeMillis()
+        assertTrue(State.bad(n)); assertEquals("DNS işlemeýär", State.badWhy(n))   // 1.47.44: n/a sebäbi pozulmaýar
         State.chk.clear(); Sub.list = emptyList()
     }
 
@@ -82,7 +84,7 @@ class PubgTest {
         State.chk[de.key] = Pinger.Full(120, true, "DE", 200, 80) to System.currentTimeMillis()
         assertFalse(State.bad(de)); assertFalse(State.ruOf(de))   // Germaniýa PUBG — indi bolýar (öň n/a)
         State.chk[de.key] = Pinger.Full(120, true, "DE", 200, -1) to System.currentTimeMillis()
-        assertTrue(State.bad(de))   // UDP geçmese — oýna goýbermeýär
+        assertTrue(State.noUdp(de)); assertFalse(State.bad(de))   // UDP geçmese — oýna goýbermeýär (PUBG-da saýlanmaýar), internet üçin n/a däl
         State.chk[de.key] = Pinger.Full(120, true, "RU", 200, 80) to System.currentTimeMillis()
         assertTrue(State.ruOf(de)); assertFalse(State.bad(de))   // çykyşy Russiýa — PUBG-da bolýar, «Awtomatik» däl
         assertTrue(State.ruOf(ru))

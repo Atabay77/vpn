@@ -73,7 +73,7 @@ object State {
     fun allowed(ctx: Context?, s: Server): Boolean = ctx == null || (Sub.free.isEmpty() && Sub.pkeys == null) || Lic.prem(ctx) || s.hp in Sub.free   // 1.47: täze bot (#tvkp bar) — mugt sanaw boş bolsa hem Premium serwerler açylmaýar
     private fun cands(): List<Server> {
         val c = app
-        if (c != null && pubg(c)) return Sub.list.filter { it.game && allowed(c, it) && !bad(it) }   // 1.47: PUBG düwmesi; 1.47.32: barlagdan geçmedik / Russiýa däl — ýok
+        if (c != null && pubg(c)) return Sub.list.filter { it.game && allowed(c, it) && !bad(it) && !noUdp(it) }   // 1.47: PUBG düwmesi; 1.47.32: barlagdan geçmedik / Russiýa däl — ýok
         val base = Sub.list.filter { !ruOf(it) && allowed(c, it) && !bad(it) }   // 1.47.42: «Awtomatik» — PUBG serwerleri hem (Russiýa däl bolsa); Russiýa diňe PUBG bölüminde
         if (c == null || Sub.free.isEmpty() || !Lic.prem(c)) return base
         if (autoBoth(c)) return base   // 1.47.9: Auto — ikisinden iň gowy ms
@@ -140,7 +140,11 @@ object State {
     private const val CHK_TTL = 40 * 60_000L
     private fun chkOf(s: Server) = chk[s.key]?.takeIf { System.currentTimeMillis() - it.second < CHK_TTL }?.first
     /** Barlagdan geçmedi (DNS ýok / ýüklenmeýär) ýa-da PUBG serweri oýna goýbermeýär (UDP geçmeýär). 1.47.42: PUBG ähli ýurtlar (öň diňe Russiýa). */
-    fun bad(s: Server): Boolean { val f = chkOf(s) ?: return false; return !f.ok || (s.game && f.udp < 0) }   // 1.47.41: PUBG — UDP geçmese oýna girip bolmaýar
+    fun bad(s: Server): Boolean { val f = chkOf(s) ?: return false; return !f.ok }
+    /** 1.47.44: PUBG serwerinde UDP geçmeýär — oýna goýbermeýär, ýöne internet üçin işleýär (öň n/a görünýärdi — ulanyjy birigip işleýändigini gördi). */
+    fun noUdp(s: Server): Boolean = s.game && (chkOf(s)?.udp ?: 0L) < 0
+    /** 1.47.44: barlagdan geçmedik serwer — sebäbi (adminlere; öň ping gelende sebäp pozulýardy we n/a sebäpsiz galýardy). */
+    fun badWhy(s: Server): String? { val f = chkOf(s) ?: return null; return if (f.ok) null else if (!f.dns) "DNS işlemeýär" else "ýükleme: ${maxOf(f.kbps, 0)} KB/s" }
     /** 1.47.42: Russiýa — adyndaky baýdak ýa-da telefonyň ölçän hakyky çykyş ýurdy («Awtomatik» Russiýa birikmeýär). */
     fun ruOf(s: Server): Boolean = s.ru || chkOf(s)?.cc == "RU"
     fun badKey(k: String): Boolean = Sub.list.firstOrNull { it.key == k }?.let { bad(it) } ?: false
@@ -257,7 +261,7 @@ object State {
         if (got.isEmpty()) { if (online(ctx)) noPing = true else noNet = true; return null }
         // 1.47.32: saýlanan serwer täze barlanmadyk bolsa — birikmezden öň doly barlag (DNS, ýükleme, PUBG-da ýurt); geçmese indiki
         val order = got.entries.sortedBy { it.value }.map { it.key }
-        val pg = pubg(ctx); val good = { s: Server -> !bad(s) && (pg || !ruOf(s)) }   // 1.47.42: «Awtomatik» — barlagda çykyşy Russiýa çykan serwere hem birikmeýär
+        val pg = pubg(ctx); val good = { s: Server -> !bad(s) && (if (pg) !noUdp(s) else !ruOf(s)) }   // 1.47.42: «Awtomatik» — barlagda çykyşy Russiýa çykan serwere hem birikmeýär
         for (s in order.take(4)) {
             if (chkOf(s) == null) fullAll(ctx, listOf(s))
             if (good(s)) { ms = got[s] ?: 0L; return s }

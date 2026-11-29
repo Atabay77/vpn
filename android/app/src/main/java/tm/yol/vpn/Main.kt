@@ -277,7 +277,8 @@ open class Main : Activity() {
             val c = this@Main; val adm = Msg.admPw(c) != null
             Sub.list.forEach { s -> a.put(JSONObject().put("key", s.key).put("flag", s.flag).put("country", s.country).put("title", s.title).put("proto", s.proto).put("game", s.game).put("ru", State.ruOf(s))
                 .put("free", (Sub.free.isEmpty() && Sub.pkeys == null) || s.hp in Sub.free).put("lock", !State.allowed(c, s)).put("both", s.hp in Sub.both)
-                .also { o -> if (adm) State.why[s.key]?.let { o.put("err", it) } }) }   // 1.43: mugt / Premium (1.47.34: Hysteria n/a sebäbi — diňe adminlere)
+                .put("noudp", State.noUdp(s))   // 1.47.44: PUBG-a ýaramaýar (UDP), ýöne işleýär
+                .also { o -> if (adm) (State.why[s.key] ?: State.badWhy(s))?.let { o.put("err", it) } }) }   // 1.43: mugt / Premium (1.47.34: Hysteria n/a sebäbi — diňe adminlere)
             val p = JSONObject(); State.pings.forEach { (k, v) -> p.put(k, if (v > 0 && State.badKey(k)) -1L else v) }   // 1.47.32: barlagdan geçmedik — n/a (aşakda)
             return JSONObject().put("list", a).put("pings", p).toString()
         }

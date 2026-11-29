@@ -280,7 +280,7 @@
     SV = r.list.map((s) => {
       const c = CO[cc(s.flag)];
       const num = (String(s.country || '').match(/\s(\d{1,2})$/) || [])[1], sfx = num ? ' ' + num : '';
-      return { id: s.key, f: s.flag, n: c ? { tk: c[2] + sfx, ru: c[3] + sfx, tr: c[4] + sfx } : { tk: s.country, ru: s.country, tr: s.country }, t: s.title || s.country, p: s.proto, lat: c ? c[0] : 50, lon: c ? c[1] : 10, game: s.game, ru: !!s.ru, free: s.free !== false, both: !!s.both, lock: !!s.lock, e: s.err || '' };
+      return { id: s.key, f: s.flag, n: c ? { tk: c[2] + sfx, ru: c[3] + sfx, tr: c[4] + sfx } : { tk: s.country, ru: s.country, tr: s.country }, t: s.title || s.country, p: s.proto, lat: c ? c[0] : 50, lon: c ? c[1] : 10, game: s.game, ru: !!s.ru, nu: !!s.noudp, free: s.free !== false, both: !!s.both, lock: !!s.lock, e: s.err || '' };
     });
     return r.pings;
   }
@@ -404,7 +404,7 @@
       // 1.47: baş sahypa — PUBG düwmesi (hemmä) we Premium / Free (Premium ulanyjylara); sazlama NB.select / NB.pubg arkaly
       { const PRm = !!INFO.prem, gN = SV.filter((x) => x.game && !x.lock).length;
         const L2 = ({ ru: ['Для PUBG пока нет рабочего кода', 'работает', 'нет'], tr: ['PUBG için henüz çalışan kod yok', 'çalışıyor', 'yok'] })[s.lang] || ['PUBG üçin entek işleýän kod ýok', 'işleýär', 'ýok'];
-        const gOk = SV.filter((x) => x.game && !x.lock && ((s.pings || {})[x.id] || 0) > 0).length;   // 1.47: ping beren PUBG serwerleri
+        const gOk = SV.filter((x) => x.game && !x.lock && !x.nu && ((s.pings || {})[x.id] || 0) > 0).length;   // 1.47.44: UDP ýok — sanalmaýar   // 1.47: ping beren PUBG serwerleri
         r.pgSub = gN ? (gOk ? '● ' + gOk + ' ' + L2[1] : gN + ' serwer') : L2[2]; r.pgSubCls = gN ? (gOk ? 'pgs-ok' : '') : 'pgs-no';
         r.modeOn = s.page === 'main' && !s.menu;
         r.pgCls = s.pubg ? 'mpg mpg-on tap' : 'mpg tap';
@@ -929,7 +929,7 @@
         const ng = SV.filter((v) => !v.game), gg = SV.filter((v) => v.game);
         const mark = (x, v, premTab) => { const lock = !!(v && v.lock), isFree = !v || v.free !== false;
           const o = Object.assign(x, { pcls: premTab ? 'sv-prem' : '', tag: lock ? '🔒' : '', crown: premTab && !lock, tagCls: lock ? 'svlock' : 'svcrown' });   // 1.47.5: Premium bölüminde ähli serwerler (mugtlar hem) — täç
-          if (OWV && A && A.hsrc && v) { const src_ = A.hsrc[String(v.id || '').split('|').pop()]; if (src_ && String(o.sub || '').indexOf(src_) < 0) o.sub = (o.sub ? o.sub + ' · ' : '') + src_; }   // 1.47.15: serweriň çeşmesi — diňe eýesine (admin maglumatyndan)
+          if (OWV && A && A.hsrc && v) { const src_ = A.hsrc[String(v.id || '').split('|').pop()]; if (src_ && String(o.sub || '').indexOf(src_) < 0) o.sub = src_ + (o.sub ? ' · ' + o.sub : ''); }   // 1.47.44: çeşme öňde (kesilmesin)   // 1.47.15: serweriň çeşmesi — diňe eýesine (admin maglumatyndan)
           if (lock) { o.pick = () => { this.say('👑 ' + tx.pr_lock); this.setState({ psh: true, pstep: 1 }); };
             const off = 'rgba(243,231,208,.18)'; Object.assign(o, { ms: '—', msCls: '', c1: off, c2: off, c3: off, c4: off, best: false }); }   // 1.46.2: Premium ýok — ping ölçenmeýär
           return o; };
@@ -939,7 +939,7 @@
         if (Array.isArray(r.gList)) r.gList = r.gList.map((x, j) => ({ x, v: gg[j] })).filter((q) => inTab(q, tab !== 'free')).map((q) => mark(q.x, q.v, tab !== 'free'));
         { const msv = (o) => { const n = parseInt(o && o.ms, 10); return n > 0 ? n : 1e9; };   // 1.47.32: iň gowy ms ýokarda (n/a — aşakda)
           if (Array.isArray(r.srvList)) r.srvList.sort((p1, p2) => msv(p1) - msv(p2));
-          if (Array.isArray(r.gList)) r.gList.sort((p1, p2) => msv(p1) - msv(p2)); }
+          if (Array.isArray(r.gList)) r.gList.sort((p1, p2) => (p1.nu ? 1e10 : 0) + msv(p1) - (p2.nu ? 1e10 : 0) - msv(p2)); }   // 1.47.44: UDP ýok — PUBG-da aşakda
         if (tab === 'pubg') r.svEmpty = false;
         if (tab === 'free' && FHID) { r.srvList = []; r.gList = []; r.svEmpty = false; }
         r.svOwnNote = tab === 'free' && FHID ? ({ ru: '👁 Бесплатные серверы видите только вы (владелец). Пользователи видят только «Авто».', tr: '👁 Ücretsiz sunucuları sadece siz (sahip) görüyorsunuz. Kullanıcılar sadece «Otomatik» görür.' }[s.lang]
