@@ -41,3 +41,5 @@
 
 ## Bir sonraki APK (commit edildi, henüz derlenmedi)
 - UI `lk()` (main.dc.html): «da.gd/tmvpn2-den» — ek linke girmesin, link `https://da.gd/tmvpn2` açılsın (admin / AI mesajları; bot tarafı `ai_link_fix` zaten düzeltiyor).
+- `Svc.health()`: yavaş ping (3000+ ms) artık «sunucu çalışmıyor» (kırmızı) değil — herhangi bir cevap = çalışıyor (`State.pingAlive`, `HealthTest`).
+  Bağlıyken sunucu sadece elle değişir (otomatik geçiş sadece bot `/otogecis ac` ile, varsayılan kapalı).

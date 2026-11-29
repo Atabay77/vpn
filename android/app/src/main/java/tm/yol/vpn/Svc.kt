@@ -226,6 +226,9 @@ object State {
     }
 
     @Volatile var dead = false     // 1.36: bagly serwer jogap bermeýär (2 gezek yzly-yzyna) — baş sahypada gyzyl duýduryş
+    /** 1.47.50: bagly serwerden islendik jogap (2000+, 5000 ms hem) — işleýär, diňe haýal (Happ ýaly ms görkezilýär, «işlemeýär» diýilmeýär).
+     *  Öň 3000 ms-den uly ping hem «jogap ýok» hasaplanýardy — Türkmen internetinde işleýän serwer gyzyl bolup «işlemeýär» diýýärdi. */
+    fun pingAlive(v: Long) = v > 0
     @Volatile var noPing = false   // son otomatik denemede hiçbir kod yanıt vermedi
     @Volatile var noNet = false    // telefonun interneti yok / çalışmıyor
     @Volatile var err = ""         // 1.47: soňky birikme ýalňyşlygy («izin yok» — başga VPN bilen çaknyşyk)
@@ -415,7 +418,7 @@ class Svc : VpnService() {
         val c = core ?: return
         State.active?.takeIf { it.game }?.let { runCatching { udpWatch(it) } }   // 1.47.41
         val v = runCatching { c.measureDelay(State.PING) }.getOrDefault(-1L)
-        if (v in 1..2999) {
+        if (State.pingAlive(v)) {
             State.ms = v; bad = 0
             // 1.47.31: ms bar, ýöne DNS işlemeýär — telefonda hiç zat açylmaýar (mugt serwerlerde bolýar). 2 gezek yzly-yzyna — işlemeýär diýip bellenýär.
             val now = System.currentTimeMillis()
