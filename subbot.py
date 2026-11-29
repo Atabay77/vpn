@@ -4180,6 +4180,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Hususy habar: Global chatda adamyň adyna basyň → «Ýaz». Ol kabul edýänçä iň köp 3 habar ýazyp bilersiňiz, kabul edenden soň erkin gürleşýärsiňiz. Hususy habarlar diňe size we oňa görünýär 🔒.
 - Nik we @belgi üýtgedilenden soň 3 gün täzeden üýtgedip bolmaýar. Nik: 3–20 belgi (harp, san, _ . -). @belgi: iň az 6 harp — a-z, 0-9, _ (harp bilen başlaýar).
 - Hekaýa goşulandan soň 24 sagat görünýär.
+- Şikaýatlar we teklipler: ulanyjylaryň Global chatda, «Admine ýaz»-da we «Baha ber»-de ýazan şikaýatlary we teklipleri ýygnalýar — eýesi täze wersiýa taýýarlananda seredýär. Teklip ýa-da şikaýat ýazsalar: «Sag boluň, teklibiňiz (şikaýatyňyz) ýazga alyndy — täze wersiýa taýýarlananda seredilýär» diýip bilersiň; haçan ýa-da hökman goşular diýip SÖZ BERME.
 - Köne programmadan göçürmek: täze programma gurnalanda telefonda köne Türkmen VPN programmasy bar bolsa, Premium, nik we dereje täze programma geçirilýär: «Işlet» basyň → köne programma açylýar → şol ýerde ýazuw ýerine basyp «Goý / Вставить» → iberiň ➤ → täze programma gaýdyp geliň. Geçirilenden soň köne programmany pozup bolýar («Köne programmany poz»).
 Jogaby diňe şu JSON görnüşinde ber: {"answer": "..."} — ýa-da jogap gerek däl habar üçin diňe {"react": "emoji"}."""
 
@@ -5264,6 +5265,99 @@ GLEARN_SYS = ("Sen Türkmenistandaky «Türkmen VPN» programmasynyň goldaw AI-
 async def app_glearn_safe(app):
     try: await app_glearn(app)
     except Exception as e: log.info("glearn: %s", e)
+    try: await app_fb_collect(app)   # 1.47.51: şikaýatlar we teklipler (şol 10 minutda bir)
+    except Exception as e: log.info("fb: %s", e)
+
+# ---- 1.47.51: ulanyjylaryň şikaýatlary we teklipleri — AI ýygnaýar, eýesi täze wersiýa taýýarlananda /oneriler bilen seredýär ----
+FB_MAX = 300
+FB_SRC = ("chat", "bilet", "baha")
+FB_SYS = ("Sen Türkmenistandaky «Türkmen VPN» programmasynyň eýesine kömekçi. Saňa ulanyjylaryň täze habarlary berilýär: Global chat, «Admine ýaz» biletleri we «Baha ber» teswirleri "
+    "(adamlar A1, A2… diýip belgilenýär). Sen hiç kime ýazmaýarsyň — diňe programmanyň indiki wersiýasy üçin ŞIKAÝATLARY we TEKLIPLERI ýygnaýarsyň.\n"
+    "Şikaýat (k: \"sikayat\") — programmada, VPN-de, serwerlerde, chatda, Premium-da bir zat işlemeýär, ýalňyş işleýär, kyn düşünilýär ýa-da ulanyjy närazy "
+    "(mysal: «PUBG serwerleri oýnuň içinde kesilýär», «chatda surat gitmeýär»).\n"
+    "Teklip (k: \"teklip\") — täze funksiýa, üýtgeşme ýa-da gowulandyrmak islegi (mysal: «Ýaponiýa serweri goşulsa», «chatda ses habary bolsa»).\n"
+    "ÝAZMA: gürrüň, degişme, sögünç, jedel, adamlaryň biri-birine şikaýaty; «kod beriň», «premium aljak», «nädip ýüklemeli» ýaly adaty haýyşlar we soraglar (olar şikaýat däl); "
+    "diňe bir adamyň öz ýagdaýy (mysal: onuň interneti ýok); adam atlary, telefon belgileri, şahsy maglumat; töleg / Premium satyş gürrüňleri.\n"
+    "Öňki ýygnalanlaryň sanawy berilýär ([belgi]). Şol bir mesele ýa-da isleg täzeden aýdylsa — täze ýazma: «same»-e onuň belgisini, şu habarlarda ony aýdan dürli adamlaryň sanyny (n) "
+    "we nireden gelendigini (s) goş. Täze bolsa «new»-a goş: gysga we anyk (näme, nirede, haýsy serwer / bölüm — belli bolsa), 160 harpdan gysga, türkmençe; "
+    "n — ony aýdan dürli adamlaryň sany; s — chat, bilet ýa-da baha. Iň köp 10 täze. Hiç zat ýok bolsa boş sanawlar ber. Diňe JSON jogap ber: "
+    "{\"new\": [{\"k\": \"sikayat|teklip\", \"t\": \"...\", \"n\": 1, \"s\": \"chat\"}], \"same\": [{\"id\": 3, \"n\": 1, \"s\": \"bilet\"}]}")
+
+def _fb_int(v, lo, hi, d=1):
+    try: return max(lo, min(hi, int(v)))
+    except Exception: return d
+
+async def app_fb_collect(app):
+    """1.47.51: soňky ýygnamadan bäri täze ulanyjy habarlary (Global chat, «Admine ýaz», «Baha ber») → AI şikaýatlary we teklipleri saýlaýar → db["ai_fb"].
+    Hiç kime ýazmaýar we habar bermeýär (eýesiniň islegi: täze wersiýa taýýarlananda /oneriler bilen seredilýär)."""
+    db_ = load_db(); a = app_cfg(db_); fid = a.get("fid")
+    if not (ai_key() and db_.get("ai_sup", True)): return
+    cur = dict(db_.get("ai_fb_cur") or {}); now = int(time.time()); lab = {}
+    def who(dv): return lab.setdefault(str(dv or "?"), f"A{len(lab) + 1}")   # adam ady AI-a berilmeýär — diňe A1, A2… (näçe dürli adam)
+    chat = []
+    if fid and (app_relay() or (a.get("fs_ok") and a.get("fs_proj"))):
+        if app_relay():
+            ev_ = await asyncio.to_thread(ntfy_poll, app_topic(fid) + "g", "6h")
+            got = [("", j.get("message") or "", datetime.datetime.fromtimestamp(int(j.get("time") or 0), datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000000Z")) for j in (ev_ or [])]
+        else: got = await asyncio.to_thread(fs_query, a["fs_proj"], "", "g", None, 200, True)
+        rows, dels = [], set()
+        for _, b, t in got or []:
+            try: o = json.loads(app_dec(fid, b) or "null")
+            except Exception: continue
+            if not isinstance(o, dict): continue
+            if o.get("del"): dels.add(str(o["del"])); continue   # gözegçilik pozan habar (sögünç, spam…) — ýygnalmaýar
+            if o.get("sty") or str(o.get("i") or "") == GAI_DEV or str(t) <= str(cur.get("g") or ""): continue
+            tx = re.sub(r"\s+", " ", str(o.get("t") or "")).strip()
+            if tx: rows.append((str(t), str(o.get("id") or ""), str(o.get("i") or ""), tx[:300]))
+        chat = sorted((t, who(dv), tx) for t, id_, dv, tx in rows if id_ not in dels)
+    b_from = int(cur.get("b") or now - 3 * 86400); bl = []   # ilkinji gezek — soňky 3 gün
+    for t_ in (a.get("tickets") or {}).values():
+        for x in t_.get("log") or []:
+            ts_ = int(x.get("ts") or 0); tx = re.sub(r"\s+", " ", str(x.get("t") or "")).strip()
+            if x.get("r") == "u" and ts_ > b_from and tx: bl.append((ts_, who(t_.get("dev")), tx[:300]))
+    bl.sort()
+    r_from = int(cur.get("r") or now - 3 * 86400); rt = []
+    for r_ in a.get("rates") or []:
+        ts_ = int(r_.get("ts") or 0); cm_ = re.sub(r"\s+", " ", str(r_.get("c") or "")).strip(); tg_ = [str(x) for x in r_.get("tags") or []]
+        if ts_ > r_from and (cm_ or tg_):
+            rt.append((ts_, who(r_.get("dev")), "★" * _fb_int(r_.get("n"), 0, 5, 0) + (f" [{', '.join(tg_)}]" if tg_ else "") + (f" {cm_[:300]}" if cm_ else "")))
+    rt.sort()
+    if len(chat) < 5 and not bl and not rt: return   # täze zat az — indiki gezek
+    chat, bl, rt = chat[-200:], bl[-80:], rt[-40:]
+    fb = db_.get("ai_fb") or []
+    known = "\n".join(f"[{x['id']}] ({'şikaýat' if x.get('k') == 'sikayat' else 'teklip'}, {x.get('n', 1)} adam) {x['t']}" for x in fb[-150:])
+    parts = ([("GLOBAL CHAT:\n" + "\n".join(f"{p}: {tx}" for _, p, tx in chat))] if chat else []) \
+          + ([("«ADMINE ÝAZ» BILETLERI:\n" + "\n".join(f"{p}: {tx}" for _, p, tx in bl))] if bl else []) \
+          + ([("«BAHA BER» TESWIRLERI:\n" + "\n".join(f"{p}: {tx}" for _, p, tx in rt))] if rt else [])
+    user_ = (f"Öňki ýygnalanlar:\n{known}\n\n" if known else "") + "\n\n".join(parts)
+    raw = None
+    for mdl in ai_models_live():   # glearn ýaly — botuň öz modeli işlemese ätiýaçlyk modeller
+        try: raw = await asyncio.to_thread(ai_call, FB_SYS, [{"role": "user", "content": user_}], None, 1500, 90, mdl); break
+        except Exception as e: ai_mark_bad(mdl, e); log.info("fb %s: %s", mdl, e)
+    if raw is None: return   # kursor süýşmeýär — indiki gezek gaýtadan
+    mj = re.search(r"\{.*\}", raw or "", re.S)
+    try: j = json.loads(mj.group(0)) if mj else {}
+    except Exception: j = {}
+    if not isinstance(j, dict): j = {}
+    cur_ = {"g": chat[-1][0] if chat else cur.get("g"), "b": max([b_from] + [x[0] for x in bl]), "r": max([r_from] + [x[0] for x in rt])}
+    def f(d):
+        L = list(d.get("ai_fb") or []); by = {x.get("id"): x for x in L}
+        for s_ in (j.get("same") or [])[:30]:
+            if not isinstance(s_, dict): continue
+            x = by.get(_fb_int(str(s_.get("id") or "").strip("[] "), 0, 10 ** 9, 0))
+            if not x: continue
+            x["n"] = int(x.get("n") or 1) + _fb_int(s_.get("n"), 1, 50); x["lt"] = now
+            if s_.get("s") in FB_SRC and s_["s"] not in x.setdefault("s", []): x["s"].append(s_["s"])
+        seen = {str(x.get("t") or "").casefold() for x in L}; nid = max([int(x.get("id") or 0) for x in L] + [int(d.get("ai_fb_seq") or 0)]) + 1
+        for it in (j.get("new") or [])[:10]:
+            if not isinstance(it, dict): continue
+            t_ = re.sub(r"\s+", " ", str(it.get("t") or "")).strip()[:200]; k_ = "teklip" if it.get("k") == "teklip" else "sikayat"
+            if len(t_) < 8 or t_.casefold() in seen: continue
+            seen.add(t_.casefold())
+            L.append({"id": nid, "k": k_, "t": t_, "n": _fb_int(it.get("n"), 1, 50), "ts": now, "lt": now, "s": [it["s"]] if it.get("s") in FB_SRC else []}); nid += 1
+        if len(L) > FB_MAX: L = sorted(sorted(L, key=lambda x: (int(x.get("n") or 1), int(x.get("lt") or 0)))[-FB_MAX:], key=lambda x: int(x.get("id") or 0))   # az aýdylan we köne — çykýar
+        d["ai_fb"] = L; d["ai_fb_seq"] = nid - 1; d["ai_fb_cur"] = cur_
+    mutate(f)
 
 async def app_glearn(app):
     """1.47.16: Global chatdaky soňky 200 habary okap AI öwrenýär (chata ýazmaýar); öwrenenlerini eýesine Telegramda habar berýär."""
@@ -7893,6 +7987,7 @@ CMD_HELP = {
     "otogecis": "Bağlıyken sunucu bozulunca otomatik başka sunucuya geçme — aç / kapat (varsayılan kapalı)",
     "chatgorag": "Global chat sadece bot üzerinden (modlu uygulama spam yapamaz)",
     "gchat": "Global chat'in son mesajları (dosya)",
+    "oneriler": "AI'ın topladığı şikayet ve öneriler (yeni sürüm için) · <code>/oneriler sil 3 5</code> · <code>/oneriler temizle</code>",
     "pubgfree": "Free'de PUBG sunucusu aç / kapat",
     "pubgms": "PUBG ms ölçümleri ve sınırı",
     "reach": "Kullanıcıların telefonundan hangi siteler açılıyor (TM erişim raporu)",
@@ -8010,6 +8105,50 @@ async def cmd_gchat(u: Update, c: ContextTypes.DEFAULT_TYPE):
         await c.bot.send_message(u.effective_user.id, "⚠️ Global chat okalmady (habar serweri / baza birikmesi ýok ýa-da habar ýok)."); return
     await c.bot.send_document(chat_id=u.effective_user.id, document=io.BytesIO(txt_.encode("utf-8")), filename=f"global_chat_{datetime.datetime.now():%Y-%m-%d_%H%M}.txt",
                               caption=f"💬 Global chat — soňky {k_} habar")
+
+def app_fb_text(L, html_=True):
+    """1.47.51: /oneriler — şikaýatlar we teklipler (köp aýdylan ilki)."""
+    e_ = esc if html_ else (lambda s: s)
+    src_ = {"chat": "chat", "bilet": "bilet", "baha": "puan"}
+    out = []
+    for k_, title in (("sikayat", "⚠️ ŞİKAYETLER"), ("teklip", "💡 ÖNERİLER")):
+        xs = sorted([x for x in L if x.get("k") == k_], key=lambda x: (-int(x.get("n") or 1), -int(x.get("lt") or 0)))
+        if not xs: continue
+        out.append(("<b>" + title + f"</b> ({len(xs)})") if html_ else f"{title} ({len(xs)})")
+        for x in xs:
+            d_ = datetime.datetime.fromtimestamp(int(x.get("lt") or x.get("ts") or 0), TM_TZ).strftime("%d.%m")
+            s_ = ", ".join(src_.get(s, s) for s in x.get("s") or [])
+            out.append(f"[{x.get('id')}] ×{int(x.get('n') or 1)} {e_(str(x.get('t') or ''))} · {e_(s_ or '—')} · {d_}")
+        out.append("")
+    return "\n".join(out).strip()
+
+async def cmd_oneriler(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """1.47.51: AI'ın topladığı şikayet ve öneriler (yeni sürüm için) · /oneriler sil 3 5 · /oneriler temizle"""
+    uid = u.effective_user.id
+    if not is_fo(uid): return
+    args = [str(x).strip().lower() for x in (c.args or [])]
+    if args[:1] == ["temizle"]:
+        n_ = len(load_db().get("ai_fb") or []); mutate(lambda d: d.__setitem__("ai_fb", []))
+        await c.bot.send_message(uid, f"🗑 {n_} kayıt silindi. AI yenilerini toplamaya devam ediyor."); return
+    if args[:1] == ["sil"]:
+        ids_ = {int(x) for x in args[1:] if x.isdigit()}
+        if not ids_: await c.bot.send_message(uid, "Kullanım: <code>/oneriler sil 3 5</code>", parse_mode="HTML"); return
+        gone = []
+        def f(d):
+            L = d.get("ai_fb") or []; gone.extend(x.get("id") for x in L if x.get("id") in ids_)
+            d["ai_fb"] = [x for x in L if x.get("id") not in ids_]
+        mutate(f)
+        await c.bot.send_message(uid, f"🗑 Silindi: {', '.join(map(str, gone))}" if gone else "Bu numaralarda kayıt yok."); return
+    L = load_db().get("ai_fb") or []
+    if not L:
+        await c.bot.send_message(uid, "📭 Henüz kayıt yok. AI 10 dakikada bir Global chat, «Admine ýaz» ve «Baha ber»den şikayet ve önerileri topluyor."); return
+    foot = "\n\n<i>×N — kaç kişi söyledi. Yapılanları sil: /oneriler sil 3 5 · hepsini sil: /oneriler temizle</i>"
+    head = f"📋 <b>Şikayet ve öneriler</b> ({len(L)})\n\n"
+    body = app_fb_text(L)
+    if len(head) + len(body) + len(foot) <= 3900:
+        await c.bot.send_message(uid, head + body + foot, parse_mode="HTML", disable_web_page_preview=True); return
+    await c.bot.send_document(chat_id=uid, document=io.BytesIO(app_fb_text(L, False).encode("utf-8")), filename=f"oneriler_{datetime.datetime.now():%Y-%m-%d}.txt",
+                              caption=f"📋 Şikayet ve öneriler ({len(L)}) — liste uzun, dosya olarak.\nYapılanları sil: /oneriler sil 3 5 · hepsini sil: /oneriler temizle")
 
 async def cmd_vpsip(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """1.47.28: /vpsip 1.2.3.4 — täze wersiýa şu VPS IP-sinden (http, 80 port — Caddy → apk_srv) programmanyň içinde ýüklenýär; saýt hem şol IP."""
@@ -14246,6 +14385,7 @@ def main():
     app.add_handler(CommandHandler("sayt", cmd_sayt))   # 1.47.27
     app.add_handler(CommandHandler("vpsip", cmd_vpsip))   # 1.47.28
     app.add_handler(CommandHandler("gchat", cmd_gchat))   # 1.47.38: Global chat faýl bolup
+    app.add_handler(CommandHandler("oneriler", cmd_oneriler))   # 1.47.51: AI-nyň ýygnan şikaýatlary we teklipleri
     app.add_handler(CommandHandler("pubgfree", cmd_pubgfree))
     app.add_handler(MessageHandler(filters.COMMAND, other_cmd))
     app.add_handler(CallbackQueryHandler(cb))
