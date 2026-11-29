@@ -35,3 +35,6 @@
 - Liste ve test yöntemi: `docs/tm_acik_siteler.md` (kullanıcının telefonundan test). Dosya / site / sunucu seçerken önce ona bak.
 - Önemli: github.com ve raw.githubusercontent.com TM'de VPN'siz AÇILMIYOR; turkmenvpn.ru alan adı engelli. İndirme: VPS IP'si (http) ya da `da.gd/tmvpn2` → sites.google.com.
 
+
+## Bir sonraki APK'da yapılacak (kullanıcı onayladı — sadece yeni APK yapılırken ekle)
+- Premium sayfasındaki «Premium alanlar» profil sırası yavaşça, sonsuz şekilde soldan sağa kaysın (marquee). Bu iş için ayrıca APK yapma.
