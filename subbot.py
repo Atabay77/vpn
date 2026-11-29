@@ -4858,11 +4858,16 @@ def app_gai_answer(a, picks, ctx):
                      + ("  ⭐ SENI ÇAGYRDY — HÖKMAN JOGAP BER" if tag else ""))
     msg = ("Global chatdaky soňky gürrüň (öňküler):\n" + "\n".join(f"{n_}: {t_}" for n_, t_ in ctx[-30:])
            + "\n\nTÄZE HABARLAR — jogap berjekleriňi saýla ([belgi] at: habar):\n" + "\n".join(lines))
-    try:
-        raw = ai_call(app_ai_rules_base(a) + "\n\n" + GAI_RULES + app_gai_mem(), [{"role": "user", "content": msg}], None, 1500, 60)
-        m_ = re.search(r"\{.*\}", raw, re.S); j = json.loads(m_.group(0)) if m_ else {}
-    except Exception as e:
-        RUN["gai_err"] = f"AI: {str(e)[:120]}"; log.info("gai: %s", e); return []
+    sys_ = app_ai_rules_base(a) + "\n\n" + GAI_RULES + app_gai_mem(); j = None; errs = []
+    for mdl in APP_AI_MODELS:   # 1.47.46: bilet AI-sy ýaly — botuň öz modeli işlemese (mysal: 403) ätiýaçlyk modeller
+        try:
+            raw = ai_call(sys_, [{"role": "user", "content": msg}], None, 1500, 60, mdl)
+            m_ = re.search(r"\{.*\}", raw, re.S); j = json.loads(m_.group(0)) if m_ else {}
+            RUN["gai_model"] = mdl or ai_model(); break
+        except Exception as e:
+            errs.append(f"{mdl or ai_model()}: {str(e)[:70]}"); log.info("gai %s: %s", mdl, e)
+    if j is None:
+        RUN["gai_err"] = "AI: " + " | ".join(errs)[:300]; return []
     RUN["gai_ask"] = RUN.get("gai_ask", 0) + 1; RUN.pop("gai_err", None)
     ids = {str(o.get("id")) for o, _ in picks}; out = []
     for r_ in (j.get("replies") or [])[:25]:
@@ -5074,7 +5079,11 @@ async def app_glearn(app):
     known = load_db().get("ai_glearn", [])
     convo = "\n".join(f"{n}: {x}" for _, n, x in rows[-200:])
     user_ = ("Eýýäm bilýänlerim:\n" + "\n".join(f"- {x['t']}" for x in known[-GLEARN_MAX:]) + "\n\n" if known else "") + "Global chat:\n" + convo
-    raw = await asyncio.to_thread(ai_call, GLEARN_SYS, [{"role": "user", "content": user_}], None, 1500, 90)
+    raw = None
+    for mdl in APP_AI_MODELS:   # 1.47.46: botuň öz modeli işlemese (403) ätiýaçlyk modeller
+        try: raw = await asyncio.to_thread(ai_call, GLEARN_SYS, [{"role": "user", "content": user_}], None, 1500, 90, mdl); break
+        except Exception as e: log.info("glearn %s: %s", mdl, e)
+    if raw is None: return
     app_mut(lambda x: x.__setitem__("glearn_last", rows[-1][0]))
     mj = re.search(r"\{.*\}", raw or "", re.S)
     try: items = (json.loads(mj.group(0)) if mj else {}).get("items") or []
@@ -7669,7 +7678,8 @@ async def cmd_chatai(u: Update, c: ContextTypes.DEFAULT_TYPE):
     txt = (f"🤖 <b>Global chat AI («{GAI_NAME}»):</b> {'🔴 KAPALI' if off_ else '🟢 AÇIK'}\n"
            f"Son 10 dakikada cevap: {n10} (sınır yok)\n"
            f"Okuma: {src_} · AI anahtarı: {'✅' if ai_key() else '❌ yok'}{poll_}\n"
-           f"Okunan mesaj: {RUN.get('gai_seen', 0)} · AI'ya soruldu: {RUN.get('gai_ask', 0)}{err_}\n"
+           + (f"Çalışan model: <code>{esc(str(RUN['gai_model']))}</code>\n" if RUN.get("gai_model") else "")
+           + f"Okunan mesaj: {RUN.get('gai_seen', 0)} · AI'ya soruldu: {RUN.get('gai_ask', 0)}{err_}\n"
            f"Chat'ten öğrendikleri: {len(load_db_ro().get('ai_glearn') or [])} (son {GAI_MEM}'ini kullanır)\n\n"
            "Chat'in canlı üyesi gibi: yeni mesajların hepsini okur, istediğine cevap verir (şakalı, emojili); "
            "<code>@AI</code> / <code>@TurkmenVPN</code> yazana ve kendi mesajına yanıt verene mutlaka cevap verir.\n"
