@@ -7683,6 +7683,52 @@ async def cmd_tazelenme(u: Update, c: ContextTypes.DEFAULT_TYPE):
         "<code>/tazelenme site</code> — yeni sürüm siteden · <code>/tazelenme program</code> — uygulama içinden\n<code>/sayt https://…</code> — indirme sitesini değiştir\n"
         "<i>Site Türkmenistan'da engelliyken AÇMA: 1.47.17–1.47.26 kullanıcıları VPN'e bağlanamaz. Yeni sürüm zaten «Habarlar»da duyurulur.</i>", parse_mode="HTML")
 
+# 1.47.46: /vpn — botuň ähli buýruklary (sanaw bota hasaba alnan buýruklardan özi düzülýär: täze buýruk goşulsa hem görünýär)
+CMD_HELP = {
+    "vpn": "Bütün komutlar (bu liste)",
+    "start": "Ana menü",
+    "id": "Telegram ID'ni gösterir",
+    "admin": "<code>/admin kod</code> — başka hesaba tek kullanımlık kurucu yetkisi",
+    "unadmin": "Kurucu yetkisini bırakmak",
+    "acilkod": "Acil kurtarma kodları (asıl kurucu)",
+    "owner2": "Owner 2 ekle / kaldır (asıl kurucu)",
+    "tazelenme": "Zorunlu güncelleme aç / durdur · <code>/tazelenme site</code> / <code>program</code> — yeni sürüm nereden insin",
+    "sayt": "İndirme sitesi adresi (da.gd/tmvpn2)",
+    "vpsip": "Yeni sürümün indirildiği VPS IP'si",
+    "minver": "En düşük sürüm — eski sürümler çalışmasın",
+    "koruma": "Modlanmış (değiştirilmiş) uygulamalara karşı koruma",
+    "chatai": "Global chat AI («TurkmenVPN») — aç / kapat, durum, son hata",
+    "chatgorag": "Global chat sadece bot üzerinden (modlu uygulama spam yapamaz)",
+    "gchat": "Global chat'in son mesajları (dosya)",
+    "pubgfree": "Free'de PUBG sunucusu aç / kapat",
+    "pubgms": "PUBG ms ölçümleri ve sınırı",
+    "reach": "Kullanıcıların telefonundan hangi siteler açılıyor (TM erişim raporu)",
+    "fcm": "Push bildirimleri (FCM) aç / kapat",
+    "gocur": "Kullanıcıyı eski uygulamadan yenisine taşımak (Premium, nik, seviye)",
+    "gmail": "İndirme maili için Gmail ayarı",
+    "gmailalt": "Yedek Gmail gönderici",
+    "mailretry": "Gönderilemeyen indirme maillerini tekrar göndermek",
+    "dlpage": "Mailde gönderilen indirme sayfası",
+}
+
+async def cmd_vpn(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """1.47.46: /vpn — botuň ähli buýruklary (özi täzelenýär)."""
+    if not is_fo(u.effective_user.id):
+        await c.bot.send_message(u.effective_user.id, "/start — Ana menü\n/id — Telegram ID"); return
+    rows, seen = [], set()
+    for grp in sorted(c.application.handlers):
+        for h in c.application.handlers[grp]:
+            if not isinstance(h, CommandHandler): continue
+            for cmd_ in sorted(h.commands):
+                if cmd_ in seen: continue
+                seen.add(cmd_)
+                d_ = CMD_HELP.get(cmd_)
+                if not d_:   # täze buýruk — öz düşündirişinden (docstring) birinji setir
+                    doc_ = ((getattr(h.callback, "__doc__", None) or "").strip().splitlines() or [""])[0]
+                    d_ = esc(re.sub(r"^\d+(\.\d+)*:\s*", "", doc_))[:160] or "—"
+                rows.append(f"/{cmd_} — {d_}")
+    await c.bot.send_message(u.effective_user.id, f"📋 <b>Bütün komutlar</b> ({len(rows)})\n\n" + "\n".join(rows), parse_mode="HTML", disable_web_page_preview=True)
+
 async def cmd_chatai(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """1.47.46: /chatai ac|dur — Global chatda AI («TurkmenVPN»); ýagdaýy we soňky ýalňyşlyk."""
     if not is_fo(u.effective_user.id): return
@@ -13954,6 +14000,7 @@ def main():
     app.add_handler(MessageHandler(filters.PHOTO, app_photo), group=-2)   # kurucunun reklam resmi
     app.add_handler(MessageHandler(filters.UpdateType.MESSAGE & ~filters.COMMAND, support_router), group=-1)
     app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("vpn", cmd_vpn))   # 1.47.46: ähli buýruklar
     app.add_handler(CommandHandler("id", cmd_id))
     app.add_handler(CommandHandler("admin", cmd_admin))
     app.add_handler(CommandHandler("unadmin", cmd_unadmin))

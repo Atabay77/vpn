@@ -21,6 +21,10 @@
   hem şol bada täzele (ÝYGY SORAGLAR + FAKTLAR) we `subbot.py`-ny gönder — kullanıcı her gezek skrinşot bilen aýtmaly bolmasyn.
 - Ýükleme salgysy: da.gd/tmvpn2 (turkmenvpn.ru ýapyldy — AI-da ýazylmaly däl). Goldawda töleg kabul edilmeýär (diňe Premium → satyjy).
 
+## Telegram bot komutları
+- `/vpn` botun bütün komutlarını listeler (kayıtlı `CommandHandler`'lardan otomatik). Yeni komut eklerken `subbot.py`'deki `CMD_HELP`'e
+  Türkçe kısa açıklamasını da ekle (eklenmezse komutun docstring'inin ilk satırı görünür).
+
 ## Çözülmüş sorunlar — geri bozma (kullanıcı: «unutma»)
 - **1–2 dakika sonra hiçbir şey açılmıyor, ama ms görünüyor ve sunucu kırmızı olmuyor** (1.47.20'de çözüldü, kullanıcı onayladı):
   sebep DNS'ti. `Cfg.full` DNS'i tek uzun DoH bağlantısıyla (`https://1.1.1.1/dns-query`) çözüyordu; bağlantı 1–2 dakikada
