@@ -4084,7 +4084,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Täze wersiýa: programma özi soraýar — «Hawa» basyň: programmanyň içinde ýüklenýär ýa-da ýükleme sahypasy (da.gd/tmvpn2) brauzerde açylýar — şol ýerden ýükläň (VPN gerek däl). Köne programmany pozmaň — üstünden gurnalýar, maglumatlar galýar.
 - Programmany ýükläp almak (täze ulanyjy, dost, pozulan programma, täze wersiýa): brauzerde da.gd/tmvpn2 (VPN-siz açylýar). Ätiýaçlyk: tkmvpnn@gmail.com salgysyna «vpn» diýip hat ýazyň — ýükläp almak linki geler.
 - turkmenvpn.ru saýty INDI ÝOK (Türkmenistanda açylmaýar) — ony HIÇ HAÇAN ýazma, diňe da.gd/tmvpn2. Aşakdaky bellikler bilen gapma-garşy bolsa — şu dogry.
-- Klon programma (Clone App, Dual Apps) işlemeýär — esasy programmany ulanyň.
+- Klon programma (Clone App, Dual Apps, telefonyň öz «Ikili programma / App Twin / Ikinji giňişlik / Iş profili») işlemeýär — esasy programmany ulanyň.
 - Telefonyň senesi / wagty nädogry bolsa serwerler ýüklenmeýär — «Awtomatik sene we wagt»-y açyň.
 - Global chat — ähli ulanyjylaryň umumy çaty. Hususy habarlar — iki adamyň arasynda.
 - Global chatda «TurkmenVPN» (AI kömekçi) bar: chatyň gürrüňine goşulýar, degişýär, soraglara jogap berýär; habaryňyzda @AI ýa-da @TurkmenVPN ýazsaňyz hökman jogap berýär.
@@ -4435,6 +4435,8 @@ async def app_on_msg(app, fid, o):
             if k == "tk": await asyncio.to_thread(app_send, dev, {"k": "tk", "who": "a", "t": "✅ Siziň hasabyňyz täze programma geçirildi. Bu köne programma indi işlemeýär — täze programmany ulanyň we muny pozuň.", "tid": int(o.get("tid") or 0)})
         return
     cl_ = app_clone_of(a, dev, str(o.get("hw") or "")[:40], o.get("bt"), bool(o.get("cl"))) if k not in ("pr", "pe", "fcm", "fcmerr", "reach") else None
+    if not cl_ and o.get("mu") and k not in ("pr", "pe", "fcm", "fcmerr", "reach") and dev not in set(app_founder_devs(a)):
+        cl_ = "local"   # 1.47.48: telefonyň öz ikili programmasy (Dual apps / App Twin / Ikinji giňişlik — başga Android ulanyjysy) — klon
     if cl_:   # 1.47.31: şol bir telefondaky klon programma (Clone App, Dual Apps…) — täze hasap açylmaýar, hiç zat edip bilmeýär (dereje, sowgat, çagyryş…)
         rl_ = RUN.setdefault("clone_at", {})
         if time.time() - rl_.get(dev, 0) > 600:

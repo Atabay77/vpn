@@ -201,6 +201,7 @@ object Msg {
             .put("ack", prefs(c).getInt("seq", 0)).put("sg", sg(c))   // 1.47.16: gorag ýagdaýy — bot modlary tanamak üçin
             .put("hw", Dev.hw(c)).put("bt", Dev.boot())   // 1.47.31: şol bir telefondaky klon programmany tanamak
         if (Dev.virt(c)) o.put("cl", 1)
+        if (Dev.multi()) o.put("mu", Dev.userId())   // 1.47.48: telefonyň öz ikili programmasy (başga Android ulanyjysy)
         if (o.optString("k") == "ref" && oldApp(c)) o.put("old", true)   // 1.47: köne programma bar — täze ulanyjy däl (çagyryş bonusy berilmeýär)
         if (o.optString("k") in setOf("tk", "ref", "gift", "human", "ka", "adm", "buy", "payq", "vote", "lvlq", "kgift", "lvof")) waitAt = System.currentTimeMillis()
         synchronized(this) {

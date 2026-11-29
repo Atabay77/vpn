@@ -13,7 +13,7 @@ object Lic {
     fun banned(ctx: Context): Boolean = p(ctx).getBoolean("uban", false) || Msg.dev(ctx) in Sub.ubans || clone(ctx)
     /** 1.47.31: klon programma — bot aýtdy (şol telefonda esasy programma bar; 24 sagat, bot her gezek täzeleýär).
      *  Wirtual gurşawy programmanyň özi tapsa-da petiklemeýär (ýalňyş netije howpy) — diňe bota habar berýär. */
-    fun clone(ctx: Context): Boolean = System.currentTimeMillis() - p(ctx).getLong("cloneAt", 0L) < 24 * 3600_000L
+    fun clone(ctx: Context): Boolean = Dev.multi() || System.currentTimeMillis() - p(ctx).getLong("cloneAt", 0L) < 24 * 3600_000L   // 1.47.48: telefonyň öz ikili programmasy — derrew
     fun setClone(ctx: Context, on: Boolean) = p(ctx).edit().putLong("cloneAt", if (on) System.currentTimeMillis() else 0L).apply()
     fun bonus(ctx: Context) = p(ctx).getBoolean("nkb", false)
     fun kill(ctx: Context) = p(ctx).getBoolean("ks", true)   // 1.28: kill switch (1.47: adaty ýagdaýda açyk)

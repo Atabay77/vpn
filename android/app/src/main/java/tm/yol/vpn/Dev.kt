@@ -23,6 +23,12 @@ object Dev {
     /** Telefonyň açylan wagty (sekunt) — iki klon programmada birmeňzeş, başga telefonlarda däl. */
     fun boot(): Long = (System.currentTimeMillis() - SystemClock.elapsedRealtime()) / 1000
 
+    /** 1.47.48: Android ulanyjysy — telefonyň öz «Ikili programma / Dual apps / App Twin / Ikinji giňişlik / Iş profili / Gizlin bukja»
+     *  programmany esasy (0) ulanyjydan başga ulanyjyda işledýär (999, 10, 95, 150…). 0 däl bolsa — klon (ikinji hasap). */
+    @Volatile var uidOverride: Int? = null   // synag üçin
+    fun userId(): Int = uidOverride ?: runCatching { android.os.Process.myUid() / 100000 }.getOrDefault(0)
+    fun multi(): Boolean = userId() != 0
+
     /** Wirtual gurşaw (klon programmanyň içi): programmanyň faýllary adaty ýerde däl. */
     fun virt(c: Context): Boolean = runCatching { virtPath(c.applicationInfo.dataDir ?: "", c.applicationInfo.sourceDir ?: "", c.packageName) }.getOrDefault(false)
 
