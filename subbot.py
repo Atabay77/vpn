@@ -4030,7 +4030,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 • «Birikmeýär», «hiç zat açylmaýar», «haýal»: 1) interneti barlaň; 2) Serwerler → başga serwer saýlaň ýa-da «Awtomatik»; 3) baş sahypada gyzyl duýduryş bolsa — «Başga serwer» basyň; 4) 3–5 minut garaşyp gaýtadan synanyň (serwerler täzelenýär).
 • «Serwerleriň köpüsi n/a», «serwerler işlemeýär»: «Işlemeýän serwerler 10 minutyň içinde sanawdan aýrylýar, täzeleri yzygiderli goşulýar. «Awtomatik» saýlaň — işleýän serwere özi birikýär.»
 • «PUBG-e girip bolmaýar», «PUBG serweri işlemeýär», «oýna girenok», «oýunda kesilýär»: 1) iň täze wersiýany gurnaň — PUBG serwerleri birikmezden öň oýnuň ýoly (UDP) bilen barlanýar, oýna goýbermeýän serwer n/a bolup aşakda galýar we saýlanmaýar; 2) baş sahypadaky «PUBG» düwmesine basyň — barlagdan geçen serwere özi birikýär (mugt PUBG öçük bolsa — aşakdaky PUBG faktyna görä diňe Premium-da); 3) oýun wagtynda serwer kesilse programma özi başga PUBG serwere geçýär.
-• «Global chatda habarym pozuldy», «habarym gitmedi»: «Global chatda TM-XXXXX kody bolan habarlar özi pozulýar (kod paýlaşmak gadagan) — kodyňyzy dostuňyza hususy habarda iberiň. Düzgüni bozýan habarlary adminler hem pozýar (hemmelerden şol bada).»
+• «Global chatda habarym pozuldy», «habarym gitmedi»: «Global chatda TM-XXXXX kody bolan habarlar özi pozulýar (kod paýlaşmak gadagan) — kodyňyzy dostuňyza hususy habarda iberiň. Düzgüni bozýan habarlary adminler hem pozýar (hemmelerden şol bada). Şol bir habary 1 minutyň içinde gaýtalamak ýa-da minutda 12-den köp habar ýazmak spam hasaplanýar — şeýle habarlar pozulýar, 3 gezek gaýtalansa 10 minut ýazyp bilmeýärsiňiz.»
 • «Adynyň ýanynda gyzyl BAN näme?»: «Ol ulanyjy düzgün bozandygy üçin doly gadagan edildi — programmany ulanyp we täzeden ýazyp bilmeýär (öňki habarlary chatda galýar). Gadaganlygy diňe eýesi aýyrýar.»
 • Surat («📷 [surat]») — suraty görýärsiň (habar bilen berilýär). Ekrandaky ýalňyşlygy / ýazgyny oka we şoňa görä kömek et (meselem «0 serwer», «birikmeýär», «paket nädogry» ekrany). Töleg çeki bolsa — aşakdaky «TÖLEG» düzgüni.
   Suratda näme bardygyna düşünmeseň ýa-da surat gelmedik bolsa: «Suratda näme mesele bar? Gysgaça ýazyp bilersiňizmi?».
@@ -4066,6 +4066,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Global chat — ähli ulanyjylaryň umumy çaty. Hususy habarlar — iki adamyň arasynda.
 - Global chat: habara basyň — emoji tepki (➕ — ähli emojiler); iki gezek basylsa ❤️. Ýokary çykanyňyzda aşakda «Aşak» düwmesi (täze habarlaryň sany bilen) çykýar.
 - Hekaýa: jogap ýazyp başlasaňyz hekaýa saklanýar, iberenden soň dowam edýär.
+- Surat: Global chatda, hususy habarda we «Admine ýaz»-da birnäçe suraty (iň köp 10) birden saýlap iberip bolýar. Adamlaryň profil suratlary chatda özi görünýär.
 - Birikenden soň programma serweri yzygiderli barlaýar (her 2–3 minutda kiçi ýükleme synagy); hakykatdanam işlemese başga serwere özi geçýär.
 - «Premium» bölüminde diňe Premium (VIP) serwerler bar. «👑 Premium» sahypasynda Premium alan ähli ulanyjylaryň profilleri görünýär.
 - Adynyň ýanynda gyzyl «⛔ BAN» — doly gadagan edilen ulanyjy; 👑 PREMIUM — Premium-ly ulanyjy.
@@ -4849,9 +4850,9 @@ def app_gpost(dev, r, a):
         rl_ = RUN.setdefault("gp_at", {}).setdefault(dev, [])
         rl_[:] = [t_ for t_ in rl_ if now - t_ < 60]
         if (rl_ and now - rl_[-1] < 60 / GP_RATE[1] / 2.5) or len(rl_) >= GP_RATE[1]: return (False, "rate", gid)
-        txt = o.get("t") or ""
+        txt = o.get("t") or ""; k_ = re.sub(r"\s+", " ", txt).strip().lower()   # 1.47.45: ýazgy / boşluk tapawudy bilen gaýtalanmasyn
         last_ = RUN.setdefault("gp_last", {}).get(dev)
-        if txt and last_ and last_[0] == txt and now - last_[1] < 60: return (False, "rate", gid)   # şol bir habar gaýtalanýar
+        if k_ and last_ and last_[0].strip().lower() == k_ and now - last_[1] < 60: return (False, "rate", gid)   # şol bir habar gaýtalanýar
         if GCHAT_LINK.search(txt): return (False, "link", gid)
         if GP_CODE_RE.search(txt): return (False, "code", gid)   # 1.47.41: TM-kod — hiç kime görkezilmeýär (ugradanyňky hem pozulýar)
         if GCHAT_BAD.search(txt):
@@ -4863,7 +4864,7 @@ def app_gpost(dev, r, a):
                 try: app_send(dev, {"k": "mute", "until": int(now + 600)})
                 except Exception: pass
             return (False, "bad", gid)
-        rl_.append(now); RUN["gp_last"][dev] = (txt, now)
+        rl_.append(now); RUN["gp_last"][dev] = (re.sub(r"\s+", " ", txt).strip().lower(), now)
     body = app_enc(fid, json.dumps(o, ensure_ascii=False))
     try: ok_ = ntfy_pub(app_topic(fid) + "g", body)
     except Exception as e: log.info("gp pub: %s", e); ok_ = False
@@ -4953,7 +4954,7 @@ async def app_gmod(app):
     if not (fid and a.get("fs_ok") and a.get("fs_proj")): return
     got = await asyncio.to_thread(fs_query, a["fs_proj"], "", "g", a.get("gmod_since"), 50)
     if not got: return
-    now = time.time(); mutes = dict(a.get("gmutes") or {}); strikes = dict(a.get("gstrikes") or {})
+    now = time.time(); mutes = dict(a.get("gmutes") or {}); strikes = dict(a.get("gstrikes") or {}); notes = []
     staff = {dv for x in (a.get("apw") or {}).values() if apw_valid(x) for dv in (x.get("hist") or []) + ([x["dev"]] if x.get("dev") else [])}
     ub_, bat_ = set(a.get("ubans") or []), a.get("ban_at") or {}
     rows, last, junk, tmap = [], a.get("gmod_since"), [], {}
@@ -4977,6 +4978,19 @@ async def app_gmod(app):
         if dv in staff: continue
         if float(mutes.get(dv) or 0) > now: dele.append((name, dv, "mute")); continue
         if dv in ub_ and fs_epoch(tmap.get(name)) >= int(bat_.get(dv) or 0): dele.append((name, dv, "mute")); continue   # 1.47.41: doly gadagan — diňe gadaganlykdan SOŇ ýazylan habar (serweriň wagty); öňkiler galýar
+        if not (o.get("re") or o.get("dl") or o.get("ed") or o.get("sty")):   # 1.47.45: spam — şol bir habar 60 sn-da gaýtalanýar ýa-da minutda 12-den köp
+            ts_ = fs_epoch(tmap.get(name)); h_ = RUN.setdefault("gm_at", {}).setdefault(dv, [])
+            h_[:] = [t_ for t_ in h_ if ts_ - t_ < 60]
+            k_ = re.sub(r"\s+", " ", txt).strip().lower() or str(o.get("st") or "")
+            l_ = RUN.setdefault("gm_last", {}).get(dv)
+            sp_ = len(h_) >= GP_RATE[1] or bool(k_ and l_ and l_[0] == k_ and ts_ - l_[1] < 60)
+            h_.append(ts_); RUN["gm_last"][dv] = (k_, ts_)
+            if sp_:
+                dele.append((name, dv, "spam"))
+                n_ = RUN.setdefault("gm_sp", {}); n_[dv] = [t_ for t_ in n_.get(dv, []) if now - t_ < 600] + [now]
+                if len(n_[dv]) >= 3 and float(mutes.get(dv) or 0) <= now:   # 3 gezek spam — 10 minut ýazyp bilmeýär
+                    mutes[dv] = now + 600; n_.pop(dv, None); notes.append((dv, {"k": "mute", "until": int(now + 600)}))
+                continue
         if GCHAT_LINK.search(txt): dele.append((name, dv, "link")); continue
         if GP_CODE_RE.search(txt): dele.append((name, dv, "code")); continue   # 1.47.41: TM-kod (köne wersiýalardan gelen hem)
         if GCHAT_BAD.search(txt): dele.append((name, dv, "bad")); continue
@@ -4985,7 +4999,6 @@ async def app_gmod(app):
     for i, _ in ask:
         if i in bad_ai: name, o = rows[i]; dele.append((name, str(o.get("i") or ""), "bad"))
     why_ = {n_: w_ for n_, _, w_ in dele}
-    notes = []
     for name, o in rows:   # tertip boýunça: sögünç +1, arassa habar — hasap nola
         dv = str(o.get("i") or "")
         if why_.get(name) == "bad":

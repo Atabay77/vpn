@@ -246,6 +246,8 @@
   }
   function shrinkData(src, max, q, cb) { const img = new Image(); img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); cb(c.toDataURL('image/jpeg', q)); }; img.onerror = () => cb(''); img.src = src; }
   const fileOf = (e) => e && e.target && e.target.files && e.target.files[0];
+  const filesOf = (e) => Array.from((e && e.target && e.target.files) || []).slice(0, 10);   // 1.47.45: birnäçe surat (iň köp 10)
+  const eachLater = (fs, gap, fn) => { let i = 0; const next = () => { if (i >= fs.length) return; const k = i++; fn(fs[k], k, () => setTimeout(next, gap)); }; next(); };
   // 1.16.4: tekstdäki açarlar (XXXX-XXXX-XXXX) basyp göçürilýär
   const KEY_RE = /\b[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}\b/g;
   function withKeys(parts, C) {
@@ -322,9 +324,12 @@
     };
 
     /** 1.47.6: «Admine ýaz» — surat (töleg çeki) göni şu ýerden. */
-    P.sendTkImg = function (e) {
-      const f = e && e.target && e.target.files && e.target.files[0]; if (e && e.target) e.target.value = ''; if (!f) return;
+    P.sendTkImg = function (e) {   // 1.47.45: birnäçe surat
+      const fs = Array.from((e && e.target && e.target.files) || []).slice(0, 10); if (e && e.target) e.target.value = ''; if (!fs.length) return;
       if (this._isBan && this._isBan()) return;
+      fs.forEach((f, k) => setTimeout(() => this.sendTkImg1(f), k * 1200));
+    };
+    P.sendTkImg1 = function (f) {
       const go = (max, q) => shrink(f, max, q, (d) => {
         if (!d) return; if (d.length > 108000 && max > 500) { go(Math.round(max * 0.75), q - 0.08); return; }
         const s = this.state, id = Date.now();
@@ -478,7 +483,7 @@
       gl.forEach((m) => { if (m.pi && !GI[m.pi]) askImg('g', m.pi); });
       r.gMsgs = gl.slice(-300).map((m) => {   // 1.43.5: ekranda soňky 300 habar (telefon haýallamasyn)
         const mine = m.i === me, nm = mine ? this.meName : m.n || '?', lvq = mine ? (LS.get('lvl', {}) || {}).lv || 0 : lvOf(m.i, m.lv), rt = rkT(lvq);
-        const ph = mine ? s.photo : ((PH[m.i] || {}).d || '');
+        const ph = mine ? s.photo : thumbOf(m.i);   // 1.47.45: profilden gelen surat hem
         return { name: nm + (mine ? ' · ' + tx.g_you : ''), ini: ini(nm), bg: mine ? '#E0B04A' : colorOf(m.i), nc: mine ? '#06100B' : colorOf(m.i), photo: ph, hasPh: !!ph, noPh: !ph,
           dev: m.i, t: m.st ? '' : GE.E[m.id] != null ? GE.E[m.id] : m.t, time: (GE.E[m.id] != null ? tx.m_edited + ' ' : '') + this.hm((m.time || 0) * 1000 || now) + (m.pend ? ' ⏳' : '') + (m.v ? ' · v' + String(m.v).slice(0, 10) : ''), gk: m.id, cls: mine ? 'gm-me' : 'gm-o', bcls: mine ? 'gb-me' : 'gb-o', canDel: false, del: null,
           prof: () => this.openProf(m.i), isO: isOwnShown(m.i), isA: roleOf(m.i) === 'a', isS: roleOf(m.i) === 's', isP: isPrem(m.i), isB: isUban(m.i), ncls: isOwnShown(m.i) ? 'goldtxt' : (lvq ? rkNm(rt) : ''), fr: '', hasFr: !!lvq && !isOwnShown(m.i), frN: String(rt), frCls: rt >= 10 ? 'frx' : '',   // 1.47: surat çarçuwa
@@ -1315,7 +1320,8 @@
       if (a === 'copy') { NB.copy(m.t); C.say('✓ ' + tx.copied); return; }
       if (a === 'edit') { if (m.kind === 'd') C.setState({ dmEdit: m.id, dmIn: m.t, dmRp: null }); else C.setState({ gEdit: m.id, gIn: m.t, gRp: null }); return; }
       if (a === 'del') C.confirm(tx.m_delQ, '🗑 ' + tx.m_del, () => { if (m.kind === 'd') dmPush(C.state.dmPeer, { dl: m.id }); else gSend({ dl: m.id }); }); };
-    C.onDmPhoto = (e) => { const f = fileOf(e), peer = C.state.dmPeer; if (!f || !peer) return; fitShrink(f, 1280, 140000, (d) => { if (!d) { C.say(C.T()[C.state.lang].ph_big); return; } dmPush(peer, { ph: d }); }); e.target.value = ''; };
+    C.onDmPhoto = (e) => { const fs = filesOf(e), peer = C.state.dmPeer; e.target.value = ''; if (!fs.length || !peer) return;
+      eachLater(fs, 900, (f, k, done) => fitShrink(f, 1280, 140000, (d) => { if (!d) C.say(C.T()[C.state.lang].ph_big); else dmPush(peer, { ph: d }); done(); })); };
     C.dmRef = (el) => { C.dmEl = el; if (el) setTimeout(() => { el.scrollTop = 1e6; }, 30); };
     // ---- Global chat: link ýok, surat, stiker, sögünç gadaganlygy ----
     C.stToggle = () => C.setState({ stOn: !C.state.stOn });
@@ -1326,8 +1332,14 @@
     };
     const isBan = () => { INFO = J(NB.info(), INFO); if (INFO.uban) { C.say('⛔ ' + C.T()[C.state.lang].ub_msg); return true; } return false; };
     C._isBan = isBan;
+    const GSP = { at: [], k: '', t: 0 };   // 1.47.45: spam — şol bir habar 60 sn-da gaýtalanmaýar, minutda iň köp 12 habar
     const gSend = (j) => {
       if (isBan() || gBlocked()) return false;
+      if (!j.dl && !j.ed && !j.sty) { const nw = Date.now(), k = String(j.t || j.st || '').replace(/\s+/g, ' ').trim().toLowerCase(), L = C.state.lang;
+        GSP.at = GSP.at.filter((x) => nw - x < 60000);
+        if (k && k === GSP.k && nw - GSP.t < 60000) { C.say('⛔ ' + ({ ru: 'Не повторяйте одно и то же сообщение', tr: 'Aynı mesajı tekrarlamayın' }[L] || 'Şol bir habary gaýtalamaň')); return false; }
+        if (GSP.at.length >= 12) { C.say('⛔ ' + ({ ru: 'Слишком часто — подождите минуту', tr: 'Çok hızlı yazıyorsunuz — biraz bekleyin' }[L] || 'Gaty köp ýazýarsyňyz — birneme garaşyň')); return false; }
+        GSP.at.push(nw); if (k) { GSP.k = k; GSP.t = nw; } }
       const o = Object.assign({ n: C.meName, t: '', lv: LS.get('lvl', {}).lv || 0, v: INFO.ver || '' }, roleOf(INFO.dev) === 'o' ? { ow: LS.get('ownTag', false) ? 1 : 0 } : {}, j); if (C.state.gRp) o.rp = C.state.gRp;
       NB.gsend2(JSON.stringify(o)); C.setState({ gRp: null });
       try {   // 1.47: jogap berlen adama we @agzalanlara bildiriş (bot arkaly — programma ýapyk bolsa-da)
@@ -1423,9 +1435,10 @@
     C.svPrev = () => { const v = C.state.sv, ord = C._stOrder || []; if (!v) return; if (v.i > 0) { C.setState({ sv: { d: v.d, i: v.i - 1 } }); return; }
       const k = ord.indexOf(v.d); if (k > 0) C.setState({ sv: { d: ord[k - 1], i: 0 } }); };
     C.onGPhoto = (e) => {
-      const f = fileOf(e); if (!f) return; e.target.value = '';
+      const fs = filesOf(e); e.target.value = ''; if (!fs.length) return;
       if (gBlocked()) return;
-      fitShrink(f, 1280, 108000, (d) => { const tx = C.T()[C.state.lang]; if (!d) { C.say(tx.ph_big); return; } if (gSend({ ph: d })) C.say(tx.g_sending); });
+      eachLater(fs, 2300, (f, k, done) => fitShrink(f, 1280, 108000, (d) => { const tx = C.T()[C.state.lang];   // 1.47.45: birnäçe surat — 2,3 sn-dan (botuň çägi)
+        if (!d) C.say(tx.ph_big); else if (gSend({ ph: d })) C.say(tx.g_sending + (fs.length > 1 ? ' (' + (k + 1) + '/' + fs.length + ')' : '')); done(); }));
     };
     // admin: habara surat
     C.onPayImg = (e) => { const f = fileOf(e); if (!f) return; shrink(f, 1100, 0.8, (d) => { if (d) C.setState({ payImg: d, payNoImg: false }); else C.say(C.T()[C.state.lang].ph_big); }); e.target.value = ''; };
@@ -1595,12 +1608,13 @@
   }
 
   /** Global chat-da görünýän adamlaryň suratlary (6 sagatda bir täzelenýär). */
-  function askPhotos() {
-    const now = Date.now(); let n = 0;
-    for (const m of G) {
-      if (m.i === INFO.dev || phAsked[m.i] || n >= 6) continue;
-      const c = PH[m.i]; if (c && now - c.at < 6 * 3600000) continue;
-      phAsked[m.i] = 1; n++; NB.getPhoto(m.i);
+  function askPhotos() {   // 1.47.45: iň täze habarlardan başlap; soralyp jogap gelmedik — 2 minutdan täzeden
+    const now = Date.now(), seen = {}; let n = 0;
+    for (let i = G.length - 1; i >= 0 && n < 10; i--) {
+      const d = G[i].i; if (!d || d === INFO.dev || seen[d]) continue; seen[d] = 1;
+      const c = PH[d]; if (c && now - c.at < 6 * 3600000) continue;
+      if (phAsked[d] && now - phAsked[d] < 120000) continue;
+      phAsked[d] = now; n++; NB.getPhoto(d);
     }
   }
 
@@ -1661,7 +1675,8 @@
     } else if (e.k === 'phfail') {
       C.say(tx.ph_fail); sentPh = '\u0000'; phWait = Date.now() + 60000;
     } else if (e.k === 'ph') {
-      PH[e.dev] = { d: /^data:image\/(jpeg|png);base64,/.test(e.d || '') ? e.d : '', at: Date.now() };
+      { const ok_ = /^data:image\/(jpeg|png);base64,/.test(e.d || ''), old_ = PH[e.dev];   // 1.47.45: surat gelmedi — köne suraty pozma, 30 minutdan täzeden sora
+        PH[e.dev] = ok_ ? { d: e.d, at: Date.now() } : { d: (old_ && old_.d) || '', at: Date.now() - 5.5 * 3600000 }; }
       const ks = Object.keys(PH); if (ks.length > 80) ks.sort((a, b) => PH[a].at - PH[b].at).slice(0, ks.length - 80).forEach((k) => delete PH[k]);
       LS.set('ph', PH); up.gTick = (s.gTick || 0) + 1;
     } else if (e.k === 'diag') {

@@ -450,11 +450,12 @@ object Msg {
     /** Başga adamyň suraty. */
     fun getPhoto(dev: String) {
         if (!Regex("^[0-9a-f]{12}$").matches(dev) || (Sub.relay.isEmpty() && !Fs.on())) return
-        val tp = base?.let { it + "p" + dev } ?: return
+        val tp = base?.let { it + "p" + dev }
+        if (!Fs.on() && tp == null) return   // 1.47.45: Firestore bar bolsa VPS salgysy gerek däl (öň şu ýerde gaýdyp, chatda suratlar diňe profil açylanda görünýärdi)
         Thread {
-            val body = if (Fs.on()) Fs.get("p/$dev")?.first else poll(tp, "all")?.lastOrNull()?.optString("message")
-            val o = body?.let { dec(it) }?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return@Thread
-            events.add(JSONObject().put("k", "ph").put("dev", dev).put("d", o.optString("ph")).put("v", o.optLong("v")))
+            val body = if (Fs.on()) Fs.get("p/$dev")?.first else tp?.let { poll(it, "all") }?.lastOrNull()?.optString("message")
+            val o = body?.let { dec(it) }?.let { runCatching { JSONObject(it) }.getOrNull() }
+            events.add(JSONObject().put("k", "ph").put("dev", dev).put("d", o?.optString("ph").orEmpty()).put("v", o?.optLong("v") ?: 0L))   // surat ýok bolsa hem — programma soň täzeden soraýar
         }.start()
     }
 

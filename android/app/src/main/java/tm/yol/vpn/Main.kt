@@ -97,6 +97,7 @@ open class Main : Activity() {
                 val vid = p.acceptTypes.any { it.contains("video") }   // 1.47: hekaýa — surat ýa-da gysga wideo (öň diňe surat saýlanýardy)
                 val gi = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE)
                     .apply { if (vid) setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/*", "video/*")) else setType("image/*") }
+                    .apply { if (p.mode == FileChooserParams.MODE_OPEN_MULTIPLE) putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true) }   // 1.47.45: birnäçe surat birden
                 return runCatching { startActivityForResult(gi, 7); true }
                     .getOrElse { fileCb = null; false }
             }
@@ -183,7 +184,11 @@ open class Main : Activity() {
         super.onActivityResult(req, res, data)
         if (req == 1 && res == RESULT_OK) startVpn()
         if (req == 1 && res != RESULT_OK) vpnConflict()   // 1.47: rugsat berilmedi — köplenç başga VPN «hemişe açyk»
-        if (req == 7) { fileCb?.onReceiveValue(if (res == RESULT_OK && data?.data != null) arrayOf(data.data!!) else null); fileCb = null }
+        if (req == 7) {   // 1.47.45: birnäçe surat (ClipData) hem
+            val cd = data?.clipData
+            val us = if (res != RESULT_OK) null else if (cd != null && cd.itemCount > 0) Array(minOf(cd.itemCount, 10)) { cd.getItemAt(it).uri } else data?.data?.let { arrayOf(it) }
+            fileCb?.onReceiveValue(us); fileCb = null
+        }
     }
 
     // ---------- ýagdaý ----------
