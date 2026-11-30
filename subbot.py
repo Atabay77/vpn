@@ -173,6 +173,16 @@ def mutate(fn):
         try: return fn(db)
         finally: _db_changed()
 
+def mutate_quiet(fn):
+    """1.47.51: diske ýazmak gerek däl — ýatdaky nusga täzelenýär, flusher işe girmeýär. Admin paneli 8–20 sekuntda bir «get» iberýär
+    (seen / lts täzelenýär); öň her haýyşda tutuş baza JSON-a ýazylýardy. Okamak üçin nusga (ro) hem şol üýtgeşmeni alýar — gaýtadan göçürilmeýär."""
+    with db_lock(), _DBC_LOCK:
+        db = _mem()
+        r_ = fn(db)
+        if _DBC["ro"] is not None: fn(_DBC["ro"])
+        _DBC["blob"] = None
+        return r_
+
 
 # ───────── logs ─────────
 def vlog(msg):
@@ -5553,7 +5563,7 @@ def app_hm(ts):
 
 def app_adm_snap(a, e, dev):
     """Admin üçin ýagdaý (rugsadyna görä)."""
-    db = load_db(); F1 = e.get("role") == "f"; o2 = not F1 and e.get("perm") == "own2"   # 1.47: owner 2
+    db = load_db_ro(); F1 = e.get("role") == "f"; o2 = not F1 and e.get("perm") == "own2"   # 1.47: owner 2 (1.47.51: okalýar — nusga göçürilmeýär)
     f_ = F1 or o2; full = f_ or e.get("perm") == "all"
     devs = a.get("devs") or {}; now = time.time()
     today = tm_now().replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
@@ -5686,7 +5696,7 @@ def snap_fit(snap, lim=170_000):   # VPS habar serweri: «d» mowzugy 256 KB (ş
 
 def app_adm_out(dev, pw, resp):
     """Jogaby telefona: Firestore d/<dev>/i/adm (üstüne ýazylýar); Firestore ýok bolsa ntfy (kiçi jogaplar)."""
-    a = app_cfg(load_db()); fid = a.get("fid")
+    a = app_cfg(load_db_ro()); fid = a.get("fid")   # 1.47.51: okalýar — nusga göçürilmeýär
     if not fid: return
     o = {"k": "adm"}
     if pw: o["x"] = app_enc("adm|" + apw_norm(pw), json.dumps(resp, ensure_ascii=False))
@@ -5732,7 +5742,9 @@ async def app_adm(app, dev, o):
             x["lts"] = ts; x["seen"] = int(now); x["dev"] = None if act == "logout" else dev
             if act != "logout" and dev not in (x.get("hist") or []):
                 x["hist"] = ((x.get("hist") or []) + [dev])[-3:]; RUN["app_dirty"] = True
-    app_mut(touch)
+    if act == "get" and e.get("dev") == dev and dev in (e.get("hist") or []) and not _MUTQ:   # 1.47.51: adaty ýenileme — diske ýazmak gerek däl
+        mutate_quiet(lambda d_: touch(d_.setdefault("app", {})))
+    else: app_mut(touch)
     if act == "logout":
         if e.get("once"): app_mut(lambda x: (x.get("apw") or {}).pop(aid, None))   # 1 girişlik açar çykanda ýanýar
         await notify_founders(app, f"🔒 <b>Programma admini çykdy</b> — {esc(e.get('name') or '?')}", silent=True); return
@@ -6134,9 +6146,12 @@ async def app_adm(app, dev, o):
             else: asyncio.create_task(run_check(app, force=True)); vlog(f"⚡ Elle güncelleme (program: {who})"); msg = "upd"
     except Exception as e2:
         log.exception("app adm %s", act); err = str(e2)[:120]
-    snap = app_adm_snap(app_cfg(load_db()), (app_cfg(load_db()).get("apw") or {}).get(aid) or e, dev)
-    snap.update({"ok": True, "a": act, "msg": msg, "err": err})
-    snap_fit(snap)
+    def reply_():   # 1.47.51: jogabyň ähli hasaby fonda (bot beýleki habarlary saklamasyn; öň şu ýerde loop-y 0.4 sek bloklaýardy)
+        a_now = app_cfg(load_db_ro())   # okalýar — öň üç gezek tutuş baza göçürilýärdi
+        s_ = app_adm_snap(a_now, (a_now.get("apw") or {}).get(aid) or e, dev)
+        s_.update({"ok": True, "a": act, "msg": msg, "err": err}); snap_fit(s_)
+        return s_
+    snap = await asyncio.to_thread(reply_)
     if usr_ is not None: snap["uinfo" if msg == "uinfo" else "usr"] = usr_
     if alog_ is not None: snap["alog"] = alog_
     await asyncio.to_thread(app_adm_out, dev, pw, snap)
