@@ -4316,6 +4316,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Hususy habar: Global chatda adamyň adyna basyň → «Ýaz». Ol kabul edýänçä iň köp 3 habar ýazyp bilersiňiz, kabul edenden soň erkin gürleşýärsiňiz. Hususy habarlar diňe size we oňa görünýär 🔒.
 - Nik we @belgi üýtgedilenden soň 3 gün täzeden üýtgedip bolmaýar. Nik: 3–20 belgi (harp, san, _ . -). @belgi: iň az 6 harp — a-z, 0-9, _ (harp bilen başlaýar).
 - Hekaýa goşulandan soň 24 sagat görünýär.
+- 1.47.50 täzelikleri: 1) «Awtomatik» birikmezden öň serweriň hakykatdan maglumat geçirýändigini barlaýar — «ms bar, hiç zat açylmaýar» serwere birikmeýär (şeýle serwer sanawda n/a, sebäbi «ýükleme: 0 KB/s» bolup biler — bu kadaly); 2) haýal (3 sekuntdan uly ping), ýöne işleýän serwer indi gyzyl «işlemeýär» görkezilmeýär; 3) chatdaky da.gd/tmvpn2 salgysy dogry açylýar. Täzelemek: programma «Täze wersiýa» soranda «Hawa» basyň — saýt brauzerde açylýar, şol ýerden ýükläp «Gurna» basyň (köne programmany pozmaň). Programma 30 minutda bir serwerleri barlaýar — azajyk köp mobil internet (iň köp ~2 MB) ulanyp biler.
 - Şikaýatlar we teklipler: ulanyjylaryň Global chatda, «Admine ýaz»-da we «Baha ber»-de ýazan şikaýatlary we teklipleri ýygnalýar — eýesi täze wersiýa taýýarlananda seredýär. Teklip ýa-da şikaýat ýazsalar: «Sag boluň, teklibiňiz (şikaýatyňyz) ýazga alyndy — täze wersiýa taýýarlananda seredilýär» diýip bilersiň; haçan ýa-da hökman goşular diýip SÖZ BERME.
 - Köne programmadan göçürmek: täze programma gurnalanda telefonda köne Türkmen VPN programmasy bar bolsa, Premium, nik we dereje täze programma geçirilýär: «Işlet» basyň → köne programma açylýar → şol ýerde ýazuw ýerine basyp «Goý / Вставить» → iberiň ➤ → täze programma gaýdyp geliň. Geçirilenden soň köne programmany pozup bolýar («Köne programmany poz»).
 Jogaby diňe şu JSON görnüşinde ber: {"answer": "..."} — ýa-da jogap gerek däl habar üçin diňe {"react": "emoji"}."""
@@ -5180,7 +5181,8 @@ def app_gai_answer(a, picks, ctx):
     variants = ([([{"type": "text", "text": msg_img}] + imgs_, seen_ | {str(o.get("id")) for o, _ in txt_picks})] if imgs_ else []) \
                + ([(msg_txt, {str(o.get("id")) for o, _ in txt_picks})] if txt_picks else [])
     if not variants: return []
-    sys_ = app_ai_rules_base(a) + "\n\n" + GAI_RULES + app_gai_mem(); j = None; errs = []; ids = set()
+    lv_ = str((a.get("upd_link") or {}).get("ver") or "")   # 1.47.51: Global chat AI hem iň täze wersiýany bilsin
+    sys_ = app_ai_rules_base(a) + (f"\n\nIŇ TÄZE WERSIÝA: v{lv_} (ýükläp almak: da.gd/tmvpn2)." if lv_ else "") + "\n\n" + GAI_RULES + app_gai_mem(); j = None; errs = []; ids = set()
     for mdl in ai_models_live():   # 1.47.46: bilet AI-sy ýaly — botuň öz modeli işlemese (mysal: 403) ätiýaçlyk modeller
         for cont, ok_ids in variants:
             img_ = not isinstance(cont, str)
