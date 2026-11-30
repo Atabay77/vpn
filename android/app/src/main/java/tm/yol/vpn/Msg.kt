@@ -251,9 +251,13 @@ object Msg {
     /** 1.38.2: hemme zat VPN-li hem VPN-siz Firestore arkaly (eýesiniň islegi). Öz relay (VPS) diňe ätiýaçlyk:
      *  Firestore jogap bermese (meselem gündelik çäk dolsa) — VPN bagly bolsa relay arkaly işlemegini dowam edýär. */
 
-    fun kick() { synchronized(lock) { lock.notifyAll() } }
+    /** 1.47.51: giden nobatda täze zat bar — «msgout» işçisi derrew iberýär (garaşmaýar). */
+    @Volatile private var outPend = false
+    fun kick() { synchronized(lock) { outPend = true; lock.notifyAll() } }
     /** Global chat-a ýazylandan soň derrew täzeden oka (habar gijä galmasyn). */
     fun gNow() { gAt = 0L; kick() }
+    /** 1.47.51: Global chat açylanda ýadaky sanawy derrew görkez — serwer jogabyna garaşmak gerek däl (öň 25 sekuntlyk sorag gutarýança boş görünýärdi). */
+    fun gShow() { synchronized(gLock) { gfsLoad(); events.add(JSONObject().put("k", "g").put("list", JSONArray(gfs.toList())).put("del", JSONArray())) } }
     @Volatile private var gAt = 0L
     @Volatile private var newsAt = 0L
 
@@ -286,12 +290,12 @@ object Msg {
         Thread({ loop() }, "msg").apply { isDaemon = true }.start()
         Thread({ relInLoop() }, "relin").apply { isDaemon = true }.start()
         Thread({ relGLoop() }, "relg").apply { isDaemon = true }.start()
+        Thread({ sendLoop() }, "msgout").apply { isDaemon = true }.start()
     }
 
     private fun loop() {
         while (true) {
             val c = app ?: break
-            runCatching { flush(c) }
             val now = System.currentTimeMillis()
             subCheck(c, now)
             val on = State.now == State.ON
@@ -338,6 +342,18 @@ object Msg {
                 for (i in 1 until q.length()) rest.put(q.get(i))
                 prefs(c).edit().putString("q", rest.toString()).apply()
             }
+        }
+    }
+
+    /** 1.47.51: giden nobat aýry işçide. Öň flush() loop()-yň içinde işledi: loop Chat / onlineNow / global soraglaryny yzly-yzyna edýär,
+     *  şonuň üçin habar we admin haýyşy şolar gutarýançak garaşýardy. Indi kick() bilen derrew iberilýär; flush bir wagtda bir gezek. */
+    private val flushLock = Object()
+    private fun sendLoop() {
+        while (true) {
+            val c = app
+            outPend = false
+            if (c != null) runCatching { synchronized(flushLock) { flush(c) } }
+            synchronized(lock) { if (!outPend) runCatching { lock.wait(3000L) } }
         }
     }
 
