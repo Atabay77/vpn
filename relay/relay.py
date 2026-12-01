@@ -13,7 +13,7 @@ baza VPS-e (botuň VPS-i) geçirýär. Öňdäki VPS-i her gün çalşyp bolýar
 Habarlary okap bilmeýär: program we bot öz açarlary bilen şifrleýär. Diňe saklaýar we berýär.
 Diňe Python 3 (goşmaça kitaphana gerek däl).
 """
-import bisect, calendar, json, os, re, secrets, socket, threading, time
+import bisect, calendar, json, os, re, secrets, socket, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
@@ -339,6 +339,10 @@ SID = ""
 
 class H(BaseHTTPRequestHandler):
     server_version = "tvrelay/1"
+    # 1.47.50: birikmäniň okamak / ýazmak wagt çägi. Öň ýokdy: mobil torda sessiz kesilen birikme (soragyň ahyry gelmeýär) öz sapagyny
+    # HIÇ goýbermeýärdi — 1,5 günde 1000+ sapak ýygnanyp, relaý täze birikmeleri kabul etmän galýardy (Global chat, admin paneli durýardy).
+    # Garaşýan sorag (wait ≤ 30 sn) serweriň içinde — bu çäk oňa degmeýär.
+    timeout = int(os.environ.get("SOCK_TIMEOUT", "60"))
     def log_message(self, *a): pass
 
     def ip(self): return self.client_address[0]
@@ -478,6 +482,11 @@ elif __name__ == "__main__":
     def _bye(*_): flush(); os._exit(0)   # 1.47.50: öçürilende (systemctl stop / restart) soňky 2 sn-yň habarlary ýitmesin
     signal.signal(signal.SIGTERM, _bye); signal.signal(signal.SIGINT, _bye)
     print("tvrelay %d portda" % PORT, flush=True)
-    ThreadingHTTPServer.request_queue_size = 1024   # köp telefon birden birikýär (garaşýan soraglar)
-    srv = ThreadingHTTPServer(("0.0.0.0", PORT), H); srv.daemon_threads = True
+    class Srv(ThreadingHTTPServer):
+        request_queue_size = 1024   # köp telefon birden birikýär (garaşýan soraglar)
+        daemon_threads = True
+        def handle_error(self, request, client_address):   # 1.47.50: kesilen / wagty geçen birikme — adaty ýagdaý, žurnala uzyn ýazgy ýok
+            if isinstance(sys.exc_info()[1], (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, TimeoutError, socket.timeout)): return
+            super().handle_error(request, client_address)
+    srv = Srv(("0.0.0.0", PORT), H)
     srv.serve_forever()
