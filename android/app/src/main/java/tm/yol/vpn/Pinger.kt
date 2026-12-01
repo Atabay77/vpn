@@ -27,6 +27,9 @@ object Pinger {
     const val CC_HOST = "ip-api.com"; const val CC_PATH = "/line/?fields=countryCode"
     // 1.47.50: öňki salgy (cachefly 100kb.test) aýrylypdy (404) — ýükleme barlagy işlemän, maglumat geçirmeýän serwerlere hem birikilýärdi
     const val DL_HOST = "ajax.googleapis.com"; const val DL_PATH = "/ajax/libs/jquery/3.7.1/jquery.js"   // Google, wersiýaly faýl (285 KB, üýtgemeýär)
+    // 1.47.51: birikmezden öňki barlag — 500 KB (eýesiniň islegi: «hiç zat açylmaýan» serwerleri has gowy tapmak; birikmek birneme uzak bolup biler)
+    const val DL_BIG_PATH = "/ajax/libs/angularjs/1.8.2/angular.js"   // Google, wersiýaly faýl (1.38 MB) — ilkinji 500 KB okalýar
+    const val DL_BIG = 512_000
     private val EXTRA = listOf("d" to ("1.1.1.1" to 53), "c" to (CC_HOST to 80), "s" to (DL_HOST to 80))
     // 1.47.41: PUBG serwerlerine UDP barlagy — oýun UDP bilen işleýär (TCP ping bar, ýöne UDP geçmese oýna girip bolmaýar).
     // Telefondan (Türkmen interneti bilen) serwer arkaly DNS soragy UDP bilen: 8.8.8.8 we 1.1.1.1 (biri jogap berse — UDP işleýär).
@@ -156,13 +159,14 @@ object Pinger {
         }
     }.getOrNull()
 
-    fun fullCheck(ports: IntArray, base: Int, game: Boolean = false): Full {
+    fun fullCheck(ports: IntArray, base: Int, game: Boolean = false, big: Boolean = false): Full {
         val ms = measure(ports[base])
         if (ms <= 0) return Full(-1, false, "", -1)
         val udp = if (game) udpCheck(ports, base) else 0L   // 1.47.41: PUBG — UDP geçýärmi
         val dns = tcpDns(ports[base + 1]) || tcpDns(ports[base + 1])
         val cc = httpGet(ports[base + 2], CC_HOST, CC_PATH, 64, 6000)?.first?.toString(Charsets.UTF_8)?.trim()?.uppercase()?.takeIf { Regex("^[A-Z]{2}$").matches(it) } ?: ""
-        val kbps = dlKbps(ports[base + 3])   // 1.47.50: başlap duran (doňan) ýükleme — 0 (öň «belli däl» bolup geçýärdi)
+        val kbps = if (big) dlKbps(ports[base + 3], path = DL_BIG_PATH, max = DL_BIG, deadlineMs = 20_000L)   // 1.47.51: birikmezden öň — 500 KB
+                   else dlKbps(ports[base + 3])   // 1.47.50: başlap duran (doňan) ýükleme — 0 (öň «belli däl» bolup geçýärdi)
         return Full(ms, dns, cc, kbps, udp)
     }
 
@@ -198,7 +202,7 @@ object Pinger {
 
 
     /** 1.47.32: doly barlag (birikmezden öň): ping + DNS + ýurt + 100 KB ýükleme. each — her netije. Dönüş null — Xray açylmady / başga barlag bar. */
-    fun runFull(list: List<Server>, parallel: Int = 8, maxWaitMs: Long = 60_000, each: ((Server, Full) -> Unit)? = null): Map<String, Full>? {
+    fun runFull(list: List<Server>, parallel: Int = 8, maxWaitMs: Long = 60_000, each: ((Server, Full) -> Unit)? = null, big: Boolean = false): Map<String, Full>? {
         if (list.isEmpty()) return emptyMap()
         if (!busy.compareAndSet(false, true)) return null
         val res = ConcurrentHashMap<String, Full>(); var core: libv2ray.CoreController? = null
@@ -218,7 +222,7 @@ object Pinger {
                 Thread.sleep(40)
             }
             val pool = Executors.newFixedThreadPool(minOf(parallel, used.size))
-            used.keys.forEach { i -> val s = list[i]; pool.execute { val f = fullCheck(ports, i * STRIDE, s.game); res[s.key] = f; runCatching { each?.invoke(s, f) } } }
+            used.keys.forEach { i -> val s = list[i]; pool.execute { val f = fullCheck(ports, i * STRIDE, s.game, big); res[s.key] = f; runCatching { each?.invoke(s, f) } } }
             pool.shutdown()
             pool.awaitTermination(maxWaitMs, TimeUnit.MILLISECONDS); pool.shutdownNow()
             return res

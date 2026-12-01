@@ -60,6 +60,18 @@ class PingerDlTest {
         val k = Pinger.dlKbps(ss.localPort, stallMs = 1500, deadlineMs = 3000); ss.close()
         assertTrue("haýal, ýöne gelýär: $k", k >= Pinger.MIN_KBPS)
     }
+    /** 1.47.51: birikmezden öň 500 KB — doly gelse gowy; 300 KB-dan soň doňsa (100 KB barlagdan geçýärdi) — erbet. */
+    @Test fun big500kbOk() {
+        val ss = server { head(it); it.getOutputStream().apply { write(ByteArray(Pinger.DL_BIG)); flush() } }
+        val k = Pinger.dlKbps(ss.localPort, path = Pinger.DL_BIG_PATH, max = Pinger.DL_BIG, stallMs = 1500, deadlineMs = 5000); ss.close()
+        assertTrue("500 KB geldi: $k", k >= State.GOOD_KBPS)
+    }
+    @Test fun big500kbFreezeAt300kbBad() {
+        val ss = server { head(it); it.getOutputStream().apply { write(ByteArray(300_000)); flush() }; Thread.sleep(6000) }
+        assertTrue("100 KB barlag muny görmeýärdi", Pinger.dlKbps(ss.localPort, stallMs = 1500, deadlineMs = 5000) >= Pinger.MIN_KBPS)
+        val k = Pinger.dlKbps(ss.localPort, path = Pinger.DL_BIG_PATH, max = Pinger.DL_BIG, stallMs = 1500, deadlineMs = 5000); ss.close()
+        assertEquals("500 KB barlag — doňdy", 0, k)
+    }
     @Test fun deadUrlGone() {
         assertFalse(Pinger.DL_HOST == "cachefly.cachefly.net" || "100kb.test" in Pinger.DL_PATH)
     }

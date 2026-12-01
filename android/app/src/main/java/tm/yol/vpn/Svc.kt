@@ -148,11 +148,17 @@ object State {
     /** 1.47.42: Russiýa — adyndaky baýdak ýa-da telefonyň ölçän hakyky çykyş ýurdy («Awtomatik» Russiýa birikmeýär). */
     fun ruOf(s: Server): Boolean = s.ru || chkOf(s)?.cc == "RU"
     fun badKey(k: String): Boolean = Sub.list.firstOrNull { it.key == k }?.let { bad(it) } ?: false
-    fun fullAll(ctx: Context, list: List<Server>, each: ((Server, Pinger.Full) -> Unit)? = null): Map<String, Pinger.Full>? {
-        val r = Pinger.runFull(list, each = { s, f ->
+    /** 1.47.51: birikmezden öň 500 KB barlanan serwerler — wagty (şu wagtdan köne bolsa birikmezden öň täzeden barlanýar). */
+    val bigAt = ConcurrentHashMap<String, Long>()
+    const val BIG_FRESH = 3 * 60_000L
+    const val GOOD_KBPS = 20   // 1.47.51: birikmezden öňki 500 KB barlagda şundan haýal — «zordan açýar», indiki serwer synanylýar
+    fun bigFresh(s: Server) = System.currentTimeMillis() - (bigAt[s.key] ?: 0L) < BIG_FRESH && chkOf(s) != null
+    fun fullAll(ctx: Context, list: List<Server>, each: ((Server, Pinger.Full) -> Unit)? = null, big: Boolean = false): Map<String, Pinger.Full>? {
+        val r = Pinger.runFull(list, big = big, each = { s, f ->
             // 1.47.36: barlagyň özi serwere ýetip bilmedi (ms ýok) — netije belli däl, «işlemeýär» diýilmeýär (öň n/a bolýardy, ähli serwerlerde)
             if (f.ms > 0) {
                 chk[s.key] = f to System.currentTimeMillis(); pings[s.key] = f.ms
+                if (big) bigAt[s.key] = System.currentTimeMillis() else bigAt.remove(s.key)
                 val w = if (!f.dns) "DNS işlemeýär" else if (f.kbps in 0 until Pinger.MIN_KBPS) "ýükleme: ${maxOf(f.kbps, 0)} KB/s" else if (s.game && f.udp < 0) "PUBG: UDP geçmeýär (oýna girip bolmaýar)" else ""
                 if (w.isNotEmpty()) why[s.key] = w else why.remove(s.key)
             }
@@ -256,8 +262,10 @@ object State {
         val c = cands()
         if (c.isEmpty()) return null
         // 1) soňky 2 minutda ölçenen we 200 ms-den çalt serwer bar bolsa — derrew (täzeden ölçemezden)
+        //    1.47.51: diňe soňky 3 minutda 500 KB barlagdan çalt geçen (öň 40 minutlyk köne barlag hem ýeterlikdi — arada doňan serwere birikilýärdi)
         if (System.currentTimeMillis() - pingAt < 120_000L)
-            c.filter { (pings[it.key] ?: -1L) in 1..FAST_MS && chkOf(it)?.ok == true }.minByOrNull { pings[it.key] ?: Long.MAX_VALUE }?.let { ms = pings[it.key] ?: 0L; return it }   // 1.47.32: diňe doly barlagdan geçenler
+            c.filter { (pings[it.key] ?: -1L) in 1..FAST_MS && bigFresh(it) && chkOf(it)?.let { f -> f.ok && (f.kbps < 0 || f.kbps >= GOOD_KBPS) } == true }
+                .minByOrNull { pings[it.key] ?: Long.MAX_VALUE }?.let { ms = pings[it.key] ?: 0L; return it }
         // 2) ölçeg: 200 ms-den çalt ilkinji serwer tapylan badyna — şoňa
         val got = ConcurrentHashMap<Server, Long>()
         pingAll(c, each = { s, v -> if (v > 0) got[s] = v }, stop = { _, v -> v in 1..FAST_MS }, maxWaitMs = 8000)
@@ -265,10 +273,17 @@ object State {
         // 1.47.32: saýlanan serwer täze barlanmadyk bolsa — birikmezden öň doly barlag (DNS, ýükleme, PUBG-da ýurt); geçmese indiki
         val order = got.entries.sortedBy { it.value }.map { it.key }
         val pg = pubg(ctx); val good = { s: Server -> !bad(s) && (if (pg) !noUdp(s) else !ruOf(s)) }   // 1.47.42: «Awtomatik» — barlagda çykyşy Russiýa çykan serwere hem birikmeýär
+        // 1.47.51: her dalaşgär birikmezden öň TÄZEDEN (3 minutdan köne bolsa) 500 KB bilen barlanýar; çalt (≥ 20 KB/s) ilkinjisine birikilýär.
+        //        Çalt ýok bolsa — barlagdan geçenleriň iň çaltysy; hiç biri geçmese — iň çalt ping (öňki ýaly, birikmesiz galmasyn).
+        var slow: Server? = null; var slowK = -2
         for (s in order.take(4)) {
-            if (chkOf(s) == null) fullAll(ctx, listOf(s))
-            if (good(s)) { ms = got[s] ?: 0L; return s }
+            if (!bigFresh(s)) { val f = fullAll(ctx, listOf(s), big = true)?.get(s.key); if (f != null && f.ms <= 0) continue }   // şu wagt barlag serwere ýetmedi — köne netijä ynanylmaýar
+            if (!good(s)) continue
+            val k = chkOf(s)?.kbps ?: -1
+            if (k < 0 || k >= GOOD_KBPS) { ms = got[s] ?: 0L; return s }
+            if (k > slowK) { slow = s; slowK = k }
         }
+        slow?.let { ms = got[it] ?: 0L; return it }
         val pick = order.firstOrNull { good(it) } ?: order.first()
         ms = got[pick] ?: 0L
         return pick
