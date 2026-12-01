@@ -5445,15 +5445,30 @@ async def app_on_msg_safe(app, fid, o):
     try: await app_on_msg(app, fid, o)
     except Exception: log.exception("app msg (task)")
 
+async def app_relay_worker(app, q_):
+    """1.47.52: öz VPS-den gelen beýleki habarlar (gp däl) — tertip bilen, birin-birin. Gp habarlary bu nobata girmeýär."""
+    while True:
+        mid, fid, o = await q_.get()
+        if o is None:   # batch-yň ahyry: şu ýere çenli hemme habar işlenen — soňky ýer ýatda
+            try: await asyncio.to_thread(app_mut, lambda a_, i_=mid: a_.__setitem__("msg_since", i_))   # 1.47: her habarda däl, toplumda bir gezek
+            except Exception as e: log.info("msg_since: %s", e)
+            continue
+        try: await app_on_msg(app, fid, o)
+        except Exception: log.exception("app msg (relay)")
+
 async def app_relay_loop(app):
-    """1.40.1: öz VPS — programdan gelen habarlar garaşýan sorag bilen (habar gelen badyna, 3 sn gijikme ýok)."""
+    """1.40.1: öz VPS — programdan gelen habarlar garaşýan sorag bilen (habar gelen badyna, 3 sn gijikme ýok).
+    1.47.52: sorag diňe okaýar; beýleki habarlary app_relay_worker tertip bilen işleýär (Global chat habary olaryň arkasynda galmaýar)."""
     await asyncio.sleep(15)
+    q_ = asyncio.Queue(); asyncio.create_task(app_relay_worker(app, q_))
+    since_ = None   # soragyň ýerleşýän ýeri (işlenen ýere garaşmazdan öňe gidýär; bazada msg_since — işlenen ýer)
     while True:
         try:
             a = app_cfg(load_db_ro()); fid = a.get("fid")
             if not (fid and app_relay()): await asyncio.sleep(5); continue
+            if since_ is None: since_ = a.get("msg_since") or "2h"
             t0_ = time.time()
-            got = await asyncio.to_thread(ntfy_poll, app_topic(fid) + "m", a.get("msg_since") or "2h", 25)
+            got = await asyncio.to_thread(ntfy_poll, app_topic(fid) + "m", since_, 25)
             if not got and time.time() - t0_ < 1: await asyncio.sleep(2)   # köne habar serweri garaşmaýar — aýlaw gyzmasyn
             for j in got:
                 pt = app_dec(fid, j.get("message", ""))
@@ -5462,9 +5477,10 @@ async def app_relay_loop(app):
                 except Exception: continue
                 if o.get("k") == "gp":   # 1.47.31: chat habary nobata garaşmaýar (beýleki habarlar bilen yzly-yzyna däl)
                     asyncio.create_task(app_on_msg_safe(app, fid, o)); continue
-                try: await app_on_msg(app, fid, o)
-                except Exception: log.exception("app msg (relay)")
-            if got: await asyncio.to_thread(app_mut, lambda a_, i_=got[-1].get("id"): a_.__setitem__("msg_since", i_))   # 1.47: her habarda däl, toplumda bir gezek (bot haýallamasyn)
+                q_.put_nowait((j.get("id"), fid, o))   # 1.47.52: beýleki habarlar aýry nobatda — sorag gutarýança garaşylmaýar
+            if got:
+                since_ = got[-1].get("id")
+                q_.put_nowait((since_, None, None))   # bellik: şu batch-yň hemme habary işlenende msg_since ýazylýar
         except Exception as e:
             if RUN.get("rel_err") != str(e)[:100]: RUN["rel_err"] = str(e)[:100]; log.info("relay loop: %s", e)
             await asyncio.sleep(3)
