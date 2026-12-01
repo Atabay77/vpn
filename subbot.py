@@ -2939,9 +2939,10 @@ def app_sync(force=False):
             inner = (["#tvfree: " + ",".join(free_)] if free_ else [])
             if both_ and not cfg.get("prem_own"): inner.append("#tvboth: " + ",".join(both_))   # kanal kodlary Premium-da hem
             inner += app_prem_env(cfg, pcodes, ysec)
-            meta.append(app_y_line(cfg, APP_YVER, fcodes, inner, ysec))
+            fv_ = app_force_ver(cfg)   # 1.47.50: zorunlu täzelenme — köne wersiýa sanawy açyp bilmeýär
+            meta.append(app_y_line(cfg, fv_ or APP_YVER, fcodes, inner, ysec))
             if not cfg.get("xoff"):   # geçiş döwri: 1.47.0–1.47.15 köne şifr (#tvx) bilen işleýär — eýesi /koruma bilen öçürende diňe asyl 1.47.16+ işleýär
-                meta.append(f"#tvx: {APP_XVER} {app_enc(cfg['fid'], chr(10).join(all_codes))}")
+                meta.append(f"#tvx: {fv_ or APP_XVER} {app_enc(cfg['fid'], chr(10).join(all_codes))}")
             codes = [APP_OLD_STUB]
         dig = hashlib.sha256("\n".join(meta + codes).encode()).hexdigest()[:16]; RUN["sub_dig"] = dig   # 1.47: programmalar her minut barlaýar — üýtgän badyna täzeleýär
         svc = new_service()
@@ -3061,6 +3062,14 @@ def app_min_ver(cfg):
     if not vs: return None
     top = max(vs, key=_vk)
     return top if _vk(top) >= _vk(APP_XVER) else None
+
+def app_force_ver(cfg):
+    """1.47.50: /tazelenme açyk bolsa — serwer sanawy diňe iň täze wersiýa (VPS-däki) açylýar: köne wersiýa serwer görmeýär, täzelemeli.
+    Öň diňe programmanyň öz penjiresi bardy — täze wersiýany ýükläp bilmese köne wersiýa bilen birikmäge rugsat berýärdi (1.44.3–1.47.x),
+    şonuň üçin «täzelenme açyk» bolsa-da köne wersiýalar işleýärdi. /tazelenme dur — öňki ýaly (1.47.16+ hemmesi)."""
+    mv = app_min_ver(cfg)
+    if cfg.get("upd_hold", True) or not mv or _vk(mv) < _vk(APP_YVER): return None
+    return mv
 
 def app_upd_link_check():
     """1.45.4: VPS-e täze APK goýulsa — sabit salgydaky wersiýa özi täzelenýär (link üýtgemeýär). Dönüş: täze wersiýa ýa-da None."""
@@ -4163,6 +4172,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Hekaýa: jogap ýazyp başlasaňyz hekaýa saklanýar, iberenden soň dowam edýär.
 - Surat: Global chatda, hususy habarda we «Admine ýaz»-da birnäçe suraty (iň köp 10) birden saýlap iberip bolýar. Adamlaryň profil suratlary chatda özi görünýär.
 - Birikenden soň programma serweri barlaýar (birikende we 10 minutda bir kiçi ýükleme synagy). Birikip durka başga serwere ÖZI GEÇMEÝÄR. Serwer işlemese — Serwerler bölüminden başga serwer saýlaň ýa-da «Awtomatik» basyň (indiki birikmede işlemeýän serwer saýlanmaýar).
+- Zorunlu täzelenme açyk wagty köne wersiýada serwer görünmeýär («0 serwer», «serwer ýok», «Kodlar täzelenýär») — ULANYJY HAKDA-daky wersiýa iň täzeden köne bolsa: täze wersiýany gurnaň (programmanyň içinde «Hawa» ýa-da brauzerde da.gd/tmvpn2).
 - «ms görünýär, birikdi, ýöne hiç zat açylmaýar» (YouTube, saýtlar açylmaýar): käbir serwerlerde Türkmen interneti uly maglumaty saklaýar — ping geçýär, sahypa açylmaýar. Serwerler → başga serwer saýlaň ýa-da «Awtomatik» basyp täzeden birigiň. 1.47.50-den başlap «Awtomatik» birikmezden öň serweriň maglumat geçirýändigini barlaýar we şeýle serwere birikmeýär; köp telefonda maglumat geçirmedik serwer sanawdan özi aýrylýar.
 - «Serwer maglumat ýüklemedi — başga serwere geçilýär» diýip, işleýän serwerden hem özi başga serwere geçýär / serwerler «ýükleme: 0 KB/s» bilen n/a bolýar — bu köne wersiýalaryň ýalňyşy (barlag faýly internetden aýryldy). 1.47.49-da düzedildi: iň täze wersiýany da.gd/tmvpn2-den ýükläň.
 - «Premium» bölüminde diňe Premium (VIP) serwerler bar. «👑 Premium» sahypasynda Premium alan ähli ulanyjylaryň profilleri görünýär.
@@ -7870,6 +7880,7 @@ async def cmd_tazelenme(u: Update, c: ContextTypes.DEFAULT_TYPE):
     cfg = app_cfg(load_db()); hold = cfg.get("upd_hold", True); ul_ = cfg.get("upd_link") or {}; site_m = cfg.get("upd_mode") == "site"
     await c.bot.send_message(u.effective_user.id,
         f"🔄 <b>Zorunlu güncelleme:</b> {'🟡 DURDURULDU (kimse kilitlenmez)' if hold else '🟢 AÇIK (eski sürümler VPN kullanamaz, siteye yönlendirilir)'}\n"
+        + (f"🔒 Sunucu listesi sadece <b>v{esc(str(app_force_ver(cfg)))}</b> ve üstünde açılır (eski sürüm sunucu göremez, güncelleme indiremese bile)\n" if app_force_ver(cfg) else "") +
         f"Sunucudaki sürüm: <code>{esc(str(ul_.get('ver') or '—'))}</code> · Site: <code>{esc(app_site(cfg))}</code>\n"
         f"📥 <b>İndirme yolu:</b> {'🌐 SİTE — «Evet»e basınca site tarayıcıda (Chrome) açılır' if site_m else '📱 UYGULAMA İÇİ — VPS IP linkinden indirip kendisi kurar'} <i>(1.47.43+; eski sürümler hep uygulama içi)</i>\n\n"
         "<code>/tazelenme ac</code> — açmak · <code>/tazelenme dur</code> — durdurmak\n"
