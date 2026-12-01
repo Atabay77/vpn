@@ -2929,7 +2929,10 @@ def app_sync(force=False):
         free_set = set(free_)
         both_ = []   # 1.47.41: Premium-da diňe Premium (VIP) abunasy — kanal kodlary Premium-da görkezilmeýär
         mv_ = app_min_ver(cfg)
-        meta = app_meta(cfg) + (["#tvfree: " + ",".join(free_)] if free_ else [])   # 1.47.16: köne wersiýalar üçin daşynda hem (diňe host:port, kod däl)
+        fv0_ = app_force_ver(cfg) if mv_ and cfg.get("fid") and codes else None
+        # 1.47.50: zorunlu täzelenme — daşky (şifrsiz) mugt sanaw hiç serwere gabat gelmeýär: köne wersiýa (sanawy açyp bilmeýär) ýatdaky köne
+        # sanawdan hem mugt serwere birikip bilmeýär (öň köne wersiýa soňky işlän sanawyny saklap birikýärdi). Täze wersiýa hakyky mugt sanawy #tvy içinden alýar.
+        meta = app_meta(cfg) + ((["#tvfree: 0.0.0.0:0"] if fv0_ else ["#tvfree: " + ",".join(free_)]) if free_ else [])   # 1.47.16: köne wersiýalar üçin daşynda hem (diňe host:port, kod däl)
         if both_ and not cfg.get("prem_own"): meta.append("#tvboth: " + ",".join(both_))
         if mv_ and cfg.get("fid") and codes:   # 1.47.16: kodlar programmanyň gol şahadatnamasyna bagly şifrlenýär (#tvy); Premium aýratyn zarpda (#tvpb)
             all_codes = list(codes)
