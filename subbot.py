@@ -161,7 +161,7 @@ def db_reload():
 
 def _db_flush_loop():
     while True:
-        time.sleep(2)
+        time.sleep(6)   # 1.47.52: 2 → 6 sn (her gezek tutuş 5 MB baza JSON-a ýazylýar — botuň CPU-synyň ~19%-i)
         try: db_flush()
         except Exception as e: print("db flush:", e, file=sys.stderr)
 threading.Thread(target=_db_flush_loop, name="dbflush", daemon=True).start()
@@ -3417,8 +3417,15 @@ def app_ref_code(dev):
     return "TM-" + "".join(REF_ABC[h[i] % len(REF_ABC)] for i in range(5))
 
 def app_relay():
-    """Öz habar serweri (VPS). Boş bolsa ntfy.sh. Programlara abuna faýlyndaky #tvrel bilen gidýär."""
-    return (os.environ.get("RELAY_URL") or app_cfg(load_db()).get("relay") or "").strip().rstrip("/")
+    """Öz habar serweri (VPS). Boş bolsa ntfy.sh. Programlara abuna faýlyndaky #tvrel bilen gidýär.
+    1.47.52: her habar iberilende / okalanda çagyrylýar — öň her gezek tutuş bazany (5 MB) göçürýärdi (botuň CPU-synyň ~21%-i). Indi 5 sn ýatda."""
+    env_ = os.environ.get("RELAY_URL")
+    if env_: return env_.strip().rstrip("/")
+    c_ = RUN.get("_relay_c")
+    if c_ and time.time() - c_[0] < 5: return c_[1]
+    v_ = str(app_cfg(load_db_ro()).get("relay") or "").strip().rstrip("/")
+    RUN["_relay_c"] = (time.time(), v_)
+    return v_
 
 def ntfy_base(): return app_relay() or "https://ntfy.sh"
 
@@ -3785,7 +3792,7 @@ def app_out_prune(d_=None):
 def app_out_flush(force=False):
     with _OUT_LOCK:
         if _OUTQ["d"] is not None and time.time() - _OUTQ.get("pr", 0) > 3600: app_out_prune()   # sagatda bir
-        if not _OUTQ["dirty"] or (not force and time.time() - _OUTQ["at"] < 5): return
+        if not _OUTQ["dirty"] or (not force and time.time() - _OUTQ["at"] < 15): return   # 1.47.52: 5 → 15 sn (uly faýl; telefon ýitirse ack bilen gaýtadan iberilýär)
         s_ = json.dumps(_OUTQ["d"], ensure_ascii=False, separators=(",", ":")); _OUTQ["dirty"] = False; _OUTQ["at"] = time.time()
     tmp = OUT_FILE + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f: f.write(s_)
