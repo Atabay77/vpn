@@ -1255,7 +1255,9 @@ def app_tg_refresh(force=False):
         for ch, c in found:
             k = code_key(c)
             if k in xs: xs[k]["seen"] = now; continue
-            (x.get("xdead") or {}).pop(k, None)   # kanal kody: kanalda durýança sanawda bolýar
+            dt_ = (x.get("xdead") or {}).get(k)
+            if dt_ and now - int(dt_) < APP_TGS_DEAD: continue   # 1.47.52: 5 telefonda işlemedi — 6 sagat goşulmaýar (öň her minut goşulyp derrew aýrylýardy: her gezek doly sanaw ýazgysy + kod awy 20 däl 5 minutda bir — bot haýallaýardy)
+            (x.get("xdead") or {}).pop(k, None)   # kanal kody: kanalda durýança sanawda bolýar (6 sagatdan soň gaýtadan synalýar)
             xs[k] = {"c": c, "src": "tg", "ch": ch, "ts": now, "seen": now, "ok": 0, "bad": 0, "ms": 0}; added += 1
         tg = sorted([k for k, v in xs.items() if v.get("src") == "tg"], key=lambda k: xs[k]["ts"])
         for k in tg[:max(0, len(tg) - APP_TG_MAX)]: xs.pop(k, None)   # köne kodlar (iň köp 20)
@@ -1330,7 +1332,7 @@ def app_x_report(dev, pr, ver=None, why=None):
         for k in gone:
             xs.pop(k, None); x.setdefault("xdead", {})[k] = now   # kanal kody (tgs) 6 sagatdan soň gaýtadan synanylýar — app_tg_subs
         dd = x.get("xdead") or {}
-        for k in [k for k, t in dd.items() if now - t > 14 * 86400]: dd.pop(k, None)
+        for k in [k for k, t in dd.items() if now - t > APP_TGS_DEAD]: dd.pop(k, None)   # 1.47.52: diňe 6 sagatlyk barlag üçin gerek (öň 14 gün — baza ~0.8 MB ulalýardy, her nusgada)
         return len(gone)
     n_ = app_mut(f)
     if why == "dl":   # 1.47.50: sanawdan gizlenýär (app_df_bad) — kod awy / mugt sanaw hasabyna goşulmaýar (ping işleýär)
