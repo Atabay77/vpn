@@ -46,7 +46,16 @@ PAGE = ("<meta name=viewport content='width=device-width'><h3>APK yukle</h3><inp
         "<script>async function u(){const f=document.getElementById('f').files[0];if(!f)return;const o=document.getElementById('o');o.textContent='yuklenyar...';"
         "const k=new URLSearchParams(location.search).get('k')||'';const r=await fetch(location.pathname+'?k='+encodeURIComponent(k)+'&n='+encodeURIComponent(f.name),{method:'POST',body:f});o.textContent=await r.text();}</script>").encode()
 class H(http.server.SimpleHTTPRequestHandler):
+    timeout = 120   # 1.47.52: ölen birikme sapagy hemişelik saklamasyn (her ýazgy / okalyş üçin, jemi wagt däl)
     def __init__(s, *a, **k): super().__init__(*a, directory=D, **k)
+    def log_message(s, fmt, *args):   # 1.47.52: APK däl soraglar gysga (APK-lar serve_apk-da jikme-jik)
+        if ".apk" not in str(getattr(s, "path", "")): super().log_message(fmt, *args)
+    def alog(s, code, sent, want, t0, how):
+        """1.47.52: «100%-de doňýar» — her APK soragy: kim (brauzer / programma), Range, näçe iberildi, gutardymy / kesildimi."""
+        ip = (s.headers.get("X-Forwarded-For") or s.client_address[0]).split(",")[0].strip()
+        ua = re.sub(r"\s+", " ", s.headers.get("User-Agent", "-"))[:70]
+        hd = " ".join(f"{k}={s.headers.get(k)}" for k in ("Range", "If-Range", "If-Match") if s.headers.get(k))
+        sys.stderr.write(f"APK {s.command} {s.path[:40]} {code} {sent}/{want} {time.time() - t0:.1f}s {how} ip={ip} {hd} ua={ua}\n"); sys.stderr.flush()
     def send(s, code, b, ct="text/plain; charset=utf-8"):
         s.send_response(code); s.send_header("Content-Type", ct); s.send_header("Content-Length", str(len(b))); s.end_headers(); s.wfile.write(b)
     def do_GET(s):
@@ -70,9 +79,10 @@ class H(http.server.SimpleHTTPRequestHandler):
         return s.serve_apk(p, False)
     def serve_apk(s, p, body):
         """1.45.2: kesilen ýükleme galan ýerinden dowam edýär (Range / If-Range, ETag, Last-Modified) — Chrome we programma."""
+        t0 = time.time()
         if p.lower() in LATEST: f = newest()[1]
         else: f = apks().get(os.path.basename(urllib.parse.unquote(p)))
-        if not f or not os.path.isfile(f): return s.send(404, b"yok")
+        if not f or not os.path.isfile(f): s.alog(404, 0, 0, t0, "yok"); return s.send(404, b"yok")
         st = os.stat(f); size = st.st_size
         etag = '"%x-%x"' % (size, int(st.st_mtime)); lm = s.date_time_string(int(st.st_mtime))
         a, b = 0, size - 1; part = False; y = ""
@@ -89,7 +99,8 @@ class H(http.server.SimpleHTTPRequestHandler):
             # başga (uly) faýlyň bölegi bolsa: 200 bilen doly faýl (programma başdan ýazýar, bozuk APK bolmaýar).
             if part and a == size and not y:
                 s.send_response(206); s.send_header("Content-Type", "application/vnd.android.package-archive"); s.send_header("Accept-Ranges", "bytes")
-                s.send_header("ETag", etag); s.send_header("Content-Range", "bytes */%d" % size); s.send_header("Content-Length", "0"); s.end_headers(); return
+                s.send_header("ETag", etag); s.send_header("Content-Range", "bytes */%d" % size); s.send_header("Content-Length", "0"); s.end_headers()
+                s.alog(206, 0, 0, t0, "doly-bar(bos206)"); return
             if part and a >= size: a, b, part = 0, size - 1, False
         s.send_response(206 if part else 200)
         s.send_header("Content-Type", "application/vnd.android.package-archive")
@@ -101,7 +112,9 @@ class H(http.server.SimpleHTTPRequestHandler):
         s.send_header("Content-Length", str(b - a + 1))
         if part: s.send_header("Content-Range", "bytes %d-%d/%d" % (a, b, size))
         s.end_headers()
-        if not body: return
+        code_, want_ = (206 if part else 200), b - a + 1
+        if not body: s.alog(code_, 0, 0, t0, "HEAD"); return
+        how = "gutardy"
         with open(f, "rb") as fh:
             fh.seek(a); left = b - a + 1
             try:
@@ -109,7 +122,8 @@ class H(http.server.SimpleHTTPRequestHandler):
                     c = fh.read(min(left, 256 * 1024))
                     if not c: break
                     s.wfile.write(c); left -= len(c)
-            except (BrokenPipeError, ConnectionResetError): pass
+            except (BrokenPipeError, ConnectionResetError, TimeoutError, OSError) as e: how = "kesildi:" + type(e).__name__
+        s.alog(code_, want_ - left, want_, t0, how)
     def do_POST(s):
         u = urllib.parse.urlparse(s.path)
         if u.path != UP or not up_ok(u.query): return s.send(404, b"yok")   # 1.47.50: açarsyz ýükläp bolmaýar
