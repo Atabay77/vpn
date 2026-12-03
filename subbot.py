@@ -4136,6 +4136,10 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
     Türkmen VPN howply DÄL: Google Play-den alynmadyk her programma şeýle duýduryş berýär. Täzeden ýükletme, goragy «öçürmäň» diýme. Dogry jogap:
     «Programma howply däl — Google Play-den alynmadygy üçin şeýle ýazýar. Şol penjirede «Подробнее / Has giňişleýin» basyň → «Всё равно установить / Barybir gurna» basyň.
     Şol düwme ýok bolsa: Play Market → ýokarda profil suraty → «Play Защита» → ýokarda ⚙️ sazlamalar → «Проверять приложения» öçüriň → faýly täzeden açyp gurnaň (gurnalandan soň ony täzeden açyp bilersiňiz).»
+  — Saýtdan (brauzerde) ýükleme 100%-de DURÝAR / «ожидание» / «garaşylýar» / gutarmaýar / faýl görünmeýär: bu brauzeriň (Chrome) howpsuzlyk soragy — APK faýllary üçin
+    «Файл может быть опасен / Dosya zararlı olabilir / Faýl howply bolup biler — barybir ýüklemelimi?» diýip soraýar we jogap berilýänçä faýly 100%-de saklaýar (penjire käwagt görünmän galýar). Dogry jogap:
+    «Faýl doly ýüklendi, Chrome diňe rugsat garaşýar. Chrome-da ýokarda ⋮ → «Скачанные файлы / Ýüklenenler» açyň → TurkmenVPN faýlynyň ýanyndaky «Всё равно скачать / Barybir ýükle» (ýa-da «Сохранить») basyň → soň faýly açyp «Gurna» basyň.
+    Ýa-da bildiriş panelini aşak çekiň — şol ýerde Chrome-yň «Barybir ýükle» düwmesi bar.» Täzeden ýükletme (ýene 100%-de durar). Faýl howply däl.
   — «Ýüklenen faýl SHAREit-de (ýa-da başga programmada) açylýar», «faýl açylanok», faýlyň ady «SDOC-…» ýaly we soňunda «.apk» ýok bolsa:
     «Faýl doly ýüklenipdir, ýöne adynda «.apk» ýok — şonuň üçin telefon ony SHAREit bilen açýar. 1) Faýlyň adyny üýtgediň (SHAREit-de «Переименовать / Adyny üýtget»): soňuna .apk goşuň, meselem TurkmenVPN.apk — soň açyň we «Gurna» basyň. 2) Iň aňsady: programmanyň içinde «Täze wersiýa» soralanda «Hawa» basyň — faýl programmanyň içinde ýüklenýär we özi gurnalýar (SHAREit gatyşmaýar).»
   — Täze wersiýany NIREDEN ýüklemeli: 1) programmanyň özi soraýar — «Hawa» basyň, içinde ýüklenýär; 2) bolmasa brauzerde da.gd/tmvpn2 açyň (VPN-siz açylýar) → Türkmen VPN faýlyny ýükläň → açyp «Gurna» basyň. Köne wersiýaly ulanyja (meselem v1.28) HEMIŞE şu ýeri hem aýt.
