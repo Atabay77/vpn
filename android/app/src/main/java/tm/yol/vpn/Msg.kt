@@ -324,18 +324,29 @@ object Msg {
         }
     }
 
+    /** 1.47.52: nobatdan indiki iberilýän: ulanyjynyň öz habarlary (chat, bilet, admin) — ping hasabatlarynyň yzynda garaşmaýar.
+     *  Öň hemme zat gezek boýunça gidýärdi: haýal internetde chat habary ondan öňki ping hasabatlary gidýänçä minutlap «⏳» galýardy. */
+    private val PRIO = setOf("gp", "tk", "gmen", "adm")
+    internal fun pickNext(q: JSONArray): Int {
+        for (i in 0 until q.length()) {
+            val k = runCatching { JSONObject(q.getString(i)).optString("k") }.getOrDefault("")
+            if (k in PRIO) return i
+        }
+        return 0
+    }
+
     private fun flush(c: Context) {
         val tp = topicBot() ?: return
         while (true) {
-            val first = synchronized(this) { JSONArray(prefs(c).getString("q", "[]")).let { if (it.length() == 0) null else it.getString(0) } } ?: return
+            val first = synchronized(this) { JSONArray(prefs(c).getString("q", "[]")).let { if (it.length() == 0) null else it.getString(pickNext(it)) } } ?: return
             val e = enc(first) ?: return
             // 1.40: VPS açylsa ilki VPS (bot ony 3 sn-da bir okaýar, Firestore çägine degmeýär), bolmasa Firestore
             val sent = if (relOn()) (post(tp, e).also { if (!it) relFail() } || (Fs.on() && Fs.write("m/" + Fs.newId(), e)))
                 else (Fs.on() && Fs.write("m/" + Fs.newId(), e)) || ((!Fs.on() || Sub.relay.isNotEmpty()) && post(tp, e))   // Firestore ýalňyş — relay ätiýaçlyk
             if (!sent) return
-            synchronized(this) {
-                val q = JSONArray(prefs(c).getString("q", "[]")); val rest = JSONArray()
-                for (i in 1 until q.length()) rest.put(q.get(i))
+            synchronized(this) {   // 1.47.52: iberileni aýyrýarys (birinjini däl — nobat şol aralykda üýtgän bolup biler)
+                val q = JSONArray(prefs(c).getString("q", "[]")); val rest = JSONArray(); var gone = false
+                for (i in 0 until q.length()) { val x = q.getString(i); if (!gone && x == first) gone = true else rest.put(x) }
                 prefs(c).edit().putString("q", rest.toString()).apply()
             }
         }

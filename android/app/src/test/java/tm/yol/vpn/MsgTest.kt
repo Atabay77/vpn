@@ -47,6 +47,15 @@ class MsgTest {
         Msg.take(c)
     }
 
+    /** 1.47.52: chat / bilet habary ping hasabatlarynyň yzynda garaşmaýar (haýal internetde 3 minut «⏳» galýardy). */
+    @Test fun chatJumpsQueue() {
+        fun q(vararg k: String) = org.json.JSONArray().apply { k.forEachIndexed { i, x -> put(org.json.JSONObject().put("k", x).put("n", i).toString()) } }
+        assertEquals(2, Msg.pickNext(q("pr", "pr", "gp", "pr", "tk")))
+        assertEquals(1, Msg.pickNext(q("pr", "tk", "gp")))          // ulanyjynyň öz habarlary öz arasynda gezek boýunça
+        assertEquals(0, Msg.pickNext(q("pr", "pe", "reach")))       // hemmesi hasabat — adaty gezek
+        assertEquals(0, Msg.pickNext(org.json.JSONArray().put("bozuk")))
+    }
+
     @Test fun codeAndMeta() {
         val c = RuntimeEnvironment.getApplication()
         c.getSharedPreferences("p", 0).edit().putString("dev", "0123456789ab").commit()
