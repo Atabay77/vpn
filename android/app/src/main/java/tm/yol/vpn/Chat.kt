@@ -79,8 +79,11 @@ object Chat {
     fun list(c: Context): JSONArray { val a = JSONArray(); val all = rooms(c); all.keys().forEach { a.put(all.getJSONObject(it).put("room", it)) }; return a }
 
     /** Ýagdaý: acc (kabul), blk (engelle), in (täzeden garaşylýar), del (sanawdan aýyr). */
+    /** 1.47.55: eýesi (owner) — ýazanda haýyş garaşylmaýar, gadagan edip (blok) bolmaýar. */
+    private fun isOwner(d: String) = Sub.roles[d]?.first == "o"
+
     fun setSt(c: Context, peer: String, st: String) {
-        if (!DEV.matches(peer)) return
+        if (!DEV.matches(peer) || (st == "blk" && isOwner(peer))) return
         val room = room(Msg.dev(c), peer)
         if (st == "del") { synchronized(this) { val all = rooms(c); all.remove(room); p(c).edit().putString("rooms", all.toString()).apply() }; return }
         upd(c, room) { it.put("p", peer).put("st", st) }
@@ -138,7 +141,7 @@ object Chat {
         if (!Fs.on()) return
         val r = rooms(c).optJSONObject(room)
         val peer = peer0 ?: r?.optString("p")?.takeIf { DEV.matches(it) } ?: return
-        if (r?.optString("st") == "blk" && !full) return
+        if (r?.optString("st") == "blk" && !full && !isOwner(peer)) return
         var k = (if (full || r?.optString("k").isNullOrEmpty() || keyStale.remove(peer)) peerKey(c, peer, room) else r?.optString("k")) ?: return
         var sec = secret(c, k) ?: return
         val got = (if (full) Fs.query("x/$room", "i", null, 200, desc = true)?.reversed() else Fs.query("x/$room", "i", r?.optString("t"), 60)) ?: return
@@ -194,8 +197,11 @@ object Chat {
                     val f = o.optString("f"); if (!DEV.matches(f) || f == me) continue
                     if (o.has("sv")) { Msg.events.add(JSONObject().put("k", "stv").put("sv", o.optString("sv").take(40)).put("f", f).put("n", o.optString("n").take(32)).put("t", Fs.sec(t))); continue }   // 1.39: hekaýamy gördi
                     val room = room(me, f); val cur = rooms(c).optJSONObject(room)
-                    if (cur?.optString("st") == "blk") continue
-                    upd(c, room) { it.put("p", f).put("n", o.optString("n").take(32)); if (it.optString("st").isEmpty()) it.put("st", "in") }
+                    val own = isOwner(f)
+                    if (cur?.optString("st") == "blk" && !own) continue
+                    val st0 = cur?.optString("st").orEmpty()
+                    upd(c, room) { it.put("p", f).put("n", o.optString("n").take(32)); if (own) it.put("st", "acc") else if (it.optString("st").isEmpty()) it.put("st", "in") }
+                    if (own && st0 != "acc") runCatching { send(c, f, JSONObject().put("sys", "acc"), null) }   // eýesi garaşmasyn
                     keyStale.add(f)
                     Msg.events.add(JSONObject().put("k", "dmreq").put("peer", f).put("n", o.optString("n").take(32)))
                     runCatching { pollRoom(c, room, false, f) }

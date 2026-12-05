@@ -673,6 +673,9 @@
       // kota duýduryşy: diňe eýesine, «Sil» basylýança durýar
       { const QA = LS.get('qAlerts', {}), own = myRole === 'o' || admMe().role === 'f';
         r.qAlerts = own ? Object.keys(QA).filter((id) => !QA[id].x).map((id) => ({ t: QA[id].t, del: () => { const q = LS.get('qAlerts', {}); if (q[id]) q[id].x = 1; LS.set('qAlerts', q); this.setState({ qTick: (this.state.qTick || 0) + 1 }); } })) : []; }
+      r.myVer = { t: 'Türkmen VPN v' + (INFO.ver || '?'), old: !!s.upd,   // 1.47.55: profilde wersiýa; köne bolsa duýduryş + täzele (diňe özüne)
+        warn: ({ ru: '⚠️ Ваша версия устарела (v' + (INFO.ver || '?') + '). Без обновления VPN перестанет работать.', tr: '⚠️ Sürümünüz eski (v' + (INFO.ver || '?') + '). Güncellemezseniz VPN\'ler çalışmaz.' }[s.lang] || '⚠️ Siziň wersiýaňyz köne (v' + (INFO.ver || '?') + '). Täzelemeseňiz VPN-ler işlemez.'),
+        btn: s.dl >= 0 ? '⬇️ ' + s.dl + '%' : ({ ru: '⬆️ Обновить до v{v}', tr: '⬆️ v{v} sürümüne güncelle' }[s.lang] || '⬆️ v{v} wersiýa täzele').replace('{v}', s.upd || ''), go: () => NB.update() };
       r.isOwner = myRole === 'o' && ownOn(me1); r.isAdminR = myRole === 'a'; r.ownerTag = r.isOwner && pg === 'main'; r.appVer = INFO.ver || '';
       // oýun serwerleri: hemmesi jogap bermese bellik; täzele + ping
       { const gp = SV.filter((v) => v.game).map((v) => s.pings[v.id]);
@@ -807,15 +810,17 @@
       if (r.isUprof) {
         const d = s.upDev, p = P2[d], st = (DMS[d] || {}).st || '', a = ava(d), mine = d === me1;
         const isAI = d === '0000000000a1';   // 1.47.47: Global chat AI («TurkmenVPN») — telefon däl
-        const canDm = !mine && !isAI && st !== 'blk' && ((p && p.dm) || !!DMS[d]);
+        const canDm = !mine && !isAI && (st !== 'blk' || roleOf(d) === 'o') && ((p && p.dm) || !!DMS[d]);
         r.up = Object.assign(a, { ownCls: isOwnShown(d) ? 'own-prof' : '', ownNm: isOwnShown(d) ? 'own-name' : '', otOn: isOwnShown(d), otags: isOwnShown(d) ? otChips(this) : [], tag: tagOf(d) ? '@' + tagOf(d) : '', cpTag: () => { const t_ = tagOf(d); if (!t_) return; NB.copy('@' + t_); this.say('✓ @' + t_); }, photo: (p && p.ph) || a.photo, hasPh: !!((p && p.ph) || a.photo), noPh: !((p && p.ph) || a.photo), bgImg: bgUrl(p && p.bg),
-          sub: a.isO ? tx.vip_o : a.isA ? tx.vip_a : '', canDm, noDm: !canDm, notMe: !mine && !isAI,
+          sub: a.isO ? tx.vip_o : a.isA ? tx.vip_a : '', canDm, noDm: !canDm, notMe: !mine && !isAI, canBlk: !mine && !isAI && roleOf(d) !== 'o',
           why: isAI ? ({ ru: '🤖 AI-помощник Türkmen VPN — напишите @AI в общем чате, он ответит', tr: '🤖 Türkmen VPN AI asistanı — Global chat\'te @AI yazın, cevap verir' }[s.lang] || '🤖 Türkmen VPN-iň AI kömekçisi — Global chatda @AI ýazyň, jogap berer')
             : mine ? tx.dm_me : st === 'blk' ? tx.dm_blocked : !p ? tx.nk_wait : tx.dm_noKey,
           write: () => this.openDm(d), zoom: () => this.setState({ zoom: (p && p.ph) || a.photo || '' }),
           blockT: st === 'blk' ? '✅ ' + tx.dm_unblk : '🚫 ' + tx.dm_blk, block: () => this.blockDm(d) });
         let ul = mine ? (LS.get('lvl', {}) || {}).lv || 0 : 0;   // derejesi: Global chatdaky iň soňky habaryndan
         if (!mine) { G.forEach((q) => { if (q.i === d && q.lv) ul = q.lv; }); ul = lvOf(d, ul); lvAsk([d]); }
+        { let v_ = mine ? INFO.ver || '' : ''; if (!mine) G.forEach((q) => { if (q.i === d && q.v) v_ = String(q.v).slice(0, 12); });   // 1.47.55: ulanýan wersiýasy (Global chatdaky soňky habaryndan)
+          r.up.verOn = !!v_ && !isAI; r.up.verT = 'Türkmen VPN v' + v_; r.up.verOld = mine && !!s.upd; }
         Object.assign(r.up, { hasRk: (ul >= 1 || roleOf(d) === 'o') && !a.isO, rkT: String(rkT(ul)), frCls: rkT(ul) >= 10 ? 'frx' : '', rkName: tx['rk_n' + rkT(ul)], rkNcls: rkNc(rkT(ul)) });
         // 1.21: sessiz; eýesine — ID we bal/dereje bermek
         const own = myRole === 'o' || admMe().role === 'f', canGive = !!(s.admOn && isF), au2 = (A && A.us && A.us[d]) || null, ux = UPX[d];
@@ -828,7 +833,7 @@
             this.confirm(tx.gv_qX.replace('{n}', a.name).replace('{x}', String(x)), '✅ ' + tx.gv_btn, () => { act('xpgive', { dev: d, x }); this.setState({ gvX: '' }); }, false); },
           lvBtns: RK_L.map((q, i) => ({ t: String(i + 1), name: tx['rk_n' + (i + 1)], cls: lvK === i + 1 ? 'on' : '',
             go: () => this.confirm(tx.gv_qLv.replace('{n}', a.name).replace('{r}', tx['rk_n' + (i + 1)]).replace('{l}', String(i + 1)), '✅ ' + tx.gv_lv, () => act('xpgive', { dev: d, lv: i + 1 }), false) })) });
-      } else r.up = { name: '', photo: '', hasPh: false, noPh: true, bg: '', ini: '', bgImg: 'none', sub: '', canDm: false, noDm: false, notMe: false, why: '', isO: false, isA: false, ncls: '', hasRk: false, rkT: '1', rkName: '', rkNcls: '', hasMute: false, muteT: '', mute: null, isOwnV: false, code: '', cpId: null, lvNow: '', canGive: false, needAdm: false, goAdm: null, giveX: null, lvBtns: [] };
+      } else r.up = { name: '', photo: '', hasPh: false, noPh: true, bg: '', ini: '', bgImg: 'none', sub: '', canDm: false, noDm: false, notMe: false, canBlk: false, why: '', isO: false, isA: false, ncls: '', hasRk: false, rkT: '1', rkName: '', rkNcls: '', hasMute: false, muteT: '', mute: null, isOwnV: false, code: '', cpId: null, lvNow: '', canGive: false, needAdm: false, goAdm: null, giveX: null, lvBtns: [] };
       // 1.28.1: eýesi öz profilinde özüne bal / dereje berýär
       { const own = myRole === 'o' || admMe().role === 'f', canGive = !!(s.admOn && isF), L = LS.get('lvl', null), ux = UPX[me1];
         const xpK = ux ? ux.xp : L ? +L.xp || 0 : null, lvK = ux ? ux.lv : L ? rkT(L.lv) : 0;
@@ -888,11 +893,11 @@
       if (r.isDm) {
         const d = s.dmPeer, x = DMS[d] || { st: '', msgs: [] }, p = P2[d], mineN = x.msgs.filter((m) => m.f === me1 && !m.sys && !isCtl(m)).length;
         r.dp = ava(d); r.dmProf = () => this.openProf(d);
-        r.dmIsReq = x.st === 'in';
+        r.dmIsReq = x.st === 'in' && roleOf(d) !== 'o';   // 1.47.55: eýesiniň haýyşy ýok
         r.dmReqText = tx.dm_reqText.replace('{n}', r.dp.name);
         const noKey = !x.st && p && !p.dm;
-        const waitMax = x.st === 'out' && mineN >= 3;
-        r.dmCanWrite = x.st !== 'blk' && x.st !== 'in' && !noKey && !waitMax;
+        const waitMax = x.st === 'out' && mineN >= 3 && roleOf(me1) !== 'o';   // 1.47.55: eýesi garaşmaýar
+        r.dmCanWrite = (x.st !== 'blk' && x.st !== 'in' || roleOf(d) === 'o') && !noKey && !waitMax;
         r.dmNoWrite = !r.dmCanWrite && !r.dmIsReq;
         r.dmNoWriteT = x.st === 'blk' ? tx.dm_blocked : noKey ? tx.dm_noKey : tx.dm_wait.replace('{n}', r.dp.name);
         const RXD = rxAgg(x.msgs);
@@ -1326,6 +1331,7 @@
     C.acceptDm = (dev) => { NB.dmSt(dev, 'acc'); (DMS[dev] || {}).st = 'acc'; tick(); };
     C.blockDm = (dev) => {
       const x = DMS[dev] || (DMS[dev] = { msgs: [], un: 0, st: '' }), tx = C.T()[C.state.lang];
+      if (roleOf(dev) === 'o' && x.st !== 'blk') return;   // 1.47.55: eýesini blok edip bolmaýar
       if (x.st === 'blk') { NB.dmSt(dev, 'del'); x.st = x.msgs.some((m) => m.f === dev) ? 'in' : ''; if (x.st) NB.dmSt(dev, 'in'); tick(); return; }
       C.confirm(tx.dm_blk + '?', '🚫 ' + tx.dm_blk, () => { NB.dmSt(dev, 'blk'); x.st = 'blk'; if (C.state.page === 'dm') C.setState({ page: 'dms' }); else tick(); });
     };
@@ -1753,7 +1759,7 @@
       up.dmTick = (s.dmTick || 0) + 1;
     } else if (e.k === 'dmreq') {
       const x = DMS[e.peer] || (DMS[e.peer] = { msgs: [], un: 0, st: '' });
-      if (!x.st) x.st = 'in'; if (e.n) x.n = e.n; x.lt = Date.now(); if (x.st === 'in') x.seen = false;
+      if (roleOf(e.peer) === 'o') x.st = 'acc'; else if (!x.st) x.st = 'in'; if (e.n) x.n = e.n; x.lt = Date.now(); if (x.st === 'in') x.seen = false;   // 1.47.55: eýesi haýyşsyz
       if (C._saveMeta) C._saveMeta();
       if (x.st === 'in') C.say('✉️ ' + tx.dm_reqText.replace('{n}', e.n || '?'), () => C.openDm(e.peer));   // 1.47.31: basylanda şol söhbete
       up.dmTick = (s.dmTick || 0) + 1;

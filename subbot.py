@@ -433,17 +433,22 @@ def fetch_codes(url):
         if e0.code == 404: raise RuntimeError("HTTP 404 tapylmady")
     except Exception: pass
     req = urllib.request.Request(url, headers={"User-Agent": "v2rayN/6.42"})
-    try:
-        with urllib.request.urlopen(req, timeout=15) as r:
-            content = r.read().decode("utf-8", "ignore")
-    except urllib.error.HTTPError as e:
-        why = http_reason(e)
-        m = DRIVE_ID_RE.search(url)
-        if e.code not in (403, 429) or not m: raise RuntimeError(f"HTTP {e.code} {why}".strip())
-        # Google API anahtarıyla indirme reddedildi (kota / IP sınırı): dosyayı servis hesabıyla indir
-        try: content = new_service().files().get_media(fileId=m.group(1)).execute(num_retries=1).decode("utf-8", "ignore")
-        except Exception as e2: raise RuntimeError(f"HTTP {e.code} {why} · servis hesabıyla da olmadı: {str(e2)[:60]}".strip())
-        RUN["src_via_sa"] = f"HTTP {e.code} {why}".strip()
+    m0 = DRIVE_ID_RE.search(url); content = None
+    if m0:   # 1.47.55: öz Drive faýlymyz — göni servis hasaby bilen (API açary bilen 403 «indirme reddi» gelmesin)
+        try: content = new_service().files().get_media(fileId=m0.group(1)).execute(num_retries=1).decode("utf-8", "ignore")
+        except Exception as e_: log.info("drive sa: %s", e_)
+    if content is None:
+        try:
+            with urllib.request.urlopen(req, timeout=15) as r:
+                content = r.read().decode("utf-8", "ignore")
+        except urllib.error.HTTPError as e:
+            why = http_reason(e)
+            m = DRIVE_ID_RE.search(url)
+            if e.code not in (403, 429) or not m: raise RuntimeError(f"HTTP {e.code} {why}".strip())
+            # Google API anahtarıyla indirme reddedildi (kota / IP sınırı): dosyayı servis hesabıyla indir
+            try: content = new_service().files().get_media(fileId=m.group(1)).execute(num_retries=1).decode("utf-8", "ignore")
+            except Exception as e2: raise RuntimeError(f"HTTP {e.code} {why} · servis hesabıyla da olmadı: {str(e2)[:60]}".strip())
+            RUN["src_via_sa"] = f"HTTP {e.code} {why}".strip()
     lines = content.splitlines()
     flat = "".join(content.split())
     for alt in (None, b"-_"):
@@ -4202,6 +4207,8 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Hekaýa: jogap ýazyp başlasaňyz hekaýa saklanýar, iberenden soň dowam edýär.
 - 1.47.54-den «Admine ýaz» (biletler) ýok — soraglar Global chatda (adminler we AI şol ýerde jogap berýär). Köne wersiýalarda «Admine ýaz» entek bar.
 - Türkmen VPN-iň Telegram boty 1.47.55-den diňe Türkmenistandan barlanan işleýän Telegram proksi salgylaryny görkezýär (/start ýazyň; sanaw özi täzelenýär, VPN-siz Telegram üçin). Botda kod, Premium, bazar, mugt kod, AI ýok — Premium diňe programmada «👑 Premium» → satyjy.
+- 1.47.55: profilde iň ýokarda programmanyň wersiýasy ýazylýar (hemmä görünýär). Öz wersiýaň köne bolsa — şol ýerde «Siziň wersiýaňyz köne, täzelemeseňiz VPN-ler işlemez» we «⬆️ täzele» düwmesi (diňe özüňe görünýär); basyp täzeläň ýa-da da.gd/tmvpn2.
+- 1.47.55: eýesi (👑 OWNER) hususy ýazsa — haýyş kabul etmek gerek däl, habar göni gelýär; eýesini blok edip bolmaýar.
 - Surat: Global chatda, hususy habarda we «Admine ýaz»-da birnäçe suraty (iň köp 10) birden saýlap iberip bolýar. Adamlaryň profil suratlary chatda özi görünýär.
 - Birikenden soň programma serweri barlaýar (birikende we 10 minutda bir kiçi ýükleme synagy). Birikip durka başga serwere ÖZI GEÇMEÝÄR. Serwer işlemese — Serwerler bölüminden başga serwer saýlaň ýa-da «Awtomatik» basyň (indiki birikmede işlemeýän serwer saýlanmaýar).
 - Zorunlu täzelenme açyk wagty köne wersiýada serwer görünmeýär («0 serwer», «serwer ýok», «Kodlar täzelenýär») — ULANYJY HAKDA-daky wersiýa iň täzeden köne bolsa: täze wersiýany gurnaň (programmanyň içinde «Hawa» ýa-da brauzerde da.gd/tmvpn2).
@@ -8752,7 +8759,7 @@ async def msg_handler(u: Update, c: ContextTypes.DEFAULT_TYPE):
             STATE[uid] = {"action": "bcast_ok", "text": txt[:3500]}
             n = sum(1 for k in load_db().get("users", {}) if int(k) not in ADMINS)
             await u.message.reply_text(f"📣 <b>Onay</b>\n<blockquote>{esc(short(txt, 600))}</blockquote>\n<b>{n}</b> kullanıcıya gönderilecek.", parse_mode="HTML",
-                                       reply_markup=KB([[B("✅ Gönder", "bcast_yes", "success"), B("✖️ İptal", "admin", "danger")]]))
+                                       reply_markup=KB([[B("✅ Gönder", "bcast_yes", "success"), B("✖️ İptal", "menu", "danger")]]))
 
         elif act in ("title", "bname", "announce"):
             kid = st["kid"]
@@ -9236,14 +9243,14 @@ async def cb(u: Update, c: ContextTypes.DEFAULT_TYPE):
 
     elif a == "bcast":
         STATE[uid] = {"action": "bcast"}
-        await safe_edit(q, *prompt("📣 <b>Herkese Mesaj</b>", "Bütün kullanıcılara gidecek mesajı gönder: yazı, fotoğraf ya da video (açıklamasıyla).", "admin"))
+        await safe_edit(q, *prompt("📣 <b>Herkese Mesaj</b>", "Botu kullanan herkese gidecek mesajı gönder: yazı, fotoğraf, video, GIF, ses ya da dosya (açıklamasıyla) — olduğu gibi gider.", "menu"))
 
     elif a == "bcast_yes":
         st = STATE.pop(uid, None)
         if not st or st.get("action") != "bcast_ok":
-            await safe_edit(q, "⚠️ Süre geçti, baştan başla.", back("admin")); return
+            await safe_edit(q, "⚠️ Süre geçti, baştan başla.", back("menu", "◀️ Menü")); return
         c.application.create_task(broadcast(c.application, st.get("text", ""), uid, st.get("copy")))
-        await safe_edit(q, "📣 Gönderiliyor... Bitince bildirim gelecek.", back("admin"))
+        await safe_edit(q, "📣 Gönderiliyor... Bitince bildirim gelecek.", back("menu", "◀️ Menü"))
 
     elif a.startswith(("ord_ok:", "ord_no:")):
         msg = await fulfill_order(c, a.split(":", 1)[1], a.startswith("ord_ok:"), uid)
@@ -10521,7 +10528,7 @@ def _pub_menu_old(db, uid):
 
 def home(uid):
     """1.47.55: hemmä proksi salgylary; esaslandyryja — ýeke «📱 Türkmen VPN programy» düwmesi."""
-    return px_home_text(lang_of(load_db(), uid)), (KB([[B("📱 Türkmen VPN programy", "app_v", "primary")]]) if is_fo(uid) else None)
+    return px_home_text(lang_of(load_db(), uid)), (KB([[B("📱 Türkmen VPN programy", "app_v", "primary")], [B("📣 Herkese habar", "bcast")]]) if is_fo(uid) else None)
 
 async def credit_ref(c, uid):
     """Doğrulama + kanal şartı tamamlanınca daveti sayar (bir kez)."""
@@ -12025,7 +12032,7 @@ async def support_router(u: Update, c: ContextTypes.DEFAULT_TYPE):
             STATE[uid] = {"action": "bcast_ok", "copy": {"chat": uid, "mid": m.message_id}}
             n = sum(1 for k in load_db().get("users", {}) if int(k) not in ADMINS)
             await m.reply_text(f"📣 <b>Onay</b>\n<blockquote>Yukarıdaki {'fotoğraf' if m.photo else 'medya'}{' + açıklama' if m.caption else ''} olduğu gibi gidecek.</blockquote>\n<b>{n}</b> kullanıcıya gönderilecek.",
-                               parse_mode="HTML", reply_markup=KB([[B("✅ Gönder", "bcast_yes", "success"), B("✖️ İptal", "admin", "danger")]]))
+                               parse_mode="HTML", reply_markup=KB([[B("✅ Gönder", "bcast_yes", "success"), B("✖️ İptal", "menu", "danger")]]))
             raise ApplicationHandlerStop
         if st.get("action") == "own_photo":
             if not m.photo: await m.reply_text("⚠️ Fotoğraf gönder."); raise ApplicationHandlerStop
