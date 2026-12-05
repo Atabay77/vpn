@@ -5671,27 +5671,43 @@ async def app_on_msg_safe(app, fid, o):
     try: await app_on_msg(app, fid, o)
     except Exception: log.exception("app msg (task)")
 
+RELAY_EX = ThreadPoolExecutor(1, thread_name_prefix="relay")   # 1.47.62: relaýy okamak beýleki işleriň (32 umumy sapak) yzynda garaşmasyn
+
 async def app_relay_loop(app):
-    """1.40.1: öz VPS — programdan gelen habarlar garaşýan sorag bilen (habar gelen badyna, 3 sn gijikme ýok)."""
+    """1.40.1: öz VPS — programdan gelen habarlar garaşýan sorag bilen (habar gelen badyna, 3 sn gijikme ýok).
+    1.47.62: okamak işlemekden aýry — beýleki habarlar (ýürek urgusy, admin, sowgat…) yzly-yzyna işlenýänçä relaý okalmaýardy:
+    Global chat habary şolaryň yzynda 2–10 sn garaşýardy. Indi okamak hiç zada garaşmaýar; chat habary şol bada, galanlary nobatda."""
     await asyncio.sleep(15)
+    q_ = RUN["relq"] = asyncio.Queue()
+    async def work():
+        while True:
+            fid, batch, last = await q_.get()
+            for o in batch:
+                try: await app_on_msg(app, fid, o)
+                except Exception: log.exception("app msg (relay)")
+            try: await asyncio.to_thread(app_mut, lambda a_, i_=last: a_.__setitem__("msg_since", i_))   # 1.47: toplumda bir gezek; işlenenden soň
+            except Exception as e: log.info("relay since: %s", e)
+    asyncio.create_task(work())
+    cur = None   # [fid, relay, since] — ýatda (bazadaky msg_since diňe işlenenden soň)
     while True:
         try:
-            a = app_cfg(load_db_ro()); fid = a.get("fid")
-            if not (fid and app_relay()): await asyncio.sleep(5); continue
+            a = app_cfg(load_db_ro()); fid = a.get("fid"); rel = app_relay()
+            if not (fid and rel): await asyncio.sleep(5); continue
+            if cur is None or cur[0] != fid or cur[1] != rel: cur = [fid, rel, a.get("msg_since") or "2h"]
             t0_ = time.time()
-            got = await asyncio.to_thread(ntfy_poll, app_topic(fid) + "m", a.get("msg_since") or "2h", 25)
+            got = await asyncio.get_running_loop().run_in_executor(RELAY_EX, ntfy_poll, app_topic(fid) + "m", cur[2], 25)
             if not got and time.time() - t0_ < 1: await asyncio.sleep(2)   # köne habar serweri garaşmaýar — aýlaw gyzmasyn
+            rest = []
             for j in got:
                 pt = app_dec(fid, j.get("message", ""))
                 if not pt: continue
                 try: o = json.loads(pt)
                 except Exception: continue
-                if o.get("k") == "gp":   # 1.47.31: chat habary nobata garaşmaýar (beýleki habarlar bilen yzly-yzyna däl)
+                if o.get("k") == "gp":   # 1.47.31: chat habary nobata garaşmaýar
                     o["_rt"] = float(j.get("time") or 0); o["_pk"] = time.time()   # 1.47.53: gijikme ölçegi (/chathiz)
                     asyncio.create_task(app_on_msg_safe(app, fid, o)); continue
-                try: await app_on_msg(app, fid, o)
-                except Exception: log.exception("app msg (relay)")
-            if got: await asyncio.to_thread(app_mut, lambda a_, i_=got[-1].get("id"): a_.__setitem__("msg_since", i_))   # 1.47: her habarda däl, toplumda bir gezek (bot haýallamasyn)
+                rest.append(o)
+            if got: cur[2] = got[-1].get("id"); q_.put_nowait((fid, rest, cur[2]))
         except Exception as e:
             if RUN.get("rel_err") != str(e)[:100]: RUN["rel_err"] = str(e)[:100]; log.info("relay loop: %s", e)
             await asyncio.sleep(3)
@@ -8213,7 +8229,7 @@ async def cmd_chathiz(u: Update, c: ContextTypes.DEFAULT_TYPE):
         f"⏱ <b>Chat gijikmesi</b> (soňky {len(L)} habar, sekunt, ortanca)\n"
         f"📱→🖥 telefon → relay: <b>{med(1)}</b> <i>(telefonyň nobaty + internet; telefonyň sagady nädogry bolsa ýalňyş)</i>\n"
         f"   ⏳ telefonda nobat: <b>{med5(5)}</b> · 🌐 internetde ýol: <b>{med5(6)}</b> <i>(1.47.56+)</i>\n"
-        f"🖥→🤖 relay → bot: <b>{med(2)}</b>\n🤖 bot nobaty: <b>{med(3)}</b>\n✅ chata goýmak: <b>{med(4)}</b>\n" + newl_ +
+        f"🖥→🤖 relay → bot: <b>{med(2)}</b>" + (f" · beýleki habarlar nobatda: {RUN['relq'].qsize()} toplum" if RUN.get("relq") else "") + f"\n🤖 bot nobaty: <b>{med(3)}</b>\n✅ chata goýmak: <b>{med(4)}</b>\n" + newl_ +
         f"<blockquote expandable>{rows}</blockquote>", parse_mode="HTML")
 
 async def cmd_tazelenme(u: Update, c: ContextTypes.DEFAULT_TYPE):
