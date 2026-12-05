@@ -10,9 +10,9 @@
     set(k, v) { try { localStorage.setItem('tv.' + k, JSON.stringify(v)); } catch (e) {} }
   };
   const DAY = 86400000;
-  // fon: her gün başga ýer (Garaşsyzlyk / Bagt köşgi / Älem), gündiz we agşam görnüşi
+  // fon: 6 ýer yzly-yzyna 10 minutda bir çalyşýar (Garaşsyzlyk / Bagt köşgi / Älem / Derweze / Ýangyýala / Merw — 1.47.54), gündiz, agşam we gije görnüşi
   (function bgDay() {
-    const d = new Date(), n = Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / DAY) % 3, r = document.documentElement.style;
+    const d = new Date(), n = Math.floor(d.getTime() / 600000) % 6, r = document.documentElement.style;
     r.setProperty('--bgN', 'url(img/bg' + n + '_n.jpg)'); r.setProperty('--bgD', 'url(img/bg' + n + '_d.jpg)'); r.setProperty('--bgS', 'url(img/bg' + n + '_s.jpg)');
     setTimeout(bgDay, 600000);
   })();
@@ -365,7 +365,7 @@
       const kexp = s.kexp; // -1 ýok, 0 çäksiz, >0 möhlet (sn)
       const keyLeft = kexp > 0 ? Math.max(0, kexp - now / 1000) : 0;
       const fmtLeft = (sec) => { const hh = Math.floor(sec / 3600), mm = Math.floor(sec % 3600 / 60); return hh >= 24 ? Math.floor(hh / 24) + ' ' + tx.days + ' ' + (hh % 24) + ' ' + tx.hh : hh + ' ' + tx.hh + ' ' + two(mm) + ' ' + tx.mm; };
-      const keyTxt = s.hasKey ? (kexp === 0 ? '♾' : fmtLeft(keyLeft)) : '—';
+      const keyTxt = s.hasKey ? (kexp <= 0 ? '♾' : fmtLeft(keyLeft)) : '—';   // 1.47.54: möhleti belli däl (eýesi) — «0 gün» däl, ♾
       // wagt / açar
       r.timerLbl = s.hasKey ? tx.keyL : tx.left;
       r.timer = s.hasKey ? keyTxt : s.nolim ? '♾' : two(Math.floor(s.left / 3600)) + ':' + two(Math.floor(s.left % 3600 / 60)) + ':' + two(s.left % 60);
@@ -436,8 +436,8 @@
         const H = (KI.hist || []).filter((x) => !x.cur);
         r.kh = { on: H.length > 0, list: H.map((x) => { const q = stOf(x.st); return { k: x.k, sub: (x.prem ? tx.k2_prem : tx.k2_gift) + ' · ' + tx.k2_at.replace('{t}', dT(x.t)), stCls: q[0], stT: q[1],
           canUse: x.st === 'ok', use: () => { this.setState({ keyIn: x.k }); setTimeout(() => this.checkKey(), 0); } }; }) }; }
-      r.keyCur = !s.hasKey ? tx.k_none : kexp === 0 ? tx.k_unl : tx.k_daysL.replace('{n}', String(Math.ceil(keyLeft / 86400)));
-      if (s.keyMsg === 'ok') r.keyMsg = '✓ ' + (kexp === 0 ? tx.k_okU : tx.k_okN.replace('{n}', String(Math.ceil(keyLeft / 86400))));
+      r.keyCur = !s.hasKey ? tx.k_none : kexp <= 0 ? tx.k_unl : tx.k_daysL.replace('{n}', String(Math.ceil(keyLeft / 86400)));
+      if (s.keyMsg === 'ok') r.keyMsg = '✓ ' + (kexp <= 0 ? tx.k_okU : tx.k_okN.replace('{n}', String(Math.ceil(keyLeft / 86400))));
       if (s.keyMsg === 'wait') { r.keyMsg = tx.k_wait; r.keyMsgCls = 'ok'; }
       r.refLeftText = keyTxt;
       // tizlik
@@ -487,7 +487,7 @@
         const mine = m.i === me, nm = mine ? this.meName : m.n || '?', lvq = mine ? (LS.get('lvl', {}) || {}).lv || 0 : lvOf(m.i, m.lv), rt = rkT(lvq);
         const ph = mine ? s.photo : thumbOf(m.i);   // 1.47.45: profilden gelen surat hem
         return { name: nm + (mine ? ' · ' + tx.g_you : ''), ini: ini(nm), bg: mine ? '#E0B04A' : colorOf(m.i), nc: mine ? '#06100B' : colorOf(m.i), photo: ph, hasPh: !!ph, noPh: !ph,
-          dev: m.i, t: m.st ? '' : GE.E[m.id] != null ? GE.E[m.id] : m.t, time: (GE.E[m.id] != null ? tx.m_edited + ' ' : '') + this.hm((m.time || 0) * 1000 || now) + (m.pend ? ' ⏳' : '') + (m.v ? ' · v' + String(m.v).slice(0, 10) : ''), gk: m.id, cls: mine ? 'gm-me' : 'gm-o', bcls: mine ? 'gb-me' : 'gb-o', canDel: false, del: null,
+          dev: m.i, t: m.st ? '' : GE.E[m.id] != null ? GE.E[m.id] : m.t, time: (GE.E[m.id] != null ? tx.m_edited + ' ' : '') + this.hm((m.time || 0) * 1000 || now) + (m.pend ? ' ⏳' : '') + (m.v ? ' · v' + String(m.v).slice(0, 10) : ''), gk: m.id, cls: mine ? 'gm-me' : 'gm-o', bcls: (mine ? 'gb-me' : 'gb-o') + (isOwnShown(m.i) ? ' rkbo' : lvq >= 2 ? ' rkb' + rt : ''), canDel: false,   // 1.47.54: derejä görä reňkli habar gutusy del: null,
           prof: () => this.openProf(m.i), isO: isOwnShown(m.i), isA: roleOf(m.i) === 'a', isS: roleOf(m.i) === 's', isP: isPrem(m.i), isB: isUban(m.i), ncls: isOwnShown(m.i) ? 'goldtxt' : (lvq ? rkNm(rt) : ''), fr: '', hasFr: !!lvq && !isOwnShown(m.i), frN: String(rt), frCls: rt >= 10 ? 'frx' : '',   // 1.47: surat çarçuwa
           isSt: !!m.st, st: m.st || '', hasImg: !!(m.pi && GI[m.pi]), img: (m.pi && GI[m.pi]) || '', zoom: () => this.setState({ zoom: GI[m.pi] || '' }),
           hasRp: !!(m.rp && m.rp.n), rpN: m.rp ? m.rp.n : '', rpT: m.rp ? m.rp.t : '', rpI: m.rp ? m.rp.i || '' : '',
@@ -543,7 +543,9 @@
         : m.t === tx.p_invite ? Object.assign({}, m, { badge: true, bt: tx.r_freeB, bc: 'mbadge-gold' }) : m));
       // 1.33: «Açar satyn al» aýryldy (eýesiniň islegi)
       if (!full) { r.tabUsCls = 'hid'; r.tabIsUs = false; }
-      if (!isF) { r.tabAdCls = 'hid'; r.tabBotCls = 'hid'; r.tabIsAd = false; r.tabIsBot = false; if (s.admTab !== 'tk' && !(full && s.admTab === 'us')) r.tabIsTk = true; }
+      if (!isF) { r.tabAdCls = 'hid'; r.tabBotCls = 'hid'; r.tabIsAd = false; r.tabIsBot = false; }
+      r.tabIsTk = false; r.tabTkCls = 'hid';   // 1.47.54: biletler aýryldy (diňe Global chat)
+      if (full && s.admTab === 'tk') { r.tabIsUs = true; r.tabUsCls = 'seg-on'; }
       { const staff = (d) => d === INFO.dev || !!roleOf(d); r.banCls = isF && !(s.admU && staff(s.admU)) ? '' : 'hid'; r.bcCls = isF ? '' : 'hid'; }   // özüňi / admini gadagan etmek bolmaýar
       const byName = (b) => (/^app:/.test(b) ? b.slice(4) : b === 'ref' ? '🤝' : b === 'gift' ? '🎁' : /^\d+$/.test(b) ? 'Telegram' : b || '?');
       if (A && A.codes) r.codeList = A.codes.map((c, i) => {
@@ -608,9 +610,11 @@
             act('ban', { dev: b.dev, on: false }); A.bans = bl.filter((x) => x.dev !== b.dev); if (A.us && A.us[b.dev]) A.us[b.dev].ban = false;
             this.setState({ admTick: (this.state.admTick || 0) + 1 }); }) })); }
       if (r.isAdmX) r.pageTitle = '🧩 ' + tx.x_title;
-      if (isF) r.botTiles = r.botTiles.concat([{ i: '🧩', t: tx.x_title, go: () => this.setState({ page: 'adm_x' }), st: '' }]);
+      // 1.47.54: «Kodlar» we «Sargytlar» düwmeleri aýryldy (eýesiniň islegi); ýerine — ulanylmaýan adminleri pozmak
+      if (isF) r.botTiles = r.botTiles.concat([{ i: '🧹', t: ({ ru: 'Удалить неактивных админов', tr: 'Kullanılmayan adminleri sil' })[s.lang] || 'Ulanylmaýan adminleri poz', st: 'border-color:rgba(255,138,120,.55)',
+        go: () => this.confirm(({ ru: 'Удалить админов, которые не входили, истекли или не открывали программу 30 дней?', tr: 'Hiç girmemiş, süresi dolmuş ya da 30 gündür uygulamayı açmamış adminler silinsin mi?' })[s.lang] || 'Hiç girmedik, möhleti geçen ýa-da 30 günden bäri programmany açmadyk adminler pozulsynmy?', '🧹 OK', () => { act('apwclean'); setTimeout(() => act('get'), 1500); }) }]);
       { const ow = ((A && A.orders) || []).filter((o) => o.st === 'w').length;
-        if (isF) r.botTiles = r.botTiles.concat([{ i: '🧾', t: tx.or_title + (ow ? ' (' + ow + ')' : ''), go: () => this.setState({ page: 'adm_or' }), st: '' }]);
+        void ow;   // 1.47.54: «Sargytlar» düwmesi aýryldy
         r.isAdmOr = s.page === 'adm_or' && s.admOn; if (r.isAdmOr) r.pageTitle = '🧾 ' + tx.or_title;
         r.orList = ((A && A.orders) || []).map((o) => { if (o.pi && !GI[o.pi]) askImg('g', o.pi);
           return { id: '#' + o.id, who: o.nm, sub: (o.d === 30 ? tx.bk_month : o.d + ' ' + tx.days) + ' · ' + o.p + ' TMT · ' + o.at, note: o.n || '', hasNote: !!o.n,
@@ -1032,6 +1036,11 @@
         r.rqIsSales = rqT === 'sales' && full2;   // 1.47: satyjylaryň näçe Premium satandygy (eýesiniň bereni sanalmaýar)
         r.slList = SLS.map((x) => ({ n: x.n, t: String(x.t), sub: [[x.w, SLT[1]], [x.m, SLT[2]], [x.y, SLT[3]], [x.o, SLT[4]]].filter((q) => q[0]).map((q) => q[0] + ' ' + q[1]).join(' · ') }));
         r.slEmpty = !r.slList.length; r.slEmptyT = SLT[5];
+        // 1.47.54: Premium alan ähli ulanyjylar (kim satdy, haýsy tarif, haçan) — basanda profili
+        const BY = (full2 && A && A.buys) || [], PLN = (d) => (d === 7 ? SLT[1] : d === 30 ? SLT[2] : d === 365 ? SLT[3] : d === 0 ? '♾' : d + ' ' + tx.days);
+        r.byList = BY.map((q) => Object.assign(ava(q.dev), { name: nm2(q.dev, q.n), sub: PLN(q.d) + ' · ' + (q.by || '?') + ' · ' + (q.at || ''), open: () => { this.setState({ rq: false }); this.openProf(q.dev); } }));
+        r.byList.forEach((x) => { x.hasPh = !!x.photo; x.noPh = !x.photo; }); r.byOn = r.byList.length > 0;
+        r.byT = (({ ru: '👑 Купили Premium', tr: '👑 Premium alanlar' })[s.lang] || '👑 Premium alanlar') + ' · ' + BY.length;
         r.rqTabs = [['req', tx.pr_tabReq + ' · ' + newN], ['prem', tx.pr_list + ' · ' + PL.length]].concat(full2 ? [['sales', SLT[0] + ' · ' + SLS.reduce((a2, x) => a2 + x.t, 0)]] : []).map((q) => ({ t: q[1], p: rqT === q[0] ? 'true' : 'false', cls: rqT === q[0] ? 'chip-on' : '', pick: () => this.setState({ rqTab: q[0] }) }));
         r.rqIsReq = rqT === 'req'; r.rqIsPrem = rqT === 'prem';
         r.rqList = rq.map((q) => Object.assign(ava(q.dev), { name: nm2(q.dev, q.n), sub: ((q.plan === 'y' ? tx.pr_y : q.plan === 'w' ? ({ ru: '1 неделя', tr: '1 hafta' }[s.lang] || '1 hepde') : tx.pr_m)) + ' · ' + (q.at || '') + (q.to ? ' · → ' + q.to : ''),
@@ -1201,6 +1210,9 @@
         if (dd) { r.coreCls = 'core-dead'; r.stCls = 'st-dead'; r.statusText = tx.dead_t; r.hintText = r.deadOn ? '' : tx.dead_h; }
         r.deadSrv = () => this.setState({ page: 'servers' }); r.deadRe = () => { try { NB.connect(); } catch (e) {} this.setState({ dead: false }); }; }
       { const stR = s.st, PRr = !!INFO.prem || !!s.hasKey;
+        { const ST = (A && A.stats) || {};   // 1.47.54: biletler ýok — ýokardaky san: ulanyjylar / şu gün / VPN-de
+          r.admStats = [[({ ru: 'Пользователи', tr: 'Kullanıcılar' })[s.lang] || 'Ulanyjylar', ST.users || 0, '#FFD27A'], [({ ru: 'Сегодня', tr: 'Bugün' })[s.lang] || 'Şu gün', ST.today || 0, '#F3E7D0'], ['VPN', ST.vpn || 0, '#6FDB9C']].map((q) => ({ k: q[0], v: String(q[1]), c: q[2] })); }
+        if (s.page === 'chat' && !this._noChatT) { this._noChatT = setTimeout(() => { this._noChatT = 0; this.setState({ page: 'global' }); }, 0); }   // 1.47.54: biletler ýok — köne bildirişler Global chata
         // 1.47.53: bar bolan 8 burç: birikilýärkä çalt aýlanýar we tolkun ýaly daşa ýaýrap ýygnanýar; birikende haýal (tizlenip-haýallap) aýlanýar,
         // wagtal-wagtal ýaýrap ýygnanýar; Premium — altyn ýalpyldy
         r.ringCls = 'ring' + (stR === 'wait' ? ' ring-fast rg-wait' : stR === 'on' ? ' rg-on' + (PRr ? ' rg-prem' : '') : ' rg-off'); }
@@ -1805,6 +1817,7 @@
       up.aiCount = d.aiCount || 0;
       if (d.msg && d.msg.indexOf('key:') === 0) { const k = d.msg.slice(4); NB.copy(k); C.say('🛠 ' + k + ' · ' + tx.ad_keyOk); }
       else if (d.msg === 'bc') C.say('📢 ' + tx.ad_bcOk);
+      else if (d.msg && d.msg.indexOf('apwclean:') === 0) C.say('🧹 ' + d.msg.slice(9) + ' ✓');   // 1.47.54
       else if ((d.a === 'kedit' || d.a === 'kdel') && !d.msg) C.say('⚠️ ' + (d.err || tx.ad_oldBot));
       else if (d.msg && d.msg.indexOf('xadd:') === 0) { const n = parseInt(d.msg.slice(5), 10) || 0; C.say(n ? '✅ ' + tx.x_added.replace('{n}', String(n)) : '⚠️ ' + tx.x_none); }
       else if (d.msg === 'qok') C.say('📊 ' + tx.q_ok);
@@ -2086,7 +2099,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     fit();
     DC.boot('main.dc.html', document.getElementById('app')).then((C) => {
-      if (location.hash === '#chat') C.setState({ page: 'chat', unreadReply: 0 });
+      if (location.hash === '#chat') C.setState({ page: 'global', unreadReply: 0 });   // 1.47.54: biletler ýok
       document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('button')) NB.tap(); }, true);
     });
   });
