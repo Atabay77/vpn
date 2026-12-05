@@ -11,6 +11,8 @@ def up_ok(q):
     k = (urllib.parse.parse_qs(q).get("k") or [""])[0]
     return bool(UPKEY) and len(UPKEY) >= 8 and hmac.compare_digest(k, UPKEY)
 os.makedirs(D, exist_ok=True)
+SITE = os.environ.get("TV_SITE", os.path.join(os.path.dirname(os.path.abspath(__file__)), "site"))
+SITE_CT = {".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2"}
 LATEST = ("/turkmenvpn.apk", "/latest.apk")   # 1.45.4: hemişe iň täze APK (link üýtgemeýär)
 def dirs():
     """1.47.17: /root/apk, /root we her ulanyjynyň öý bukjasy (Termius / SFTP bilen _gdsh ýaly ulanyjy ýükleýär)."""
@@ -61,9 +63,15 @@ class H(http.server.SimpleHTTPRequestHandler):
     def do_GET(s):
         p = urllib.parse.urlparse(s.path).path
         if p == UP: return s.send(200, PAGE, "text/html; charset=utf-8") if up_ok(urllib.parse.urlparse(s.path).query) else s.send(404, b"yok")
+        if p.startswith(("/img/", "/fonts/")): return s.site_file(p)
         if p == "/":   # ýükläp almak sahypasy (Gmail APK salgyly hatlary ret edýär — hatda şu sahypa)
-            nm_, _ = newest()
+            nm_, f_ = newest()
             if not nm_: return s.send(404, b"entek APK yok")
+            ix = os.path.join(SITE, "index.html")
+            if os.path.isfile(ix):   # 1.47.59: täze saýt (relay/site) — düwmeler hemişe iň täze APK-ny berýär
+                mb = str(round(os.path.getsize(f_) / 1048576)) if f_ and os.path.isfile(f_) else "?"
+                b = open(ix, encoding="utf-8").read().replace("__APK__", urllib.parse.quote(nm_)).replace("__MB__", mb).encode()
+                return s.send(200, b, "text/html; charset=utf-8")
             fs = [nm_]; n = urllib.parse.quote(nm_)
             b = ("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>Turkmen VPN</title>"
                  "<body style='margin:0;font-family:sans-serif;background:#0B1A2E;color:#F3E7D0;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center'>"
@@ -73,6 +81,14 @@ class H(http.server.SimpleHTTPRequestHandler):
             return s.send(200, b, "text/html; charset=utf-8")
         if not p.endswith(".apk"): return s.send(404, b"yok")
         return s.serve_apk(p, True)
+    def site_file(s, p):   # diňe relay/site/img we fonts içindäki faýllar (../ ýok)
+        sub, _, nm = p.lstrip("/").partition("/")
+        nm = os.path.basename(urllib.parse.unquote(nm)); f = os.path.join(SITE, sub, nm)
+        ct = SITE_CT.get(os.path.splitext(nm)[1].lower())
+        if not nm or not ct or not os.path.isfile(f): return s.send(404, b"yok")
+        b = open(f, "rb").read()
+        s.send_response(200); s.send_header("Content-Type", ct); s.send_header("Content-Length", str(len(b)))
+        s.send_header("Cache-Control", "public, max-age=604800"); s.end_headers(); s.wfile.write(b)
     def do_HEAD(s):
         p = urllib.parse.urlparse(s.path).path
         if not p.endswith(".apk"): return s.send(404, b"")

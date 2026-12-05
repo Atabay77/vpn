@@ -4,6 +4,12 @@
 set -e
 mkdir -p /opt/tvapk /root/apk
 curl -fsSL https://raw.githubusercontent.com/Atabay77/vpn/claude/inceleme-aagn5q/relay/apk_srv.py -o /opt/tvapk/apk_srv.py
+# 1.47.59: saýt (baş sahypa «/») — faýllar relay/site-dan
+R=https://raw.githubusercontent.com/Atabay77/vpn/claude/inceleme-aagn5q/relay/site
+mkdir -p /opt/tvapk/site/img /opt/tvapk/site/fonts
+curl -fsSL $R/index.html -o /opt/tvapk/site/index.html
+for f in logo.png scr-main.webp scr-servers.webp scr-chat.webp; do curl -fsSL $R/img/$f -o /opt/tvapk/site/img/$f; done
+for f in mont-l mont-x man-l man-x mono-l mono-x; do curl -fsSL $R/fonts/$f.woff2 -o /opt/tvapk/site/fonts/$f.woff2; done
 pkill -f "apk_srv.py" 2>/dev/null || true   # öň elde (nohup / screen) işledilen köne nusga
 sleep 1
 cat > /etc/systemd/system/tvapk.service <<'UNIT'

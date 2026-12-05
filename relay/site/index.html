@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="tk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Türkmen VPN</title>
+<meta name="description" content="Türkmen VPN: birikmezden öň serweri barlaýan VPN. Android üçin mugt ýükläň.">
+<meta name="theme-color" content="#05060d">
+<link rel="icon" href="img/logo.png">
+</head><body>
+<style>
+/* Türkmen VPN ýükleme sahypasy (apk_srv.py «/» berýär; __APK__ / __MB__ serwerde çalşyrylýar)
+   VOICE occasion: the download page for Türkmen VPN, opened on phones in Turkmenistan without a VPN
+   IDEA A: the owner's reference, a night "anti-shaping" ad poster; B: the app's own world, Darvaza at night with its power ring
+   PICTURE A: a check panel and a giant 20-minute numeral, then real app screens; B: the real night crater photo with the app's real ring
+   COLOUR A: ink #05060d, cyan #3ee0d0 to violet #8a7bff; B: night photo, ember black #0b0705, app gold #ffd27a, app green #3ddc97
+   TYPE Montserrat 800 (the app's headings) + Manrope (the app's text) + JetBrains Mono (the app's numbers), self-hosted subsets
+   LAYOUT phone first: headline, picture and download button inside the first screen; laptop: text left, picture right */
+@font-face{font-family:'Mont';font-weight:700 800;font-display:swap;src:url(fonts/mont-l.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2212}
+@font-face{font-family:'Mont';font-weight:700 800;font-display:swap;src:url(fonts/mont-x.woff2) format('woff2');unicode-range:U+0100-02BA}
+@font-face{font-family:'Man';font-weight:400 700;font-display:swap;src:url(fonts/man-l.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2212}
+@font-face{font-family:'Man';font-weight:400 700;font-display:swap;src:url(fonts/man-x.woff2) format('woff2');unicode-range:U+0100-02BA}
+@font-face{font-family:'Mono';font-weight:500 700;font-display:swap;src:url(fonts/mono-l.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2212}
+@font-face{font-family:'Mono';font-weight:500 700;font-display:swap;src:url(fonts/mono-x.woff2) format('woff2');unicode-range:U+0100-02BA}
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#05060d;color:#eef1ff;font:16px/1.55 'Man',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+img{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+h1,h2,h3{font-family:'Mont','Man',system-ui,sans-serif;margin:0;letter-spacing:-.02em}
+p{margin:0}
+.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.in{max-width:1180px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.mono{font-family:'Mono',ui-monospace,Menlo,monospace;font-size:11px;font-weight:500;letter-spacing:.16em;text-transform:uppercase}
+.brand{display:flex;align-items:center;gap:10px;font:700 17px/1 'Mont',sans-serif;letter-spacing:-.01em;white-space:nowrap}
+.brand img{width:34px;height:34px;border-radius:10px}
+nav.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:16px}
+.ph{position:relative;width:100%;max-width:290px;margin:0 auto;border-radius:44px;padding:8px;background:linear-gradient(160deg,#343a50,#0b0d15 32%,#161a27 78%,#2d3246);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 40px 80px -30px rgba(0,0,0,.95)}
+.scr{border-radius:36px;overflow:hidden;background:#021219}
+.sbar{display:flex;justify-content:space-between;align-items:center;height:28px;padding:0 24px;font:700 11px 'Man',sans-serif;color:#e3ecf0;background:#021219}
+.sbar i{width:10px;height:10px;border-radius:50%;background:#000;box-shadow:0 0 0 2px #0f1a1f}
+.sbar svg{width:34px;height:10px;fill:#e3ecf0}
+.scr img{width:100%;aspect-ratio:600/1298;object-fit:cover}
+
+/* ============ A · Gije paneli ============ */
+#a{background:#05060d;color:#eef1ff}
+#a .glow{background:radial-gradient(560px 460px at 6% 0%,rgba(30,200,186,.2),transparent 70%),radial-gradient(720px 560px at 100% 6%,rgba(120,90,255,.28),transparent 70%)}
+#a .hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(24px,5vw,72px);align-items:center;padding-block:clamp(6px,3vw,44px) clamp(20px,3vw,40px)}
+#a .corner{display:flex;justify-content:space-between;gap:12px;color:#7f88a6;margin-bottom:14px}
+#a h1{font-size:clamp(35px,9vw,74px);line-height:1.02;font-weight:800}
+.grad{background:linear-gradient(90deg,#5ff2e0,#a98bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+#a .sub{color:#aab3cf;font-size:clamp(16px,1.5vw,18px);max-width:31em;margin:14px 0 22px}
+.btna{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:380px;min-height:56px;padding:0 22px;border-radius:14px;font:700 17px 'Mont',sans-serif;color:#061018;background:linear-gradient(90deg,#3ee0d0,#8a7bff);box-shadow:0 12px 30px -12px rgba(110,140,255,.7)}
+.btna:active{transform:translateY(1px)}
+#a .meta{color:#7f88a6;margin-top:12px}
+.pa{background:rgba(17,21,40,.82);border:1px solid rgba(150,170,255,.18);border-radius:18px}
+#a .panels{display:grid;gap:12px}
+#a .chk{padding:14px 18px 8px}
+#a .chk .hd{display:flex;justify-content:space-between;color:#8b93ad;padding-bottom:6px}
+#a .chk .hd em{font-style:normal;color:#5ff2e0}
+#a .row{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid rgba(150,170,255,.1)}
+#a .row>span{flex:1;font-weight:700}
+#a .row small{color:#7f88a6;font-size:13px}
+#a .ok{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(95,242,224,.14);color:#5ff2e0;flex:none}
+#a .ok .i{width:14px;height:14px;stroke-width:3}
+#a .p20{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;padding:16px 20px;border-color:rgba(169,139,255,.6);background:linear-gradient(135deg,rgba(43,29,92,.9),rgba(12,40,58,.9))}
+#a .n20{text-align:center}
+#a .n20 b{display:block;font:800 78px/.86 'Mont',sans-serif;letter-spacing:-.05em}
+#a .n20 span{color:#a9b4d6}
+#a .p20 h3{font-size:18px;line-height:1.2;margin-bottom:5px}
+#a .p20 p{color:#aab3cf;font-size:14px;line-height:1.45}
+#a .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#a .stat{padding:13px 16px}
+#a .stat b{display:block;font:800 28px/1.05 'Mont',sans-serif;letter-spacing:-.02em}
+#a .stat span{font-size:13px;color:#8b93ad}
+#a section.sec{padding-block:clamp(52px,7vw,100px)}
+#a .sh{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:28px}
+#a h2{font-size:clamp(28px,4vw,46px);line-height:1.06;font-weight:800}
+#a .sh p{color:#8b93ad;margin-top:10px;max-width:34em}
+.rail{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:clamp(16px,3vw,36px)}
+.railnav{display:none;justify-content:center;gap:10px;margin-top:18px}
+.railnav button{width:44px;height:44px;border-radius:50%;border:1px solid rgba(150,170,255,.28);background:rgba(17,21,40,.8);color:#eef1ff;display:grid;place-items:center;cursor:pointer}
+#a .cap{margin-top:18px;text-align:center}
+#a .cap .mono{color:#5ff2e0}
+#a .cap h3{font-size:20px;margin:6px 0 4px}
+#a .cap p{color:#8b93ad;font-size:15px;max-width:22em;margin:0 auto}
+#a .plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#a .plan{padding:20px 16px 16px;position:relative}
+#a .plan .t{font-weight:700;color:#cfd6ee}
+#a .plan b{display:block;font:800 clamp(27px,4vw,44px)/1.1 'Mont',sans-serif;margin:8px 0 4px;white-space:nowrap;letter-spacing:-.02em}
+#a .plan b small{font-size:.42em;color:#8b93ad;margin-left:3px;letter-spacing:0}
+#a .plan p{font-size:13px;color:#8b93ad;line-height:1.4}
+#a .plan.best{border:1.5px solid transparent;background:linear-gradient(#141833,#141833) padding-box,linear-gradient(135deg,#5ff2e0,#a98bff) border-box}
+#a .badge{position:absolute;top:-10px;right:10px;font:700 10px 'Mono',monospace;letter-spacing:.08em;padding:3px 8px;border-radius:999px;background:#a98bff;color:#120a2a;white-space:nowrap}
+#a .save{display:inline-block;font:700 11px 'Mono',monospace;color:#061018;background:#5ff2e0;border-radius:6px;padding:1px 6px;margin-left:4px}
+#a .trial{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;padding:16px 18px;margin-top:12px;border-color:rgba(95,242,224,.42);background:linear-gradient(90deg,rgba(62,224,208,.12),rgba(138,123,255,.12))}
+#a .trial .n{font:800 40px/1 'Mont',sans-serif;letter-spacing:-.04em}
+#a .trial .n small{display:block;font:500 10px 'Mono',monospace;letter-spacing:.16em;color:#a9b4d6;text-align:center;margin-top:4px}
+#a .trial b{display:block;font-size:17px}
+#a .trial span{color:#aab3cf;font-size:14px}
+#a .howbuy{margin-top:14px;color:#8b93ad;font-size:14px}
+#a .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#a .step{padding:18px}
+#a .step .k{display:flex;align-items:center;gap:10px}
+#a .step .k em{font:700 13px 'Mono',monospace;font-style:normal;color:#061018;background:#5ff2e0;border-radius:8px;padding:3px 8px}
+#a .step h3{font-size:19px}
+#a .step p{color:#8b93ad;font-size:15px;margin-top:6px}
+#a .vis{height:70px;margin:14px 0 4px;display:flex;align-items:center}
+.file{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(150,170,255,.14)}
+.file .fi{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:rgba(95,242,224,.14);color:#5ff2e0}
+.file b{display:block;font:600 12px 'Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file .bar{height:4px;border-radius:2px;background:linear-gradient(90deg,#3ee0d0,#8a7bff);margin-top:6px}
+.file small{font:600 12px 'Mono',monospace;color:#8b93ad;white-space:nowrap}
+.tgl{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(150,170,255,.14);font-size:14px;font-weight:600}
+.pwr{display:flex;align-items:center;gap:14px}
+.pwr i{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:#eafff6;background:radial-gradient(circle at 40% 35%,#3dd6a0,#0d7a55);box-shadow:0 0 0 6px rgba(61,214,160,.14),0 0 0 12px rgba(61,214,160,.06)}
+.pwr i .i{width:24px;height:24px;stroke-width:2.6}
+.pwr span{font:700 15px 'Mont',sans-serif;color:#3ddc97}
+#a .end{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center;padding:clamp(22px,4vw,40px);border-color:rgba(169,139,255,.45);background:radial-gradient(500px 260px at 100% 0%,rgba(120,90,255,.3),transparent 70%),radial-gradient(420px 260px at 0% 100%,rgba(30,200,186,.18),transparent 70%),#0d1024}
+#a .end p{color:#aab3cf;margin-top:8px}
+#a footer{border-top:1px solid rgba(150,170,255,.12);padding-block:26px 40px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;color:#8b93ad;font-size:14px}
+#a footer .brand{color:#eef1ff;font-size:15px}
+#a footer .brand img{width:26px;height:26px;border-radius:8px}
+@media (prefers-reduced-motion:no-preference){#a .chk .ok{animation:pop .45s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(var(--k) * .22s + .25s)}}
+@keyframes pop{from{transform:scale(.2);opacity:0}}
+
+
+@media (min-width:900px){#a h1{font-size:min(5.5vw,62px)}}
+@media (max-width:899px){
+  #a .hero{grid-template-columns:minmax(0,1fr)}
+  #a .btna{max-width:none}
+}
+@media (max-width:760px){
+  .rail{grid-auto-columns:78%;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;scrollbar-width:none}
+  .rail::-webkit-scrollbar{display:none}
+  .rail>*{scroll-snap-align:center}
+  .railnav{display:flex}
+  #a .steps{grid-template-columns:minmax(0,1fr)}
+  #a .end{grid-template-columns:minmax(0,1fr)}
+  #a .plan{padding:18px 11px 12px}
+  #a .trial{grid-template-columns:auto minmax(0,1fr)}
+  #a .trial .btna{grid-column:1/-1}
+}
+@media (max-width:380px){#a .p20{gap:12px;padding:14px}#a .n20 b{font-size:64px}#a .plan b{font-size:24px}#a .plan{padding:16px 9px 11px}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-pw" viewBox="0 0 24 24"><path d="M12 3v8M6.4 6.6a8 8 0 1 0 11.2 0"/></symbol>
+  <symbol id="i-l" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-r" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-apk" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></symbol>
+</svg>
+
+<!-- ======================= A · GIJE PANELI ======================= -->
+<div id="a">
+  <div class="glow">
+    <div class="in">
+      <nav class="top"><a class="brand" href="/"><img src="img/logo.png" alt="">Türkmen VPN</a></nav>
+      <div class="hero">
+        <div>
+          <div class="corner mono"><span>Türkmen VPN</span><span>Barlag bilen birikme</span></div>
+          <h1>Ping bar,<br><span class="grad">internet ýokmy?</span></h1>
+          <p class="sub">Türkmen VPN birikmezden öň serweri dört gezek barlaýar we diňe hakykatdan işleýän serwere birikýär.</p>
+          <a class="btna" href="/__APK__"><svg class="i"><use href="#i-dl"/></svg>Programmany ýükle</a>
+          <div class="meta mono">APK · __MB__ MB · Android 7+</div>
+        </div>
+        <div class="panels">
+          <div class="pa chk">
+            <div class="hd mono"><span>Birikmezden öň</span><em>4 / 4</em></div>
+            <div class="row"><span>Ping</span><small>serwer jogap berýär</small><i class="ok" style="--k:0"><svg class="i"><use href="#i-ok"/></svg></i></div>
+            <div class="row"><span>DNS</span><small>saýtlar tapylýar</small><i class="ok" style="--k:1"><svg class="i"><use href="#i-ok"/></svg></i></div>
+            <div class="row"><span>Ýükleme</span><small>maglumat gelýär</small><i class="ok" style="--k:2"><svg class="i"><use href="#i-ok"/></svg></i></div>
+            <div class="row"><span>Ýurt</span><small>çykyş dogry</small><i class="ok" style="--k:3"><svg class="i"><use href="#i-ok"/></svg></i></div>
+          </div>
+          <div class="pa p20">
+            <div class="n20"><b class="grad">20</b><span class="mono">minut</span></div>
+            <div><h3>Mugt Premium synagy</h3><p>Her 48 sagatda bir gezek. Programmada «Premium» → «Synap gör».</p></div>
+          </div>
+          <div class="stats">
+            <div class="pa stat"><b>__MB__ MB</b><span>ähli telefonlar üçin bir faýl</span></div>
+            <div class="pa stat"><b>3 ädim</b><span>ýükle, gur, birik</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="sec"><div class="in">
+    <div class="sh"><div><h2>Programmanyň içi</h2><p>Türkmençe, ýönekeý we bir düwme bilen.</p></div></div>
+    <div class="rail" id="ra">
+      <figure style="margin:0"><div class="ph"><div class="scr"><div class="sbar"><span>21:40</span><i></i><svg viewBox="0 0 34 10"><rect x="0" y="6" width="3" height="4"/><rect x="5" y="4" width="3" height="6"/><rect x="10" y="2" width="3" height="8"/><rect x="18" y="1" width="14" height="8" rx="2"/></svg></div><img src="img/scr-main.webp" alt="Baş sahypa: Birikdirildi" loading="lazy"></div></div>
+        <figcaption class="cap"><span class="mono">Baş sahypa</span><h3>Bir düwme</h3><p>Basyň: programma iň çalt işleýän serwere birikýär.</p></figcaption></figure>
+      <figure style="margin:0"><div class="ph"><div class="scr"><div class="sbar"><span>21:41</span><i></i><svg viewBox="0 0 34 10"><rect x="0" y="6" width="3" height="4"/><rect x="5" y="4" width="3" height="6"/><rect x="10" y="2" width="3" height="8"/><rect x="18" y="1" width="14" height="8" rx="2"/></svg></div><img src="img/scr-servers.webp" alt="Serwerler sanawy" loading="lazy"></div></div>
+        <figcaption class="cap"><span class="mono">Serwerler</span><h3>Free · Premium · PUBG</h3><p>Her serweriň pingi görünýär, iň çalty ýokarda.</p></figcaption></figure>
+      <figure style="margin:0"><div class="ph"><div class="scr"><div class="sbar"><span>21:42</span><i></i><svg viewBox="0 0 34 10"><rect x="0" y="6" width="3" height="4"/><rect x="5" y="4" width="3" height="6"/><rect x="10" y="2" width="3" height="8"/><rect x="18" y="1" width="14" height="8" rx="2"/></svg></div><img src="img/scr-chat.webp" alt="Global chat" loading="lazy"></div></div>
+        <figcaption class="cap"><span class="mono">Global chat</span><h3>Söhbet</h3><p>Ulanyjylar bilen gürleşiň, admine göni ýazyň.</p></figcaption></figure>
+    </div>
+    <div class="railnav"><button type="button" data-rail="ra" data-go="p" aria-label="Öňki"><svg class="i"><use href="#i-l"/></svg></button><button type="button" data-rail="ra" data-go="n" aria-label="Indiki"><svg class="i"><use href="#i-r"/></svg></button></div>
+  </div></section>
+
+  <section class="sec" style="padding-top:0"><div class="in">
+    <div class="sh"><div><h2>Premium</h2><p>Ähli serwerler, wagt çägi ýok, PUBG serwerleri we profilde ýalpyldaýan Premium nyşany.</p></div></div>
+    <div class="plans">
+      <div class="pa plan"><div class="t">1 hepde</div><b>50<small>TMT</small></b><p>Bir hepde synap görüň</p></div>
+      <div class="pa plan"><div class="t">1 aý</div><b>100<small>TMT</small></b><p>Her aý täzeläň</p></div>
+      <div class="pa plan best"><span class="badge">IŇ AMATLY</span><div class="t">1 ýyl</div><b>700<small>TMT</small></b><p><s>1200</s><span class="save">−42%</span><br>Aýda ~58 TMT</p></div>
+    </div>
+    <div class="pa trial">
+      <div class="n">20<small>MINUT</small></div>
+      <div><b>Ilki mugt synap görüň</b><span>Her 48 sagatda bir gezek, töleg gerek däl.</span></div>
+      <a class="btna" href="/__APK__" style="max-width:none;min-height:48px;font-size:15px"><svg class="i"><use href="#i-dl"/></svg>Ýükle</a>
+    </div>
+    <p class="howbuy">Satyn almak: programmada «Premium» düwmesine basyň, satyjy saýlaň we oňa ýazyň.</p>
+  </div></section>
+
+  <section class="sec" style="padding-top:0"><div class="in">
+    <div class="sh"><div><h2>Nädip gurmaly</h2><p>Bir minut hem gerek däl.</p></div></div>
+    <div class="steps">
+      <div class="pa step"><div class="k"><em>1</em><h3>Ýükle</h3></div>
+        <div class="vis"><div class="file"><span class="fi"><svg class="i"><use href="#i-apk"/></svg></span><div><b>__APK__</b><div class="bar"></div></div><small>__MB__ MB</small></div></div>
+        <p>«Programmany ýükle» düwmesine basyň.</p></div>
+      <div class="pa step"><div class="k"><em>2</em><h3>Gur</h3></div>
+        <div class="vis"><div class="tgl"><span>Şu çeşmeden gurmaga rugsat</span><span class="swt"></span></div></div>
+        <p>Faýly açyň. Telefon sorasa, rugsat beriň.</p></div>
+      <div class="pa step"><div class="k"><em>3</em><h3>Birik</h3></div>
+        <div class="vis"><div class="pwr"><i><svg class="i"><use href="#i-pw"/></svg></i><span>Birikdirildi</span></div></div>
+        <p>Programmany açyp, uly düwmä basyň.</p></div>
+    </div>
+  </div></section>
+
+  <section class="sec" style="padding-top:0"><div class="in">
+    <div class="pa end"><div><h2>Taýýarmy?</h2><p>Mugt ýükläň. Sorag bolsa, programmadaky «Admine ýaz» bölümine ýazyň.</p></div><a class="btna" href="/__APK__"><svg class="i"><use href="#i-dl"/></svg>Programmany ýükle</a></div>
+    <footer><span class="brand"><img src="img/logo.png" alt="">Türkmen VPN</span><span>Telegram: @TurkmenVPN_Channel</span><span>© 2026</span></footer>
+  </div></section>
+</div>
+
+
+
+<script>
+document.querySelectorAll('[data-go]').forEach((btn) => btn.addEventListener('click', () => {
+  const r = document.getElementById(btn.dataset.rail);
+  r.scrollBy({ left: (btn.dataset.go === 'n' ? 1 : -1) * r.clientWidth * 0.8, behavior: 'smooth' });
+}));
+</script>
+</body></html>
