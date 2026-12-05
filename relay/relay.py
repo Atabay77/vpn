@@ -84,8 +84,17 @@ def flusher():
 
 def prune(t, now):
     keep, age, _ = kind_of(t)
-    L = [m for m in topics.get(t, []) if now - m["time"] < age]
+    L = topics.get(t)
+    if not L or (len(L) <= keep and now - L[0]["time"] < age): return   # 1.47.60: köne habar ýok — tutuş sanawy aýlamaýar (her soragda 2000 habar aýlanýardy)
+    L = [m for m in L if now - m["time"] < age]
     topics[t] = L[-keep:]
+
+
+def tail(L, ok):
+    """1.47.60: sanawyň soňundan şerte gabat gelýänler (habarlar wagt / belgi boýunça tertipli) — diňe täzeleri aýlaýar."""
+    i = len(L)
+    while i > 0 and ok(L[i - 1]): i -= 1
+    return L[i:]
 
 
 def rate(ip, k, lim):
@@ -379,13 +388,13 @@ class H(BaseHTTPRequestHandler):
             tc[1] += 1
             try:
               while True:
-                prune(t, int(time.time())); L = list(topics.get(t, []))
-                if since == "all": out = L
-                elif re.fullmatch(r"r\d+", since): n = int(since[1:]); out = [m for m in L if int(m["id"][1:]) > n]
+                prune(t, int(time.time())); L = topics.get(t, [])
+                if since == "all": out = list(L)
+                elif re.fullmatch(r"r\d+", since): n = int(since[1:]); out = tail(L, lambda m: int(m["id"][1:]) > n)
                 else:
                     mm = re.fullmatch(r"(\d+)([smhd])", since)
                     sec = int(mm.group(1)) * {"s": 1, "m": 60, "h": 3600, "d": 86400}[mm.group(2)] if mm else 43200
-                    out = [m for m in L if now - m["time"] <= sec]
+                    out = tail(L, lambda m: now - m["time"] <= sec)
                 left = end - time.time()
                 if out or left <= 0 or not re.fullmatch(r"r\d+", since): break
                 tc[0].wait(left)
