@@ -3270,8 +3270,7 @@ def app_view(db):
     rows.append([B("📦 Yeni sürüm yayınla (link)", "app_up")])
     rows.append([B("🔎 Kod avı", "app_hunt")])   # 1.46
     rows.append([B("📊 İzleme", "app_st"), B("📢 Reklam", "app_ad")])
-    n_open = sum(1 for t in (cfg.get("tickets") or {}).values() if t.get("st") != "closed")
-    rows.append([B(f"🎫 Program biletleri ({n_open})", "atk_list"), B("⭐ Bahalar", "arates")])
+    rows.append([B("⭐ Bahalar", "arates")])   # 1.47.55: biletler aýryldy
     rows.append([B("📰 Programa habar", "anews"), B("🌐 Global chat", "agc")])
     rows.append([B(f"🔐 Programma adminleri ({len(cfg.get('apw') or {})})", "apw")])
     rel_ = (os.environ.get("RELAY_URL") or cfg.get("relay") or "")
@@ -3279,7 +3278,7 @@ def app_view(db):
     rows.append([B("📡 Habar serweri: " + ("VPS ✅" if rel_ else "ntfy.sh"), "arelay"), B(fsl_, "afs")])
     if (cfg.get("upd") or {}): rows.append([B("⬇️ VPN'siz indirme linki", "app_dl")])
     if cfg.get("fid"): rows.append([B("🔗 Programın dosya linki", "app_link")])
-    rows.append([B("◀️ Admin", "admin")])
+    rows.append([B("◀️ Menü", "menu")])   # 1.47.55: Admin paneli ýok
     return t, KB(rows)
 
 
@@ -4202,6 +4201,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Global chat: habara basyň — emoji tepki (➕ — ähli emojiler); iki gezek basylsa ❤️. Ýokary çykanyňyzda aşakda «Aşak» düwmesi (täze habarlaryň sany bilen) çykýar.
 - Hekaýa: jogap ýazyp başlasaňyz hekaýa saklanýar, iberenden soň dowam edýär.
 - 1.47.54-den «Admine ýaz» (biletler) ýok — soraglar Global chatda (adminler we AI şol ýerde jogap berýär). Köne wersiýalarda «Admine ýaz» entek bar.
+- Türkmen VPN-iň Telegram boty 1.47.55-den diňe Türkmenistandan barlanan işleýän Telegram proksi salgylaryny görkezýär (/start ýazyň; sanaw özi täzelenýär, VPN-siz Telegram üçin). Botda kod, Premium, bazar, mugt kod, AI ýok — Premium diňe programmada «👑 Premium» → satyjy.
 - Surat: Global chatda, hususy habarda we «Admine ýaz»-da birnäçe suraty (iň köp 10) birden saýlap iberip bolýar. Adamlaryň profil suratlary chatda özi görünýär.
 - Birikenden soň programma serweri barlaýar (birikende we 10 minutda bir kiçi ýükleme synagy). Birikip durka başga serwere ÖZI GEÇMEÝÄR. Serwer işlemese — Serwerler bölüminden başga serwer saýlaň ýa-da «Awtomatik» basyň (indiki birikmede işlemeýän serwer saýlanmaýar).
 - Zorunlu täzelenme açyk wagty köne wersiýada serwer görünmeýär («0 serwer», «serwer ýok», «Kodlar täzelenýär») — ULANYJY HAKDA-daky wersiýa iň täzeden köne bolsa: täze wersiýany gurnaň (programmanyň içinde «Hawa» ýa-da brauzerde da.gd/tmvpn2).
@@ -9664,7 +9664,7 @@ async def cb(u: Update, c: ContextTypes.DEFAULT_TYPE):
     elif a in ("app_v", "app_add", "app_now", "app_link", "app_subs", "app_kn", "app_kl", "app_up", "app_st", "app_ad", "app_ad_img", "app_ad_link", "app_ad_rm", "app_ad_tg", "app_dl",
                "app_hunt", "app_hunt_run", "app_hunt_tog", "app_hunt_add", "app_hunt_clr", "app_padd") or a.startswith(("app_rm:", "app_k:", "app_kd:", "app_prm:")):
         if not is_fo(uid):
-            await safe_edit(q, "⛔ Erişim yok", back("admin")); return
+            await safe_edit(q, "⛔ Erişim yok", back("menu", "◀️ Menü")); return
         if a.startswith("app_hunt"):   # 1.46: kod avı
             if a == "app_hunt_run":
                 if HUNT_LOCK.locked(): await safe_edit(q, "⏳ <b>Tarama zaten sürüyor</b> — bitince sonuç mesajı gelecek.", KB([[B("🔎 Kod avı", "app_hunt")]])); return
@@ -10505,6 +10505,10 @@ def captcha_view(lang, uid, test=False):
 
 # ── ana menü ──
 def pub_menu(db, uid):
+    """1.47.55: bot diňe Telegram proksi salgylaryny görkezýär (köne menýu gizlin)."""
+    return px_home_text(lang_of(db, uid)), None
+
+def _pub_menu_old(db, uid):
     lang = lang_of(db, uid)
     e = db.get("users", {}).get(str(uid), {})
     t = with_bal(tr(lang, "menu", avail=max(0, avail_refs(e)), need=REF_NEED, codes=len(user_codes(db, uid))), e, lang) + open_mkt_text(db, uid, lang)
@@ -10516,8 +10520,8 @@ def pub_menu(db, uid):
     return t, kb
 
 def home(uid):
-    """Kurucu/panel sahibi -> kendi paneli, diğerleri -> kullanıcı menüsü."""
-    return (menu_text(uid), main_kb(uid)) if is_admin(uid) else pub_menu(load_db(), uid)
+    """1.47.55: hemmä proksi salgylary; esaslandyryja — ýeke «📱 Türkmen VPN programy» düwmesi."""
+    return px_home_text(lang_of(load_db(), uid)), (KB([[B("📱 Türkmen VPN programy", "app_v", "primary")]]) if is_fo(uid) else None)
 
 async def credit_ref(c, uid):
     """Doğrulama + kanal şartı tamamlanınca daveti sayar (bir kez)."""
@@ -13022,7 +13026,8 @@ T["tk"]["b_vsell"] = "🪪 VPN satmak"
 T["ru"]["b_vsell"] = "🪪 Продать VPN"
 T["tr"].update({"b_px": "📡 TG Proxy", "b_px_re": "🔄 Yenile",
   "px_t": "📡 <b>Telegram Proxy</b>\n<blockquote>Türkmenistan'dan test edildi, şu an çalışıyor.\n🕒 Son test: {ago}</blockquote>\n<i>Birine bas → Telegram'da bağlan. Çalışmazsa 🔄 Yenile.</i>",
-  "px_none": "📡 Şu an test edilmiş çalışan proxy yok. Biraz sonra tekrar bak."})
+  "px_none": "📡 Şu an test edilmiş çalışan proxy yok. Biraz sonra /start yaz.",
+  "px_h": "📡 <b>Türkmen VPN · Telegram Proxy</b>\n<blockquote>{links}</blockquote>\n<i>Türkmenistan'dan test edildi · {ago}. Birine bas → Telegram'da «Bağlan». Liste kendiliğinden yenilenir.</i>"})
 T["tr"].update({"b_ai": "🤖 Yardımcı", "b_ai_end": "◀️ Menü",
   "ai_hi": "🤖 <b>Yardımcı</b>\n<blockquote>Bot hakkında sorunu yaz: fiyatlar, Pazar, kod alma, Happ'e ekleme, bakiye, kazanç çekme…\n🔢 Bugün kalan soru  <b>{n}</b></blockquote>\n<i>Sorunu mesaj olarak gönder</i> 👇",
   "ai_off": "🤖 Yardımcı şu an kapalı. 🆘 Support'a yazabilirsin.", "ai_text": "✍️ Sorunu yazı olarak gönder.",
@@ -13030,7 +13035,8 @@ T["tr"].update({"b_ai": "🤖 Yardımcı", "b_ai_end": "◀️ Menü",
   "ai_err": "⚠️ Yardımcı şu an cevap veremedi, biraz sonra tekrar dene ya da 🆘 Support'a yaz. (Hakkın düşülmedi.)"})
 T["tk"].update({"b_px": "📡 TG Proksi", "b_px_re": "🔄 Täzele",
   "px_t": "📡 <b>Telegram Proksi</b>\n<blockquote>Türkmenistandan barlandy, häzir işleýär.\n🕒 Soňky barlag: {ago}</blockquote>\n<i>Birine bas → Telegramda birikdir. Işlemese 🔄 Täzele.</i>",
-  "px_none": "📡 Häzir barlanan işleýän proksi ýok. Birazdan gaýtadan seret."})
+  "px_none": "📡 Häzir barlanan işleýän proksi ýok. Birazdan /start ýazyň.",
+  "px_h": "📡 <b>Türkmen VPN · Telegram Proksi</b>\n<blockquote>{links}</blockquote>\n<i>Türkmenistandan barlandy · {ago}. Birine basyň → Telegramda «Birikdir». Sanaw özi täzelenýär.</i>"})
 T["tk"].update({"b_ai": "🤖 Kömekçi", "b_ai_end": "◀️ Menýu",
   "ai_hi": "🤖 <b>Kömekçi</b>\n<blockquote>Bot barada soragyňy ýaz: bahalar, Bazar, kod almak, Happ-a goşmak, balans, gazanç çekmek…\n🔢 Şu gün galan sorag  <b>{n}</b></blockquote>\n<i>Soragyňy habar edip iber</i> 👇",
   "ai_off": "🤖 Kömekçi häzir ýapyk. 🆘 Goldaw-a ýazyp bilersiň.", "ai_text": "✍️ Soragyňy tekst görnüşinde iber.",
@@ -13038,7 +13044,8 @@ T["tk"].update({"b_ai": "🤖 Kömekçi", "b_ai_end": "◀️ Menýu",
   "ai_err": "⚠️ Kömekçi häzir jogap berip bilmedi, birazdan gaýtadan synan ýa-da 🆘 Goldaw-a ýaz. (Hakyň aýrylmady.)"})
 T["ru"].update({"b_px": "📡 TG Прокси", "b_px_re": "🔄 Обновить",
   "px_t": "📡 <b>Telegram Прокси</b>\n<blockquote>Проверены из Туркменистана, сейчас работают.\n🕒 Последняя проверка: {ago}</blockquote>\n<i>Нажмите на любой → подключите в Telegram. Не работает — 🔄 Обновить.</i>",
-  "px_none": "📡 Сейчас нет проверенных рабочих прокси. Загляните чуть позже."})
+  "px_none": "📡 Сейчас нет проверенных рабочих прокси. Напишите /start чуть позже.",
+  "px_h": "📡 <b>Türkmen VPN · Telegram Прокси</b>\n<blockquote>{links}</blockquote>\n<i>Проверены из Туркменистана · {ago}. Нажмите любой → «Подключить» в Telegram. Список обновляется сам.</i>"})
 T["ru"].update({"b_ai": "🤖 Помощник", "b_ai_end": "◀️ Меню",
   "ai_hi": "🤖 <b>Помощник</b>\n<blockquote>Задайте вопрос о боте: цены, Биржа, покупка кода, добавление в Happ, баланс, вывод…\n🔢 Осталось вопросов сегодня  <b>{n}</b></blockquote>\n<i>Отправьте вопрос сообщением</i> 👇",
   "ai_off": "🤖 Помощник сейчас выключен. Напишите в 🆘 Поддержку.", "ai_text": "✍️ Отправьте вопрос текстом.",
@@ -13445,11 +13452,40 @@ async def off_banner(c, q):
     except Exception: pass
     return QProxy(q, await c.bot.send_message(q.from_user.id, "⏳"))
 
+PX_HOME = {}   # 1.47.55: uid → soňky ana ekran habary (proksi sanawy üýtgände ýerinde täzelenýär)
+
 async def show_home(c, uid, msg=None, pub=False, send=None):
-    """Ana menü: dile göre banner + altında menü yazısı (kullanıcı menüsü ya da kurucu/alt admin paneli)."""
-    db = load_db()
-    t, kb = pub_menu(db, uid) if pub or not is_admin(uid) else home(uid)
-    await show_banner(c, uid, msg, "home", t, kb, send)
+    """1.47.55: ana ekran — suratsyz, diňe Telegram proksi salgylary (VPN ýokka bot jogap bermese-de salgylar çatda dursun).
+    Esaslandyryja ýeke «📱 Türkmen VPN programy» düwmesi."""
+    t, kb = home(uid)
+    if msg is not None and not getattr(msg, "photo", None) and getattr(msg, "from_user", None) and msg.from_user.is_bot:
+        try:
+            await c.bot.edit_message_text(t, chat_id=uid, message_id=msg.message_id, parse_mode="HTML", reply_markup=kb, disable_web_page_preview=True)
+            return px_home_mark(uid, msg.message_id)
+        except BadRequest as ex:
+            if "not modified" in str(ex).lower(): return px_home_mark(uid, msg.message_id)
+            log.info("home edit: %s", ex)
+        except Exception as ex: log.info("home edit: %s", ex)
+    if msg is not None and getattr(msg, "photo", None):   # köne banner suraty
+        try: await msg.delete()
+        except Exception: pass
+    m = await c.bot.send_message(uid, t, parse_mode="HTML", reply_markup=kb, disable_web_page_preview=True)
+    px_home_mark(uid, m.message_id)
+
+def px_home_mark(uid, mid):
+    PX_HOME.pop(uid, None); PX_HOME[uid] = (mid, time.time())
+    while len(PX_HOME) > 500: PX_HOME.pop(next(iter(PX_HOME)))
+
+async def px_home_refresh(app):
+    """Proksi sanawy üýtgände soňky 24 sagatda açylan ana ekranlary ýerinde täzeleýär."""
+    for uid, (mid, ts) in list(PX_HOME.items()):
+        if time.time() - ts > 86400: PX_HOME.pop(uid, None); continue
+        t, kb = home(uid)
+        try: await app.bot.edit_message_text(t, chat_id=uid, message_id=mid, parse_mode="HTML", reply_markup=kb, disable_web_page_preview=True)
+        except BadRequest as ex:
+            if "not modified" not in str(ex).lower(): PX_HOME.pop(uid, None)
+        except Exception: pass
+        await asyncio.sleep(0.1)
 
 async def show_banner(c, uid, msg, kind, t, kb, send=None):
     """Ekranı banner fotoğrafıyla gösterir (yazı altında). Yazı foto altına sığmazsa (1024) banner'sız düz mesaj."""
@@ -13906,8 +13942,10 @@ PX_SEEDS = ["ProxyMTProto", "Proxy_MTM", "TelMTProto", "MTProtoProxies", "proxym
             "ProxyMTProto_tel", "Proxy_Qavi", "NetAccount", "MProxy_ir", "Mtproto_Proxy", "vpnandproxyfree", "proxy_kafee", "hack_proxy",
             "SecureMTProto", "BLACK_SERWERS", "blindproxy"]
 PX_LISTS = ["https://raw.githubusercontent.com/SoliSpirit/mtproto/master/all_proxies.txt",   # GitHub'daki toplu listeler
-            "https://raw.githubusercontent.com/MhdiTaheri/ProxyCollector/main/proxy.txt"]
-PX_EVERY, PX_MAX_CH, PX_POOL, PX_SHOW, PX_FRESH = 30 * 60, 100, 1000, 8, 6 * 3600
+            "https://raw.githubusercontent.com/MhdiTaheri/ProxyCollector/main/proxy.txt",
+            "https://raw.githubusercontent.com/Argh94/telegram-proxy-scraper/main/proxy.txt"]   # 1.47.55
+# 1.47.55: has çalt we giň — 15 minutda bir, 200 kanal, VPS öňünden TCP barlagy (ölüler telefona gitmeýär), telefona 1500-e çenli
+PX_EVERY, PX_MAX_CH, PX_POOL, PX_SHOW, PX_FRESH = 15 * 60, 200, 1500, 10, 6 * 3600
 PX_PAGES, PX_STABLE = 3, 3   # kanal başına okunan sayfa (~20 gönderi/sayfa) · listede görünmek için üst üste geçilmesi gereken test
 PX_NAME = "tmproxy.txt"   # telefonla ayrı kanal (ana kanal 15 sn'de bir okunuyor; büyük liste oraya konmaz)
 PX_RE = re.compile(r"(?:tg://proxy|https?://t\.me/proxy)\?[^\"'<>\s]+")
@@ -13970,7 +14008,7 @@ def px_collect(db):
             for m_ in mm - known - PX_SKIP: ment[m_] = ment.get(m_, 0) + 1
     # 🔎 keşif: proxy kanallarında anılan yeni kanallar (günde bir kez denenir; ≥3 proxy varsa eklenir)
     now = time.time()
-    cand = [k for k in sorted(ment, key=lambda k: -ment[k]) if now - PX["tried"].get(k, 0) > 86400][:30]
+    cand = [k for k in sorted(ment, key=lambda k: -ment[k]) if now - PX["tried"].get(k, 0) > 86400][:60]
     if cand and len(chans) < PX_MAX_CH:
         for k in cand: PX["tried"][k] = now
         with ThreadPoolExecutor(8) as ex: res2 = list(ex.map(lambda k: _px_page(k, 1), cand))
@@ -13979,11 +14017,30 @@ def px_collect(db):
             if n >= 3 and len(chans) < PX_MAX_CH:
                 chans[name] = {"n": n, "z": 0, "new": int(now)}; found += links
                 vlog(f"📡 Yeni proxy kanalı bulundu: @{name} ({n} proxy)")
-    chans = {k: v for k, v in chans.items() if v.get("z", 0) < 6}   # 6 tarama (3 saat) üst üste boş: çıkarılır
+    chans = {k: v for k, v in chans.items() if v.get("z", 0) < 12}   # 12 tarama (3 saat) üst üste boş: çıkarılır
     for u in PX_LISTS:
         try: found += PX_RE.findall(_px_get(u))
         except Exception as e: log.info("px list: %s", e)
-    return list(dict.fromkeys(x for x in map(px_norm, found) if x and px_kind(x) in ("dd", "ee")))[:PX_POOL], chans   # sadece Telegram'da çalışan türler; önce kanallar (taze), sonra listeler
+    st = (db.get("px", {}).get("st") or {})   # öňki barlaglarda geçenler öňde (giň howuz olarda gysylyp galmasyn)
+    allx = list(dict.fromkeys(x for x in map(px_norm, list(st) + found) if x and px_kind(x) in ("dd", "ee")))   # sadece Telegram'da çalışan türler; önce kanallar (taze), sonra listeler
+    return px_alive(allx, set(map(px_norm, st)))[:PX_POOL], chans
+
+def _px_tcp(hp):
+    try:
+        with socket.create_connection(hp, 4): return True
+    except Exception: return False
+
+def px_alive(links, keep=()):
+    """1.47.55: VPS-den TCP barlagy — porty ýapyk / ölü serwerler telefona gitmeýär (telefon wagtyny işleýänlere sarp edýär).
+    Öň TM-de geçenler (keep) hemişe galýar. Barlap bolmasa (hemmesi ýapyk — VPS-iň öz ulgamy) sanaw üýtgemeýär."""
+    hp = {}
+    for l in links:
+        m_ = re.search(r"server=([^&]+)&port=(\d+)", l)
+        if m_: hp[l] = (m_.group(1), int(m_.group(2)))
+    eps = list(dict.fromkeys(hp.values()))
+    with ThreadPoolExecutor(96) as ex: ok = dict(zip(eps, ex.map(_px_tcp, eps)))
+    if not any(ok.values()): return links
+    return [l for l in links if l in keep or ok.get(hp.get(l))]
 
 def px_channel(fn=None):
     """Telefonla proxy kanalı (Drive: tmproxy.txt). fn(ch) True dönerse yazılır. Dönüş: kanal içeriği."""
@@ -14034,6 +14091,12 @@ async def proxy_loop(app):
     while True:
         try: await asyncio.to_thread(px_tick)
         except Exception as e: log.warning("proxy tick: %s", e)
+        try:
+            sig = tuple(l for l, _ in (load_db().get("px", {}).get("ok") or [])[:PX_SHOW])
+            if sig != PX.get("home_sig"):
+                PX["home_sig"] = sig
+                if PX_HOME: await px_home_refresh(app)
+        except Exception as e: log.warning("px home: %s", e)
         await asyncio.sleep(120)
 
 def px_user_view(lang):
@@ -14043,13 +14106,20 @@ def px_user_view(lang):
     rows = [[B(f"⚡ Proxy {i + 1} · {ms} ms", url=l)] for i, (l, ms) in enumerate(ok[:PX_SHOW])]
     return tr(lang, "px_t", ago=ago_l(px["ok_ts"], lang)), KB(rows + back_)
 
+def px_home_text(lang):
+    """1.47.55: işleýän proksiler göni ýazgyda (düwme däl — basmak üçin bot jogap bermeli däl)."""
+    px = load_db().get("px", {}); ok = px.get("ok") or []
+    if not ok or time.time() - px.get("ok_ts", 0) > PX_FRESH: return tr(lang, "px_none")
+    links = "\n".join(f'⚡ <a href="{html.escape(l, quote=True)}">Proxy {i + 1}</a> · {ms} ms' for i, (l, ms) in enumerate(ok[:PX_SHOW]))
+    return tr(lang, "px_h", ago=ago_l(px["ok_ts"], lang), links=links)
+
 def px_admin_view():
     px = load_db().get("px", {}); chs = px.get("chans", {})
     body = "\n".join(f"{'🆕' if v.get('new') else '•'} @{esc(k)} · {v.get('n', 0)}" for k, v in sorted(chs.items(), key=lambda x: -x[1].get("n", 0))) or "—"
     t = (f"📡 <b>Telegram Proxy</b>\n<blockquote>📥 Toplanan: <b>{px.get('pool_n', 0)}</b> · {ago(px.get('col_ts'))}\n"
          f"📱 TM testi: <b>{px.get('good', 0)}</b>/{px.get('tested', 0)} çalışıyor, <b>{px.get('stable', 0)}</b> kararlı (üst üste 3 test) · {ago(px.get('ok_ts'))}\n📢 Kanal: {len(chs)}</blockquote>\n"
          f"<blockquote expandable>{body}</blockquote>\n"
-         "<i>Kanallar 30 dk'da bir taranır; proxy kanallarında anılan yeni kanallar kendiliğinden eklenir, 3 saat boş kalan çıkarılır. "
+         "<i>Kanallar 15 dk'da bir taranır, portu kapalı olanlar VPS'te elenir; proxy kanallarında anılan yeni kanallar kendiliğinden eklenir, 3 saat boş kalan çıkarılır. "
          "Telefon 5 dk'da bir hepsine gerçekten bağlanmayı dener; bütün Telegram sunucularına (DC 1-5) ulaşan ve üst üste 3 testi geçenler gösterilir.</i>")
     return t, KB([[B("🔄 Şimdi topla", "px_now", "primary")], [B("◀️ Admin", "admin")]])
 

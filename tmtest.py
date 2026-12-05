@@ -725,7 +725,7 @@ def px_cycle():
     r = svc.files().list(q="name='%s' and trashed=false" % PX_CHANNEL, fields="files(id)", orderBy="modifiedTime desc", pageSize=1).execute(num_retries=2)
     if not r.get("files"): return
     fid = r["files"][0]["id"]
-    links = (read_channel(svc, fid).get("px_list") or [])[:1000]
+    links = (read_channel(svc, fid).get("px_list") or [])[:1500]   # bot VPS-de ölüleri aýyrýar
     if not links: return
     cc, cname = country()
     if cc not in ("TM", "?"):
@@ -736,7 +736,7 @@ def px_cycle():
     def run(idx, limit, fn=one):
         """Takılan olursa beklemez: süre dolunca bitmeyenler çalışmıyor sayılır."""
         from concurrent.futures import wait
-        ex = ThreadPoolExecutor(64); fs = {ex.submit(fn, i): i for i in idx}
+        ex = ThreadPoolExecutor(128); fs = {ex.submit(fn, i): i for i in idx}
         done, _ = wait(fs, timeout=limit)
         ex.shutdown(wait=False, cancel_futures=True)
         return {fs[f]: f.result() for f in done if not f.exception()}
