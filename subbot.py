@@ -5712,6 +5712,13 @@ async def app_relay_loop(app):
             if RUN.get("rel_err") != str(e)[:100]: RUN["rel_err"] = str(e)[:100]; log.info("relay loop: %s", e)
             await asyncio.sleep(3)
 
+def app_left_txt(sec):
+    """1.47.63: Premium galan wagty — 1 günden az bolsa «0 gün» däl, sagat / minut."""
+    sec = max(0, int(sec))
+    if sec >= 86400: return f"{sec // 86400} gün"
+    if sec >= 3600: return f"{sec // 3600} sagat"
+    return f"{max(1, sec // 60)} min"
+
 def app_tickets_view(a, closed=False):
     tks = a.get("tickets") or {}
     ids = sorted((t for t in tks if (tks[t].get("st") == "closed") == closed), key=lambda t: -tks[t].get("lt", 0))[:20]
@@ -5843,7 +5850,7 @@ def app_adm_snap(a, e, dev):
         if not (f_ or full) and by_ != f"prem:{e.get('name') or 'admin'}": continue
         for dv_ in app_key_devs(v):
             prem_out.append({"dev": dv_, "n": ((devs.get(dv_) or {}).get("nick") or "?"), "exp": int(v.get("exp") or 0),
-                             "left": (f"{max(0, int((v['exp'] - now) // 86400))} gün" if v.get("exp") else "çäksiz"), "by": by_.replace("prem:", "").replace("app:", "")})
+                             "left": app_left_txt(v["exp"] - now) if v.get("exp") else "çäksiz", "by": by_.replace("prem:", "").replace("app:", "")})
     prem_out.sort(key=lambda x: (x["exp"] == 0, x["exp"]))
     need |= {q["dev"] for q in preq_out if q.get("dev")} | {x["dev"] for x in prem_out[:300]}
     ban_ids = list(dict.fromkeys(list(a.get("ubans") or []) + list(a.get("gbans") or []))) if f_ else []   # 1.47.21: Engelliler 🩼 (diňe eýesi)

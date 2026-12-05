@@ -272,6 +272,12 @@ html .gb-me,html .tgc .gb-me{background:rgba(255,255,255,.12);border:1px solid r
 html .gb-me .gnm,html .gb-me .gnm>span{color:rgba(255,255,255,.82)!important}html .gb-me .bt{color:rgba(255,255,255,.62)}
 /* 1.47.59: sanawlaryň giriş animasiýasy öçdi — WebView-de kartlaryň çarçuwasy süýşüp galýardy (Sazlamalar) */
 .row{animation:none}
+/* 1.47.63: sahypa / Global chat kartynyň / habar gutusynyň giriş animasiýasy öçdi — WebView-de animasiýa wagty gutular
+   köne (reňkli çarçuwaly) görnüşde peýda bolup, soň açyk-aýna bolýardy (eýesiniň ekran ýazgysy) */
+.pg,.warn,.bub{animation:none}
+/* 1.47.63: aşakdan çykýan penjireler (Premium aljaklar we ş.m.) — eýesiniň telefonynda animasiýa gutarandan soň penjiräniň arkasy
+   çyzylmaýardy (aşakdaky sahypa görünýärdi); animasiýa wagty dogry çyzylýar, şonuň üçin penjire hemişe aýratyn gatlakda */
+.psh{will-change:transform}
 
 </helmet>
 <div style="width:390px;height:var(--H);position:relative;overflow:hidden;background:#06100B;color:#F3E7D0;font-family:'Manrope',system-ui,sans-serif">
