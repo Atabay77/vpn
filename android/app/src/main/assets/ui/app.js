@@ -38,9 +38,6 @@
   let INFO = J(NB.info(), {});
   const liteOn = () => { try { if (INFO.lite) { document.documentElement.classList.add('lite'); if (document.body) document.body.classList.add('lite'); } } catch (e) {} };   // 1.47.31: gowşak telefon — ýeňil görnüş
   liteOn(); document.addEventListener('DOMContentLoaded', liteOn); setTimeout(liteOn, 1500);
-  // 1.47.64 (synag): gutular ýitýär — eýesiniň B/C düwmeleri (body klasy; html klasy temada täzelenýär)
-  const dgOn = () => { try { const b = document.body; if (!b) return; b.classList.toggle('dgB', !!LS.get('dgB', false)); b.classList.toggle('dgC', !!LS.get('dgC', false)); } catch (e) {} };
-  dgOn(); document.addEventListener('DOMContentLoaded', dgOn);
   let SV = [];          // serwerler (tasarym görnüşinde)
   let G = [];           // Global chat habarlary
   let gDel = {};
@@ -602,17 +599,6 @@
         const bl = (A && A.bans) || [];
         if (isF) r.botTiles = r.botTiles.concat([{ i: '🩼', t: tx.bn_title + ' (' + bl.length + ')', go: () => { act('get'); this.setState({ page: 'adm_bn' }); }, st: '' }]);
         r.isAdmBn = s.page === 'adm_bn' && s.admOn && isF; if (r.isAdmBn) r.pageTitle = '🩼 ' + tx.bn_title;
-        // 1.47.64 (synag, diňe eýesi): gutular ýitýär — A: GPU-syz çyzgy, B: fon animasiýasy öçük, C: gutular tekiz reňk
-        r.dgOn = !!s.admOn;   // 1.47.65: bot maglumaty gelmese-de görünsin (düwmeler diňe şu telefona täsir edýär)
-        if (r.dgOn) { const t3 = (k, v) => (v ? '✅ ' : '⬜ ') + k;
-          r.dgA = t3('A · GPU-syz', !!INFO.swr); r.dgB = t3('B · fon hereketsiz', !!LS.get('dgB', false)); r.dgC = t3('C · tekiz gutular', !!LS.get('dgC', false));
-          r.dgTgA = () => { INFO.swr = !INFO.swr; NB.swr(INFO.swr); this.setState({ dgK: (this.state.dgK || 0) + 1 }); };
-          r.dgTgB = () => { LS.set('dgB', !LS.get('dgB', false)); dgOn(); this.setState({ dgK: (this.state.dgK || 0) + 1 }); };
-          r.dgTgC = () => { LS.set('dgC', !LS.get('dgC', false)); dgOn(); this.setState({ dgK: (this.state.dgK || 0) + 1 }); };
-          r.dgCp = () => { let g = '?'; try { const e = document.querySelector('.glass'); if (e) { const cs = getComputedStyle(e); g = cs.backgroundImage + ' | ' + cs.backgroundColor; } } catch (e) {}
-            NB.copy(['v' + (INFO.ver || '?'), INFO.model, 'wv: ' + INFO.wv, navigator.userAgent, 'dpr ' + devicePixelRatio + ' · ' + innerWidth + 'x' + innerHeight,
-              'html: ' + document.documentElement.className + ' · body: ' + document.body.className, 'A=' + !!INFO.swr + ' B=' + !!LS.get('dgB', false) + ' C=' + !!LS.get('dgC', false), 'glass: ' + g].join('\n'));
-            this.say('✓ ' + tx.copied); }; }
         r.bnEmpty = !bl.length;
         r.bnList = bl.map((b) => ({ n: b.n || '?', sub: (b.code || '') + (b.at ? ' · ' + b.at : '') + (b.ver ? ' · v' + b.ver : ''),
           prof: () => this.openProf(b.dev),
