@@ -278,6 +278,9 @@ html .gb-me .gnm,html .gb-me .gnm>span{color:rgba(255,255,255,.82)!important}htm
 /* 1.47.63: aşakdan çykýan penjireler (Premium aljaklar we ş.m.) — eýesiniň telefonynda animasiýa gutarandan soň penjiräniň arkasy
    çyzylmaýardy (aşakdaky sahypa görünýärdi); animasiýa wagty dogry çyzylýar, şonuň üçin penjire hemişe aýratyn gatlakda */
 .psh{will-change:transform}
+/* 1.47.64 (synag): eýesiniň B/C düwmeleri */
+body.dgB .c-bg,body.dgB .c-day{animation:none!important;transform:none!important}
+html[class*="ph-"] body.dgC .glass,html[class*="ph-"] body.dgC [style*="background:rgba(8,24,17,.93)"],body.dgC .glass,body.dgC [style*="background:rgba(8,24,17,.93)"]{background:#0F2A26!important;box-shadow:none!important}
 
 </helmet>
 <div style="width:390px;height:var(--H);position:relative;overflow:hidden;background:#06100B;color:#F3E7D0;font-family:'Manrope',system-ui,sans-serif">
@@ -1308,6 +1311,15 @@ html .gb-me .gnm,html .gb-me .gnm>span{color:rgba(255,255,255,.82)!important}htm
             </div>
           </div>
         </sc-if>
+      </sc-if>
+      <sc-if value="{{dgOn}}" hint-placeholder-val="{{false}}">
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px;padding:10px;border-radius:14px;border:1px dashed rgba(255,216,138,.7);background:#1A1406;flex-shrink:0">
+          <div style="font-size:12px;font-weight:800;color:#FFD88A">🧪 Gutular synagy (diňe siz görýärsiňiz)</div>
+          <button onClick="{{dgTgA}}" class="tap" style="height:40px;border-radius:12px;border:1px solid rgba(255,216,138,.5);background:#2A1E08;color:#FFE2A6;font-size:12px;font-weight:800;cursor:pointer;text-align:left;padding:0 12px">{{dgA}}</button>
+          <button onClick="{{dgTgB}}" class="tap" style="height:40px;border-radius:12px;border:1px solid rgba(255,216,138,.5);background:#2A1E08;color:#FFE2A6;font-size:12px;font-weight:800;cursor:pointer;text-align:left;padding:0 12px">{{dgB}}</button>
+          <button onClick="{{dgTgC}}" class="tap" style="height:40px;border-radius:12px;border:1px solid rgba(255,216,138,.5);background:#2A1E08;color:#FFE2A6;font-size:12px;font-weight:800;cursor:pointer;text-align:left;padding:0 12px">{{dgC}}</button>
+          <button onClick="{{dgCp}}" class="tap" style="height:40px;border-radius:12px;border:none;background:#E0B04A;color:#0B2117;font-size:12px;font-weight:800;cursor:pointer">📋 Maglumaty göçür</button>
+        </div>
       </sc-if>
       <button onClick="{{goBc}}" class="tap {{bcCls}}" style="height:48px;margin-top:4px;border-radius:14px;border:none;background:linear-gradient(90deg,#E0B04A,#C8902E);color:#0B2117;font-size:13px;font-weight:800;cursor:pointer;flex-shrink:0">{{tx.ad_bc}}</button>
       <button onClick="{{admExit}}" class="tap" style="height:44px;margin-top:6px;border-radius:14px;border:1px solid rgba(255,138,120,.6);background:transparent;color:#FFB0A6;font-size:12px;font-weight:800;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;gap:8px">

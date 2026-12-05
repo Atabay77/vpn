@@ -70,6 +70,8 @@ open class Main : Activity() {
         val root = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#06100B")) }
         web = WebView(this).apply { setBackgroundColor(Color.parseColor("#06100B")) }
         root.addView(web, FrameLayout.LayoutParams(-1, -1))
+        // 1.47.64 (synag): eýesiniň «A» düwmesi — WebView-y GPU-syz (programma bilen) çyzmak; gutularyň ýitmegini barlamak üçin
+        if (getSharedPreferences("p", 0).getBoolean("swr", false)) web.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
         // Android 15: ekranyň ýokarky/aşaky zolagy tasarymyň üstüne düşmesin
         // Android 11+: zolaklary we klawiaturany özümiz hasaplaýarys (her wersiýada birmeňzeş); köne wersiýalarda ulgam özi edýär
         if (Build.VERSION.SDK_INT >= 30) {
@@ -262,6 +264,10 @@ open class Main : Activity() {
                 .toString()
         }
 
+        @JavascriptInterface fun swr(on: Boolean) = ui {
+            getSharedPreferences("p", 0).edit().putBoolean("swr", on).apply()
+            web.setLayerType(if (on) View.LAYER_TYPE_SOFTWARE else View.LAYER_TYPE_NONE, null)
+        }
         @JavascriptInterface fun info(): String {
             val c = this@Main
             val nw = JSONArray(); Sub.news.forEach { (id, ts, j) -> nw.put(JSONObject().put("id", id).put("ts", ts).put("j", j)) }
@@ -272,7 +278,7 @@ open class Main : Activity() {
                 .put("dl", Sub.upd["l"]?.second?.takeIf { Upd.isLink(it) } ?: (Sub.upd["all"] ?: Sub.upd["64"] ?: Sub.upd["32"])?.let { runCatching { Sub.fileUrl(it.second) }.getOrNull() } ?: "")   // 1.44.3: salgy bar bolsa şol
                 .put("roles", JSONObject().apply { Sub.roles.forEach { (d, rn) -> put(d, JSONArray().put(rn.first).put(rn.second)) } })
                 .put("sct", JSONObject().apply { Sub.sct.forEach { (d, j) -> runCatching { put(d, JSONObject(j)) } } })   // 1.47.53
-                .put("uban", Lic.banned(c)).put("clone", Lic.clone(c)).put("lite", lite(c)).put("gpin", runCatching { JSONObject(Sub.pin) }.getOrNull() ?: JSONObject.NULL)
+                .put("uban", Lic.banned(c)).put("clone", Lic.clone(c)).put("lite", lite(c)).put("swr", c.getSharedPreferences("p", 0).getBoolean("swr", false)).put("wv", runCatching { if (Build.VERSION.SDK_INT >= 26) WebView.getCurrentWebViewPackage()?.let { it.packageName + " " + it.versionName } else null }.getOrNull() ?: "?").put("gpin", runCatching { JSONObject(Sub.pin) }.getOrNull() ?: JSONObject.NULL)
                 .put("nkb", Lic.bonus(c)).put("kson", Lic.kill(c))
                 .put("tr", JSONObject().put("on", Sub.trOn).put("m", Sub.trMin).put("h", Sub.trH).put("at", maxOf((Sub.trUsed[Msg.dev(c).take(8)] ?: 0L) * 1000, Msg.trAt(c))))   // 1.47.57: synag Premium — soňky synag (ms)
                 .put("disg", runCatching { packageManager.getComponentEnabledSetting(android.content.ComponentName(c, "tm.yol.vpn.Calc")) == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED }.getOrDefault(false))
