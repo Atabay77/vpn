@@ -21,6 +21,9 @@
   hem şol bada täzele (ÝYGY SORAGLAR + FAKTLAR) we `subbot.py`-ny gönder — kullanıcı her gezek skrinşot bilen aýtmaly bolmasyn.
 - Ýükleme salgysy: da.gd/tmvpn2 (turkmenvpn.ru ýapyldy — AI-da ýazylmaly däl). Goldawda töleg kabul edilmeýär (diňe Premium → satyjy).
 
+## Telegram kanal yazıları
+- Kanal için yenilik metni HER ZAMAN tek bir ```bash kod kutusu içinde verilir (kopyalaması kolay; kullanıcı böyle seviyor).
+
 ## Telegram bot komutları
 - `/vpn` botun bütün komutlarını listeler (kayıtlı `CommandHandler`'lardan otomatik). Yeni komut eklerken `subbot.py`'deki `CMD_HELP`'e
   Türkçe kısa açıklamasını da ekle (eklenmezse komutun docstring'inin ilk satırı görünür).
