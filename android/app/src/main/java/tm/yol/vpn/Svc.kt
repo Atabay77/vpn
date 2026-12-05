@@ -25,7 +25,8 @@ object State {
     val subs = mutableListOf<() -> Unit>()
     @Volatile var app: Context? = null
     fun set(s: Int) {
-        now = s
+        val was = now; now = s
+        if ((was == ON) != (s == ON)) runCatching { Msg.netChanged() }   // 1.47.53: VPN açyldy / ýapyldy — chat / gelen habarlar köne ýolda garaşmasyn
         main.post { subs.toList().forEach { it() } }
         app?.let { Tile.refresh(it) }
     }
@@ -261,6 +262,8 @@ object State {
         noPing = false; noNet = false
         val c = cands()
         if (c.isEmpty()) return null
+        // 1.47.53: Premium kodlary hemişe işleýär (eýesi) — garaşmazdan: ilki ms beren Premium serwere derrew (500 KB barlag ýok)
+        if (!pubg(ctx) && Lic.prem(ctx)) premFirst(c)?.let { return it }
         // 1) soňky 2 minutda ölçenen we 200 ms-den çalt serwer bar bolsa — derrew (täzeden ölçemezden)
         //    1.47.51: diňe soňky 3 minutda 500 KB barlagdan çalt geçen (öň 40 minutlyk köne barlag hem ýeterlikdi — arada doňan serwere birikilýärdi)
         if (System.currentTimeMillis() - pingAt < 120_000L)
@@ -287,6 +290,17 @@ object State {
         val pick = order.firstOrNull { good(it) } ?: order.first()
         ms = got[pick] ?: 0L
         return pick
+    }
+    /** 1.47.53: Premium sanawy (mugt däl) — soňky 2 minutda ms beren bolsa derrew iň çaltysy, ýogsa ilkinji jogap beren. Premium ýok / hiç biri jogap bermese — null (adaty saýlaw). */
+    internal fun premFirst(c: List<Server>): Server? {
+        val pc = c.filter { it.hp !in Sub.free && !bad(it) && !ruOf(it) }
+        if (pc.isEmpty()) return null
+        if (System.currentTimeMillis() - pingAt < 120_000L)
+            pc.filter { (pings[it.key] ?: -1L) > 0 }.minByOrNull { pings[it.key] ?: Long.MAX_VALUE }?.let { ms = pings[it.key] ?: 0L; return it }
+        var first: Server? = null
+        pingAll(pc, each = { s, v -> if (v > 0 && first == null) { synchronized(this) { if (first == null) first = s } } }, stop = { _, v -> v > 0 }, maxWaitMs = 8000)
+        first?.let { ms = pings[it.key] ?: 0L }
+        return first
     }
     /** 1.47.49: öňki salgylar öldi — cachefly 100kb.test aýryldy (404), speedtest.tele2.net jogap bermeýär. Şonuň üçin barlag HER serwerde
      *  «ýüklenmedi» diýip başga serwere geçirýärdi / serweri n/a edýärdi. Indi uly CDN-lerdäki wersiýaly (üýtgemeýän) faýllar — biri ýetýär. */

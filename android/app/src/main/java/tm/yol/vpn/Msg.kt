@@ -180,8 +180,8 @@ object Msg {
         for (t in tries()) {
             val r = runCatching {
                 val c = open(host() + topic + "/json?poll=1&since=" + since + (if (wait > 0) "&wait=$wait" else ""), t)
-                if (wait > 0) c.readTimeout = (wait + 15) * 1000   // 1.40.1: VPS täze habar gelýänçä garaşýar
-                val txt = c.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8); c.disconnect()
+                if (wait > 0) { c.readTimeout = (wait + 15) * 1000; live.add(c) }   // 1.40.1: VPS täze habar gelýänçä garaşýar (1.47.53: tor üýtgände kesilýär)
+                val txt = try { c.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8) } finally { live.remove(c); c.disconnect() }
                 txt.lineSequence().filter { it.isNotBlank() }.mapNotNull { runCatching { JSONObject(it) }.getOrNull() }
                     .filter { it.optString("event") == "message" }.toList()
             }.getOrNull()
@@ -251,7 +251,22 @@ object Msg {
     /** 1.38.2: hemme zat VPN-li hem VPN-siz Firestore arkaly (eýesiniň islegi). Öz relay (VPS) diňe ätiýaçlyk:
      *  Firestore jogap bermese (meselem gündelik çäk dolsa) — VPN bagly bolsa relay arkaly işlemegini dowam edýär. */
 
-    fun kick() { synchronized(lock) { lock.notifyAll() } }
+    fun kick() { synchronized(lock) { lock.notifyAll() }; synchronized(sendLock) { sendLock.notifyAll() } }
+    /** 1.47.53: giden habarlar aýratyn akymda — esasy aýlaw (sanaw, chat okamak, onlaýn…) 20 sn haýal sorag bilen meşgul bolsa-da habar derrew gidýär. */
+    private val sendLock = Object()
+    private fun sendLoop() {
+        while (true) {
+            val c = app ?: break
+            runCatching { flush(c) }
+            synchronized(sendLock) { runCatching { sendLock.wait(3000L) } }
+        }
+    }
+    /** 1.47.53: garaşýan (uzyn) soraglar — VPN açylanda / ýapylanda köne ýoldaky birikme ölýär, öň 40 sn garaşylýardy. Indi derrew kesilip täzeden soralýar. */
+    private val live = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<HttpURLConnection, Boolean>())
+    fun netChanged() {
+        live.toList().forEach { runCatching { it.disconnect() } }; live.clear()
+        gAt = 0L; inAt = 0L; kick()
+    }
     /** Global chat-a ýazylandan soň derrew täzeden oka (habar gijä galmasyn). */
     fun gNow() { gAt = 0L; kick() }
     @Volatile private var gAt = 0L
@@ -284,6 +299,7 @@ object Msg {
         if (started) return
         started = true
         Thread({ loop() }, "msg").apply { isDaemon = true }.start()
+        Thread({ sendLoop() }, "msgout").apply { isDaemon = true }.start()   // 1.47.53
         Thread({ relInLoop() }, "relin").apply { isDaemon = true }.start()
         Thread({ relGLoop() }, "relg").apply { isDaemon = true }.start()
     }
@@ -291,8 +307,7 @@ object Msg {
     private fun loop() {
         while (true) {
             val c = app ?: break
-            runCatching { flush(c) }
-            val now = System.currentTimeMillis()
+            val now = System.currentTimeMillis()   // 1.47.53: flush — aýratyn akymda (sendLoop)
             subCheck(c, now)
             val on = State.now == State.ON
             // ntfy.sh bir IP-den az soraga rugsat berýär (köp adam bir VPN serweriniň IP-sinden çykýar), şonuň üçin seýrek:
