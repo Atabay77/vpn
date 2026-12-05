@@ -4260,6 +4260,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - 1.47.55: eýesi (👑 OWNER) hususy ýazsa — haýyş kabul etmek gerek däl, habar göni gelýär; eýesini blok edip bolmaýar.
 - 1.47.56: Global chat habarlary aýratyn akymda gidýär (VPN açyk bolsa göni we VPN arkaly bile iberilýär). VPN açyp-ýapanda öňki habarlar derrew görünýär. Habar haýal gitse — «⏳» gutarýança garaşyň, internet haýal bolsa wagt alyp biler.
 - 1.47.56: baş sahypanyň fony — diňe Derweze (Jähennem gapysy), günde bir gezek üýtgeýär. Birikilýärkä düwmäniň daşyndaky halka öňki ýaly aýlanýar.
+- 1.47.58: haýal telefonlarda kesilmesin diýip käbir bezegler aýryldy (baş sahypadaky uçýan uçgunlar, Premium serwerleriň ýagtylygy, panelleriň aýna bulanyklygy). Bu ýalňyşlyk däl.
 - 1.47.57: Mugt synag Premium — 👑 Premium → «🎁 20 minut mugt synap gör». Her telefon 48 sagatda bir gezek (adaty; eýesi üýtgedip biler — düwmedäki ýazgy dogry); programmany pozup gaýtadan gurnamak, maglumatlary arassalamak täze hak bermeýär (hak telefona bagly). Indiki synagyň wagty şol düwmede ýazylýar («⏳ … soň»). Premium-y bar bolsa synag gerek däl. Synag gutaransoň Free-ä geçýär; doly Premium — satyjydan (Premium → satyn al).
 - 1.47.56: Premium (awtomatik) saýlanan bolsa — basanda garaşmazdan iň çalt Premium serwere birikýär. Serwerler sahypasynda Free / Premium / PUBG düwmesi baş sahypadaky ýaly süýşýän.
 - «Satyja ýaz»: satyjy Telegram / imo / Link goşmadyk bolsa — göni programmanyň içindäki «Türkmen VPN» hatlaşmasy açylýar (bu ýalňyşlyk däl).
