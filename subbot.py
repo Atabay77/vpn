@@ -8958,7 +8958,7 @@ async def msg_handler(u: Update, c: ContextTypes.DEFAULT_TYPE):
         log.exception("msg_handler")
         await send_error(c, uid, f"mesaj:{act}", e)
 
-FOUNDER_ONLY = {"cmds", "src_mode", "px_adm", "px_now", "ban_menu", "ban_find", "hp", "hp_set", "hp_del", "hp_new", "ref_test", "mk_admin", "mk_price", "mk_oph", "mk_ods", "mk_odr", "bal_find", "usearch", "rep_today", "rep_yday", "tickets_bug", "t_cancel", "tickets", "cp_test", "cp", "cp_set", "cp_del", "ai_adm", "ai_set", "ai_lim", "ai_plim", "ai_del", "ai_use", "ai_tsup", "ai_tmon", "ai_notes", "ai_nadd", "ai_learnv", "ai_lclr", "ai_glv", "ai_glclr", "ul_open", "stats", "chans", "ch_add", "pay_set", "bcast", "bcast_yes", "rollback", "rollback_yes", "auto_ann", "toggle_sys", "mk_rev", "ad_post", "ip_need", "ping_max", "admin", "sources", "s_add", "logs", "upd_now", "get_zip", "sa_menu", "sa_add", "bulk_ann", "bulk_title", "bulk_yes"}
+FOUNDER_ONLY = {"cmds", "bstat", "src_mode", "px_adm", "px_now", "ban_menu", "ban_find", "hp", "hp_set", "hp_del", "hp_new", "ref_test", "mk_admin", "mk_price", "mk_oph", "mk_ods", "mk_odr", "bal_find", "usearch", "rep_today", "rep_yday", "tickets_bug", "t_cancel", "tickets", "cp_test", "cp", "cp_set", "cp_del", "ai_adm", "ai_set", "ai_lim", "ai_plim", "ai_del", "ai_use", "ai_tsup", "ai_tmon", "ai_notes", "ai_nadd", "ai_learnv", "ai_lclr", "ai_glv", "ai_glclr", "ul_open", "stats", "chans", "ch_add", "pay_set", "bcast", "bcast_yes", "rollback", "rollback_yes", "auto_ann", "toggle_sys", "mk_rev", "ad_post", "ip_need", "ping_max", "admin", "sources", "s_add", "logs", "upd_now", "get_zip", "sa_menu", "sa_add", "bulk_ann", "bulk_title", "bulk_yes"}
 OWNED = ("kv", "kt", "kn", "ka", "kd", "kdy")   # alt admin sadece kendi kodunda
 def src_find(db, h): return next((s for s in db["sources"] if hashlib.md5(s.encode()).hexdigest()[:8] == h), None)
 
@@ -9002,6 +9002,9 @@ async def cb(u: Update, c: ContextTypes.DEFAULT_TYPE):
 
     elif a == "stats":
         await safe_edit(q, await asyncio.to_thread(stats_text), KB([[B("🔄 Yenile", "stats", "primary"), B("◀️ Admin", "admin")]]))
+
+    elif a == "bstat":   # 1.47.59: boty ulanýanlaryň statistikasy
+        await safe_edit(q, await asyncio.to_thread(bot_users_text), KB([[B("🔄 Yenile", "bstat", "primary")]]))
 
     elif a == "cmds":   # 1.47.54
         await c.bot.send_message(uid, cmd_list_text(c.application), parse_mode="HTML", disable_web_page_preview=True)
@@ -10650,8 +10653,8 @@ def touch_user(user, ref=None):
     """Kullanıcıyı kaydeder/günceller. Dönüş: (yeni_mi, kayıt)."""
     uid, key = user.id, str(user.id)
     nm, un = getattr(user, "full_name", "") or "", getattr(user, "username", "") or ""
-    cur = load_db().get("users", {}).get(key)
-    if cur and cur.get("name") == nm and cur.get("un") == un: return False, cur   # değişiklik yok: diske yazma
+    cur = load_db().get("users", {}).get(key); day = tm_day()
+    if cur and cur.get("name") == nm and cur.get("un") == un and cur.get("sd") == day: return False, cur   # değişiklik yok: diske yazma
     def f(db):
         us = db.setdefault("users", {})
         e = us.get(key)
@@ -10662,6 +10665,7 @@ def touch_user(user, ref=None):
             else: e["ok"] = True
             us[key] = e
         e["name"], e["un"] = nm, un
+        e["sd"], e["seen"] = day, time.time()   # 1.47.59: soňky işjeňlik (gününe bir gezek ýazylýar) — 📊 Bot ulanyjylary
         return new, json.loads(json.dumps(e))
     return mutate(f)
 
@@ -10716,7 +10720,7 @@ def _pub_menu_old(db, uid):
 
 def home(uid):
     """1.47.55: hemmä proksi salgylary; esaslandyryja — ýeke «📱 Türkmen VPN programy» düwmesi."""
-    return px_home_text(lang_of(load_db(), uid)), (KB([[B("📱 Türkmen VPN programy", "app_v", "primary")], [B("📣 Herkese habar", "bcast"), B("📋 Komutlar", "cmds")]]) if is_fo(uid) else None)
+    return px_home_text(lang_of(load_db(), uid)), (KB([[B("📱 Türkmen VPN programy", "app_v", "primary")], [B("📣 Herkese habar", "bcast"), B("📋 Komutlar", "cmds")], [B("📊 Bot ulanyjylary", "bstat")]]) if is_fo(uid) else None)
 
 async def credit_ref(c, uid):
     """Doğrulama + kanal şartı tamamlanınca daveti sayar (bir kez)."""
@@ -11511,6 +11515,7 @@ async def pub_msg(u: Update, c: ContextTypes.DEFAULT_TYPE):
     async def send(t, kb): await u.message.reply_text(t, parse_mode="HTML", reply_markup=kb, disable_web_page_preview=True)
     if not st or st.get("action") != "u_panel":
         if str(uid) not in db.get("users", {}): return await pub_start(u, c)
+        await asyncio.to_thread(touch_user, u.effective_user)   # 1.47.59: işjeňlik (gününe bir ýazgy)
         if not await pub_gate(c, uid, lang, send): return
         await show_home(c, uid, pub=True); return
     m = re.fullmatch(r"\s*(\d{1,4})\s*", u.message.text or "")
@@ -11781,6 +11786,37 @@ def stats_text():
             f"🧾 Bekleyen sipariş  <b>{sum(1 for o in orders if o['status'] == 'paid')}</b>\n"
             f"💰 Onaylanan satış  <b>{paid} TMT</b>\n"
             f"📂 Boş kod yeri (Drive)  <b>{pool_count()}</b></blockquote>")
+
+def bot_users_text():
+    """1.47.59: Telegram boty ulanýanlar — jemi, täze, işjeň, dil, soňky goşulanlar, 7 günlük grafik (kurucular sayılmaz)."""
+    db = load_db(); now = time.time()
+    us = {k: e for k, e in db.get("users", {}).items() if k.lstrip("-").isdigit() and int(k) not in ADMINS}
+    d0 = tm_now().replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+    jn = lambda e: float(e.get("joined") or 0); sn = lambda e: float(e.get("seen") or 0)
+    cnt = lambda f, t: sum(1 for e in us.values() if f(e) >= t)
+    ban = sum(1 for e in us.values() if e.get("banned") or e.get("ban_until", 0) > now)
+    langs = {}
+    for e in us.values(): langs[e.get("lang") or "tr"] = langs.get(e.get("lang") or "tr", 0) + 1
+    flag = {"tr": "🇹🇷", "tk": "🇹🇲", "ru": "🇷🇺", "en": "🇬🇧"}
+    lng = "  ".join(f"{flag.get(k, k)} {v}" for k, v in sorted(langs.items(), key=lambda x: -x[1]))
+    days = []
+    for i in range(6, -1, -1):
+        a_, b_ = d0 - i * 86400, d0 - (i - 1) * 86400
+        days.append((datetime.datetime.fromtimestamp(a_, TM_TZ).strftime("%d.%m"), sum(1 for e in us.values() if a_ <= jn(e) < b_)))
+    mx = max([n for _, n in days] + [1])
+    chart = "\n".join(f"<code>{d} {'▇' * max(1 if n else 0, round(n / mx * 12)):<12} {n}</code>" for d, n in days)
+    last = sorted(us.items(), key=lambda x: -jn(x[1]))[:10]
+    ll = "\n".join(f"• {esc(short(e.get('name') or '?', 20))}" + (f" @{esc(e['un'])}" if e.get("un") else "") + f" · <code>{k}</code> · {tm_fmt(jn(e)) if jn(e) else '?'}" for k, e in last) or "—"
+    return ("📊 <b>Bot ulanyjylary</b>\n<blockquote>"
+            f"👥 Jemi  <b>{len(us)}</b>\n"
+            f"🆕 Täze  bugün <b>{cnt(jn, d0)}</b> · 7 gün <b>{cnt(jn, d0 - 6 * 86400)}</b> · 30 gün <b>{cnt(jn, d0 - 29 * 86400)}</b>\n"
+            f"🟢 Işjeň  bugün <b>{cnt(sn, d0)}</b> · 7 gün <b>{cnt(sn, d0 - 6 * 86400)}</b> · 30 gün <b>{cnt(sn, d0 - 29 * 86400)}</b>\n"
+            f"🤝 Çagyryş bilen gelen  <b>{sum(1 for e in us.values() if e.get('ref_by'))}</b>\n"
+            f"🚫 Banly  <b>{ban}</b>\n"
+            f"🌐 Dil  {lng or '—'}</blockquote>\n"
+            f"📈 <b>Soňky 7 gün (täze)</b>\n{chart}\n\n"
+            f"🕒 <b>Soňky goşulanlar</b>\n{ll}\n\n"
+            "<i>«Işjeň» — boty açan ýa-da düwmä basan (bu täzelenmeden başlap sanalýar).</i>")
 
 def channels_view():
     chans = load_db().get("channels", [])
