@@ -58,6 +58,7 @@ object Msg {
 
     /** Telefonyň kimligi (programmany pozup gaýtadan gurnanda hem üýtgemeýär). */
     @SuppressLint("HardwareIds")
+    fun trAt(ctx: Context) = prefs(ctx).getLong("trAt", 0L)   // 1.47.57
     fun dev(ctx: Context): String {
         val p = ctx.getSharedPreferences("p", 0)
         p.getString("dev", null)?.let { return it }
@@ -342,7 +343,7 @@ object Msg {
 
     /** 1.47.52: nobatdan indiki iberilýän: ulanyjynyň öz habarlary (chat, bilet, admin) — ping hasabatlarynyň yzynda garaşmaýar.
      *  Öň hemme zat gezek boýunça gidýärdi: haýal internetde chat habary ondan öňki ping hasabatlary gidýänçä minutlap «⏳» galýardy. */
-    private val PRIO = setOf("gp", "tk", "gmen", "adm")
+    private val PRIO = setOf("gp", "tk", "gmen", "adm", "trialme")   // 1.47.57: synag haýyşy hem çalt ýol bilen
 
     /** 1.47.56: nobatda indiki ulanyjy habary (chat, admin…) ýa-da -1. */
     internal fun pickPrio(q: JSONArray): Int {
@@ -449,6 +450,8 @@ object Msg {
             if (s > 0) seq = s
             p.edit().putInt("seq", seq).apply()
             o.optString("key").takeIf { it.isNotEmpty() }?.let { k -> if (Lic.exp(c) == null || o.optString("k") == "buy" || o.optString("k") == "lvl" || o.optString("k") == "prem") Lic.save(c, k) }   // sowgat / çagyryş / satyn alnan açar / 1.43: Premium
+            if (o.optString("k") == "prem" && o.optLong("tr") > 0) p.edit().putLong("trAt", o.optLong("tr") * 1000).apply()   // 1.47.57: synag Premium alyndy
+            if (o.optString("k") == "trialno" && o.optString("why") == "wait" && o.optLong("left") > 0) p.edit().putLong("trAt", System.currentTimeMillis() - (Sub.trH * 3600L - o.optLong("left")) * 1000).apply()
             if (o.optString("k") == "punprem") Lic.setOwnOff(c, true) else if (o.optString("k") == "prem") Lic.setOwnOff(c, false)   // 1.46.4: eýesi hem
             if (o.optString("k") == "prem" || o.optString("k") == "punprem" || (o.optString("k") == "lvl" && o.optString("key").isNotEmpty())) subDue = true   // 1.43: täze açar abuna faýlynda — derrew täzele (1.45: Premium aýryldy hem)
             if (o.optString("k") == "uban") {   // 1.47.21: möhletsiz gadaganlyk — VPN derrew kesilýär; açylanda abuna sanawyna garaşylmaýar

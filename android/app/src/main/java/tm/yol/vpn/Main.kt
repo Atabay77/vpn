@@ -274,6 +274,7 @@ open class Main : Activity() {
                 .put("sct", JSONObject().apply { Sub.sct.forEach { (d, j) -> runCatching { put(d, JSONObject(j)) } } })   // 1.47.53
                 .put("uban", Lic.banned(c)).put("clone", Lic.clone(c)).put("lite", lite(c)).put("gpin", runCatching { JSONObject(Sub.pin) }.getOrNull() ?: JSONObject.NULL)
                 .put("nkb", Lic.bonus(c)).put("kson", Lic.kill(c))
+                .put("tr", JSONObject().put("on", Sub.trOn).put("m", Sub.trMin).put("h", Sub.trH).put("at", maxOf((Sub.trUsed[Msg.dev(c).take(8)] ?: 0L) * 1000, Msg.trAt(c))))   // 1.47.57: synag Premium — soňky synag (ms)
                 .put("disg", runCatching { packageManager.getComponentEnabledSetting(android.content.ComponentName(c, "tm.yol.vpn.Calc")) == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED }.getOrDefault(false))
                 .put("adm", Msg.admPw(c) != null).put("admMe", Msg.admMe(c) ?: JSONObject()).toString()
         }

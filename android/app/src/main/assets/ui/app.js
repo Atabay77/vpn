@@ -976,8 +976,17 @@
         const selUn = Object.keys(DMS).filter((d) => !MUTE[d] && (roleOf(d) === 's' || roleOf(d) === 'o') && (DMS[d].un || 0) > 0).sort((a, b) => (DMS[b].lt || 0) - (DMS[a].lt || 0));
         const selUnN = selUn.reduce((a, d) => a + (DMS[d].un || 0), 0);
         r.premUn = selUnN > 0; r.premUnT = selUnN > 9 ? '9+' : String(selUnN);
+        // 1.47.57: herkes üçin synag Premium — hak bar bolsa 👑 düwmesi ýürek ýaly urýar, Premium sahypasynda «🎁 Synap gör»
+        { const TR = INFO.tr || null, trLeft = TR && TR.at ? Math.max(0, TR.at + (TR.h || 48) * 3600000 - Date.now()) : 0, L3 = ({ ru: 0, tr: 1 })[s.lang];
+          r.trOn = !!(TR && TR.on) && !PR && !INFO.clone; r.trCan = r.trOn && trLeft <= 0; r.trBusy = !!s.trBusy;
+          const tm_ = Math.max(1, Math.ceil(trLeft / 60000)), hh = Math.floor(tm_ / 60), mm = tm_ % 60, lt = hh > 0 ? hh + (L3 === 0 ? ' ч ' : L3 === 1 ? ' sa ' : ' sag ') + mm + (L3 === 0 ? ' мин' : ' dk') : mm + (L3 === 0 ? ' мин' : L3 === 1 ? ' dk' : ' min');
+          r.trBtnT = s.trBusy ? '⏳ …' : r.trCan ? '🎁 ' + (L3 === 0 ? (TR.m || 20) + ' минут Premium бесплатно — попробовать' : L3 === 1 ? (TR.m || 20) + ' dakika ücretsiz Premium dene' : (TR.m || 20) + ' minut mugt Premium synap gör')
+            : '⏳ ' + (L3 === 0 ? 'Следующая проба через ' + lt : L3 === 1 ? 'Sonraki deneme: ' + lt + ' sonra' : 'Indiki synag: ' + lt + ' soň');
+          r.trCls = r.trCan && !s.trBusy ? '' : 'tr-off';
+          r.trGo = () => { if (!r.trCan || this.state.trBusy) return; NB.send(JSON.stringify({ k: 'trialme' })); const t0 = Date.now(); this.setState({ trBusy: t0 });
+            setTimeout(() => { if (this.state.trBusy === t0) { this.setState({ trBusy: 0 }); this.say('⚠️ ' + (({ ru: 'Нет ответа — проверьте интернет и попробуйте снова', tr: 'Yanıt yok — interneti kontrol edip tekrar deneyin' })[this.state.lang] || 'Jogap gelmedi — interneti barlaň we gaýtadan synanyşyň')); } }, 90000); }; }
         r.premOpen = () => { if (selUn.length) { this.setState({ menu: false }); this.openDm(selUn[0]); return; } INFO = J(NB.info(), INFO); this.setState({ psh: true, pstep: 1, menu: false }); };
-        r.premPillOn = pg === 'main' && (PF || PR); r.premPillCls = PR ? 'ppill-on' : '';
+        r.premPillOn = pg === 'main' && (PF || PR); r.premPillCls = PR ? 'ppill-on' : r.trCan ? 'ppill-hb' : '';
         r.premPillT = PR ? (pexp <= 0 ? 'Premium ♾' : 'Premium · ' + dlT) : tx.pr_buy; r.premPillS = PR ? (pexp <= 0 ? '♾' : dlT) : '';   // 1.46.6: möhletsiz (eýesi) — ♾, «0 gün» däl   // 1.44: «satyn al» ýazgysy aýryldy
         // Premium sahypasy
         const plan = s.pplan || 'y';
@@ -1905,6 +1914,13 @@
       else if (m.k === 'prem') {   // 1.43: Premium berildi
         C.party('👑 ' + (m.m ? tx.tr_got.replace('{m}', String(m.m)) : m.exp === 0 ? tx.pr_gotU : tx.pr_got.replace('{d}', (m.d === 365 ? tx.pr_y : m.d === 30 ? tx.pr_m : m.d + ' ' + tx.pr_days))));   // 1.47.31: synag (minut)
         try { NB.refresh(); } catch (e2) {} setTimeout(() => { INFO = J(NB.info(), INFO); C.setState({ payTick: Date.now() }); }, 4000);
+        if (m.tr) { INFO = J(NB.info(), INFO); up.trBusy = 0; up.psh = false; up.pick = -1; up.autoP = true; up.autoB = false; }   // 1.47.57: synag Premium — awtomatik Premium saýlanýar
+      } else if (m.k === 'trialno') {   // 1.47.57: synag berilmedi
+        INFO = J(NB.info(), INFO); up.trBusy = 0; const L3 = ({ ru: 0, tr: 1 })[s.lang], lm = Math.ceil((m.left || 0) / 60), lt = lm >= 60 ? Math.floor(lm / 60) + (L3 === 0 ? ' ч ' : L3 === 1 ? ' sa ' : ' sag ') + (lm % 60) + (L3 === 0 ? ' мин' : ' dk') : lm + (L3 === 0 ? ' мин' : L3 === 1 ? ' dk' : ' min');
+        C.say(m.why === 'wait' ? '⏳ ' + (L3 === 0 ? 'Следующая проба через ' + lt : L3 === 1 ? 'Sonraki deneme: ' + lt + ' sonra' : 'Indiki synag: ' + lt + ' soň')
+          : m.why === 'prem' ? '👑 ' + (L3 === 0 ? 'У вас уже есть Premium' : L3 === 1 ? 'Zaten Premium var' : 'Sizde eýýäm Premium bar')
+          : m.why === 'off' ? (L3 === 0 ? 'Проба сейчас закрыта' : L3 === 1 ? 'Deneme şu an kapalı' : 'Synag häzir ýapyk')
+          : '⚠️ ' + (L3 === 0 ? 'Проба недоступна для этой программы' : L3 === 1 ? 'Bu programda deneme yok' : 'Bu programmada synag ýok'));
       } else if (m.k === 'preqdup') {   // 1.47: bu alyjynyň haýyşy eýýäm bar — ilkinji satyja
         if (m.to) { LS.set('preqTo', { d: m.to, at: Date.now() }); C.openDm(m.to); }
         C.say('👑 ' + ({ ru: 'Вы уже отправили запрос продавцу — пишите ему', tr: 'Zaten bir satıcıya istek gönderdiniz — ona yazın' }[s.lang] || 'Siz eýýäm satyja haýyş iberdiňiz — şoňa ýazyň'));
