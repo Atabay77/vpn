@@ -23,6 +23,8 @@
 
 ## Telegram kanal yazıları
 - Kanal için yenilik metni HER ZAMAN tek bir ```bash kod kutusu içinde verilir (kopyalaması kolay; kullanıcı böyle seviyor).
+- Tarz (kullanıcının sevdiği): «🆕 Türkmen VPN <SÜRÜM> — täze wersiýa taýýar!» + kısa alt satır, «✨ TÄZELIKLER:», numaralı liste
+  «N. <emoji> <Başlyk> — bir setir düşündiriş», sonunda «📢 @TurkmenVPN_Channel». Kısa, her madde tek satır.
 
 ## Telegram bot komutları
 - `/vpn` botun bütün komutlarını listeler (kayıtlı `CommandHandler`'lardan otomatik). Yeni komut eklerken `subbot.py`'deki `CMD_HELP`'e
