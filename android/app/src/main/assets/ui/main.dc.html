@@ -278,6 +278,10 @@ html .gb-me .gnm,html .gb-me .gnm>span{color:rgba(255,255,255,.82)!important}htm
 /* 1.47.63: aşakdan çykýan penjireler (Premium aljaklar we ş.m.) — eýesiniň telefonynda animasiýa gutarandan soň penjiräniň arkasy
    çyzylmaýardy (aşakdaky sahypa görünýärdi); animasiýa wagty dogry çyzylýar, şonuň üçin penjire hemişe aýratyn gatlakda */
 .psh{will-change:transform}
+/* 1.47.68: käbir telefonlarda (GPU) sanawdaky gutularyň fony zolak-zolak ýitýär. Sahypalarda (.pg) gutular dury däl (öňki reňk garaňky fonuň üstünde hasaplandy), kölegesiz; fon suraty hereketsiz we gizlin gündiz gatlagy çyzylmaýar */
+html.ph-m{--pnlO:linear-gradient(135deg,#0B3B41,#06252B)}html.ph-s{--pnlO:linear-gradient(135deg,#37240E,#1B1207)}html.ph-n{--pnlO:linear-gradient(135deg,#132048,#080D23)}
+html[class*="ph-"] .pg .glass,html[class*="ph-"] .pg [style*="background:rgba(8,24,17,.93)"]{background:var(--pnlO)!important;box-shadow:none!important}
+.c-bg,.c-day{animation:none!important}.c-day:not(.day-on){display:none}
 
 </helmet>
 <div style="width:390px;height:var(--H);position:relative;overflow:hidden;background:#06100B;color:#F3E7D0;font-family:'Manrope',system-ui,sans-serif">
