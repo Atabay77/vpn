@@ -4637,14 +4637,15 @@ async def app_on_msg(app, fid, o):
         t1_ = time.time()
         r_ = await asyncio.get_running_loop().run_in_executor(CHAT_EX, app_gpost, dev, o.get("r"), a)   # 1.47.53: aýratyn toplum
         if not r_[0]: await asyncio.to_thread(app_send, dev, {"k": "gack", "id": r_[2], "ok": False, "why": r_[1]})   # kabul edilse — habar chatda görünýär (jogap gerek däl)
-        if o.get("_pk"):   # 1.47.53: telefon → relay → bot → chat (sekunt)
+        if True:   # 1.47.53: telefon → relay → bot → chat (sekunt); 1.47.60: ätiýaçlyk ýol (baza m/) hem ýazylýar — haýsy ýoldan geleni görünsin
             try:
-                t2_ = time.time(); ts_ = float(o.get("ts") or 0); rt_ = float(o.get("_rt") or 0)
+                t2_ = time.time(); ts_ = float(o.get("ts") or 0); rt_ = float(o.get("_rt") or 0); pk_ = float(o.get("_pk") or t1_)
                 sa_ = float(o.get("sa") or 0)   # 1.47.56: telefon iberip başlan wagty — nobat (sa-ts) we ýol (rt-sa) aýry görünsin
-                row = [int(t2_), round(rt_ - ts_, 1) if ts_ and rt_ else None, round(o["_pk"] - rt_, 1) if rt_ else None, round(t1_ - o["_pk"], 1), round(t2_ - t1_, 1),
-                       round(sa_ - ts_, 1) if sa_ and ts_ else None, round(rt_ - sa_, 1) if sa_ and rt_ else None, str(o.get("ver") or "")[:10], bool(o.get("vpn")), int(o.get("na") or 0), str(o.get("via") or "")]
+                row = [int(t2_), round(rt_ - ts_, 1) if ts_ and rt_ else None, round(pk_ - rt_, 1) if rt_ else None, round(t1_ - pk_, 1), round(t2_ - t1_, 1),
+                       round(sa_ - ts_, 1) if sa_ and ts_ else None, round(rt_ - sa_, 1) if sa_ and rt_ else None, str(o.get("ver") or "")[:10], bool(o.get("vpn")), int(o.get("na") or 0), str(o.get("via") or ""),
+                       "relay" if o.get("_pk") else "baza", dev[:6], dev in set(app_founder_devs(a)), round(t2_ - ts_, 1) if ts_ else None]
                 L_ = RUN.setdefault("gp_lat", []); L_.append(row); del L_[:-60]
-                log.info("gp lat: tel→relay %s · relay→bot %s · bot nobat %s · goýmak %s", *row[1:5])
+                log.info("gp lat (%s): tel→relay %s · relay→bot %s · bot nobat %s · goýmak %s", row[11], *row[1:5])
             except Exception: pass
         return
     if k == "pr" and o.get("why") == "dl" and _vk(o.get("ver") or "0") < _vk("1.47.49"): return   # 1.47.49: köne wersiýalaryň ýükleme barlagy öli salgylary ulanýar (cachefly 404, tele2 ýok) — her serwer ýalňyşlyk bilen «işlemeýär»
@@ -8199,13 +8200,18 @@ async def cmd_chathiz(u: Update, c: ContextTypes.DEFAULT_TYPE):
         xs = sorted(r[i] for r in L if len(r) > i and r[i] is not None)
         return f"{xs[len(xs) // 2]:.1f}" if xs else "—"
     def ex(r, i, d="—"): return r[i] if len(r) > i and r[i] is not None else d
-    rows = "\n".join(f"{datetime.datetime.fromtimestamp(r[0]):%H:%M:%S}  {ex(r, 1)} · {ex(r, 2)} · {r[3]} · {r[4]}"
+    rows = "\n".join(f"{datetime.datetime.fromtimestamp(r[0]):%H:%M:%S} {'👑' if ex(r, 13, False) else ''}{ex(r, 12, '')} jemi {ex(r, 14)} · {ex(r, 11, 'relay')} · {ex(r, 1)} · {ex(r, 2)} · {r[3]} · {r[4]}"
                       + (f"  [nobat {ex(r, 5)} · ýol {ex(r, 6)} · {ex(r, 9, 0)} synanyşyk · {ex(r, 10, '?')} · v{ex(r, 7, '?')} · VPN {'açyk' if ex(r, 8, False) else 'ýapyk'}]" if len(r) > 5 else "") for r in L[-12:])
+    new_ = [r for r in L if len(r) > 7 and _vk(str(r[7] or "0")) >= _vk("1.47.56")]
+    nb_ = sum(1 for r in new_ if ex(r, 11, "relay") == "baza")
+    tot_ = sorted(r[14] for r in new_ if len(r) > 14 and r[14] is not None)
+    newl_ = (f"🆕 <b>1.47.56+</b>: {len(new_)} habar · jemi ortanca <b>{tot_[len(tot_) // 2] if tot_ else '—'}</b> sn · ätiýaçlyk ýoldan (baza): <b>{nb_}</b>"
+             + (" ⚠️ relay-a POST barmaýar" if nb_ else "") + "\n") if new_ else "🆕 1.47.56+ habar entek ýok\n"
     await c.bot.send_message(u.effective_user.id,
         f"⏱ <b>Chat gijikmesi</b> (soňky {len(L)} habar, sekunt, ortanca)\n"
         f"📱→🖥 telefon → relay: <b>{med(1)}</b> <i>(telefonyň nobaty + internet; telefonyň sagady nädogry bolsa ýalňyş)</i>\n"
         f"   ⏳ telefonda nobat: <b>{med5(5)}</b> · 🌐 internetde ýol: <b>{med5(6)}</b> <i>(1.47.56+)</i>\n"
-        f"🖥→🤖 relay → bot: <b>{med(2)}</b>\n🤖 bot nobaty: <b>{med(3)}</b>\n✅ chata goýmak: <b>{med(4)}</b>\n"
+        f"🖥→🤖 relay → bot: <b>{med(2)}</b>\n🤖 bot nobaty: <b>{med(3)}</b>\n✅ chata goýmak: <b>{med(4)}</b>\n" + newl_ +
         f"<blockquote expandable>{rows}</blockquote>", parse_mode="HTML")
 
 async def cmd_tazelenme(u: Update, c: ContextTypes.DEFAULT_TYPE):
