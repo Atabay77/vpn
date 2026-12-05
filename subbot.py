@@ -4556,8 +4556,16 @@ async def app_on_msg(app, fid, o):
         return
     if k == "adm": await app_adm(app, dev, o); return
     if k == "gp":   # 1.47.31: Global chat setiri — bot barlap goýýar (gadagan / ses öçürilen / spam / başganyň habaryny pozmak bolmaýar)
-        r_ = await asyncio.to_thread(app_gpost, dev, o.get("r"), a)
+        t1_ = time.time()
+        r_ = await asyncio.get_running_loop().run_in_executor(CHAT_EX, app_gpost, dev, o.get("r"), a)   # 1.47.53: aýratyn toplum
         if not r_[0]: await asyncio.to_thread(app_send, dev, {"k": "gack", "id": r_[2], "ok": False, "why": r_[1]})   # kabul edilse — habar chatda görünýär (jogap gerek däl)
+        if o.get("_pk"):   # 1.47.53: telefon → relay → bot → chat (sekunt)
+            try:
+                t2_ = time.time(); ts_ = float(o.get("ts") or 0); rt_ = float(o.get("_rt") or 0)
+                row = [int(t2_), round(rt_ - ts_, 1) if ts_ and rt_ else None, round(o["_pk"] - rt_, 1) if rt_ else None, round(t1_ - o["_pk"], 1), round(t2_ - t1_, 1)]
+                L_ = RUN.setdefault("gp_lat", []); L_.append(row); del L_[:-60]
+                log.info("gp lat: tel→relay %s · relay→bot %s · bot nobat %s · goýmak %s", *row[1:])
+            except Exception: pass
         return
     if k == "pr" and o.get("why") == "dl" and _vk(o.get("ver") or "0") < _vk("1.47.49"): return   # 1.47.49: köne wersiýalaryň ýükleme barlagy öli salgylary ulanýar (cachefly 404, tele2 ýok) — her serwer ýalňyşlyk bilen «işlemeýär»
     if k == "pr": await asyncio.to_thread(app_x_report, dev, o.get("p"), o.get("ver"), o.get("why")); return
@@ -5542,6 +5550,7 @@ async def app_relay_loop(app):
                 try: o = json.loads(pt)
                 except Exception: continue
                 if o.get("k") == "gp":   # 1.47.31: chat habary nobata garaşmaýar (beýleki habarlar bilen yzly-yzyna däl)
+                    o["_rt"] = float(j.get("time") or 0); o["_pk"] = time.time()   # 1.47.53: gijikme ölçegi (/chathiz)
                     asyncio.create_task(app_on_msg_safe(app, fid, o)); continue
                 try: await app_on_msg(app, fid, o)
                 except Exception: log.exception("app msg (relay)")
@@ -6819,7 +6828,12 @@ async def check_restart_loop(app):
         vlog(f"🔁 Bot 10 dakikada {recent} kez yeniden açıldı")
         await notify_founders(app, f"🔁 <b>Bot 10 dakikada {recent} kez yeniden açıldı</b>\n<i>Son 1 saatte {len(starts)} açılış. Çökme sebebi:</i>\n<pre>{esc(info)}</pre>")
 
+CHAT_EX = ThreadPoolExecutor(4, thread_name_prefix="chat")   # 1.47.53: Global chat habary hiç zada garaşmaýar (aýratyn iş toplumy)
+
 async def post_init(app):
+    # 1.47.53: asyncio.to_thread-yň adaty toplumy 1 ýadroly VPS-de diňe 5 iş — uzyn işler (relay garaşmak 25 sn, AI 25 sn, kod awy, Xray barlaglary)
+    # hemmesini tutup, chat habary minutlap nobatda garaşýardy. 32 iş: uzyn işler biri-birine päsgel bermeýär.
+    asyncio.get_running_loop().set_default_executor(ThreadPoolExecutor(32, thread_name_prefix="w"))
     try:   # 1.47: owner 2
         OWN2.update(int(x) for x in load_db().get("own2_tg", [])); ADMINS.update(OWN2)
     except Exception as e: log.info("own2: %s", e)
@@ -7906,6 +7920,22 @@ def app_eu_view(a):
             + "Ham ölçüm = telefon→VPN→Frankfurt bağlantı + istek (oyundaki ms'in ~2 katı).\n"
             + "<code>/pubgms 100</code> — sınırı değiştir · <code>/pubgms bol 2.5</code> — oyundaki ms ile ölçüm oranı (bir sunucuda oyunda gördüğün ms'e göre ayarla).</i>")
 
+async def cmd_chathiz(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """1.47.53: /chathiz — soňky Global chat habarlarynyň gijikmesi (telefon → relay → bot → chat)."""
+    if not is_fo(u.effective_user.id): return
+    L = list(RUN.get("gp_lat") or [])[-20:]
+    if not L:
+        await c.bot.send_message(u.effective_user.id, "Bot açylandan bäri chat habary gelmedi (ýa-da köne wersiýa).", parse_mode="HTML"); return
+    def med(i):
+        xs = sorted(r[i] for r in L if r[i] is not None)
+        return f"{xs[len(xs) // 2]:.1f}" if xs else "—"
+    rows = "\n".join(f"{datetime.datetime.fromtimestamp(r[0]):%H:%M:%S}  {'—' if r[1] is None else r[1]} · {'—' if r[2] is None else r[2]} · {r[3]} · {r[4]}" for r in L[-12:])
+    await c.bot.send_message(u.effective_user.id,
+        f"⏱ <b>Chat gijikmesi</b> (soňky {len(L)} habar, sekunt, ortanca)\n"
+        f"📱→🖥 telefon → relay: <b>{med(1)}</b> <i>(telefonyň nobaty + internet; telefonyň sagady nädogry bolsa ýalňyş)</i>\n"
+        f"🖥→🤖 relay → bot: <b>{med(2)}</b>\n🤖 bot nobaty: <b>{med(3)}</b>\n✅ chata goýmak: <b>{med(4)}</b>\n"
+        f"<blockquote expandable>{rows}</blockquote>", parse_mode="HTML")
+
 async def cmd_tazelenme(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """1.47.27: /tazelenme — täze wersiýany programmalara yglan etmek (ac) ýa-da saklamak (dur); /sayt https://… — ýükleme sahypasy."""
     if not is_fo(u.effective_user.id): return
@@ -7943,6 +7973,7 @@ CMD_HELP = {
     "unadmin": "Kurucu yetkisini bırakmak",
     "acilkod": "Acil kurtarma kodları (asıl kurucu)",
     "owner2": "Owner 2 ekle / kaldır (asıl kurucu)",
+    "chathiz": "Global chat gecikmesi: telefon → sunucu → bot → chat (saniye)",
     "tazelenme": "Zorunlu güncelleme aç / durdur · <code>/tazelenme site</code> / <code>program</code> — yeni sürüm nereden insin",
     "sayt": "İndirme sitesi adresi (da.gd/tmvpn2)",
     "vpsip": "Yeni sürümün indirildiği VPS IP'si",
@@ -14299,6 +14330,7 @@ def main():
     app.add_handler(CommandHandler("koruma", cmd_koruma))
     app.add_handler(CommandHandler("pubgms", cmd_pubgms))   # 1.47.18
     app.add_handler(CommandHandler("tazelenme", cmd_tazelenme))   # 1.47.27
+    app.add_handler(CommandHandler("chathiz", cmd_chathiz))   # 1.47.53
     app.add_handler(CommandHandler("chatgorag", cmd_chatgorag))   # 1.47.31
     app.add_handler(CommandHandler("chatai", cmd_chatai))   # 1.47.46: Global chat AI
     app.add_handler(CommandHandler("otogecis", cmd_otogecis))   # 1.47.47: awtomatik serwer çalyşmak
