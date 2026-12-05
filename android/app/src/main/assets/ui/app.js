@@ -1200,20 +1200,10 @@
       { const dd = !!s.dead && s.st === 'on'; r.deadOn = dd && pg === 'main';
         if (dd) { r.coreCls = 'core-dead'; r.stCls = 'st-dead'; r.statusText = tx.dead_t; r.hintText = r.deadOn ? '' : tx.dead_h; }
         r.deadSrv = () => this.setState({ page: 'servers' }); r.deadRe = () => { try { NB.connect(); } catch (e) {} this.setState({ dead: false }); }; }
-      { // 1.47.53: düwmäniň daşyndaky halka — birikilýärkä ýuwaşdan dolýar, birikende galan wagta görä azalýar (Premium — altyn, mugt — ýaşyl)
-        const stR = s.st, PRr = !!INFO.prem || !!s.hasKey, C0 = 603.19;
-        if (stR === 'wait') { if (!this._rgW) this._rgW = Date.now(); } else this._rgW = 0;
-        let f = 0;
-        if (stR === 'wait') f = Math.min(0.95, 1 - Math.exp(-(Date.now() - this._rgW) / 5000));
-        else if (stR === 'on') {
-          if (PRr) { const pe = +INFO.pexp || 0; if (pe <= 0) f = 1; else { const dl = (pe - Date.now()) / 86400000; f = Math.max(0.03, Math.min(1, dl / (dl > 31 ? 366 : dl > 7 ? 31 : 7))); } }
-          else f = s.nolim ? 1 : Math.max(0.02, Math.min(1, (s.left || 0) / (SESS * 60)));
-        }
-        r.ptOn = (stR === 'wait' || stR === 'on') && !(s.dead && stR === 'on');
-        r.ptCls = (PRr ? 'pt-p' : 'pt-f') + (stR === 'wait' ? ' pt-w' : '');
-        const mk = (n, R, r0, r1) => { const vis = Math.ceil(f * n); return Array.from({ length: n }, (_, i) => { const a = (i / n) * 2 * Math.PI - Math.PI / 2, w = (i * 37) % 7;
-          return { x: (120 + R * Math.cos(a)).toFixed(1), y: (120 + R * Math.sin(a)).toFixed(1), r: (r0 + (r1 - r0) * w / 6).toFixed(1), o: i < vis ? (0.55 + 0.45 * ((i * 53) % 5) / 4).toFixed(2) : '0', d: ((i * 0.37) % 2.4).toFixed(2) }; }); };
-        r.ptA = mk(30, 100, PRr ? 3 : 2.6, PRr ? 6 : 5.2); r.ptB = mk(16, 84, 1.5, 2.8); }
+      { const stR = s.st, PRr = !!INFO.prem || !!s.hasKey;
+        // 1.47.53: bar bolan 8 burç: birikilýärkä çalt aýlanýar we tolkun ýaly daşa ýaýrap ýygnanýar; birikende haýal (tizlenip-haýallap) aýlanýar,
+        // wagtal-wagtal ýaýrap ýygnanýar; Premium — altyn ýalpyldy
+        r.ringCls = 'ring' + (stR === 'wait' ? ' ring-fast rg-wait' : stR === 'on' ? ' rg-on' + (PRr ? ' rg-prem' : '') : ' rg-off'); }
       { r.ksHold = !!s.ks && pg === 'main'; r.ksRe = () => NB.connect(); r.ksOff = () => { try { NB.vpnOff(); } catch (e) {} };
         if (Array.isArray(r.opts)) { const sn = r.opts.find((o) => o.t === tx.s_snd), kon = !!(s.kson != null ? s.kson : INFO.kson);
           if (sn) { r.opts.push(Object.assign({}, sn, { i1: 'M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z', i2: 'M9 12l2 2 4-4', t: tx.ks_t, s: tx.ks_s, aria: kon ? 'true' : 'false', swCls: kon ? 'sw-on' : '', d: '0.5',

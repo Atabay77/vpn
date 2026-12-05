@@ -25,7 +25,7 @@ button,input{font:inherit;color:inherit}
 .tap{transition:transform .15s ease}.tap:active{transform:scale(.96)}
 .ring{animation:spin 60s linear infinite;transform-origin:50% 50%}.ring-fast{animation-duration:5s}
 @keyframes spin{to{transform:rotate(360deg)}}
-.pt-rot{transform-origin:120px 120px;animation:ptSpin 14s linear infinite}.pt-rot2{transform-origin:120px 120px;animation:ptSpin 22s linear infinite reverse}@keyframes ptSpin{to{transform:rotate(360deg)}}.pt{transition:opacity .9s ease;animation:ptTw 2.4s ease-in-out infinite}@keyframes ptTw{50%{filter:brightness(1.6)}}.pt-f .pt{fill:#B6FFD6;filter:drop-shadow(0 0 3px #3FD68A) drop-shadow(0 0 8px #1FA567)}.pt-f .pt2{fill:#FFFFFF}.pt-p .pt{fill:#FFE39A;filter:drop-shadow(0 0 3px #FFB627) drop-shadow(0 0 9px #E08A00)}.pt-p .pt2{fill:#FFFFFF}.pt-w .pt-rot{animation-duration:4s}.pt-w .pt-rot2{animation-duration:7s}.chase{animation:chase 1.4s linear infinite}@keyframes chase{to{stroke-dashoffset:-603}}
+.gul{transform-box:view-box;transform-origin:120px 18px}.ring.rg-off .gul{animation:gulBr 4s ease-in-out infinite}.ring.rg-wait{animation:spin 2.6s cubic-bezier(.6,0,.4,1) infinite}.ring.rg-wait .gul{animation:gulW 1.3s cubic-bezier(.45,0,.3,1) infinite}.ring.rg-on{animation:spin 14s cubic-bezier(.65,0,.35,1) infinite}.ring.rg-on .gul{animation:gulOn 7s ease-in-out infinite}.ring.rg-prem .gul{filter:drop-shadow(0 0 4px #FFD27A) drop-shadow(0 0 9px rgba(255,182,39,.6))}@keyframes gulBr{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(0,-4px) scale(1.07)}}@keyframes gulW{0%,100%{transform:translate(0,0) scale(1)}35%{transform:translate(0,-17px) scale(1.28)}70%{transform:translate(0,6px) scale(.82)}}@keyframes gulOn{0%,70%,100%{transform:translate(0,0) scale(1)}80%{transform:translate(0,-13px) scale(1.22)}90%{transform:translate(0,4px) scale(.9)}}.chase{animation:chase 1.4s linear infinite}@keyframes chase{to{stroke-dashoffset:-603}}
 .core-off{background:radial-gradient(circle at 35% 30%,#1D4A35 0%,#0B2117 70%);border:3px solid #E0B04A}
 .core-wait{background:radial-gradient(circle at 35% 30%,#3B3517 0%,#14200F 70%);border:3px solid #FFD27A}
 .core-on{background:radial-gradient(circle at 35% 30%,#2BBF7A 0%,#0F5A3A 75%);border:3px solid #6FDB9C;box-shadow:0 0 40px rgba(111,219,156,.55)}
@@ -314,19 +314,13 @@ label[for="pfph"]{z-index:3}
         <circle cx="120" cy="120" r="104" fill="none" stroke="rgba(224,176,74,.55)" stroke-width="1" stroke-dasharray="2 5"></circle>
         <circle cx="120" cy="120" r="88" fill="none" stroke="rgba(166,30,43,.65)" stroke-width="2"></circle>
         <sc-for list="{{guls}}" as="g" hint-placeholder-count="8">
-          <g transform="rotate({{g.a}} 120 120)">
+          <g transform="rotate({{g.a}} 120 120)"><g class="gul" style="animation-delay:{{g.dl}}s">
             <polygon points="120,6 133,18 120,30 107,18" fill="#E0B04A"></polygon>
             <polygon points="120,10 129,18 120,26 111,18" fill="#A61E2B"></polygon>
             <polygon points="120,14 124,18 120,22 116,18" fill="#F3E7D0"></polygon>
-          </g>
+          </g></g>
         </sc-for>
       </svg>
-      <sc-if value="{{ptOn}}" hint-placeholder-val="{{false}}">   <!-- 1.47.53: düwmäniň daşynda aýlanýan uçgunlar: birikilýärkä köpelýär, birikende galan wagta görä azalýar (Premium — altyn) -->
-        <svg width="240" height="240" viewBox="0 0 240 240" aria-hidden="true" class="{{ptCls}}" style="position:absolute;left:0;top:0;overflow:visible">
-          <g class="pt-rot"><sc-for list="{{ptA}}" as="q" hint-placeholder-count="24"><circle class="pt" cx="{{q.x}}" cy="{{q.y}}" r="{{q.r}}" style="opacity:{{q.o}};animation-delay:{{q.d}}s"></circle></sc-for></g>
-          <g class="pt-rot2"><sc-for list="{{ptB}}" as="q" hint-placeholder-count="12"><circle class="pt pt2" cx="{{q.x}}" cy="{{q.y}}" r="{{q.r}}" style="opacity:{{q.o}};animation-delay:{{q.d}}s"></circle></sc-for></g>
-        </svg>
-      </sc-if>
       <button onClick="{{toggle}}" aria-label="{{powerLabel}}" class="{{coreCls}} tap" style="position:absolute;left:45px;top:45px;width:150px;height:150px;border-radius:75px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .5s, border-color .5s, box-shadow .5s">
         <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#F3E7D0" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"></path><path d="M6.4 6.4a8 8 0 1 0 11.2 0"></path></svg>
       </button>
@@ -1941,7 +1935,7 @@ class Component extends DCLogic {
     this.state = { st: 'off', lang: 'tk', fan: false, menu: false, page: 'main', pick: -1, si: 0, ms: 0, left: 3600, dn: 0, up: 0, tot: 0, hist: [], snd: true, keyIn: '', keyMsg: '', keyOk: false, dragged: false, hasKey: false, testing: false, pings: {}, refreshing: false, toast: '', chat: [], chatIn: '', unreadReply: 0, myTkSt: '', stars: 0, tags: {}, comment: '', rated: false, admAsk: false, admPw: '', admErr: '', admFails: 0, admLock: 0, admOn: false, admTab: 'tk', admFilter: 'open', admT: null, admU: null, admIn: '', admShakeK: 0, tickets: null, fb: '', gDel: {}, rateCount: 0, rateNext: Date.now() - 3600000, tkNews: [], aiOn: true, aiTyping: false, aiCount: 23, aiIn: '', aiNotes: null, admCodes: null, admRole: '', gTick: 0, bans: {}, sysOn: true, upd: false, logs: [], kDay: 7, keys: null, photo: '', gchat: [], gIn: '', bcast: [], bcT: '', bcX: '', usedKeys: {}, svTab: 'all', favs: {}, invites: 2, refLeft: 0, refIn: '', refMsg: '', refSet: '', sharing: false, confetti: false, warnHidden: false, uMode: 'd', uSel: 6, bgMode: 'auto', read: {}, newsBan: false, banHidden: false, faqOpen: 0, streak: 4, claimed: false, giftKey: false };
     let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     this.sparks = Array.from({ length: 24 }, () => ({ x: (rnd() * 380).toFixed(1), y: (260 + rnd() * 420).toFixed(1), z: (1.5 + rnd() * 2.5).toFixed(1), d: (rnd() * 8).toFixed(2), t: (6 + rnd() * 5).toFixed(2) }));
-    this.guls = Array.from({ length: 8 }, (_, i) => ({ a: i * 45 }));
+    this.guls = Array.from({ length: 8 }, (_, i) => ({ a: i * 45, dl: (i * 0.11).toFixed(2) }));   // 1.47.53: tolkun ýaly yzly-yzyna
     this.toggle = () => { if (this.state.st === 'off') this.connect(); else { clearTimeout(this.tw); this.setState({ st: 'off' }); } };
     this.toggleFan = () => this.setState({ fan: !this.state.fan });
     this.openMenu = () => this.setState({ menu: true });
