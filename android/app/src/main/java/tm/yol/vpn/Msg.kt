@@ -643,7 +643,10 @@ object Msg {
     /** 1.47.56: telefonda saklanan chat setirleri derrew görkezilsin — VPN açylyp / ýapylanda ýa-da programma açylanda
      *  serwer jogap berýänçä «Entek habar ýok» görünmesin (öň diňe täze sorag şowly bolsa görkezilýärdi). */
     fun gCached() = Thread {
-        runCatching { synchronized(gLock) { gfsLoad(); if (gfs.isNotEmpty()) events.add(JSONObject().put("k", "g").put("list", JSONArray(gfs.toList())).put("del", JSONArray())) } }
+        runCatching {   // gfsLoad çagyrylmaýar: programma açylanda VPS salgysy entek ýüklenmedik — kursor ýitmesin
+            val arr = synchronized(gLock) { if (gfsLoaded) JSONArray(gfs.toList()) else JSONObject(gfsFile()?.takeIf { it.exists() }?.readText() ?: return@runCatching).getJSONArray("l") }
+            if (arr.length() > 0) events.add(JSONObject().put("k", "g").put("list", arr).put("del", JSONArray()))
+        }
     }.apply { isDaemon = true }.start()
 
     /** 1.40.1: VPS — garaşýan soraglar: täze habar gelen badyna (gijikme ýok). Ýalňyşlykda relFail → köne ýol (Firestore). */
@@ -670,6 +673,9 @@ object Msg {
     private fun global() {
         if (relOn() && globalRel()) return
         synchronized(gLock) { if (Fs.on()) { globalFs(); return } }
+        // 1.47.56: VPS bar, diňe birnäçe sekunt jogap bermedi — köne «12 sagat» ýoly saklanan chaty boş / ýarym sanaw bilen çalyşýardy
+        // (VPN açyp-ýapanda «Entek habar ýok», gutular reňkini ýitirýärdi). VPS bar bolsa garaşylýar.
+        if (Sub.relay.isNotEmpty()) return
         val tp = topicG() ?: return
         val list = poll(tp, "12h") ?: return
         val arr = JSONArray(); val del = JSONArray()

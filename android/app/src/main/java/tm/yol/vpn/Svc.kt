@@ -508,7 +508,7 @@ class Svc : VpnService() {
             val app = applicationContext
             val th = Thread { runCatching { if (Sub.refresh(app, 5000)) Msg.events.add(org.json.JSONObject().put("k", "srv")) } }.apply { isDaemon = true; start() }
             // 1.47.56: Premium (awtomatik) — abuna täzelenmesine garaşylmaýar (fonda täzelenýär), derrew Premium serwere
-            val quick = Lic.prem(this) && !State.pubg(this) && State.selKey(this).let { it == "auto:p" || it == "auto:b" } && Sub.list.isNotEmpty()
+            val quick = Lic.prem(this) && !State.pubg(this) && State.selKey(this).let { it == "auto:p" || it == "auto:b" } && Sub.list.isNotEmpty() && System.currentTimeMillis() - Sub.okAt < 30 * 60_000L   // sanaw täze bolsa
             if (!quick) th.join(5000)
             val slow = th.isAlive
             if (Sub.list.isEmpty()) Sub.load(this)

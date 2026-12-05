@@ -4209,7 +4209,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Türkmen VPN-iň Telegram boty 1.47.55-den diňe Türkmenistandan barlanan işleýän Telegram proksi salgylaryny görkezýär (/start ýazyň; sanaw özi täzelenýär, VPN-siz Telegram üçin). Botda kod, Premium, bazar, mugt kod, AI ýok — Premium diňe programmada «👑 Premium» → satyjy.
 - 1.47.55: profilde iň ýokarda programmanyň wersiýasy ýazylýar (hemmä görünýär). Öz wersiýaň köne bolsa — şol ýerde «Siziň wersiýaňyz köne, täzelemeseňiz VPN-ler işlemez» we «⬆️ täzele» düwmesi (diňe özüňe görünýär); basyp täzeläň ýa-da da.gd/tmvpn2.
 - 1.47.55: eýesi (👑 OWNER) hususy ýazsa — haýyş kabul etmek gerek däl, habar göni gelýär; eýesini blok edip bolmaýar.
-- 1.47.56: Global chat habarlary öňküden çalt gidýär (aýratyn akym; VPN açyk bolsa göni we VPN arkaly bile iberilýär). VPN açyp-ýapanda chat boşalmaýar — öňki habarlar derrew görünýär.
+- 1.47.56: Global chat habarlary aýratyn akymda gidýär (VPN açyk bolsa göni we VPN arkaly bile iberilýär). VPN açyp-ýapanda öňki habarlar derrew görünýär. Habar haýal gitse — «⏳» gutarýança garaşyň, internet haýal bolsa wagt alyp biler.
 - 1.47.56: baş sahypanyň fony — diňe Derweze (Jähennem gapysy), günde bir gezek üýtgeýär. Birikilýärkä düwmäniň daşyndaky halka öňki ýaly aýlanýar.
 - 1.47.56: Premium (awtomatik) saýlanan bolsa — basanda garaşmazdan iň çalt Premium serwere birikýär. Serwerler sahypasynda Free / Premium / PUBG düwmesi baş sahypadaky ýaly süýşýän.
 - «Satyja ýaz»: satyjy Telegram / imo / Link goşmadyk bolsa — göni programmanyň içindäki «Türkmen VPN» hatlaşmasy açylýar (bu ýalňyşlyk däl).
@@ -4593,7 +4593,7 @@ async def app_on_msg(app, fid, o):
                 row = [int(t2_), round(rt_ - ts_, 1) if ts_ and rt_ else None, round(o["_pk"] - rt_, 1) if rt_ else None, round(t1_ - o["_pk"], 1), round(t2_ - t1_, 1),
                        round(sa_ - ts_, 1) if sa_ and ts_ else None, round(rt_ - sa_, 1) if sa_ and rt_ else None, str(o.get("ver") or "")[:10], bool(o.get("vpn")), int(o.get("na") or 0), str(o.get("via") or "")]
                 L_ = RUN.setdefault("gp_lat", []); L_.append(row); del L_[:-60]
-                log.info("gp lat: tel→relay %s · relay→bot %s · bot nobat %s · goýmak %s", *row[1:])
+                log.info("gp lat: tel→relay %s · relay→bot %s · bot nobat %s · goýmak %s", *row[1:5])
             except Exception: pass
         return
     if k == "pr" and o.get("why") == "dl" and _vk(o.get("ver") or "0") < _vk("1.47.49"): return   # 1.47.49: köne wersiýalaryň ýükleme barlagy öli salgylary ulanýar (cachefly 404, tele2 ýok) — her serwer ýalňyşlyk bilen «işlemeýär»
@@ -5262,7 +5262,15 @@ def app_gpost(dev, r, a):
     with GP_LOCK:
         if gid and gid in GP_BUSY: return (True, "", gid)
         GP_BUSY.add(gid)
-    try: return _app_gpost(dev, r, a)
+    rj_ = RUN.setdefault("gp_rej", {})
+    if gid and gid in rj_: return rj_[gid]   # şol habar eýýäm ret edildi — ikinji nusga gaýtadan barlanmaýar (iki gezek duýduryş / sanalmasyn)
+    try:
+        res = _app_gpost(dev, r, a)
+        if gid and not res[0] and res[1] != "srv":
+            rj_[gid] = res
+            if len(rj_) > 500:
+                for k_ in list(rj_)[:250]: rj_.pop(k_, None)
+        return res
     finally:
         with GP_LOCK: GP_BUSY.discard(gid)
 
