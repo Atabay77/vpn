@@ -603,7 +603,7 @@
         if (isF) r.botTiles = r.botTiles.concat([{ i: '🩼', t: tx.bn_title + ' (' + bl.length + ')', go: () => { act('get'); this.setState({ page: 'adm_bn' }); }, st: '' }]);
         r.isAdmBn = s.page === 'adm_bn' && s.admOn && isF; if (r.isAdmBn) r.pageTitle = '🩼 ' + tx.bn_title;
         // 1.47.64 (synag, diňe eýesi): gutular ýitýär — A: GPU-syz çyzgy, B: fon animasiýasy öçük, C: gutular tekiz reňk
-        r.dgOn = !!s.admOn && isF;
+        r.dgOn = !!s.admOn;   // 1.47.65: bot maglumaty gelmese-de görünsin (düwmeler diňe şu telefona täsir edýär)
         if (r.dgOn) { const t3 = (k, v) => (v ? '✅ ' : '⬜ ') + k;
           r.dgA = t3('A · GPU-syz', !!INFO.swr); r.dgB = t3('B · fon hereketsiz', !!LS.get('dgB', false)); r.dgC = t3('C · tekiz gutular', !!LS.get('dgC', false));
           r.dgTgA = () => { INFO.swr = !INFO.swr; NB.swr(INFO.swr); this.setState({ dgK: (this.state.dgK || 0) + 1 }); };
