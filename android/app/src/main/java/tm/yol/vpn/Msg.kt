@@ -251,7 +251,7 @@ object Msg {
     /** 1.38.2: hemme zat VPN-li hem VPN-siz Firestore arkaly (eýesiniň islegi). Öz relay (VPS) diňe ätiýaçlyk:
      *  Firestore jogap bermese (meselem gündelik çäk dolsa) — VPN bagly bolsa relay arkaly işlemegini dowam edýär. */
 
-    fun kick() { synchronized(lock) { lock.notifyAll() }; synchronized(sendLock) { sendLock.notifyAll() } }
+    fun kick() { synchronized(lock) { lock.notifyAll() }; synchronized(sendLock) { sendLock.notifyAll() }; synchronized(chatLock) { chatLock.notifyAll() } }
     /** 1.47.53: giden habarlar aýratyn akymda — esasy aýlaw (sanaw, chat okamak, onlaýn…) 20 sn haýal sorag bilen meşgul bolsa-da habar derrew gidýär. */
     private val sendLock = Object()
     private fun sendLoop() {
@@ -300,6 +300,7 @@ object Msg {
         started = true
         Thread({ loop() }, "msg").apply { isDaemon = true }.start()
         Thread({ sendLoop() }, "msgout").apply { isDaemon = true }.start()   // 1.47.53
+        Thread({ chatLoop() }, "msgchat").apply { isDaemon = true }.start()   // 1.47.56: chat habarlary aýratyn
         Thread({ relInLoop() }, "relin").apply { isDaemon = true }.start()
         Thread({ relGLoop() }, "relg").apply { isDaemon = true }.start()
     }
@@ -342,29 +343,80 @@ object Msg {
     /** 1.47.52: nobatdan indiki iberilýän: ulanyjynyň öz habarlary (chat, bilet, admin) — ping hasabatlarynyň yzynda garaşmaýar.
      *  Öň hemme zat gezek boýunça gidýärdi: haýal internetde chat habary ondan öňki ping hasabatlary gidýänçä minutlap «⏳» galýardy. */
     private val PRIO = setOf("gp", "tk", "gmen", "adm")
-    internal fun pickNext(q: JSONArray): Int {
-        for (i in 0 until q.length()) {
-            val k = runCatching { JSONObject(q.getString(i)).optString("k") }.getOrDefault("")
-            if (k in PRIO) return i
-        }
-        return 0
+
+    /** 1.47.56: nobatda indiki ulanyjy habary (chat, admin…) ýa-da -1. */
+    internal fun pickPrio(q: JSONArray): Int {
+        for (i in 0 until q.length()) if (runCatching { JSONObject(q.getString(i)).optString("k") }.getOrDefault("") in PRIO) return i
+        return -1
+    }
+    /** 1.47.56: nobatda indiki hasabat (ping, pr…) ýa-da -1 — ulanyjy habarlary aýratyn akymda gidýär. */
+    internal fun pickRest(q: JSONArray): Int {
+        for (i in 0 until q.length()) if (runCatching { JSONObject(q.getString(i)).optString("k") }.getOrDefault("") !in PRIO) return i
+        return -1
+    }
+    private fun qRemove(c: Context, first: String) = synchronized(this) {   // 1.47.52: iberileni aýyrýarys (birinjini däl — nobat şol aralykda üýtgän bolup biler)
+        val q = JSONArray(prefs(c).getString("q", "[]")); val rest = JSONArray(); var gone = false
+        for (i in 0 until q.length()) { val x = q.getString(i); if (!gone && x == first) gone = true else rest.put(x) }
+        prefs(c).edit().putString("q", rest.toString()).apply()
     }
 
     private fun flush(c: Context) {
         val tp = topicBot() ?: return
         while (true) {
-            val first = synchronized(this) { JSONArray(prefs(c).getString("q", "[]")).let { if (it.length() == 0) null else it.getString(pickNext(it)) } } ?: return
+            val first = synchronized(this) { JSONArray(prefs(c).getString("q", "[]")).let { val i = pickRest(it); if (i < 0) null else it.getString(i) } } ?: return
             val e = enc(first) ?: return
             // 1.40: VPS açylsa ilki VPS (bot ony 3 sn-da bir okaýar, Firestore çägine degmeýär), bolmasa Firestore
             val sent = if (relOn()) (post(tp, e).also { if (!it) relFail() } || (Fs.on() && Fs.write("m/" + Fs.newId(), e)))
                 else (Fs.on() && Fs.write("m/" + Fs.newId(), e)) || ((!Fs.on() || Sub.relay.isNotEmpty()) && post(tp, e))   // Firestore ýalňyş — relay ätiýaçlyk
             if (!sent) return
-            synchronized(this) {   // 1.47.52: iberileni aýyrýarys (birinjini däl — nobat şol aralykda üýtgän bolup biler)
-                val q = JSONArray(prefs(c).getString("q", "[]")); val rest = JSONArray(); var gone = false
-                for (i in 0 until q.length()) { val x = q.getString(i); if (!gone && x == first) gone = true else rest.put(x) }
-                prefs(c).edit().putString("q", rest.toString()).apply()
-            }
+            qRemove(c, first)
         }
+    }
+
+    /** 1.47.56: chat / admin habarlary — öz akymynda (ping hasabaty 40 sn asylsa-da garaşmaýar). VPN açyk bolsa göni we VPN arkaly
+     *  BILE iberilýär (haýsysy öň ýetse), gysga garaşma bilen; şowsuz bolsa 1.5 sn-dan gaýtadan. Bot şol kimlikli habary bir gezek goýýar. */
+    private val chatLock = Object()
+    @Volatile private var prioTries = 0
+    @Volatile private var prioCur = ""
+    private fun chatLoop() {
+        while (true) {
+            val c = app ?: break
+            val more = runCatching { flushPrio(c) }.getOrDefault(false)
+            synchronized(chatLock) { runCatching { chatLock.wait(if (more) 1500L else 4000L) } }
+        }
+    }
+    /** true — nobatda iberilmedik ulanyjy habary galdy (gaýtadan synanyşmaly). */
+    private fun flushPrio(c: Context): Boolean {
+        val tp = topicBot() ?: return false
+        while (true) {
+            val first = synchronized(this) { JSONArray(prefs(c).getString("q", "[]")).let { val i = pickPrio(it); if (i < 0) null else it.getString(i) } } ?: return false
+            if (first != prioCur) { prioCur = first; prioTries = 0 }
+            prioTries++
+            val gp = runCatching { JSONObject(first).optString("k") }.getOrDefault("") == "gp"   // diňe chat setiri iki ýoldan bile (bot kimlik boýunça bir gezek goýýar)
+            val sent = (Sub.relay.isNotEmpty() && (if (gp) postRace(tp, first, tries()) else tries().any { postRace(tp, first, listOf(it)) })) || (Fs.on() && enc(first)?.let { Fs.write("m/" + Fs.newId(), it) } == true)
+            if (!sent) { relFail(); return true }
+            relFails = 0
+            qRemove(c, first)
+        }
+    }
+    private fun postRace(topic: String, first: String, ways: List<Boolean>): Boolean {
+        val done = java.util.concurrent.CountDownLatch(1); val ok = java.util.concurrent.atomic.AtomicBoolean(false)
+        val left = java.util.concurrent.atomic.AtomicInteger(ways.size)
+        for (t in ways) Thread {
+            val r = runCatching {
+                val body = enc(JSONObject(first).put("sa", System.currentTimeMillis() / 1000.0).put("na", prioTries).put("via", if (t) "vpn" else "göni").toString()) ?: return@runCatching false
+                val cn = open(host() + topic, t)
+                cn.connectTimeout = 6000; cn.readTimeout = 8000
+                cn.requestMethod = "POST"; cn.doOutput = true
+                cn.setRequestProperty("Content-Type", "text/plain; charset=utf-8")
+                cn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                val code = cn.responseCode; cn.disconnect(); code in 200..299
+            }.getOrDefault(false)
+            if (r && ok.compareAndSet(false, true)) lastVia = t
+            if (r || left.decrementAndGet() == 0) done.countDown()
+        }.apply { isDaemon = true }.start()
+        runCatching { done.await(16, java.util.concurrent.TimeUnit.SECONDS) }
+        return ok.get()
     }
 
     private val inLock = Object()
@@ -587,6 +639,12 @@ object Msg {
         events.add(JSONObject().put("k", "g").put("list", JSONArray(gfs.toList())).put("del", del))
         return true
     }
+
+    /** 1.47.56: telefonda saklanan chat setirleri derrew görkezilsin — VPN açylyp / ýapylanda ýa-da programma açylanda
+     *  serwer jogap berýänçä «Entek habar ýok» görünmesin (öň diňe täze sorag şowly bolsa görkezilýärdi). */
+    fun gCached() = Thread {
+        runCatching { synchronized(gLock) { gfsLoad(); if (gfs.isNotEmpty()) events.add(JSONObject().put("k", "g").put("list", JSONArray(gfs.toList())).put("del", JSONArray())) } }
+    }.apply { isDaemon = true }.start()
 
     /** 1.40.1: VPS — garaşýan soraglar: täze habar gelen badyna (gijikme ýok). Ýalňyşlykda relFail → köne ýol (Firestore). */
     private fun relInLoop() {

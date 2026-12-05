@@ -3275,7 +3275,7 @@ def app_view(db):
     rows.append([B("📦 Yeni sürüm yayınla (link)", "app_up")])
     rows.append([B("🔎 Kod avı", "app_hunt")])   # 1.46
     rows.append([B("📊 İzleme", "app_st"), B("📢 Reklam", "app_ad")])
-    rows.append([B("⭐ Bahalar", "arates")])   # 1.47.55: biletler aýryldy
+    rows.append([B("⭐ Bahalar", "arates"), B("💬 Satyjy salgylary", "asl")])   # 1.47.55: biletler aýryldy; 1.47.56: satyjy salgylary düwme bilen
     rows.append([B("📰 Programa habar", "anews"), B("🌐 Global chat", "agc")])
     rows.append([B(f"🔐 Programma adminleri ({len(cfg.get('apw') or {})})", "apw")])
     rel_ = (os.environ.get("RELAY_URL") or cfg.get("relay") or "")
@@ -4209,6 +4209,10 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Türkmen VPN-iň Telegram boty 1.47.55-den diňe Türkmenistandan barlanan işleýän Telegram proksi salgylaryny görkezýär (/start ýazyň; sanaw özi täzelenýär, VPN-siz Telegram üçin). Botda kod, Premium, bazar, mugt kod, AI ýok — Premium diňe programmada «👑 Premium» → satyjy.
 - 1.47.55: profilde iň ýokarda programmanyň wersiýasy ýazylýar (hemmä görünýär). Öz wersiýaň köne bolsa — şol ýerde «Siziň wersiýaňyz köne, täzelemeseňiz VPN-ler işlemez» we «⬆️ täzele» düwmesi (diňe özüňe görünýär); basyp täzeläň ýa-da da.gd/tmvpn2.
 - 1.47.55: eýesi (👑 OWNER) hususy ýazsa — haýyş kabul etmek gerek däl, habar göni gelýär; eýesini blok edip bolmaýar.
+- 1.47.56: Global chat habarlary öňküden çalt gidýär (aýratyn akym; VPN açyk bolsa göni we VPN arkaly bile iberilýär). VPN açyp-ýapanda chat boşalmaýar — öňki habarlar derrew görünýär.
+- 1.47.56: baş sahypanyň fony — diňe Derweze (Jähennem gapysy), günde bir gezek üýtgeýär. Birikilýärkä düwmäniň daşyndaky halka öňki ýaly aýlanýar.
+- 1.47.56: Premium (awtomatik) saýlanan bolsa — basanda garaşmazdan iň çalt Premium serwere birikýär. Serwerler sahypasynda Free / Premium / PUBG düwmesi baş sahypadaky ýaly süýşýän.
+- «Satyja ýaz»: satyjy Telegram / imo / Link goşmadyk bolsa — göni programmanyň içindäki «Türkmen VPN» hatlaşmasy açylýar (bu ýalňyşlyk däl).
 - Surat: Global chatda, hususy habarda we «Admine ýaz»-da birnäçe suraty (iň köp 10) birden saýlap iberip bolýar. Adamlaryň profil suratlary chatda özi görünýär.
 - Birikenden soň programma serweri barlaýar (birikende we 10 minutda bir kiçi ýükleme synagy). Birikip durka başga serwere ÖZI GEÇMEÝÄR. Serwer işlemese — Serwerler bölüminden başga serwer saýlaň ýa-da «Awtomatik» basyň (indiki birikmede işlemeýän serwer saýlanmaýar).
 - Zorunlu täzelenme açyk wagty köne wersiýada serwer görünmeýär («0 serwer», «serwer ýok», «Kodlar täzelenýär») — ULANYJY HAKDA-daky wersiýa iň täzeden köne bolsa: täze wersiýany gurnaň (programmanyň içinde «Hawa» ýa-da brauzerde da.gd/tmvpn2).
@@ -4585,7 +4589,9 @@ async def app_on_msg(app, fid, o):
         if o.get("_pk"):   # 1.47.53: telefon → relay → bot → chat (sekunt)
             try:
                 t2_ = time.time(); ts_ = float(o.get("ts") or 0); rt_ = float(o.get("_rt") or 0)
-                row = [int(t2_), round(rt_ - ts_, 1) if ts_ and rt_ else None, round(o["_pk"] - rt_, 1) if rt_ else None, round(t1_ - o["_pk"], 1), round(t2_ - t1_, 1)]
+                sa_ = float(o.get("sa") or 0)   # 1.47.56: telefon iberip başlan wagty — nobat (sa-ts) we ýol (rt-sa) aýry görünsin
+                row = [int(t2_), round(rt_ - ts_, 1) if ts_ and rt_ else None, round(o["_pk"] - rt_, 1) if rt_ else None, round(t1_ - o["_pk"], 1), round(t2_ - t1_, 1),
+                       round(sa_ - ts_, 1) if sa_ and ts_ else None, round(rt_ - sa_, 1) if sa_ and rt_ else None, str(o.get("ver") or "")[:10], bool(o.get("vpn")), int(o.get("na") or 0), str(o.get("via") or "")]
                 L_ = RUN.setdefault("gp_lat", []); L_.append(row); del L_[:-60]
                 log.info("gp lat: tel→relay %s · relay→bot %s · bot nobat %s · goýmak %s", *row[1:])
             except Exception: pass
@@ -5248,7 +5254,19 @@ def app_gauth_load(fid):
             if isinstance(o, dict) and o.get("i") and not o.get("del"): GAUTH.setdefault(str(o.get("id") or j.get("id")), str(o["i"]))
     except Exception as e: log.info("gauth: %s", e)
 
+GP_BUSY, GP_LOCK = set(), threading.Lock()
+
 def app_gpost(dev, r, a):
+    """1.47.56: telefon şol habary iki ýoldan (göni + VPN) bile iberýär — şol kimlikli habar bir wagtda diňe bir gezek işlenýär."""
+    gid = str(r.get("id") or "") if isinstance(r, dict) else ""
+    with GP_LOCK:
+        if gid and gid in GP_BUSY: return (True, "", gid)
+        GP_BUSY.add(gid)
+    try: return _app_gpost(dev, r, a)
+    finally:
+        with GP_LOCK: GP_BUSY.discard(gid)
+
+def _app_gpost(dev, r, a):
     """1.47.31: programma Global chat setirini bota iberýär; bot barlap VPS-e (we Firestore-a) goýýar.
     Dönüş: (ok, sebäp, kimlik). Sebäpler: ban, mute, rate, link, bad, own, bad_req, srv."""
     fid = a.get("fid")
@@ -5263,6 +5281,7 @@ def app_gpost(dev, r, a):
     owner_ = dev in set(app_founder_devs(a))
     app_gauth_load(fid)
     if gid in GAUTH and GAUTH[gid] != dev: return (False, "bad_req", gid)   # başganyň kimligini ulanmak bolmaýar
+    if GAUTH.get(gid) == dev: return (True, "", gid)   # 1.47.56: şol habar eýýäm goýuldy (telefon gaýtadan / iki ýoldan iberdi) — «rate» diýip ýalňyş görkezilmesin
     o = {"i": dev, "n": str(r.get("n") or "")[:32], "t": str(r.get("t") or "")[:600], "id": gid, "ts": int(now)}
     for f_, n_ in (("st", 16), ("pi", 40), ("vc", 700), ("re", 40), ("e", 8), ("dl", 40), ("ed", 40)):
         if r.get(f_): o[f_] = str(r[f_])[:n_]
@@ -5762,10 +5781,10 @@ def app_adm_snap(a, e, dev):
             x_ = sl_.setdefault(by_, {"n": by_, "w": 0, "m": 0, "y": 0, "o": 0, "t": 0, "last": 0})
             x_["w" if d_ == 7 else "m" if d_ == 30 else "y" if d_ == 365 else "o"] += 1; x_["t"] += 1; x_["last"] = max(x_["last"], int(q.get("ts") or 0))
         out["sales"] = sorted(sl_.values(), key=lambda x: -x["t"])
-        dvb_ = a.get("devs") or {}   # 1.47.54: Premium alan ähli ulanyjylar (eýesiniň bereni hem) — iň täzesi ýokarda
+        dvb_ = a.get("devs") or {}   # Premium satyn alanlar — iň täzesi ýokarda
         out["buys"] = [{"dev": q.get("dev"), "n": (dvb_.get(q.get("dev")) or {}).get("nk") or (dvb_.get(q.get("dev")) or {}).get("nick") or "?", "d": int(q.get("d") or 0),
                         "by": str(q.get("by") or "").replace("prem:", "").replace("app:", ""), "at": app_hm(q.get("ts"))}
-                       for q in reversed(a.get("prem_log") or []) if q.get("dev") and int(q.get("d") or 0) >= 0][:300]
+                       for q in reversed(a.get("prem_log") or []) if q.get("dev") and q.get("by") in nm_ok and q.get("d") is not None and int(q.get("d")) >= 0][:300]   # 1.47.56: diňe satyjylardan satyn alanlar (eýesiniň bereni ýok)
     if False:   # 1.47.54: «Sargytlar» aýryldy
         devs_o = a.get("devs") or {}
         out["orders"] = [{"id": oid, "dev": x.get("dev"), "nm": (devs_o.get(x.get("dev")) or {}).get("nick") or "?", "d": x.get("d"), "p": x.get("p"), "n": x.get("n", ""),
@@ -7971,6 +7990,36 @@ def app_seller_list(a):
     L = [(k, x) for k, x in (a.get("apw") or {}).items() if apw_valid(x) and (x.get("role") == "f" or x.get("perm") == "sel")]
     return sorted(L, key=lambda kx: (kx[1].get("role") != "f", str(kx[1].get("name") or "").lower()))
 
+async def app_seller_set(k_, kind, val):
+    """1.47.56: satyjynyň bir platforma salgysyny ýazýar (val "" — pozýar) we programma iberýär."""
+    def f(x):
+        e = (x.get("apw") or {}).get(k_)
+        if e is None: return
+        ct = dict(e.get("ct") or {})
+        if val: ct[kind] = val
+        else: ct.pop(kind, None)
+        e["ct"] = ct
+    app_mut(f); RUN["app_dirty"] = True
+    try: await asyncio.to_thread(app_sync, True)
+    except Exception as e: log.info("satyjylink sync: %s", e)
+
+def app_sl_list_view(a):
+    """1.47.56: 💬 Satyjy salgylary — satyjy saýla (düwmeler bilen, buýruksyz)."""
+    L = app_seller_list(a)
+    rows = [[B(f"{'👑 ' if x.get('role') == 'f' else ''}{short(str(x.get('name') or '?'), 22)} · {sum(1 for k in SEL_CT if (x.get('ct') or {}).get(k))}/{len(SEL_CT)}", f"asl:{k_}")] for k_, x in L]
+    rows.append([B("◀️ Programma", "app_v")])
+    return ("💬 <b>Satyjy salgylary</b>\n<blockquote>Ulanyjy «Satyja ýaz»-a basanda: 🟢 Türkmen VPN (hemişe ýokarda), soň şu ýerde goşulan Telegram / imo / Link.\n"
+            "Hiç salgy goşulmasa — göni Türkmen VPN hatlaşmasy açylýar.</blockquote>" + ("" if L else "\n<i>Satyjy ýok.</i>")), KB(rows)
+
+def app_sl_view(a, k_):
+    x = (a.get("apw") or {}).get(k_)
+    if not x: return "⚠️ Satyjy tapylmady.", back("asl")
+    ct = x.get("ct") or {}
+    t = f"💬 <b>{esc(str(x.get('name') or '?'))}</b>\n<blockquote>" + "\n".join(f"{SEL_CT[k]}: {esc(ct[k]) if ct.get(k) else '—'}" for k in SEL_CT) + "</blockquote>\n<i>Üýtgetjek platformaňy saýla.</i>"
+    rows = [[B(f"✏️ {SEL_CT[k]}", f"asls:{k_}:{k}", "primary" if not ct.get(k) else None)] + ([B("🗑", f"asld:{k_}:{k}", "danger")] if ct.get(k) else []) for k in SEL_CT]
+    rows.append([B("◀️ Satyjylar", "asl")])
+    return t, KB(rows)
+
 async def cmd_satyjylink(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """1.47.53: /satyjylink — satyjylaryň Telegram / imo / Link salgylary (Premium → satyja ýaz → platforma saýla)."""
     if not is_fo(u.effective_user.id): return
@@ -7985,17 +8034,7 @@ async def cmd_satyjylink(u: Update, c: ContextTypes.DEFAULT_TYPE):
         elif not kind: note = "⚠️ Platform: <code>tg</code>, <code>imo</code> ya da <code>link</code>."
         elif val is None: note = "⚠️ Link https:// ile başlamalı (Telegram için <code>@kullanıcıadı</code> da olur). Silmek: <code>-</code>"
         else:
-            k_ = L[i_][0]
-            def f(x):
-                e = (x.get("apw") or {}).get(k_)
-                if e is None: return
-                ct = dict(e.get("ct") or {})
-                if val: ct[kind] = val
-                else: ct.pop(kind, None)
-                e["ct"] = ct
-            app_mut(f); RUN["app_dirty"] = True
-            try: await asyncio.to_thread(app_sync, True)
-            except Exception as e: log.info("satyjylink sync: %s", e)
+            await app_seller_set(L[i_][0], kind, val)
             note = f"✅ {esc(str(L[i_][1].get('name') or '?'))} · {SEL_CT[kind]}: {esc(val) if val else 'silindi'}"
             L = app_seller_list(app_cfg(load_db()))
     rows = []
@@ -8017,10 +8056,16 @@ async def cmd_chathiz(u: Update, c: ContextTypes.DEFAULT_TYPE):
     def med(i):
         xs = sorted(r[i] for r in L if r[i] is not None)
         return f"{xs[len(xs) // 2]:.1f}" if xs else "—"
-    rows = "\n".join(f"{datetime.datetime.fromtimestamp(r[0]):%H:%M:%S}  {'—' if r[1] is None else r[1]} · {'—' if r[2] is None else r[2]} · {r[3]} · {r[4]}" for r in L[-12:])
+    def med5(i):
+        xs = sorted(r[i] for r in L if len(r) > i and r[i] is not None)
+        return f"{xs[len(xs) // 2]:.1f}" if xs else "—"
+    def ex(r, i, d="—"): return r[i] if len(r) > i and r[i] is not None else d
+    rows = "\n".join(f"{datetime.datetime.fromtimestamp(r[0]):%H:%M:%S}  {ex(r, 1)} · {ex(r, 2)} · {r[3]} · {r[4]}"
+                      + (f"  [nobat {ex(r, 5)} · ýol {ex(r, 6)} · {ex(r, 9, 0)} synanyşyk · {ex(r, 10, '?')} · v{ex(r, 7, '?')} · VPN {'açyk' if ex(r, 8, False) else 'ýapyk'}]" if len(r) > 5 else "") for r in L[-12:])
     await c.bot.send_message(u.effective_user.id,
         f"⏱ <b>Chat gijikmesi</b> (soňky {len(L)} habar, sekunt, ortanca)\n"
         f"📱→🖥 telefon → relay: <b>{med(1)}</b> <i>(telefonyň nobaty + internet; telefonyň sagady nädogry bolsa ýalňyş)</i>\n"
+        f"   ⏳ telefonda nobat: <b>{med5(5)}</b> · 🌐 internetde ýol: <b>{med5(6)}</b> <i>(1.47.56+)</i>\n"
         f"🖥→🤖 relay → bot: <b>{med(2)}</b>\n🤖 bot nobaty: <b>{med(3)}</b>\n✅ chata goýmak: <b>{med(4)}</b>\n"
         f"<blockquote expandable>{rows}</blockquote>", parse_mode="HTML")
 
@@ -8624,6 +8669,17 @@ async def msg_handler(u: Update, c: ContextTypes.DEFAULT_TYPE):
                 f"{'📢' if act == 'bulk_ann' else '🏷'} <b>Onay</b>\n<blockquote>{show}</blockquote>\n"
                 f"<b>{n}</b> kodun hepsine uygulanacak ve Drive'a yazılacak.",
                 parse_mode="HTML", reply_markup=KB([[B("✅ Uygula", "bulk_yes", "success"), B("✖️ İptal", "menu", "danger")]]))
+
+        elif act == "asl_set":   # 1.47.56
+            if not is_fo(uid): return
+            k_, kind = st.get("k"), st.get("kind")
+            val = app_ct_norm(kind, txt)
+            if not val:
+                STATE[uid] = st
+                await u.message.reply_text("⚠️ Salgy https:// bilen başlamaly" + (" (Telegram üçin <code>@ulanyjyady</code> hem bolýar)." if kind == "tg" else "."), parse_mode="HTML", reply_markup=back(f"asl:{k_}")); return
+            await app_seller_set(k_, kind, val); audit(uid, f"satyjylink {k_} {kind}")
+            t_, kb_ = app_sl_view(app_cfg(load_db()), k_)
+            await u.message.reply_text("✅ Ýazyldy.\n\n" + t_, parse_mode="HTML", reply_markup=kb_, disable_web_page_preview=True)
 
         elif act == "ch_add":
             fo = getattr(u.message, "forward_origin", None)
@@ -9528,6 +9584,21 @@ async def cb(u: Update, c: ContextTypes.DEFAULT_TYPE):
             t_, kb_ = apw_view(app_cfg(load_db()))
             await safe_edit(q, f"✅ <b>Täze açar söz — {esc(e_.get('name') or sid)}</b> ({APW_PERM[perm_]}):\n<code>{pw_}</code>\n<i>Şuny şol admine iberiň.</i>\n\n" + t_, kb_); return
         await safe_edit(q, *apw_view(app_cfg(load_db()))); return
+
+    elif a == "asl" or a.startswith(("asl:", "asls:", "asld:")):   # 1.47.56: satyjy salgylary düwmeler bilen
+        if not is_fo(uid):
+            await safe_edit(q, "⛔ Erişim yok", back("admin")); return
+        a_ = app_cfg(load_db())
+        if a == "asl": await safe_edit(q, *app_sl_list_view(a_)); return
+        if a.startswith("asl:"): await safe_edit(q, *app_sl_view(a_, a.split(":", 1)[1])); return
+        _, k_, kind = a.split(":", 2)
+        if kind not in SEL_CT or k_ not in (a_.get("apw") or {}): await safe_edit(q, *app_sl_list_view(a_)); return
+        if a.startswith("asld:"):
+            await app_seller_set(k_, kind, ""); audit(uid, f"satyjylink {k_} {kind} -")
+            await safe_edit(q, *app_sl_view(app_cfg(load_db()), k_)); return
+        STATE[uid] = {"action": "asl_set", "k": k_, "kind": kind}
+        await safe_edit(q, *prompt(f"✏️ <b>{esc(str(a_['apw'][k_].get('name') or '?'))} · {SEL_CT[kind]}</b>",
+                                   "Salgyny ýaz: " + ("<code>@ulanyjyady</code> ýa-da <code>https://t.me/…</code>" if kind == "tg" else "<code>https://…</code>"), f"asl:{k_}")); return
 
     elif a in ("atk_list", "atk_closed", "arates", "anews", "anews_new", "agc", "arelay", "arelay_st", "arelay_pub", "arelay_off", "afs", "afs_key", "afs_chk", "afs_off", "afs_rules", "afs_vps", "afs_google") or a.startswith(("atk:", "atr:", "atc:", "ato:", "atp:", "anews_del:", "agd:", "agb:")):
         if not is_fo(uid):
@@ -10528,7 +10599,7 @@ def _pub_menu_old(db, uid):
 
 def home(uid):
     """1.47.55: hemmä proksi salgylary; esaslandyryja — ýeke «📱 Türkmen VPN programy» düwmesi."""
-    return px_home_text(lang_of(load_db(), uid)), (KB([[B("📱 Türkmen VPN programy", "app_v", "primary")], [B("📣 Herkese habar", "bcast")]]) if is_fo(uid) else None)
+    return px_home_text(lang_of(load_db(), uid)), (KB([[B("📱 Türkmen VPN programy", "app_v", "primary")], [B("📣 Herkese habar", "bcast"), B("📋 Komutlar", "cmds")]]) if is_fo(uid) else None)
 
 async def credit_ref(c, uid):
     """Doğrulama + kanal şartı tamamlanınca daveti sayar (bir kez)."""

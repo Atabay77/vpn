@@ -50,10 +50,12 @@ class MsgTest {
     /** 1.47.52: chat / bilet habary ping hasabatlarynyň yzynda garaşmaýar (haýal internetde 3 minut «⏳» galýardy). */
     @Test fun chatJumpsQueue() {
         fun q(vararg k: String) = org.json.JSONArray().apply { k.forEachIndexed { i, x -> put(org.json.JSONObject().put("k", x).put("n", i).toString()) } }
-        assertEquals(2, Msg.pickNext(q("pr", "pr", "gp", "pr", "tk")))
-        assertEquals(1, Msg.pickNext(q("pr", "tk", "gp")))          // ulanyjynyň öz habarlary öz arasynda gezek boýunça
-        assertEquals(0, Msg.pickNext(q("pr", "pe", "reach")))       // hemmesi hasabat — adaty gezek
-        assertEquals(0, Msg.pickNext(org.json.JSONArray().put("bozuk")))
+        assertEquals(2, Msg.pickPrio(q("pr", "pr", "gp", "pr", "tk")))
+        assertEquals(1, Msg.pickPrio(q("pr", "tk", "gp")))          // ulanyjynyň öz habarlary öz arasynda gezek boýunça
+        assertEquals(-1, Msg.pickPrio(q("pr", "pe", "reach")))      // 1.47.56: ulanyjy habary ýok — chat akymy garaşýar
+        assertEquals(1, Msg.pickRest(q("gp", "pr", "tk", "pe")))    // hasabat akymy chat habarlaryna degmeýär
+        assertEquals(-1, Msg.pickRest(q("gp", "adm")))
+        assertEquals(0, Msg.pickRest(org.json.JSONArray().put("bozuk")))
     }
 
     @Test fun codeAndMeta() {

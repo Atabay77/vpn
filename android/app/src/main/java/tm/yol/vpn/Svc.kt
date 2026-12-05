@@ -291,11 +291,11 @@ object State {
         ms = got[pick] ?: 0L
         return pick
     }
-    /** 1.47.53: Premium sanawy (mugt däl) — soňky 2 minutda ms beren bolsa derrew iň çaltysy, ýogsa ilkinji jogap beren. Premium ýok / hiç biri jogap bermese — null (adaty saýlaw). */
+    /** 1.47.53: Premium sanawy (mugt däl) — soňky 10 minutda (1.47.56) ms beren bolsa derrew iň çaltysy, ýogsa ilkinji jogap beren. Premium ýok / hiç biri jogap bermese — null (adaty saýlaw). */
     internal fun premFirst(c: List<Server>): Server? {
         val pc = c.filter { it.hp !in Sub.free && !bad(it) && !ruOf(it) }
         if (pc.isEmpty()) return null
-        if (System.currentTimeMillis() - pingAt < 120_000L)
+        if (System.currentTimeMillis() - pingAt < 600_000L)   // 1.47.56: 10 minut (Premium serwerler durnukly) — derrew birikilsin
             pc.filter { (pings[it.key] ?: -1L) > 0 }.minByOrNull { pings[it.key] ?: Long.MAX_VALUE }?.let { ms = pings[it.key] ?: 0L; return it }
         var first: Server? = null
         pingAll(pc, each = { s, v -> if (v > 0 && first == null) { synchronized(this) { if (first == null) first = s } } }, stop = { _, v -> v > 0 }, maxWaitMs = 8000)
@@ -507,7 +507,9 @@ class Svc : VpnService() {
             // 1.16: her birikmede ilki abuna täzelenýär (iň köp 5 sn). Gijä galsa — häzirki sanawdan iň çalt jogap bereni saýlanýar
             val app = applicationContext
             val th = Thread { runCatching { if (Sub.refresh(app, 5000)) Msg.events.add(org.json.JSONObject().put("k", "srv")) } }.apply { isDaemon = true; start() }
-            th.join(5000)
+            // 1.47.56: Premium (awtomatik) — abuna täzelenmesine garaşylmaýar (fonda täzelenýär), derrew Premium serwere
+            val quick = Lic.prem(this) && !State.pubg(this) && State.selKey(this).let { it == "auto:p" || it == "auto:b" } && Sub.list.isNotEmpty()
+            if (!quick) th.join(5000)
             val slow = th.isAlive
             if (Sub.list.isEmpty()) Sub.load(this)
             if (!want || g != gen) return

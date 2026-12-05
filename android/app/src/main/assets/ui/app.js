@@ -10,11 +10,11 @@
     set(k, v) { try { localStorage.setItem('tv.' + k, JSON.stringify(v)); } catch (e) {} }
   };
   const DAY = 86400000;
-  // fon: 6 ýer yzly-yzyna 10 minutda bir çalyşýar (Garaşsyzlyk / Bagt köşgi / Älem / Derweze / Ýangyýala / Merw — 1.47.54), gündiz, agşam we gije görnüşi
+  // 1.47.56: fon — diňe Derweze (3 surat: gündiz / agşam / gije), günde bir gezek çalyşýar (eýesiniň islegi); gün dowamynda üýtgemeýär
   (function bgDay() {
-    const d = new Date(), n = Math.floor(d.getTime() / 600000) % 6, r = document.documentElement.style;
-    r.setProperty('--bgN', 'url(img/bg' + n + '_n.jpg)'); r.setProperty('--bgD', 'url(img/bg' + n + '_d.jpg)'); r.setProperty('--bgS', 'url(img/bg' + n + '_s.jpg)');
-    setTimeout(bgDay, 600000);
+    const d = new Date(), n = Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / DAY) % 3, u = 'url(img/bg3_' + ['d', 's', 'n'][n] + '.jpg)', r = document.documentElement.style;
+    r.setProperty('--bgN', u); r.setProperty('--bgD', u); r.setProperty('--bgS', u);
+    const nx = new Date(d); nx.setHours(24, 0, 5, 0); setTimeout(bgDay, Math.max(60000, nx - d));
   })();
   const dayKey = (t) => { const x = new Date(t); return x.getFullYear() + '-' + (x.getMonth() + 1) + '-' + x.getDate(); };
   const two = (n) => (n < 10 ? '0' : '') + n;
@@ -49,7 +49,7 @@
   let lastSt = 'off', lastOn = 0, lastRx = 0, sessKB = 0;
   let PH = LS.get('ph', {});   // başgalaryň profil suratlary: telefon → {d, at}
   const phAsked = {};
-  let A = null;         // admin paneli: botdan gelen ýagdaý (biletler, ulanyjylar, açarlar…)
+  let A = LS.get('admA', null);   // admin paneli: botdan gelen ýagdaý (biletler, ulanyjylar, açarlar…); 1.47.56: soňky ýagdaý saklanýar — panel derrew açylýar, täzesi gelende çalşylýar
   let admAt = 0, admPend = 0;
   const ADM_PAGES = ['admin', 'adm_t', 'adm_u', 'adm_b', 'adm_k', 'adm_kd', 'adm_x', 'adm_l', 'adm_s', 'adm_st', 'adm_ai', 'adm_or', 'adm_bn'];
   const act = (a, o) => { NB.adm(JSON.stringify(Object.assign({ a }, o || {}))); if (!admPend) admPend = Date.now(); if (a !== 'get' && a !== 'alog') alogPush('a', a + ' ' + JSON.stringify(o || {}).slice(0, 90)); };
@@ -487,11 +487,11 @@
         const mine = m.i === me, nm = mine ? this.meName : m.n || '?', lvq = mine ? (LS.get('lvl', {}) || {}).lv || 0 : lvOf(m.i, m.lv), rt = rkT(lvq);
         const ph = mine ? s.photo : thumbOf(m.i);   // 1.47.45: profilden gelen surat hem
         return { name: nm + (mine ? ' · ' + tx.g_you : ''), ini: ini(nm), bg: mine ? '#E0B04A' : colorOf(m.i), nc: mine ? '#06100B' : colorOf(m.i), photo: ph, hasPh: !!ph, noPh: !ph,
-          dev: m.i, t: m.st ? '' : GE.E[m.id] != null ? GE.E[m.id] : m.t, time: (GE.E[m.id] != null ? tx.m_edited + ' ' : '') + this.hm((m.time || 0) * 1000 || now) + (m.pend ? ' ⏳' : '') + (m.v ? ' · v' + String(m.v).slice(0, 10) : ''), gk: m.id, cls: mine ? 'gm-me' : 'gm-o', bcls: (mine ? 'gb-me' : 'gb-o') + (isOwnShown(m.i) ? ' rkbo' : lvq >= 2 ? ' rkb' + rt : ''), canDel: false,   // 1.47.54: derejä görä reňkli habar gutusy del: null,
+          dev: m.i, t: m.st ? '' : GE.E[m.id] != null ? GE.E[m.id] : m.t, time: (GE.E[m.id] != null ? tx.m_edited + ' ' : '') + this.hm((m.time || 0) * 1000 || now) + (m.pend ? ' ⏳' : '') + (m.v ? ' · v' + String(m.v).slice(0, 10) : ''), gk: m.id, cls: mine ? 'gm-me' : 'gm-o', bcls: (mine ? 'gb-me' : 'gb-o') + (lvq >= 2 ? ' rkb' + rt : ''), canDel: false,   // 1.47.54: derejä görä reňkli habar gutusy (1.47.56: eýesi hem — öz derejesiniň gutusy) del: null,
           prof: () => this.openProf(m.i), isO: isOwnShown(m.i), isA: roleOf(m.i) === 'a', isS: roleOf(m.i) === 's', isP: isPrem(m.i), isB: isUban(m.i), ncls: isOwnShown(m.i) ? 'goldtxt' : (lvq ? rkNm(rt) : ''), fr: '', hasFr: !!lvq && !isOwnShown(m.i), frN: String(rt), frCls: rt >= 10 ? 'frx' : '',   // 1.47: surat çarçuwa
           isSt: !!m.st, st: m.st || '', hasImg: !!(m.pi && GI[m.pi]), img: (m.pi && GI[m.pi]) || '', zoom: () => this.setState({ zoom: GI[m.pi] || '' }),
           hasRp: !!(m.rp && m.rp.n), rpN: m.rp ? m.rp.n : '', rpT: m.rp ? m.rp.t : '', rpI: m.rp ? m.rp.i || '' : '',
-          hasLv: isOwnShown(m.i) ? false : roleOf(m.i) === 'o' ? true : lvq >= 2, lv: String(rt),
+          hasLv: roleOf(m.i) === 'o' ? true : lvq >= 2, lv: String(rt),   // 1.47.56: OWNER ýazgysynyň ýanynda derejesi hem
           rx: rxList(RXG, m.id, me, (e) => this.gReact(m.id, e)), hasRx: !!RXG[m.id] && Object.keys(RXG[m.id]).length > 0,
           rxOpen: s.rxFor === m.id, rxPick: RX_E.map((e) => ({ e, go: () => { this.setState({ rxFor: null }); this.gReact(m.id, e); } })).concat([{ e: '➕', go: () => this.setState({ rxFor: null, rxAll: { k: 'g', id: m.id } }) }]), rpGo: () => this.replyTo(m.id) };
       });
@@ -962,7 +962,9 @@
         if (tab === 'free' && FHID) { r.srvList = []; r.gList = []; r.svEmpty = false; }
         r.svOwnNote = tab === 'free' && FHID ? ({ ru: '👁 Бесплатные серверы видите только вы (владелец). Пользователи видят только «Авто».', tr: '👁 Ücretsiz sunucuları sadece siz (sahip) görüyorsunuz. Kullanıcılar sadece «Otomatik» görür.' }[s.lang]
           || '👁 Mugt serwerleri diňe siz (eýesi) görýärsiňiz. Ulanyjylar diňe «Awtomatik» görýär.') : '';   // 1.46.7: mugt serwerler görünmeýär — diňe «Awtomatik» (basanda iň gowusyna birikýär)
-        r.svTabs = (FHID ? [['prem', '👑 Premium', 'seg-prem'], ['pubg', '👑 PUBG', 'seg-prem']] : PF ? [['free', 'Free', ''], ['prem', '👑 Premium', 'seg-prem'], ['pubg', '👑 PUBG', 'seg-prem']] : [['free', 'Free', ''], ['prem', '👑 Premium', 'seg-prem'], ['pubg', '👑 PUBG', 'seg-prem']]).map((q) => ({ t: q[1], cls: (tab === q[0] ? 'seg-on' : 'seg-off') + ' ' + q[2], p: tab === q[0] ? 'true' : 'false', pick: () => this.setState({ svTab: q[0] }) }));
+        r.svTabs = (FHID ? [['prem', '👑 Premium', 'seg-prem'], ['pubg', '👑 PUBG', 'seg-prem']] : PF ? [['free', 'Free', ''], ['prem', '👑 Premium', 'seg-prem'], ['pubg', '👑 PUBG', 'seg-prem']] : [['free', 'Free', ''], ['prem', '👑 Premium', 'seg-prem'], ['pubg', '👑 PUBG', 'seg-prem']]).map((q) => ({ k: q[0], t: q[1], cls: tab === q[0] ? 'on' : '', p: tab === q[0] ? 'true' : 'false', pick: () => this.setState({ svTab: q[0] }) }));
+        { const ti = Math.max(0, r.svTabs.findIndex((x) => x.k === tab));   // 1.47.56: baş sahypadaky Premium · Auto · Free ýaly süýşýän düwme
+          r.svSegCls = (r.svTabs.length === 2 ? 'n2 ' : '') + 'i' + ti + ' ' + (tab === 'free' ? 'tf' : tab === 'pubg' ? 'tg' : 'tp'); }
         r.svPremBan = !PR && PF && tab !== 'free';
         // 1.46.4: awtomatik — Free bölüminde diňe mugt serwerler, Premium bölüminde diňe Premium serwerler
         { const autoP = !!s.autoP && PR, here = s.pick < 0 && (PF ? (PR ? autoP : true) : (tab === 'free' ? !autoP : autoP));
@@ -1215,12 +1217,11 @@
         if (dd) { r.coreCls = 'core-dead'; r.stCls = 'st-dead'; r.statusText = tx.dead_t; r.hintText = r.deadOn ? '' : tx.dead_h; }
         r.deadSrv = () => this.setState({ page: 'servers' }); r.deadRe = () => { try { NB.connect(); } catch (e) {} this.setState({ dead: false }); }; }
       { const stR = s.st, PRr = !!INFO.prem || !!s.hasKey;
-        { const ST = (A && A.stats) || {};   // 1.47.54: biletler ýok — ýokardaky san: ulanyjylar / şu gün / VPN-de
-          r.admStats = [[({ ru: 'Пользователи', tr: 'Kullanıcılar' })[s.lang] || 'Ulanyjylar', ST.users || 0, '#FFD27A'], [({ ru: 'Сегодня', tr: 'Bugün' })[s.lang] || 'Şu gün', ST.today || 0, '#F3E7D0'], ['VPN', ST.vpn || 0, '#6FDB9C']].map((q) => ({ k: q[0], v: String(q[1]), c: q[2] })); }
+        { const ST = (A && A.stats) || {};   // 1.47.56: ýokardaky san: ulanyjylar / şu gün / şu gün täze gelenler (VPN-iň ýerine)
+          r.admStats = [[({ ru: 'Пользователи', tr: 'Kullanıcılar' })[s.lang] || 'Ulanyjylar', ST.users || 0, '#FFD27A'], [({ ru: 'Сегодня', tr: 'Bugün' })[s.lang] || 'Şu gün', ST.today || 0, '#F3E7D0'], [({ ru: 'Новые сегодня', tr: 'Bugün yeni' })[s.lang] || 'Şu gün täze', ST.new || 0, '#6FDB9C']].map((q) => ({ k: q[0], v: String(q[1]), c: q[2] })); }
         if (s.page === 'chat' && !this._noChatT) { this._noChatT = setTimeout(() => { this._noChatT = 0; this.setState({ page: 'global' }); }, 0); }   // 1.47.54: biletler ýok — köne bildirişler Global chata
-        // 1.47.53: bar bolan 8 burç: birikilýärkä çalt aýlanýar we tolkun ýaly daşa ýaýrap ýygnanýar; birikende haýal (tizlenip-haýallap) aýlanýar,
-        // wagtal-wagtal ýaýrap ýygnanýar; Premium — altyn ýalpyldy
-        r.ringCls = 'ring' + (stR === 'wait' ? ' ring-fast rg-wait' : stR === 'on' ? ' rg-on' + (PRr ? ' rg-prem' : '') : ' rg-off'); }
+        // 8 burç bilen halka: adaty haýal aýlanýar, birikilýärkä çalt
+        r.ringCls = 'ring' + (stR === 'wait' ? ' ring-fast' : ''); }   // 1.47.56: eýesiniň islegi — öňki (1.47.52) aýlanýan halka gaýtaryldy
       { r.ksHold = !!s.ks && pg === 'main'; r.ksRe = () => NB.connect(); r.ksOff = () => { try { NB.vpnOff(); } catch (e) {} };
         if (Array.isArray(r.opts)) { const sn = r.opts.find((o) => o.t === tx.s_snd), kon = !!(s.kson != null ? s.kson : INFO.kson);
           if (sn) { r.opts.push(Object.assign({}, sn, { i1: 'M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z', i2: 'M9 12l2 2 4-4', t: tx.ks_t, s: tx.ks_s, aria: kon ? 'true' : 'false', swCls: kon ? 'sw-on' : '', d: '0.5',
@@ -1520,7 +1521,7 @@
       if (pw.length < 2) { C.setState({ admErr: tx.ad_bad, admShakeK: s.admShakeK + 1 }); return; }
       act('login', { pw }); C.setState({ admPw: '', admErr: tx.k_wait, admLogging: true });
     };
-    C.admExit = () => { act('logout'); admPend = 0; A = null; C.setState({ admOn: false, page: 'main' }); C.say('🔒 ' + C.T()[C.state.lang].ad_closed); };
+    C.admExit = () => { act('logout'); admPend = 0; A = null; LS.set('admA', null); C.setState({ admOn: false, page: 'main' }); C.say('🔒 ' + C.T()[C.state.lang].ad_closed); };
     C.tkToggle = () => {
       const t = A && A.tk.find((x) => x.id === C.state.admT); if (!t) return;
       act(t.st === 'closed' ? 'reopen' : 'close', { tid: t.id }); t.st = t.st === 'closed' ? 'open' : 'closed'; TKO[String(t.id)] = { st: t.st, at: Date.now() }; C.setState({ admTick: (C.state.admTick || 0) + 1 });
@@ -1807,10 +1808,10 @@
           up.admLogging = false; up.admShakeK = (s.admShakeK || 0) + 1;
           up.admErr = e.err === 'busy' ? tx.ad_busy : e.err === 'lock' ? tx.ad_locked.replace('{s}', String(e.s || 600)) : tx.ad_bad;
           if (e.err === 'lock') up.admLock = t + (e.s || 600) * 1000;
-        } else { A = null; up.admOn = false; if (ADM_PAGES.indexOf(s.page) >= 0) up.page = 'main'; C.say('🔒 ' + (e.err === 'busy' ? tx.ad_busy : tx.ad_closed)); }
+        } else { A = null; LS.set('admA', null); up.admOn = false; if (ADM_PAGES.indexOf(s.page) >= 0) up.page = 'main'; C.say('🔒 ' + (e.err === 'busy' ? tx.ad_busy : tx.ad_closed)); }
         return;
       }
-      const d = e.d || {}; A = d; INFO.admMe = d.me; INFO.adm = true;
+      const d = e.d || {}; A = d; INFO.admMe = d.me; INFO.adm = true; LS.set('admA', d);
       Object.keys(TKO).forEach((id) => { if (Date.now() - TKO[id].at > 120000) { delete TKO[id]; return; } const t0 = (A.tk || []).find((x) => String(x.id) === id); if (t0) t0.st = TKO[id].st; });   // 1.46.7: ýapan biletim köne maglumat bilen gaýtadan açylmasyn
       if (Array.isArray(d.alog)) up.alog = d.alog;   // 1.46.7
       if (d.uinfo && d.uinfo.dev) up.uInfo = d.uinfo;   // 1.47: ulanyjy maglumaty
