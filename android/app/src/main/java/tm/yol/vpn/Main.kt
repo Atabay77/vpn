@@ -271,6 +271,7 @@ open class Main : Activity() {
                 .put("osel", Sub.osel).put("tg", Sub.tg).put("rt", runCatching { JSONObject(Sub.rt) }.getOrNull() ?: JSONObject.NULL).put("pbuy", runCatching { JSONArray(Sub.pbuy) }.getOrNull() ?: JSONArray()).put("prem", Lic.prem(c)).put("pexp", Lic.exp(c) ?: -1L).put("pdevs", JSONArray(Lic.premDevs().toList())).put("pfree", Sub.free.isNotEmpty())
                 .put("dl", Sub.upd["l"]?.second?.takeIf { Upd.isLink(it) } ?: (Sub.upd["all"] ?: Sub.upd["64"] ?: Sub.upd["32"])?.let { runCatching { Sub.fileUrl(it.second) }.getOrNull() } ?: "")   // 1.44.3: salgy bar bolsa şol
                 .put("roles", JSONObject().apply { Sub.roles.forEach { (d, rn) -> put(d, JSONArray().put(rn.first).put(rn.second)) } })
+                .put("sct", JSONObject().apply { Sub.sct.forEach { (d, j) -> runCatching { put(d, JSONObject(j)) } } })   // 1.47.53
                 .put("uban", Lic.banned(c)).put("clone", Lic.clone(c)).put("lite", lite(c)).put("gpin", runCatching { JSONObject(Sub.pin) }.getOrNull() ?: JSONObject.NULL)
                 .put("nkb", Lic.bonus(c)).put("kson", Lic.kill(c))
                 .put("disg", runCatching { packageManager.getComponentEnabledSetting(android.content.ComponentName(c, "tm.yol.vpn.Calc")) == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED }.getOrDefault(false))

@@ -54,6 +54,7 @@ object Sub {
     @Volatile var ubans: Set<String> = emptySet()                      // doly gadagan edilenler (diňe VPN, 20 min)
     @Volatile var pin = ""   // 1.46.4: Global chatda berkidilen habar (JSON: id, n, t)
     @Volatile var roles: Map<String, Pair<String, String>> = emptyMap()   // telefon → (o = owner / a = admin, nik)
+    @Volatile var sct: Map<String, String> = emptyMap()   // 1.47.53: satyjy → {"tg","imo","link"} (JSON) — «Satyja ýaz» platformalary
     @Volatile var kn: Map<String, Int> = emptyMap()                    // key özeti → näçe telefon ulanyp biler (1.16)
     @Volatile var news: List<Triple<String, Long, String>> = emptyList() // (kimlik, wagt, JSON {t,x}) — botdan habarlar
     @Volatile var online = 0                                            // häzir VPN-de näçe adam (bot hasaplaýar)
@@ -78,7 +79,7 @@ object Sub {
     /** Botun yazdığı gizli satırlar: «#tvk: özet bitiş» ve «#tvu64: sürüm dosya». */
     fun meta(text: String) {
         val k = HashMap<String, Long>(); val u = HashMap<String, Pair<String, String>>(); var a: Pair<String, String>? = null
-        val kd = HashMap<String, String>(); val kn2 = HashMap<String, Int>(); val rl = HashMap<String, Pair<String, String>>(); val ub = HashSet<String>(); val nw = ArrayList<Triple<String, Long, String>>(); var on = 0; var se = 60; var fa = false; var fc = ""; var aiOn = false; val bn = HashSet<String>(); var rel = ""; var fp = ""; var fk = ""; var fd = "(default)"; var fb = ""; val fr = HashSet<String>(); val bo = HashSet<String>(); var pk: HashSet<String>? = null; var pn = ""
+        val kd = HashMap<String, String>(); val kn2 = HashMap<String, Int>(); val rl = HashMap<String, Pair<String, String>>(); val sc = HashMap<String, String>(); val ub = HashSet<String>(); val nw = ArrayList<Triple<String, Long, String>>(); var on = 0; var se = 60; var fa = false; var fc = ""; var aiOn = false; val bn = HashSet<String>(); var rel = ""; var fp = ""; var fk = ""; var fd = "(default)"; var fb = ""; val fr = HashSet<String>(); val bo = HashSet<String>(); var pk: HashSet<String>? = null; var pn = ""
         var os2 = false; var gp2 = false; var rt2 = ""; var pb2 = ""; var um2 = false; var as2 = false
         for (l in body(text).lineSequence()) {
             val p = l.trim().split(Regex("\\s+"))
@@ -99,6 +100,8 @@ object Sub {
             if (p.size >= 2 && p[0] == "#tvfree:") fr.addAll(p[1].split(',').map { it.trim() }.filter { it.contains(':') })
             if (p.size >= 3 && p[0] == "#tvrole:" && Regex("^[0-9a-f]{12}$").matches(p[1]) && p[2] in setOf("o", "a", "s"))   // 1.43: s — Premium satyjy
                 rl[p[1]] = p[2] to runCatching { String(android.util.Base64.decode(p.getOrElse(3) { "" }, android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING), Charsets.UTF_8).take(32) }.getOrDefault("")
+            if (p.size >= 3 && p[0] == "#tvsc:" && Regex("^[0-9a-f]{12}$").matches(p[1]))   // 1.47.53
+                runCatching { sc[p[1]] = org.json.JSONObject(String(android.util.Base64.decode(p[2], android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING), Charsets.UTF_8)).toString() }
             if (p.size >= 2 && p[0] == "#tvpin:") pn = runCatching { String(android.util.Base64.decode(p[1], android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING), Charsets.UTF_8) }.getOrDefault("")   // 1.46.4: chatda berkidilen habar
             if (p.size >= 2 && p[0] == "#tvuban:") ub.addAll(p[1].split(',').filter { it.isNotBlank() })
             if (p.size >= 2 && p[0] == "#tvon:") on = p[1].toIntOrNull() ?: 0
@@ -114,7 +117,7 @@ object Sub {
             if (p.size >= 2 && p[0] == "#tvad:") a = p[1] to Cfg.dec(p.getOrElse(2) { "" })
         }
         osel = os2; gp = gp2; rt = rt2; pbuy = pb2; updSite = um2; autoSw = as2
-        keys = k; upd = u; ad = a; kdev = kd; kn = kn2; roles = rl; ubans = ub; news = newsFs ?: nw; online = on; sess = se; fast = fa; fcmApp = fc; ai = aiOn; bans = bn; relay = rel; fsProj = fp; fsKey = fk; fsDb = fd; fsBase = fb; free = fr; both = bo; pkeys = pk; pin = pn
+        keys = k; upd = u; ad = a; kdev = kd; kn = kn2; roles = rl; sct = sc; ubans = ub; news = newsFs ?: nw; online = on; sess = se; fast = fa; fcmApp = fc; ai = aiOn; bans = bn; relay = rel; fsProj = fp; fsKey = fk; fsDb = fd; fsBase = fb; free = fr; both = bo; pkeys = pk; pin = pn
     }
 
     /** Abonelik metnini sunucu listesine çevirir (desteklenmeyen satırlar atlanır). */

@@ -990,11 +990,21 @@
         const slv = Object.keys(RL).filter((d) => (RL[d][0] === 's' || (INFO.osel && RL[d][0] === 'o')) && d !== me1).sort((a, b) => (RL[a][0] === 'o' ? -1 : 0) - (RL[b][0] === 'o' ? -1 : 0)), PQ = LS.get('preqTo', null);   // 1.47.30: eýesi hem satyjy (ýokarda)
         const pqOn = PQ && PQ.d && Date.now() - (PQ.at || 0) < 7 * 86400000 && !PR;
         r.pSellers = (slv.length ? slv : Object.keys(RL).filter((d) => RL[d][0] === 'o' && d !== me1))
-          .map((d) => Object.assign(ava(d), { name: nm2(d, RL[d][1]), isO: RL[d][0] === 'o', isS: RL[d][0] === 's',
-            go: () => { this.setState({ psh: false });
+          .map((d) => { const tv = () => {   // programmanyň içinde (Türkmen VPN) ýazmak — öňki ýaly
               if (pqOn) { this.say('👑 ' + ({ ru: 'Вы уже отправили запрос продавцу — пишите ему', tr: 'Zaten bir satıcıya istek gönderdiniz — ona yazın' }[s.lang] || 'Siz eýýäm satyja haýyş iberdiňiz — şoňa ýazyň')); this.openDm(PQ.d); return; }
-              LS.set('preqPend', { d, plan, at: Date.now() }); this.say('👑 ' + tx.pr_writeQ); this.openDm(d); } }));   // 1.47.31: haýyş ilkinji habar bilen gidýär
+              LS.set('preqPend', { d, plan, at: Date.now() }); this.say('👑 ' + tx.pr_writeQ); this.openDm(d); };   // 1.47.31: haýyş ilkinji habar bilen gidýär
+            return Object.assign(ava(d), { d, tv, name: nm2(d, RL[d][1]), isO: RL[d][0] === 'o', isS: RL[d][0] === 's',
+            go: () => { this.setState({ psh: false });
+              const SC = (INFO.sct || {})[d] || {};   // 1.47.53: satyjynyň daşky platformalary bar bolsa — saýlaw (Türkmen VPN hemişe ýokarda)
+              if (SC.tg || SC.imo || SC.link) { this.setState({ scSel: d }); return; }
+              tv(); } }); });
         r.pSellEmpty = !r.pSellers.length;
+        { // 1.47.53: «Satyja ýaz» → platforma saýla: Türkmen VPN (programmanyň içinde, ýokarda), Link, imo, Telegram (satyjy /satyjylink bilen bellän bolsa)
+          const sd = s.scSel, SC = sd ? ((INFO.sct || {})[sd] || {}) : {}, L3 = { tk: ['Programmanyň içinde ýaz', 'Satyja nirede ýazmaly?'], ru: ['Написать в приложении', 'Где написать продавцу?'], tr: ['Uygulama içinde yaz', 'Satıcıya nereden yazılsın?'] }[s.lang] || ['Programmanyň içinde ýaz', 'Satyja nirede ýazmaly?'];
+          const TGI = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#2AABEE"/><path d="M11 23.5l22-8.6c1-.4 1.9.2 1.6 1.7l-3.7 17.5c-.3 1.2-1 1.5-2 .9l-5.6-4.1-2.7 2.6c-.3.3-.6.6-1.2.6l.4-5.7 10.4-9.4c.5-.4-.1-.6-.7-.2l-12.8 8.1-5.5-1.7c-1.2-.4-1.2-1.2.2-1.7z" fill="#fff"/></svg>');
+          r.scOn = !!sd; r.scX = () => this.setState({ scSel: null }); r.scT = L3[1]; r.scName = sd ? nm2(sd, (RL[sd] || [])[1]) : '';
+          r.scList = !sd ? [] : [{ ic: 'img/logo.png', t: 'Türkmen VPN', st: L3[0], cls: 'sc-tv', go: () => { this.setState({ scSel: null }); const x = (r.pSellers || []).find((q) => q.d === sd); if (x) x.tv(); else this.openDm(sd); } }]
+            .concat([['link', 'img/link.png', 'Link'], ['imo', 'img/imo.png', 'imo'], ['tg', TGI, 'Telegram']].filter((q) => SC[q[0]]).map((q) => ({ ic: q[1], t: q[2], st: String(SC[q[0]]).replace(/^https?:\/\//, '').slice(0, 40), cls: '', go: () => { this.setState({ scSel: null }); NB.open(SC[q[0]]); } }))); }
         // 1.43: ilki tarif → «Satyn al», soň satyjylar
         const pq = r.pPlans.find((q) => q.k === plan) || r.pPlans[1];
         r.pStep1 = (s.pstep || 1) === 1; r.pStep2 = !r.pStep1; r.pBuyT = pq.price + ' TMT';
@@ -1190,6 +1200,17 @@
       { const dd = !!s.dead && s.st === 'on'; r.deadOn = dd && pg === 'main';
         if (dd) { r.coreCls = 'core-dead'; r.stCls = 'st-dead'; r.statusText = tx.dead_t; r.hintText = r.deadOn ? '' : tx.dead_h; }
         r.deadSrv = () => this.setState({ page: 'servers' }); r.deadRe = () => { try { NB.connect(); } catch (e) {} this.setState({ dead: false }); }; }
+      { // 1.47.53: düwmäniň daşyndaky halka — birikilýärkä ýuwaşdan dolýar, birikende galan wagta görä azalýar (Premium — altyn, mugt — ýaşyl)
+        const stR = s.st, PRr = !!INFO.prem || !!s.hasKey, C0 = 603.19;
+        if (stR === 'wait') { if (!this._rgW) this._rgW = Date.now(); } else this._rgW = 0;
+        let f = 0;
+        if (stR === 'wait') f = Math.min(0.95, 1 - Math.exp(-(Date.now() - this._rgW) / 5000));
+        else if (stR === 'on') {
+          if (PRr) { const pe = +INFO.pexp || 0; if (pe <= 0) f = 1; else { const dl = (pe - Date.now()) / 86400000; f = Math.max(0.03, Math.min(1, dl / (dl > 31 ? 366 : dl > 7 ? 31 : 7))); } }
+          else f = s.nolim ? 1 : Math.max(0.02, Math.min(1, (s.left || 0) / (SESS * 60)));
+        }
+        r.rgOn = (stR === 'wait' || stR === 'on') && !(s.dead && stR === 'on'); r.rgP = r.rgOn && PRr; r.rgF = r.rgOn && !PRr;
+        r.rgOff = (C0 * (1 - f)).toFixed(1); r.rgW = stR === 'wait' ? ' rg-wait' : ''; }
       { r.ksHold = !!s.ks && pg === 'main'; r.ksRe = () => NB.connect(); r.ksOff = () => { try { NB.vpnOff(); } catch (e) {} };
         if (Array.isArray(r.opts)) { const sn = r.opts.find((o) => o.t === tx.s_snd), kon = !!(s.kson != null ? s.kson : INFO.kson);
           if (sn) { r.opts.push(Object.assign({}, sn, { i1: 'M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z', i2: 'M9 12l2 2 4-4', t: tx.ks_t, s: tx.ks_s, aria: kon ? 'true' : 'false', swCls: kon ? 'sw-on' : '', d: '0.5',

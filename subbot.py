@@ -976,6 +976,9 @@ def app_meta(cfg):
             seen_.add(dv); u_ = devs_.get(dv) or {}
             nk_ = u_.get("nk") or u_.get("nick") or x.get("name") or ""
             out.append(f"#tvrole: {dv} {'o' if x.get('role') == 'f' else ('s' if x.get('perm') == 'sel' else 'a')} " + base64.urlsafe_b64encode(nk_[:32].encode()).decode().rstrip("="))   # 1.43: s — Premium satyjy
+            ct_ = {k_: v_ for k_, v_ in (x.get("ct") or {}).items() if k_ in SEL_CT and v_}
+            if ct_ and (x.get("role") == "f" or x.get("perm") == "sel"):   # 1.47.53: satyja ýazmak — Telegram / imo / Link salgylary (/satyjylink)
+                out.append(f"#tvsc: {dv} " + base64.urlsafe_b64encode(json.dumps(ct_, ensure_ascii=False).encode()).decode().rstrip("="))
     if not cfg.get("gai_off"):   # 1.47.46: Global chat AI-sy — 🛡 ADMIN nyşany (diňe görnüş; AI telefon däl, hiç zat edip bilmeýär)
         out.append(f"#tvrole: {GAI_DEV} a " + base64.urlsafe_b64encode(GAI_NAME.encode()).decode().rstrip("="))
     rel = app_relay_pub(cfg)   # 1.42: telefonlar öňdäki VPS-e (bellenen bolsa) — maglumat bazada (botuň VPS-i)
@@ -4127,6 +4130,8 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 
 ═══ ÝYGY SORAGLAR — ŞEÝLE JOGAP BER ═══
 • «VPN kody beriň», «kod beräýiň», «açar beriň», «kod nirede» — Türkmen VPN-de kod ýazmak GEREK DÄL: programmany açyň → baş sahypada uly düwmä basyň (ýa-da aşakdaky «Awtomatik» kartasy) — mugt serwere özi birikýär. Wagt çäksiz isleseler — «👑 Premium». Açar satylmaýar (diňe sowgat: dost çagyrmak, günlük sowgat).
+  1.47.53-den: Premium → tarif → satyjy saýlanda «Nirede ýazmaly?» penjiresi: ýokarda «Türkmen VPN» (programmanyň içinde ýazmak), aşagynda satyjynyň Link / imo / Telegram salgylary (satyjy bellän bolsa).
+  1.47.53-den: Premium-da «Awtomatik» garaşdyrmaýar — ilki jogap beren Premium serwere derrew birikýär. Uly düwmäniň daşyndaky halka: birikilýärkä dolýar, birikende galan wagt boýunça azalýar (Premium — altyn halka).
   Eger ulanyjy öň töleg edendigini aýdýan bolsa we kod soraýan bolsa: «Premium satyjy tarapyndan profiliňize açylýar — baş sahypadaky «👑 Premium» bölüminde öz satyjyňyza ýazyň».
 • «Täze wersiýany ýükledim, indi näme etmeli», «täze wersiýa geçenok / açylanok / birikenok»:
   — «ULANYJY HAKDA»-daky wersiýa iň täze wersiýadan köne bolsa: «Siziň programmaňyz entek köne (vX). Täze wersiýany gurnaň: ýüklenen faýly açyp «Gurna» basyň, köne programmany pozmaň — üstünden gurnalýar».
@@ -7920,6 +7925,60 @@ def app_eu_view(a):
             + "Ham ölçüm = telefon→VPN→Frankfurt bağlantı + istek (oyundaki ms'in ~2 katı).\n"
             + "<code>/pubgms 100</code> — sınırı değiştir · <code>/pubgms bol 2.5</code> — oyundaki ms ile ölçüm oranı (bir sunucuda oyunda gördüğün ms'e göre ayarla).</i>")
 
+SEL_CT = {"tg": "Telegram", "imo": "imo", "link": "Link"}   # 1.47.53: satyjynyň daşky platformalary (programmada «Türkmen VPN» hemişe ýokarda)
+SEL_CT_ALIAS = {"tg": "tg", "telegram": "tg", "imo": "imo", "link": "link", "lk": "link"}
+
+def app_ct_norm(kind, v):
+    """Satyjy salgysy: «-» — pozmak; Telegram «@ady» → https://t.me/ady; başgalary diňe http(s) salgy. Nädogry — None."""
+    v = str(v or "").strip()
+    if v in ("-", "sil", "yok", "ýok", "pozmak"): return ""
+    if kind == "tg":
+        m = re.fullmatch(r"@?([A-Za-z][A-Za-z0-9_]{3,31})", v)
+        if m: return "https://t.me/" + m.group(1)
+    return v if re.fullmatch(r"https?://[^\s<>\"']{4,300}", v) else None
+
+def app_seller_list(a):
+    """(apw açary, ýazgy) — eýesi ýokarda, soň satyjylar (ady boýunça)."""
+    L = [(k, x) for k, x in (a.get("apw") or {}).items() if apw_valid(x) and (x.get("role") == "f" or x.get("perm") == "sel")]
+    return sorted(L, key=lambda kx: (kx[1].get("role") != "f", str(kx[1].get("name") or "").lower()))
+
+async def cmd_satyjylink(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """1.47.53: /satyjylink — satyjylaryň Telegram / imo / Link salgylary (Premium → satyja ýaz → platforma saýla)."""
+    if not is_fo(u.effective_user.id): return
+    args = c.args or []; note = ""
+    L = app_seller_list(app_cfg(load_db()))
+    if len(args) >= 3:
+        kind = SEL_CT_ALIAS.get(args[1].lower())
+        try: i_ = int(args[0]) - 1
+        except Exception: i_ = -1
+        val = app_ct_norm(kind, " ".join(args[2:])) if kind else None
+        if not (0 <= i_ < len(L)): note = "⚠️ Bu numarada satıcı yok."
+        elif not kind: note = "⚠️ Platform: <code>tg</code>, <code>imo</code> ya da <code>link</code>."
+        elif val is None: note = "⚠️ Link https:// ile başlamalı (Telegram için <code>@kullanıcıadı</code> da olur). Silmek: <code>-</code>"
+        else:
+            k_ = L[i_][0]
+            def f(x):
+                e = (x.get("apw") or {}).get(k_)
+                if e is None: return
+                ct = dict(e.get("ct") or {})
+                if val: ct[kind] = val
+                else: ct.pop(kind, None)
+                e["ct"] = ct
+            app_mut(f); RUN["app_dirty"] = True
+            try: await asyncio.to_thread(app_sync, True)
+            except Exception as e: log.info("satyjylink sync: %s", e)
+            note = f"✅ {esc(str(L[i_][1].get('name') or '?'))} · {SEL_CT[kind]}: {esc(val) if val else 'silindi'}"
+            L = app_seller_list(app_cfg(load_db()))
+    rows = []
+    for n_, (k_, x) in enumerate(L, 1):
+        ct = x.get("ct") or {}
+        rows.append(f"<b>{n_}. {esc(str(x.get('name') or '?'))}</b>{' 👑' if x.get('role') == 'f' else ''}\n" + "\n".join(f"   {SEL_CT[k]}: {esc(ct[k]) if ct.get(k) else '—'}" for k in SEL_CT))
+    await c.bot.send_message(u.effective_user.id, (note + "\n\n" if note else "") +
+        "💬 <b>Satıcı platformları</b> — kullanıcı «Satyja ýaz»a basınca: 🟢 Türkmen VPN (hep en üstte), sonra bunlar\n"
+        f"<blockquote expandable>{chr(10).join(rows) or 'Satıcı yok.'}</blockquote>\n"
+        "<code>/satyjylink 1 tg @kullanici</code>\n<code>/satyjylink 1 imo https://…</code>\n<code>/satyjylink 1 link https://…</code>\n"
+        "Silmek: <code>/satyjylink 1 imo -</code>\n<i>1.47.53 ve üstü sürümlerde görünür.</i>", parse_mode="HTML", disable_web_page_preview=True)
+
 async def cmd_chathiz(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """1.47.53: /chathiz — soňky Global chat habarlarynyň gijikmesi (telefon → relay → bot → chat)."""
     if not is_fo(u.effective_user.id): return
@@ -7973,6 +8032,7 @@ CMD_HELP = {
     "unadmin": "Kurucu yetkisini bırakmak",
     "acilkod": "Acil kurtarma kodları (asıl kurucu)",
     "owner2": "Owner 2 ekle / kaldır (asıl kurucu)",
+    "satyjylink": "Satıcıların Telegram / imo / Link linkleri (Premium → satıcıya yaz)",
     "chathiz": "Global chat gecikmesi: telefon → sunucu → bot → chat (saniye)",
     "tazelenme": "Zorunlu güncelleme aç / durdur · <code>/tazelenme site</code> / <code>program</code> — yeni sürüm nereden insin",
     "sayt": "İndirme sitesi adresi (da.gd/tmvpn2)",
@@ -14331,6 +14391,7 @@ def main():
     app.add_handler(CommandHandler("pubgms", cmd_pubgms))   # 1.47.18
     app.add_handler(CommandHandler("tazelenme", cmd_tazelenme))   # 1.47.27
     app.add_handler(CommandHandler("chathiz", cmd_chathiz))   # 1.47.53
+    app.add_handler(CommandHandler("satyjylink", cmd_satyjylink))   # 1.47.53
     app.add_handler(CommandHandler("chatgorag", cmd_chatgorag))   # 1.47.31
     app.add_handler(CommandHandler("chatai", cmd_chatai))   # 1.47.46: Global chat AI
     app.add_handler(CommandHandler("otogecis", cmd_otogecis))   # 1.47.47: awtomatik serwer çalyşmak
