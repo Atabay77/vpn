@@ -58,6 +58,18 @@ class MsgTest {
         assertEquals(0, Msg.pickRest(org.json.JSONArray().put("bozuk")))
     }
 
+    /** 1.47.60: köne / hiç kabul edilmejek habar nobaty bökdemeýär. */
+    @Test fun staleAndPermanent() {
+        fun o(k: String, age: Long, aq: String = "") = org.json.JSONObject().put("k", k).put("ts", 10_000L - age).put("aq", aq)
+        assertEquals(false, Msg.prioStale(o("gp", 30), 10_000L))
+        assertEquals(true, Msg.prioStale(o("gp", 601), 10_000L))           // 10 minutdan köne chat setiri gitmeýär
+        assertEquals(true, Msg.prioStale(o("adm", 91, "get"), 10_000L))    // panel özi täzeden soraýar
+        assertEquals(false, Msg.prioStale(o("adm", 91), 10_000L))          // admin işi (ban, habar…) — 10 minut
+        assertEquals(false, Msg.prioStale(o("trialme", 900), 10_000L))
+        assertEquals(true, Msg.permFail(413)); assertEquals(true, Msg.permFail(400)); assertEquals(true, Msg.permFail(404))
+        assertEquals(false, Msg.permFail(429)); assertEquals(false, Msg.permFail(408)); assertEquals(false, Msg.permFail(0)); assertEquals(false, Msg.permFail(502))
+    }
+
     @Test fun codeAndMeta() {
         val c = RuntimeEnvironment.getApplication()
         c.getSharedPreferences("p", 0).edit().putString("dev", "0123456789ab").commit()

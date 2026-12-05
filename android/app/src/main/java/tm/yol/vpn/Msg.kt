@@ -378,7 +378,6 @@ object Msg {
      *  BILE iberilýär (haýsysy öň ýetse), gysga garaşma bilen; şowsuz bolsa 1.5 sn-dan gaýtadan. Bot şol kimlikli habary bir gezek goýýar. */
     private val chatLock = Object()
     @Volatile private var prioTries = 0
-    @Volatile private var prioCur = ""
     private fun chatLoop() {
         while (true) {
             val c = app ?: break
@@ -386,33 +385,68 @@ object Msg {
             synchronized(chatLock) { runCatching { chatLock.wait(if (more) 1500L else 4000L) } }
         }
     }
-    /** true — nobatda iberilmedik ulanyjy habary galdy (gaýtadan synanyşmaly). */
+    /** 1.47.60: köne (garaşyp galan) ulanyjy habary — iberilmeýär: 10 minutdan köne chat setiri (24 sagat soň çykmasyn),
+     *  90 sn-dan köne admin «get» (panel özi täzeden soraýar — haýal wagtda nobat «get»-lerden dolýardy), 10 minutdan köne admin işi. */
+    internal fun prioStale(o: JSONObject, nowS: Long): Boolean {
+        val ts = o.optLong("ts", nowS); val age = nowS - ts
+        return when (o.optString("k")) {
+            "gp" -> age > 600
+            "adm" -> age > (if (o.optString("aq") == "get") 90 else 600)
+            else -> age > 1800
+        }
+    }
+    /** 1.47.60: serwer «bu habar hiç haçan kabul edilmez» diýdi (4xx: uly / ýalňyş) — gaýtadan synanyşmak manysyz, nobaty bökdemesin. */
+    internal fun permFail(code: Int) = code in 400..499 && code != 408 && code != 429
+    private val prioN = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    @Volatile private var prioErr = ""      // soňky şowsuzlygyň sebäbi (/chathiz-de görünýär)
+    @Volatile private var prioCode = 0
+    @Volatile private var prioQn = 0
+    /** true — nobatda iberilmedik ulanyjy habary galdy (gaýtadan synanyşmaly).
+     *  1.47.60: bir habar iberilmese yzyndakylar hem synanyşylýar (öň birinji habar bökdese ähli chat / admin nobaty minutlap garaşýardy). */
     private fun flushPrio(c: Context): Boolean {
         val tp = topicBot() ?: return false
+        val nowS = System.currentTimeMillis() / 1000
+        val skip = HashSet<String>(); var left = false
         while (true) {
-            val first = synchronized(this) { JSONArray(prefs(c).getString("q", "[]")).let { val i = pickPrio(it); if (i < 0) null else it.getString(i) } } ?: return false
-            if (first != prioCur) { prioCur = first; prioTries = 0 }
-            prioTries++
-            val gp = runCatching { JSONObject(first).optString("k") }.getOrDefault("") == "gp"   // diňe chat setiri iki ýoldan bile (bot kimlik boýunça bir gezek goýýar)
+            val (first, qn) = synchronized(this) {
+                val q = JSONArray(prefs(c).getString("q", "[]")); var r: String? = null; var n = 0
+                for (i in 0 until q.length()) { val x = q.getString(i); if (runCatching { JSONObject(x).optString("k") }.getOrDefault("") in PRIO) { n++; if (r == null && x !in skip) r = x } }
+                Pair(r, n)
+            }
+            if (first == null) return left
+            prioQn = qn
+            val o = runCatching { JSONObject(first) }.getOrNull()
+            val gp = o?.optString("k") == "gp"
+            if (o == null || prioStale(o, nowS)) { drop(c, first, gp); continue }
+            prioTries = (prioN[first] ?: 0) + 1; prioN[first] = prioTries
+            prioCode = 0
             val sent = (Sub.relay.isNotEmpty() && (if (gp) postRace(tp, first, tries()) else tries().any { postRace(tp, first, listOf(it)) })) || (Fs.on() && enc(first)?.let { Fs.write("m/" + Fs.newId(), it) } == true)
-            if (!sent) { relFail(); return true }
-            relFails = 0
-            qRemove(c, first)
+            if (sent) { relFails = 0; prioN.remove(first); qRemove(c, first); continue }
+            relFail()
+            if (permFail(prioCode)) { drop(c, first, gp); continue }
+            skip.add(first); left = true
         }
+    }
+    private fun drop(c: Context, first: String, gp: Boolean) {
+        prioN.remove(first); qRemove(c, first)
+        if (gp) events.add(JSONObject().put("k", "gfail").put("why", "srv"))
     }
     private fun postRace(topic: String, first: String, ways: List<Boolean>): Boolean {
         val done = java.util.concurrent.CountDownLatch(1); val ok = java.util.concurrent.atomic.AtomicBoolean(false)
         val left = java.util.concurrent.atomic.AtomicInteger(ways.size)
         for (t in ways) Thread {
             val r = runCatching {
-                val body = enc(JSONObject(first).put("sa", System.currentTimeMillis() / 1000.0).put("na", prioTries).put("via", if (t) "vpn" else "göni").toString()) ?: return@runCatching false
+                val body = enc(JSONObject(first).put("sa", System.currentTimeMillis() / 1000.0).put("na", prioTries).put("via", if (t) "vpn" else "göni")
+                    .put("er", prioErr.take(40)).put("qn", prioQn).toString()) ?: return@runCatching false.also { prioErr = "enc" }
                 val cn = open(host() + topic, t)
                 cn.connectTimeout = 6000; cn.readTimeout = 8000
                 cn.requestMethod = "POST"; cn.doOutput = true
                 cn.setRequestProperty("Content-Type", "text/plain; charset=utf-8")
                 cn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-                val code = cn.responseCode; cn.disconnect(); code in 200..299
-            }.getOrDefault(false)
+                val code = cn.responseCode; cn.disconnect()
+                if (code !in 200..299) { prioCode = code; prioErr = "http $code" }
+                code in 200..299
+            }.getOrElse { prioErr = (it.javaClass.simpleName + " " + (if (t) "vpn" else "göni")).take(40); false }
             if (r && ok.compareAndSet(false, true)) lastVia = t
             if (r || left.decrementAndGet() == 0) done.countDown()
         }.apply { isDaemon = true }.start()
@@ -494,7 +528,7 @@ object Msg {
         val ts = maxOf(System.currentTimeMillis(), p.getLong("admTs", 0) + 1)
         p.edit().putLong("admTs", ts).apply()
         a.put("ts", ts)
-        send(c, JSONObject().put("k", "adm").put("aid", admId(pw)).put("x", encK("adm|$pw", a.toString())))
+        send(c, JSONObject().put("k", "adm").put("aid", admId(pw)).put("x", encK("adm|$pw", a.toString())).put("aq", if (a.optString("a") == "get") "get" else ""))   // 1.47.60: «aq» — köne «get» nobatda galmasyn
         if (act == "logout") p.edit().remove("apw").remove("admMe").apply()
     }
 

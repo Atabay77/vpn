@@ -4643,7 +4643,8 @@ async def app_on_msg(app, fid, o):
                 sa_ = float(o.get("sa") or 0)   # 1.47.56: telefon iberip başlan wagty — nobat (sa-ts) we ýol (rt-sa) aýry görünsin
                 row = [int(t2_), round(rt_ - ts_, 1) if ts_ and rt_ else None, round(pk_ - rt_, 1) if rt_ else None, round(t1_ - pk_, 1), round(t2_ - t1_, 1),
                        round(sa_ - ts_, 1) if sa_ and ts_ else None, round(rt_ - sa_, 1) if sa_ and rt_ else None, str(o.get("ver") or "")[:10], bool(o.get("vpn")), int(o.get("na") or 0), str(o.get("via") or ""),
-                       "relay" if o.get("_pk") else "baza", dev[:6], dev in set(app_founder_devs(a)), round(t2_ - ts_, 1) if ts_ else None]
+                       "relay" if o.get("_pk") else "baza", dev[:6], dev in set(app_founder_devs(a)), round(t2_ - ts_, 1) if ts_ else None,
+                       str(o.get("er") or "")[:40], int(o.get("qn") or 0)]   # 1.47.60: telefonyň öňki şowsuzlygy we nobatdaky habar sany
                 L_ = RUN.setdefault("gp_lat", []); L_.append(row); del L_[:-60]
                 log.info("gp lat (%s): tel→relay %s · relay→bot %s · bot nobat %s · goýmak %s", row[11], *row[1:5])
             except Exception: pass
@@ -8201,7 +8202,8 @@ async def cmd_chathiz(u: Update, c: ContextTypes.DEFAULT_TYPE):
         return f"{xs[len(xs) // 2]:.1f}" if xs else "—"
     def ex(r, i, d="—"): return r[i] if len(r) > i and r[i] is not None else d
     rows = "\n".join(f"{datetime.datetime.fromtimestamp(r[0]):%H:%M:%S} {'👑' if ex(r, 13, False) else ''}{ex(r, 12, '')} jemi {ex(r, 14)} · {ex(r, 11, 'relay')} · {ex(r, 1)} · {ex(r, 2)} · {r[3]} · {r[4]}"
-                      + (f"  [nobat {ex(r, 5)} · ýol {ex(r, 6)} · {ex(r, 9, 0)} synanyşyk · {ex(r, 10, '?')} · v{ex(r, 7, '?')} · VPN {'açyk' if ex(r, 8, False) else 'ýapyk'}]" if len(r) > 5 else "") for r in L[-12:])
+                      + (f"  [nobat {ex(r, 5)} · ýol {ex(r, 6)} · {ex(r, 9, 0)} synanyşyk · {ex(r, 10, '?')} · v{ex(r, 7, '?')} · VPN {'açyk' if ex(r, 8, False) else 'ýapyk'}"
+                         + (f" · nobat {r[16]}" if len(r) > 16 and r[16] else "") + (f" · ⚠️ {esc(r[15])}" if len(r) > 15 and r[15] else "") + "]" if len(r) > 5 else "") for r in L[-12:])
     new_ = [r for r in L if len(r) > 7 and _vk(str(r[7] or "0")) >= _vk("1.47.56")]
     nb_ = sum(1 for r in new_ if ex(r, 11, "relay") == "baza")
     tot_ = sorted(r[14] for r in new_ if len(r) > 14 and r[14] is not None)
