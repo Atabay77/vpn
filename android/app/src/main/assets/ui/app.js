@@ -483,7 +483,7 @@
       const GE = editsOf(G.concat(LCTL), 'i', 't');
       const gl = G.filter((m) => !m.re && !m.dl && !m.ed && !m.sty && !GE.D[m.id] && !gDel[m.id] && bans.indexOf(m.i) < 0).concat(LGM), RXG = rxAgg(G.concat(LRX));
       gl.forEach((m) => { if (m.pi && !GI[m.pi]) askImg('g', m.pi); });
-      r.gMsgs = gl.slice(-50).map((m) => {   // 1.47.60: ekranda soňky 50 habar (eýesiniň islegi — gowşak telefonda chat kasmasyn; 1.43.5: 300)
+      r.gMsgs = gl.slice(-300).map((m) => {   // 1.47.62: ýene 300 habar (eýesiniň islegi; 1.47.60-da 50 bolupdy)
         const mine = m.i === me, nm = mine ? this.meName : m.n || '?', lvq = mine ? (LS.get('lvl', {}) || {}).lv || 0 : lvOf(m.i, m.lv), rt = rkT(lvq);
         const ph = mine ? s.photo : thumbOf(m.i);   // 1.47.45: profilden gelen surat hem
         return { name: nm + (mine ? ' · ' + tx.g_you : ''), ini: ini(nm), bg: mine ? '#E0B04A' : colorOf(m.i), nc: mine ? '#06100B' : colorOf(m.i), photo: ph, hasPh: !!ph, noPh: !ph,
