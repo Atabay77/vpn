@@ -25,7 +25,7 @@ button,input{font:inherit;color:inherit}
 .tap{transition:transform .15s ease}.tap:active{transform:scale(.96)}
 .ring{animation:spin 60s linear infinite;transform-origin:50% 50%}.ring-fast{animation-duration:5s}
 @keyframes spin{to{transform:rotate(360deg)}}
-.rg-arc{transition:stroke-dashoffset 1s linear}.rg-f{filter:drop-shadow(0 0 5px rgba(111,219,156,.75))}.rg-p{filter:drop-shadow(0 0 7px rgba(255,210,122,.9))}.rg-wait{animation:rgPulse 1.6s ease-in-out infinite}@keyframes rgPulse{50%{opacity:.6}}.rg-shine{animation:rgShine 3.2s linear infinite;mix-blend-mode:screen}@keyframes rgShine{to{stroke-dashoffset:-603.19}}.chase{animation:chase 1.4s linear infinite}@keyframes chase{to{stroke-dashoffset:-603}}
+.pt-rot{transform-origin:120px 120px;animation:ptSpin 14s linear infinite}.pt-rot2{transform-origin:120px 120px;animation:ptSpin 22s linear infinite reverse}@keyframes ptSpin{to{transform:rotate(360deg)}}.pt{transition:opacity .9s ease;animation:ptTw 2.4s ease-in-out infinite}@keyframes ptTw{50%{filter:brightness(1.6)}}.pt-f .pt{fill:#B6FFD6;filter:drop-shadow(0 0 3px #3FD68A) drop-shadow(0 0 8px #1FA567)}.pt-f .pt2{fill:#FFFFFF}.pt-p .pt{fill:#FFE39A;filter:drop-shadow(0 0 3px #FFB627) drop-shadow(0 0 9px #E08A00)}.pt-p .pt2{fill:#FFFFFF}.pt-w .pt-rot{animation-duration:4s}.pt-w .pt-rot2{animation-duration:7s}.chase{animation:chase 1.4s linear infinite}@keyframes chase{to{stroke-dashoffset:-603}}
 .core-off{background:radial-gradient(circle at 35% 30%,#1D4A35 0%,#0B2117 70%);border:3px solid #E0B04A}
 .core-wait{background:radial-gradient(circle at 35% 30%,#3B3517 0%,#14200F 70%);border:3px solid #FFD27A}
 .core-on{background:radial-gradient(circle at 35% 30%,#2BBF7A 0%,#0F5A3A 75%);border:3px solid #6FDB9C;box-shadow:0 0 40px rgba(111,219,156,.55)}
@@ -321,19 +321,10 @@ label[for="pfph"]{z-index:3}
           </g>
         </sc-for>
       </svg>
-      <sc-if value="{{rgF}}" hint-placeholder-val="{{false}}">   <!-- 1.47.53: halka — mugt (ýaşyl) -->
-        <svg width="240" height="240" viewBox="0 0 240 240" aria-hidden="true" style="position:absolute;left:0;top:0;transform:rotate(-90deg)">
-          <defs><linearGradient id="rgFg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B8F5CF"></stop><stop offset=".5" stop-color="#6FDB9C"></stop><stop offset="1" stop-color="#1FA567"></stop></linearGradient></defs>
-          <circle cx="120" cy="120" r="96" fill="none" stroke="rgba(111,219,156,.13)" stroke-width="7"></circle>
-          <circle class="rg-arc rg-f{{rgW}}" cx="120" cy="120" r="96" fill="none" stroke="url(#rgFg)" stroke-width="7" stroke-linecap="round" stroke-dasharray="603.19" stroke-dashoffset="{{rgOff}}"></circle>
-        </svg>
-      </sc-if>
-      <sc-if value="{{rgP}}" hint-placeholder-val="{{false}}">   <!-- 1.47.53: halka — Premium (altyn, ýalpyldaýar) -->
-        <svg width="240" height="240" viewBox="0 0 240 240" aria-hidden="true" style="position:absolute;left:0;top:0;transform:rotate(-90deg)">
-          <defs><linearGradient id="rgPg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF4C2"></stop><stop offset=".35" stop-color="#FFD27A"></stop><stop offset=".7" stop-color="#E0B04A"></stop><stop offset="1" stop-color="#9C6B1E"></stop></linearGradient></defs>
-          <circle cx="120" cy="120" r="96" fill="none" stroke="rgba(255,210,122,.14)" stroke-width="8"></circle>
-          <circle class="rg-arc rg-p{{rgW}}" cx="120" cy="120" r="96" fill="none" stroke="url(#rgPg)" stroke-width="8" stroke-linecap="round" stroke-dasharray="603.19" stroke-dashoffset="{{rgOff}}"></circle>
-          <circle class="rg-shine" cx="120" cy="120" r="96" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="3" stroke-linecap="round" stroke-dasharray="14 589.19"></circle>
+      <sc-if value="{{ptOn}}" hint-placeholder-val="{{false}}">   <!-- 1.47.53: düwmäniň daşynda aýlanýan uçgunlar: birikilýärkä köpelýär, birikende galan wagta görä azalýar (Premium — altyn) -->
+        <svg width="240" height="240" viewBox="0 0 240 240" aria-hidden="true" class="{{ptCls}}" style="position:absolute;left:0;top:0;overflow:visible">
+          <g class="pt-rot"><sc-for list="{{ptA}}" as="q" hint-placeholder-count="24"><circle class="pt" cx="{{q.x}}" cy="{{q.y}}" r="{{q.r}}" style="opacity:{{q.o}};animation-delay:{{q.d}}s"></circle></sc-for></g>
+          <g class="pt-rot2"><sc-for list="{{ptB}}" as="q" hint-placeholder-count="12"><circle class="pt pt2" cx="{{q.x}}" cy="{{q.y}}" r="{{q.r}}" style="opacity:{{q.o}};animation-delay:{{q.d}}s"></circle></sc-for></g>
         </svg>
       </sc-if>
       <button onClick="{{toggle}}" aria-label="{{powerLabel}}" class="{{coreCls}} tap" style="position:absolute;left:45px;top:45px;width:150px;height:150px;border-radius:75px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .5s, border-color .5s, box-shadow .5s">
