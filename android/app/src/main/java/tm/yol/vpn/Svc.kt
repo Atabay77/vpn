@@ -279,7 +279,7 @@ object State {
         // 1.47.51: her dalaşgär birikmezden öň TÄZEDEN (3 minutdan köne bolsa) 500 KB bilen barlanýar; çalt (≥ 20 KB/s) ilkinjisine birikilýär.
         //        Çalt ýok bolsa — barlagdan geçenleriň iň çaltysy; hiç biri geçmese — iň çalt ping (öňki ýaly, birikmesiz galmasyn).
         var slow: Server? = null; var slowK = -2
-        for (s in order.take(4)) {
+        for (s in order.take(6)) {   // 1.47.60: 4 → 6 (barlagdan geçmedik serwere indi birikilmeýär)
             if (!bigFresh(s)) { val f = fullAll(ctx, listOf(s), big = true)?.get(s.key); if (f != null && f.ms <= 0) continue }   // şu wagt barlag serwere ýetmedi — köne netijä ynanylmaýar
             if (!good(s)) continue
             val k = chkOf(s)?.kbps ?: -1
@@ -287,9 +287,16 @@ object State {
             if (k > slowK) { slow = s; slowK = k }
         }
         slow?.let { ms = got[it] ?: 0L; return it }
-        val pick = order.firstOrNull { good(it) } ?: order.first()
+        // 1.47.60: mugt (Free) serwer 500 KB barlagdan geçmese birikilmeýär (eýesiniň islegi — öň iň çalt ping-e barlagsyz birikilýärdi); Premium serwer — öňki ýaly
+        val pick = order.firstOrNull { good(it) && Lic.prem(ctx) && it.hp !in Sub.free } ?: run { noPing = true; return null }
         ms = got[pick] ?: 0L
         return pick
+    }
+    /** 1.47.60: elle saýlanan mugt (Free) serwer hem birikmezden öň 500 KB bilen barlanýar (3 minutda barlanan bolsa — täzeden däl). Premium serwer — göni. */
+    fun freeOk(ctx: Context, s: Server): Boolean {
+        if (Lic.prem(ctx) && s.hp !in Sub.free) return true
+        val f = if (bigFresh(s)) chkOf(s) else fullAll(ctx, listOf(s), big = true)?.get(s.key) ?: chkOf(s)
+        return f != null && f.ok
     }
     /** 1.47.53: Premium sanawy (mugt däl) — soňky 10 minutda (1.47.56) ms beren bolsa derrew iň çaltysy, ýogsa ilkinji jogap beren. Premium ýok / hiç biri jogap bermese — null (adaty saýlaw). */
     internal fun premFirst(c: List<Server>): Server? {
@@ -513,8 +520,14 @@ class Svc : VpnService() {
             val slow = th.isAlive
             if (Sub.list.isEmpty()) Sub.load(this)
             if (!want || g != gen) return
-            val sel = State.selected(this)   // 1.35: saýlanan serwer — abuna gijä galsa-da başga serwere geçilmeýär
+            var sel = State.selected(this)   // 1.35: saýlanan serwer — abuna gijä galsa-da başga serwere geçilmeýär
             if (sel != null && !State.online(this)) { State.noNet = true; throw IllegalStateException("internet yok") }
+            if (sel != null && !State.freeOk(this, sel)) {   // 1.47.60: mugt serwer barlagdan geçmedi — awtomatik (şol bölüm)
+                if (!want || g != gen) return
+                State.selectSameAuto(this); sel = null
+                Msg.events.add(org.json.JSONObject().put("k", "dlsw").put("c", ""))
+            }
+            if (!want || g != gen) return
             val s = sel ?: State.bestFb(this) ?: if (keep) return else throw IllegalStateException("ping yok")
             if (keep) stopLoop()
             State.noPing = false; State.noNet = false; State.ms = 0; State.dead = false; bad = 0

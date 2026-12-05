@@ -24,4 +24,14 @@ class PremFirstTest {
         assertNull("Premium ýok — adaty saýlaw", State.premFirst(listOf(free)))
     }
     @Test fun netChangedSafe() { Msg.netChanged() }
+    /** 1.47.60: elle saýlanan mugt serwer — 500 KB barlagdan geçen bolsa birikilýär, geçmedik bolsa ýok. */
+    @Test fun freeNeedsBigCheck() {
+        val ctx = org.robolectric.RuntimeEnvironment.getApplication()
+        val ok = srv("5.5.5.5"); val dead = srv("6.6.6.6"); Sub.free = setOf(ok.hp, dead.hp)
+        val now = System.currentTimeMillis()
+        State.chk[ok.key] = Pinger.Full(120, true, "DE", 300) to now; State.bigAt[ok.key] = now
+        State.chk[dead.key] = Pinger.Full(120, true, "DE", 0) to now; State.bigAt[dead.key] = now
+        assertEquals(true, State.freeOk(ctx, ok))
+        assertEquals("ms bar, ýöne 500 KB ýüklenmedi — birikilmeýär", false, State.freeOk(ctx, dead))
+    }
 }
