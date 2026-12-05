@@ -13952,7 +13952,7 @@ PX_LISTS = ["https://raw.githubusercontent.com/SoliSpirit/mtproto/master/all_pro
             "https://raw.githubusercontent.com/MhdiTaheri/ProxyCollector/main/proxy.txt",
             "https://raw.githubusercontent.com/Argh94/telegram-proxy-scraper/main/proxy.txt"]   # 1.47.55
 # 1.47.55: has çalt we giň — 15 minutda bir, 200 kanal, VPS öňünden TCP barlagy (ölüler telefona gitmeýär), telefona 1500-e çenli
-PX_EVERY, PX_MAX_CH, PX_POOL, PX_SHOW, PX_FRESH = 15 * 60, 200, 1500, 10, 6 * 3600
+PX_EVERY, PX_MAX_CH, PX_POOL, PX_SHOW, PX_FRESH = 15 * 60, 200, 1500, 30, 6 * 3600   # 1.47.55: ana ekranda 30 proksi (kararlylaryň hemmesi)
 PX_PAGES, PX_STABLE = 3, 3   # kanal başına okunan sayfa (~20 gönderi/sayfa) · listede görünmek için üst üste geçilmesi gereken test
 PX_NAME = "tmproxy.txt"   # telefonla ayrı kanal (ana kanal 15 sn'de bir okunuyor; büyük liste oraya konmaz)
 PX_RE = re.compile(r"(?:tg://proxy|https?://t\.me/proxy)\?[^\"'<>\s]+")
