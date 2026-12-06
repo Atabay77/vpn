@@ -4251,6 +4251,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Modlanan (üýtgedilen, başga ýerden alnan) programmada Global chat ýok — habarlary hiç kime görünmeýär we ýazyp bilmeýär. Asyl programmany da.gd/tmvpn2 salgysyndan ýükläň.
 - Telefonyň senesi / wagty nädogry bolsa serwerler ýüklenmeýär — «Awtomatik sene we wagt»-y açyň.
 - Global chat — ähli ulanyjylaryň umumy çaty. Hususy habarlar — iki adamyň arasynda.
+- Bildiriş paneli düwmesi: Menýu → Sazlamalar → «Bildiriş paneline goş» — panelden bir basyp birigýär / öçýär. 1.47.73-den düwmä basyp saklasaň programma açylýar (öň telefonyň sazlamalary açylýardy).
 - Global chatda «TurkmenVPN» (AI kömekçi) bar: chatyň gürrüňine goşulýar, degişýär, soraglara jogap berýär; habaryňyzda @AI ýa-da @TurkmenVPN ýazsaňyz hökman (derrew) jogap berýär. Beýleki habarlara 3 minutyň dowamynda hiç kim jogap bermese AI jogap berýär (adamlar ilki biri-biri bilen ýazyşsyn).
 - Global chat: habara basyň — emoji tepki (➕ — ähli emojiler); iki gezek basylsa ❤️. Ýokary çykanyňyzda aşakda «Aşak» düwmesi (täze habarlaryň sany bilen) çykýar.
 - Hekaýa: jogap ýazyp başlasaňyz hekaýa saklanýar, iberenden soň dowam edýär.
