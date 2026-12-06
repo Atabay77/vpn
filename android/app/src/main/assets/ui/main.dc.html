@@ -285,6 +285,11 @@ html[class*="ph-"] .pg .glass,html[class*="ph-"] .pg [style*="background:rgba(8,
 /* 1.47.71: baş sahypanyň aşaky kartlary (Global chat, Serwer saýla, birikme) — hemişe dury «aýna» (eýesiniň islegi); öň käte gutuly görünýärdi */
 html .ayna,html[class*="ph-"] .ayna{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
 .c-bg,.c-day{animation:none!important}.c-day:not(.day-on){display:none}
+/* 1.47.82: chat fony (Global chat, hususy habar) — öňünden bulanyklaşdyrylan / garaňkylaşdyrylan surat (filter:blur ýok). Tutuş ekran filter gatlagy
+   käbir telefonlarda (WebView GPU) sahypanyň bölekleri çyzylmaýardy: hususy habarda ady, habarlar, ýazmak setiri ýok, fon zolak-zolak gara. */
+.tgbg.bgl::after{inset:0!important;filter:none!important;background:#000 url(img/bg3_d_c.jpg) center bottom/cover no-repeat!important}
+html.ph-s .tgbg.bgl::after{background-image:url(img/bg3_s_c.jpg)!important}
+html.ph-n .tgbg.bgl::after{background-image:url(img/bg3_n_c.jpg)!important}
 
 </helmet>
 <div style="width:390px;height:var(--H);position:relative;overflow:hidden;background:#06100B;color:#F3E7D0;font-family:'Manrope',system-ui,sans-serif">

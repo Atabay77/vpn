@@ -14,6 +14,25 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**19. APK 1.47.82 — Premium ortalama ms, DM sayfası çizim hatası, AI gündelik soruları tanıyor**
+- Kullanıcı (1.47.81 sonrası): «Free güzel olmuş, Premium'da ortalama ms yok; 20 dk deneme alanların verileri de kaydedilip kalsın»; «Hususy habarlarda
+  hâlâ sorun var» (3 ekran: başlıkta isim / geri düğmesi yok, gelen mesajın sadece saati, kişi kartı ve yazma satırı yok, fon ~500 px bantlar halinde
+  siyah); «AI kimseye cevap vermiyor ama birini susturmuş» (Global chat ekranları: «Pubg işleyami şul vpnda», «Nazara nm boly», «Seyidow senmi» — cevapsız;
+  TurkmenVPN notu «Nazar_15 — 60 minut ýazyp bilmez. Sebäbi: çagyryş kody» görünüyor → susturma çalışıyor).
+- Premium neden yoktu: Premium kodları sadece Premium'lu telefonlar ölçüyor (az, TM'de çoğu n/a) → «telefonların yarısı ms vermeli» kuralı eliyordu;
+  ayrıca pakette az telefonun ölçtüğü en sona kalıp kesilebiliyordu. Düzeltme: `RUN["prem_hps"]`; Premium'da tek ms yeter; son ortalama bazada
+  `cm_keep` (bot yeniden başlasa da, 3 gün) — yeni ölçüm yoksa o gösterilir (deneme Premium alanların raporları da buraya düşer); pakette önce Premium,
+  sonra güncel Free. Test (sahte veri): sahip 250 ms + 2 n/a → 250; 1 saat sonra yeni veri yok → 250 kaldı; 400 sunucu arasında Premium kesilmedi.
+- AI neden cevap vermiyordu: soru tanıma (`GAI_Q`) sadece «?» ve resmi yazım («nädip», «işlänok») — kullanıcılar «?»'siz, gündelik yazıyor.
+  Eklendi: nm, name, nadip, nace, nire, hany, kim, hacan, islanok…, -my/-mi/-mı/-mu/-mü ile biten kelime (kimi, jemi hariç) ve ayrı «mi/mu».
+  Test: ekrandaki 3 soru + «Bu çalışıyor mu», «vpn islanok» → soru; Salam, Howa, Bolya, Ok, «ol kimi gowy», «jemi 5» → değil.
+- DM: Chromium'da (Playwright, sahte DM verisi) sayfa tam çiziliyor → yapı doğru, telefonda WebView GPU kareleri çizilmiyor (1.47.68 / 1.47.79'daki
+  kutu sorunu gibi). Sayfadaki en ağır katman: tam ekran fonun üstünde canlı `filter: blur(7px) brightness(.42) saturate(1.2)` (`.tgbg.bgl::after`,
+  ekrandan 24 px büyük). Değiştirildi: aynı işlem önceden uygulanmış küçük resimler `img/bg3_{d,s,n}_c.jpg` (540 px, 9–12 KB), `filter:none`.
+  Global chat de aynı fonu kullanıyor (o da hafifledi). Görünüm aynı (ekran görüntüsü karşılaştırıldı). Telefonda onay bekleniyor.
+- 81 Kotlin testi geçti, arayüz testi hatasız. APK 1.47.82 (versionCode 185) SHA-256
+  `e713b2b02a2a662c1ea20d36d91e843d8fca38f9a3e85e209bdce28422a4fccc` (iki link doğrulandı). `APP_AI_RULES` 1.47.82 satırı.
+
 **18. APK 1.47.81 — ortalama ms (herkesin ölçümü), Premium'a hemen bağlanma, Global chat AI + susturma (`/aiban`)**
 - Kullanıcı: `/olcum` ekranı (7e52aeac5684 v1.47.79, sadece Free: 123 → 48 ms / 70 n/a / 5 cevapsız, ilk ms 8 sn, bitiş 151 sn; hatalar gstatic EOF 18×,
   TCP 12×, TLS 10×, closed pipe 10×) + «Premium'daki free kodlar gitti ama aynı ms sorunu — başka türlü çözelim»: VPN'e girmeden, online olan ve VPN'i
