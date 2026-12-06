@@ -242,7 +242,7 @@ object Pinger {
      * (meselem 200 ms-den az ilkinji serwer tapyldy). Dönüş: {server.key → ms}; Xray açylmasa null (köne usul ulanylsyn).
      */
     fun run(list: List<Server>, host: String = HOST, path: String = PATH, parallel: Int = 16, maxWaitMs: Long = 9000,
-            each: ((Server, Long) -> Unit)? = null, stop: ((Server, Long) -> Boolean)? = null, excl: Boolean = true): Map<String, Long>? {
+            each: ((Server, Long) -> Unit)? = null, stop: ((Server, Long) -> Boolean)? = null, excl: Boolean = true, tries: Int = 1): Map<String, Long>? {
         if (list.isEmpty()) return emptyMap()
         // 1.47.74: excl=false — Serwerler sahypasynyň ölçegi fondaky ölçeglere (Ýewropa pingi, kanal kodlary, doly barlag) garaşmaýar: öz Xray-y
         if (excl && !busy.compareAndSet(false, true)) return null
@@ -271,7 +271,10 @@ object Pinger {
                 val s = list[i]
                 pool.execute {
                     if (done.get() || over.get()) return@execute
-                    val ms = measure(port, host, path)
+                    // 1.47.77: Türkmen internetinde ilkinji synanyşyk köplenç boşa gidýär (Termux synagy: şol bir kod bir gezek x/400, beýleki
+                    // gezek ms) — işlän kody tapmak üçin «tries» gezege çenli täze birikme bilen gaýtadan
+                    var ms = -1L
+                    for (a in 0 until maxOf(1, tries)) { if (over.get() || done.get()) break; ms = measure(port, host, path); if (ms > 0) break }
                     if (over.get() && ms <= 0) return@execute   // 1.47.74: wagt dolup Xray ýapylanda kesilen ölçeg — «işlemeýär» diýilmeýär (bota-da gitmeýär)
                     res[s.key] = ms
                     runCatching { each?.invoke(s, ms) }
@@ -290,7 +293,7 @@ object Pinger {
                 runCatching { core?.stopLoop() }; core = null
                 val h = list.size / 2
                 listOf(list.subList(0, h), list.subList(h, list.size)).map { part ->
-                    Thread { run(part, host, path, parallel, maxWaitMs, each, stop, excl = false)?.let { res.putAll(it) } }.apply { start() }
+                    Thread { run(part, host, path, parallel, maxWaitMs, each, stop, excl = false, tries = tries)?.let { res.putAll(it) } }.apply { start() }
                 }.forEach { it.join() }
                 return res
             }

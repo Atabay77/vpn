@@ -93,13 +93,13 @@ object State {
     /** 1.47.31: köp serwer birden — Happ ýaly (bir Xray, KeepAlive, Pinger). Pinger işläp bilmese köne usul (her serwer aýratyn).
      *  each — her netije; stop — true bolsa galanlaryna garaşylmaýar. Netijeler pings-e ýazylýar (köne bahalar öçürilmeýär — «n/a» ýalpyldamasyn). */
     fun pingAll(list: List<Server>, each: ((Server, Long) -> Unit)? = null, stop: ((Server, Long) -> Boolean)? = null, maxWaitMs: Long = 9000, parallel: Int = 16,
-                excl: Boolean = true, again: Boolean = true): Map<String, Long> {
+                excl: Boolean = true, again: Boolean = true, tries: Int = 1): Map<String, Long> {
         if (list.isEmpty()) return emptyMap()
         val cb = cbOf(each)
-        var r = Pinger.run(list, each = cb, stop = stop, maxWaitMs = maxWaitMs, parallel = parallel, excl = excl)
+        var r = Pinger.run(list, each = cb, stop = stop, maxWaitMs = maxWaitMs, parallel = parallel, excl = excl, tries = tries)
         if (r == null) {   // başga ölçeg dowam edýär — gutarmagyna garaş, soň ýene synanyş
             val t0 = System.currentTimeMillis()
-            while (System.currentTimeMillis() - t0 < maxWaitMs && r == null) { Thread.sleep(150); r = Pinger.run(list, each = cb, stop = stop, maxWaitMs = maxWaitMs, parallel = parallel, excl = excl) }
+            while (System.currentTimeMillis() - t0 < maxWaitMs && r == null) { Thread.sleep(150); r = Pinger.run(list, each = cb, stop = stop, maxWaitMs = maxWaitMs, parallel = parallel, excl = excl, tries = tries) }
         }
         if (r == null || (r.isEmpty() && list.isNotEmpty())) {   // Xray açylmady — köne usul
             val got = ConcurrentHashMap<String, Long>(); val done = java.util.concurrent.atomic.AtomicBoolean(false)
@@ -125,19 +125,25 @@ object State {
         val pr = { s: Server -> s.hp !in Sub.free || s.hp in Sub.both }   // «both» (kanal kodlary) Premium bölüminde hem görünýär
         return listOf(xs.filter { !it.game && pr(it) } + xs.filter { it.game }, xs.filter { !it.game && !pr(it) })
     }
-    /** 1.47.74: birinji toparyň (Premium + PUBG) ähli serwerleri birden ölçülýär (nobat ýok); Free — 32-den, wagty sanyna görä. */
-    fun par(i: Int, n: Int) = if (i == 0) minOf(maxOf(32, n), 128) else 32
-    fun waitFor(n: Int, par: Int) = 12_000L + 9_000L * ((maxOf(n, 1) - 1) / maxOf(par, 1))   // her «tolkun» ~9 sn (7 sn garaşma + birikme)
-    /** 1.47.74: Serwerler sahypasy we açylyş — ilki Premium (+PUBG), soň Free; ikisi-de Pinger (Happ ýaly). Köne usul bilen gaýtadan
-     *  barlag (haýal) iň soňunda — Free Premium-yň gaýtadan barlagyna garaşmaýar. */
+    /** 1.47.77: Termux synagy (Türkmen interneti, 33 Premium kod): hemmesi birden ölçülse hat dykylýar (165 birikme — hiç biri ms almady;
+     *  33 — 12/33), bir synanyşyk ýeterlik däl (şol bir kod bir gezek x/400, beýleki gezek ms). Indi her topar aýratyn, birbada
+     *  iň köp PAR ölçeg, her kod TRIES gezege çenli. Premium-yň öňe geçirilmegi aýryldy (eýesiniň islegi: «haýsy öň ölçese şol»). */
+    const val PAR = 12
+    const val TRIES = 3
+    fun par(i: Int, n: Int) = minOf(PAR, maxOf(n, 1))
+    fun waitFor(n: Int, par: Int) = 12_000L + 9_000L * ((maxOf(n, 1) - 1) / maxOf(par, 1)) + 9_000L * (TRIES - 1)   // her «tolkun» ~9 sn; gaýtadan synanyşyklar üçin goşmaça
+    /** 1.47.77: Free we Premium (+PUBG) AÝRY ölçeg — iki topar bir wagtda (her biri öz Xray-y), haýsy öň gutarsa şonuň ms-i görünýär;
+     *  her toparyň köne usul bilen gaýtadan barlagy öz akymynda (biri beýlekisine garaşmaýar). */
     fun measureAll(ctx: Context?, each: ((Server, Long) -> Unit)?, step: (() -> Unit)? = null) {
         val gs = groups(Sub.list.toList()) { allowed(ctx, it) }
-        // 1.47.76: Premium (+PUBG) gaýtadan barlagy derrew — Free-den ÖŇ (öň iň soňundady: Premium ms Free-den soň gelýärdi)
-        val rs = gs.mapIndexed { i, g -> val p = par(i, g.size)
-            var r = pingAll(g, each, maxWaitMs = waitFor(g.size, p), parallel = p, excl = false, again = false).also { step?.invoke() }
-            if (i == 0 && g.isNotEmpty()) { r = retry(g, r, cbOf(each), threads = 16); step?.invoke() }
-            g to r }
-        rs.drop(1).forEach { (g, r) -> if (g.isNotEmpty()) { retry(g, r, cbOf(each)); step?.invoke() } }
+        gs.mapIndexed { i, g -> Thread {
+            if (g.isNotEmpty()) runCatching {
+                val p = par(i, g.size)
+                val r = pingAll(g, each, maxWaitMs = waitFor(g.size, p), parallel = p, excl = false, again = false, tries = TRIES)
+                step?.invoke()
+                retry(g, r, cbOf(each)); step?.invoke()
+            }
+        }.apply { start() } }.forEach { it.join() }
         pingAt = System.currentTimeMillis()
     }
 

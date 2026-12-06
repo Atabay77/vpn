@@ -65,8 +65,13 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
   Teşhis: botta `/chathiz`, VPS'te `tools/diag_chat.sh`. «Kutular eski haline dönüyor» ayrı bir çizim sorunudur, yavaşlık değil.
 - **Ping kuralları (1.47.74):** ölçülmeyen sunucuya ASLA -1 («n/a») yazma — `State.pings` bota gider (`report` → `pr`), bot -1'e göre
   kod siler (yeni kod avı kodu tek telefonun -1'iyle hemen silinir). 1.47.72–73 bunu yapıyordu; bot bu sürümlerin -1'ini saymaz
-  (`app_fail_ok`). Açılan Premium kodlar `Sub.list`'in EN SONUNA eklenir (`Sub.expandPrem`) — ölçüm sırası `State.groups`
-  (Premium → PUBG → Free) ile kurulur, Premium hepsi birden ölçülür (`State.par`); `MeasureOrderTest` korur.
+  (`app_fail_ok`). Açılan Premium kodlar `Sub.list`'in EN SONUNA eklenir (`Sub.expandPrem`) — gruplar `State.groups`
+  ([Premium + PUBG], [Free]).
+- **Ping ölçümü (1.47.77, Termux testiyle kanıtlandı — `tools/tm_ping_test.py`, README günlüğü 10–11):** HEPSİNİ BİRDEN ölçme —
+  TM interneti (~30 KB/s) tıkanır (33 birden: 12/33, 165 birden: 0/33). Bir deneme yetmez: aynı kod bir turda x/400, diğerinde ms.
+  Kural: Free ve Premium AYRI ve aynı anda (`State.measureAll`, iki iş parçacığı), grup başına aynı anda en çok `State.PAR`=12,
+  her koda `State.TRIES`=3 deneme (`Pinger.run(tries)`). «Premium hepsi birden / önce» (1.47.74–76) geri getirme; `MeasureOrderTest.limitedParallel` korur.
+  Ölçüm sorunu çıkınca önce telefonda Termux testi (`--app`, `--par`, `--tek`) — dosyalar ön VPS'ten (CLAUDE.md «VPS komutları»).
 
 ## Türkmenistan'da VPN'siz açılan siteler
 - Liste ve test yöntemi: `docs/tm_acik_siteler.md` (kullanıcının telefonundan test). Dosya / site / sunucu seçerken önce ona bak.

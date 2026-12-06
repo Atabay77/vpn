@@ -14,6 +14,22 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**11. `--par` sonucu (telefon, VPN kapalı) ve APK 1.47.77**
+- Ortak Xray, gstatic: aynı anda 33 → 7 sn, 12/33 ms; aynı anda 8 → 19 sn, 14/33; aynı anda 4 → 32 sn, 14/33.
+  Hangi kodun ms aldığı turdan tura değişiyor («x400» / «x» olan kod başka turda ms); üç tur birleşince 16 kod = `--tek`'teki 16 kodun aynısı.
+- Sonuç: tek deneme yetmiyor + hepsi birden ölçüm tıkıyor. 1.47.76'nın «Premium önce / hepsi birden» yaklaşımı yanlıştı.
+- 1.47.77 (versionCode 180):
+  - `Pinger.run(..., tries)`: her kod `tries` kereye kadar (yeni bağlantı), ilk ms alınır.
+  - `State.measureAll`: [Premium + PUBG] ve [Free] AYRI iş parçacıklarında aynı anda; her biri `pingAll(par = min(12, n), tries = 3)`
+    + kendi eski yöntem `retry`'ı. `State.PAR = 12`, `State.TRIES = 3`, `waitFor` deneme sayısını hesaba katıyor.
+  - 1.47.76'daki «Xray açılmazsa ikiye böl» korunuyor (zararsız).
+  - `MeasureOrderTest.premiumNeverQueued` → `limitedParallel` (aynı anda en çok PAR, TRIES ≥ 2).
+  - Testler 76/76, imza `38:D5:32:…:AE:26`. APK SHA-256 `95be4deeb75495b3a18a1e71748e980f8b0c336870f86802bd465b9261b1c248`, iki link doğrulandı.
+  - `APP_AI_RULES`: 1.47.76 satırı → 1.47.77 (ayrı ve aynı anda ölçüm, 3 deneme). CLAUDE.md ping kuralı güncellendi.
+- `tools/tm_ping_test.py --app`: 1.47.77 yöntemini Termux'ta taklit eder (aynı anda 12, 3 deneme).
+- Bekleyen: kullanıcı 1.47.77'yi cihazda dener; isterse önce `--app` ile Termux'ta doğrular.
+
+
 **10. Termux test sonucu (telefon, VPN kapalı, Xray 26.11.9 android/arm64, 33 Premium kod)** — ASIL BULGU
 - 1) Ortak Xray, kod × 5 adres = 165 bağlantı aynı anda: neredeyse hepsi «zaman» (7 sn'de cevap yok), hiçbir adreste ms yok.
 - 2) Her kod ayrı Xray (tek tek, gstatic): 8 VLESS'in 8'i ms (156–423), hysteria2 8/10/12/14/16 ms (159–299), ss 22/24 ms (192, 212);

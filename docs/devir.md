@@ -1,6 +1,6 @@
 # Türkmen VPN — devir notu (yeni sohbet için)
 
-Son güncelleme: 6 Aralık 2026 (APK 1.47.76). Yeni oturumda önce `CLAUDE.md` (kalıcı kurallar), sonra bu dosya.
+Son güncelleme: 6 Aralık 2026 (APK 1.47.77). Yeni oturumda önce `CLAUDE.md` (kalıcı kurallar), sonra bu dosya.
 **Depo herkese açık:** şifre, imza anahtarı, abonelik linki (API anahtarlı), VPS root şifreleri BURAYA YAZILMAZ.
 
 ## 1. Sunucular
@@ -110,7 +110,10 @@ ile telefondan mesaj gelmiş gibi yap. Uygulama arayüzü: `assets/ui` klasörü
 kullan (`send` / `take` / `state` / `info`). Bot mesajı arayüze `{k:'in', m:{...}}` olayı olarak gelir. `window.C` uygulamanın kendisidir.
 
 ## 5. Açık işler (6 Aralık 2026)
-- 1.47.76: Premium ms geç geliyordu → Premium yeniden ölçümü Free'den önce + Xray açılmazsa liste ikiye bölünür (`Pinger.run`). Cihazda onay bekleniyor. Ayrıntı: `README.md` günlüğü.
+- 1.47.77: Premium n/a / geç ms → Termux testiyle sebep bulundu (hepsi birden ölçüm hattı tıkıyor + tek deneme yetmiyor).
+  Free ve Premium ayrı ve aynı anda, aynı anda 12, her koda 3 deneme. Cihazda onay bekleniyor. Ayrıntı: `README.md` günlüğü 8–11.
+- Termux ping testi: `tools/tm_ping_test.py` (`--app`, `--par`, `--tek`). Telefona dosya ön VPS 45.92.160.234'ten:
+  `/root/tmt` + `python3 -m http.server 8099` (nohup), xray 1 MB parçalar halinde (TM'de github açılmıyor, hız ~30 KB/s).
 - 1.47.74 (Premium önce ölçülür, ölçülmeyene -1 yazılmaz): kullanıcı cihazda henüz onaylamadı.
 - Davet kodu yazınca bazen «Barlanýar…»da takılı kalıyordu: 1.47.75 + bot düzeltmesi (cihazda onay bekleniyor).
   - Muhtemel sebep (sunucu kaydıyla doğrulanmadı): botta `ref` mesajı, yüzlerce telefonun ping raporlarıyla aynı sıradaydı (`app_relay_loop` → tek işçi); cevap dakikalarca gecikebiliyordu.
