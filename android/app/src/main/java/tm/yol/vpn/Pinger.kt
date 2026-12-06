@@ -248,6 +248,7 @@ object Pinger {
         if (excl && !busy.compareAndSet(false, true)) return null
         val res = ConcurrentHashMap<String, Long>()
         var core: libv2ray.CoreController? = null
+        var started = false
         try {
             val ports = freePorts(list.size)
             val (cfg, used) = config(list, ports, host)
@@ -258,6 +259,7 @@ object Pinger {
                 override fun onEmitStatus(p0: Long, p1: String?): Long = 0
             })
             core.startLoop(cfg, 0)
+            started = true
             val p0 = used.values.first(); val t0 = System.currentTimeMillis()
             while (System.currentTimeMillis() - t0 < 2500) {   // Xray açylan badyna
                 if (runCatching { Socket().use { it.connect(InetSocketAddress("127.0.0.1", p0), 200) }; true }.getOrDefault(false)) break
@@ -282,6 +284,16 @@ object Pinger {
             over.set(true); pool.shutdownNow()
             return res
         } catch (e: Throwable) {
+            // 1.47.76: Xray açylmady — bir ýaramaz kod ähli topary (Premium) haýal köne usula iberýärdi («…», ms gijä galýardy).
+            // Sanaw ikä bölünip gaýtadan (parallel): diňe ýaramaz kod(lar) açylmaýar, galanlary Pinger bilen derrew ölçülýär.
+            if (!started && list.size > 1 && res.isEmpty() && e !is LinkageError) {
+                runCatching { core?.stopLoop() }; core = null
+                val h = list.size / 2
+                listOf(list.subList(0, h), list.subList(h, list.size)).map { part ->
+                    Thread { run(part, host, path, parallel, maxWaitMs, each, stop, excl = false)?.let { res.putAll(it) } }.apply { start() }
+                }.forEach { it.join() }
+                return res
+            }
             // 1.47.72: Xray açylmady (bir kod ýaramaz bolsa hemmesi) — öň null («meşgul») dolanýardy: pingAll 15 sn garaşyp, hiç setire
             // netije ýazylmaýardy («…»). Indi boş netije — derrew köne usul (her serwer aýratyn); sebäbi adminlere görünýär.
             val m = "Xray: " + (e.message ?: e.javaClass.simpleName).replace(Regex("\\s+"), " ").take(120)

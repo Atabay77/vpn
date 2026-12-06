@@ -1,6 +1,6 @@
 # Türkmen VPN — devir notu (yeni sohbet için)
 
-Son güncelleme: 6 Aralık 2026 (APK 1.47.75). Yeni oturumda önce `CLAUDE.md` (kalıcı kurallar), sonra bu dosya.
+Son güncelleme: 6 Aralık 2026 (APK 1.47.76). Yeni oturumda önce `CLAUDE.md` (kalıcı kurallar), sonra bu dosya.
 **Depo herkese açık:** şifre, imza anahtarı, abonelik linki (API anahtarlı), VPS root şifreleri BURAYA YAZILMAZ.
 
 ## 1. Sunucular
@@ -110,6 +110,7 @@ ile telefondan mesaj gelmiş gibi yap. Uygulama arayüzü: `assets/ui` klasörü
 kullan (`send` / `take` / `state` / `info`). Bot mesajı arayüze `{k:'in', m:{...}}` olayı olarak gelir. `window.C` uygulamanın kendisidir.
 
 ## 5. Açık işler (6 Aralık 2026)
+- 1.47.76: Premium ms geç geliyordu → Premium yeniden ölçümü Free'den önce + Xray açılmazsa liste ikiye bölünür (`Pinger.run`). Cihazda onay bekleniyor. Ayrıntı: `README.md` günlüğü.
 - 1.47.74 (Premium önce ölçülür, ölçülmeyene -1 yazılmaz): kullanıcı cihazda henüz onaylamadı.
 - Davet kodu yazınca bazen «Barlanýar…»da takılı kalıyordu: 1.47.75 + bot düzeltmesi (cihazda onay bekleniyor).
   - Muhtemel sebep (sunucu kaydıyla doğrulanmadı): botta `ref` mesajı, yüzlerce telefonun ping raporlarıyla aynı sıradaydı (`app_relay_loop` → tek işçi); cevap dakikalarca gecikebiliyordu.

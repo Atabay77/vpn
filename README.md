@@ -46,5 +46,29 @@ En yeni kayıt en üstte.
 - Drive'ın Premium'daki tek rolü: botun Premium kodlarını okuduğu kaynak (Free için kaynak Telegram kanalları / kod avı ne ise o).
 - Kullanıcıya kanıtla açıklandı; APK 1.47.75 linki verildi (kullanıcı «son sürüm 1.47.45» yazdı — muhtemelen 1.47.75, soruldu).
 
-**Açık soru (kullanıcıya soruldu):** «Premium kodları ön VPS'ten çekilsin» isteği tam olarak ne:
-botun Premium kaynağını Drive dosyası yerine başka bir yerden mi alması, yoksa Premium'da ms çıkmaması mı?
+**6. Kullanıcının asıl sorunu netleşti: Premium'da ms geç geliyor** (Free 10–15 sn'de ms veriyor, Premium «…» kalıp sonra geliyor)
+- «…» = `pings` içinde değer YOK (n/a bile değil; `main.dc.html` 2484: `m == null ? (testing ? '…' : '—')`).
+- 1.47.75 akışı (`State.measureAll`): grup 0 (Premium + PUBG) ortak tek Xray ile (`Pinger.run`), sonra grup 1 (Free),
+  EN SONDA ms alamayanlar eski yöntemle (`retry`: her sunucu ayrı Xray, 8 iş parçacığı). Premium ilk turda sonuç
+  yazmazsa ms'i Free'den sonra geliyordu.
+- Premium'un hiç sonuç yazmaması en çok ortak Xray'in o grupta açılamamasıyla açıklanıyor (`Pinger.run` catch →
+  boş sonuç → `pingAll` bütün grubu yavaş eski yönteme atıyor; kodda 1.47.72 notu: «bir kod ýaramaz bolsa hemmesi»).
+- Test denemesi: Linux'ta programdakiyle aynı xray-core (`v1.260327.1-0.20261109052709-676eaf66f8f0`) derlendi,
+  Premium dosyasındaki 33 kodla `Pinger.config` benzeri ayar `xray run -test` → «Configuration OK». Gerçek ölçüm
+  bu container'dan yapılamadı (dış TLS araya giriliyor: «certificate signed by unknown authority»). Yani kesin kök neden
+  telefonda doğrulanmadı; PUBG kodları (grup 0'da) elde yoktu.
+
+**7. Düzeltme — APK 1.47.76** (versionCode 179)
+- `Svc.kt` `measureAll`: grup 0'ın (Premium + PUBG) yeniden ölçümü (`retry`) hemen kendi turundan sonra, Free'den ÖNCE;
+  16 iş parçacığıyla (`retry(..., threads = 16)`). Free'nin yeniden ölçümü eskisi gibi en sonda.
+- `Pinger.kt` `run`: Xray açılamazsa (`startLoop` hatası, `started == false`) liste ikiye bölünüp iki parça paralel tekrar
+  denenir (özyinelemeli). Böylece tek bozuk kod bütün grubu yavaş yönteme atmaz; sadece bozuk kod `retry`'a kalır.
+  `LinkageError` (native kütüphane yok — birim testleri) bölünmez.
+- Testler: `testReleaseUnitTest` 76 test, 0 hata. İmza sertifikası SHA-256 `38:D5:32:…:AE:26` (doğru).
+- APK: `apk` dalı `cb42a4f`, `TurkmenVPN-1.47.76.apk`, SHA-256 `f7e10a9b2e9a20072cc171d5e8304d7321f581fe3c16f86a67f97d15e4ea7532`;
+  iki link (github.com/raw ve raw.githubusercontent.com) indirilip aynı hash doğrulandı.
+- `subbot.py` `APP_AI_RULES`: 1.47.76 satırı eklendi (Premium ms önce ve hızlı ölçülür).
+- Derleme notu: `tools/android_ortam.sh` ~5 dk sürdü; gradle ilk derlemede CMake 3.22.1'i kendisi kurdu.
+- Bekleyen: kullanıcı cihazda doğrulamadı. Hâlâ geç gelirse: admin ekranında «…» durumunda sebep (`why`) görünmüyor —
+  sonraki adım sebebin «…» iken de gösterilmesi olabilir.
+

@@ -132,8 +132,12 @@ object State {
      *  barlag (haýal) iň soňunda — Free Premium-yň gaýtadan barlagyna garaşmaýar. */
     fun measureAll(ctx: Context?, each: ((Server, Long) -> Unit)?, step: (() -> Unit)? = null) {
         val gs = groups(Sub.list.toList()) { allowed(ctx, it) }
-        val rs = gs.mapIndexed { i, g -> val p = par(i, g.size); g to pingAll(g, each, maxWaitMs = waitFor(g.size, p), parallel = p, excl = false, again = false).also { step?.invoke() } }
-        rs.forEach { (g, r) -> if (g.isNotEmpty()) { retry(g, r, cbOf(each)); step?.invoke() } }
+        // 1.47.76: Premium (+PUBG) gaýtadan barlagy derrew — Free-den ÖŇ (öň iň soňundady: Premium ms Free-den soň gelýärdi)
+        val rs = gs.mapIndexed { i, g -> val p = par(i, g.size)
+            var r = pingAll(g, each, maxWaitMs = waitFor(g.size, p), parallel = p, excl = false, again = false).also { step?.invoke() }
+            if (i == 0 && g.isNotEmpty()) { r = retry(g, r, cbOf(each), threads = 16); step?.invoke() }
+            g to r }
+        rs.drop(1).forEach { (g, r) -> if (g.isNotEmpty()) { retry(g, r, cbOf(each)); step?.invoke() } }
         pingAt = System.currentTimeMillis()
     }
 
@@ -141,13 +145,13 @@ object State {
      *  aýratyn Xray, birikmedäki sazlama, HTTPS) ýene bir gezek. Öň diňe Hysteria-dy; köp serwer (SS, VLESS hem) nähak n/a görünýärdi.
      *  Sebäbi why-a ýazylýar (diňe adminlere görkezilýär). */
     val why = ConcurrentHashMap<String, String>()
-    private fun retry(list: List<Server>, r0: Map<String, Long>, cb: (Server, Long) -> Unit): Map<String, Long> {
+    private fun retry(list: List<Server>, r0: Map<String, Long>, cb: (Server, Long) -> Unit, threads: Int = 8): Map<String, Long> {
         val r = HashMap(r0)
         list.forEach { if ((r[it.key] ?: -1L) > 0) why.remove(it.key) }
         val xs = list.filter { (r[it.key] ?: -1L) <= 0 }
         if (xs.isEmpty()) return r
         val got = ConcurrentHashMap<String, Long>()
-        val pool = java.util.concurrent.Executors.newFixedThreadPool(minOf(xs.size, 8))
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(minOf(xs.size, threads))
         xs.forEach { s -> pool.execute {
             val v = if (s.proto != "Hysteria" && !tcpOk(s, 2000)) { why[s.key] = "TCP: serwere birikip bolmady"; -1L }
                 else runCatching { Libv2ray.measureOutboundDelay(Cfg.full(s.uri, false), PING) }
