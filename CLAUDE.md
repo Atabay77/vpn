@@ -4,6 +4,10 @@
 VPS komutları, derleme ortamı (`tools/android_ortam.sh`), imza anahtarı + SUB_URL'nin yeri (Drive gizli klasörü; depoda yok),
 yayın adımları, kod haritası ve açık işler var. Altyapı değişince o dosyayı da güncelle.
 
+## Çalışma günlüğü (6 Aralık 2026 isteği)
+- Her oturumda yapılan HER ŞEY (küçük / gereksiz görünse bile: inceleme, bulgu, değişiklik, commit, açık soru) `README.md` → «Çalışma günlüğü»
+  bölümüne ayrıntılı yazılır (en yeni en üstte) ve commit + push edilir. Gizli bilgi (API anahtarı, tam Drive kimliği, şifre) yazılmaz.
+
 ## Dosya teslimi
 - **APK her zaman GitHub `apk` dalından link olarak verilir** (sohbete dosya olarak GÖNDERME — Claude uygulaması
   dosyayı kendi içinde indiriyor, ilerleme görünmüyor):
