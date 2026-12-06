@@ -14,6 +14,18 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**38. APK 1.47.90 — VPN kapatıp açınca aynı sunucuya bağlanmıyor (son 3 sunucu atlanır)**
+- Kullanıcı: «VPN'i kapatıp açınca aynı sunucuya tekrar bağlanmasın; 3 kez başka sunucuya bağlansın, ondan sonra yine aynı sunucuya bağlanabilir.»
+- Varsayım (söylendi): kural sadece otomatik seçimde (Awtomatik / Free / Premium / PUBG otomatik); elle seçilen sunucuya doğrudan bağlanır.
+  Her başarılı bağlantı (elle de) «son bağlanılanlar»a yazılır.
+- `Svc.kt` `State`: `RECENT_N = 3`, `recent()` / `recentAdd()` (SharedPreferences «recent», en yenisi önde, tekrarsız); `avoidRecent(all, rec)`:
+  son 3'ü çıkarır; kalan yoksa son 2'yi, sonra son 1'i (az sunuculu bölümde de bir öncekine hemen dönmesin); hepsi çıkarsa liste aynen.
+  `best()` → `bestIn()` (eski gövde): önce son bağlanılanlar hariç; hiçbiri çalışmazsa (internet varsa) bütün listeyle tekrar — bağlantısız kalmaz.
+  Bağlanınca (`State.set(ON)`) `recentAdd(s.hp)`.
+- Test: `RecentTest` (son 3, sıra, tekrarsız; 6/3/2/1 sunucuda doğru çıkarma); toplam 93/93. APK universal 1.47.90 (versionCode 193),
+  imza sertifikası 38d53222…; SHA-256 `9f967cc520a232786ad9ac5f3c1bfceea6a2330d00c8dc41676729d0c6f1f031` (github.com/raw ve raw.githubusercontent.com aynı).
+- `APP_AI_RULES`: 1.47.90 satırı; «en yeni sürüm» 1.47.89 → 1.47.90. `docs/devir.md`: 1.47.90.
+
 **37. Bot: `/synaglar` — 20 dk deneme Premium alanlar + süre bitince modla devam edenlere önlem** (sadece `subbot.py`, APK yok)
 - Kullanıcı: «20 dk alan kişileri listeleyen komut ekle; zamanı dolsa bile mod bir şey yaparak devam ettirmelerinden korkuyorum, güzel bir önlem al.»
 - İnceleme: asıl uygulama anahtar süresini kendisi kontrol ediyor (`Lic.exp`); Premium kodları zarfta (`#tvpk/#tvpb`), sadece canlı Premium anahtarı

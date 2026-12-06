@@ -332,10 +332,39 @@ object State {
     /** 1.47.87: soňky awtomatik saýlawyň ýoly (top / ping / slow / prem …) — bota «cs» (/olcum: köp ulanylýan koda birikýärmi). */
     @Volatile var how = ""
     const val FAST_MS = 200L   // 1.47.31: şundan çalt ilkinji serwere derrew birikilýär (eýesiniň islegi — garaşdyrmasyn)
+
+    /** 1.47.90: VPN-i öçürip-açanda şol serwere gaýtadan birikmesin (eýesiniň islegi) — soňky 3 birikilen serwer awtomatik saýlawda
+     *  bolmaýar; başga 3 serwere birikenden soň ýene saýlanyp biler. Elle saýlanan serwere — göni (bu düzgün ýok). */
+    const val RECENT_N = 3
+    fun recent(ctx: Context): List<String> = (ctx.getSharedPreferences("p", 0).getString("recent", "") ?: "").split(' ').filter { it.isNotEmpty() }
+    fun recentAdd(ctx: Context, hp: String) {
+        if (hp.isEmpty() || ' ' in hp) return
+        val l = (listOf(hp) + recent(ctx).filter { it != hp }).take(RECENT_N)
+        ctx.getSharedPreferences("p", 0).edit().putString("recent", l.joinToString(" ")).apply()
+    }
+    /** Soňky birikilenleri aýyrýar: iň köp 3-si; galan ýok bolsa 2-si, 1-i (az serwerli bölümde hem öňkä derrew gaýdyp gelmesin). Hemmesi aýrylsa — sanaw üýtgemeýär. */
+    internal fun avoidRecent(all: List<Server>, rec: List<String>): List<Server> {
+        for (k in minOf(RECENT_N, rec.size) downTo 1) {
+            val skip = rec.take(k).toSet(); val f = all.filter { it.hp !in skip }
+            if (f.isNotEmpty()) return f
+        }
+        return all
+    }
+
     fun best(ctx: Context): Server? {
         noPing = false; noNet = false
-        val c = cands()
-        if (c.isEmpty()) return null
+        val all = cands()
+        if (all.isEmpty()) return null
+        val c = avoidRecent(all, recent(ctx))
+        if (c.size < all.size) {
+            bestIn(ctx, c)?.let { return it }
+            if (noNet) return null
+            noPing = false   // täze serwerleriň hiç biri işlemedi — öňki serwerler hem (birikmesiz galmasyn)
+        }
+        return bestIn(ctx, all)
+    }
+
+    private fun bestIn(ctx: Context, c: List<Server>): Server? {
         // 1.47.53: Premium kodlary hemişe işleýär (eýesi) — garaşmazdan: ilki ms beren Premium serwere derrew (500 KB barlag ýok)
         how = ""
         if (!pubg(ctx) && Lic.prem(ctx)) premFirst(c)?.let { how = "prem"; return it }
@@ -679,6 +708,7 @@ class Svc : VpnService() {
             if (Lic.start(this) == 0L) Lic.setStart(this, System.currentTimeMillis())   // 1 sagat bağlanınca başlar
             State.onAt = System.currentTimeMillis(); premAtOn = Lic.prem(this)
             State.set(State.ON); wasOn = true
+            State.recentAdd(this, s.hp)   // 1.47.90: indiki awtomatik birikmede soňky 3 serwer saýlanmaýar
             Msg.start(applicationContext); Msg.kick()
             // 1.47.87: nähili saýlandy (top — köp ulanylýan kod, ping, slow…), näçe wagt, barlagdaky tizlik — bota «cs» (/olcum)
             runCatching { Msg.send(this, org.json.JSONObject().put("k", "cs").put("hp", s.hp).put("w", if (sel != null) "sel" else State.how).put("t", tSel)
