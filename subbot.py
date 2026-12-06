@@ -8667,9 +8667,15 @@ async def cmd_tazelenme(u: Update, c: ContextTypes.DEFAULT_TYPE):
     elif a_ in ("dur", "off", "sakla"):   # 1.47.30: saklamak — awtomatik wersiýa habary hem aýrylýar
         app_mut(lambda x: (x.__setitem__("upd_hold", True), x.__setitem__("news", [n_ for n_ in (x.get("news") or []) if n_.get("auto") != APP_UPD_NEWS])))
         RUN["app_dirty"] = True
-    if a_:
-        try: await asyncio.to_thread(app_sync, True)   # derrew programlara
-        except Exception as e: log.info("tazelenme sync: %s", e)
+    uid_ = u.effective_user.id
+    if a_:   # 6.12.2026: jogap derrew (öň app_sync — ähli kodlary ýygnamak — gutarýança garaşdyrýardy); programlara iberiş fonda
+        async def bg_():
+            t0_ = time.time()
+            try: await asyncio.to_thread(app_sync, True); ok_ = "✅ Uygulamalara gönderildi"
+            except Exception as e: log.info("tazelenme sync: %s", e); ok_ = f"⚠️ Gönderilemedi: {esc(str(e)[:120])}"
+            try: await c.bot.send_message(uid_, f"{ok_} ({int(time.time() - t0_)} sn). Telefonlar birkaç dakika içinde görür.", parse_mode="HTML")
+            except Exception as e: log.info("tazelenme msg: %s", e)
+        asyncio.create_task(bg_())
     cfg = app_cfg(load_db()); hold = cfg.get("upd_hold", True); ul_ = cfg.get("upd_link") or {}; site_m = cfg.get("upd_mode") == "site"
     await c.bot.send_message(u.effective_user.id,
         f"🔄 <b>Zorunlu güncelleme:</b> {'🟡 DURDURULDU (kimse kilitlenmez)' if hold else '🟢 AÇIK (eski sürümler VPN kullanamaz, siteye yönlendirilir)'}\n"
@@ -8678,7 +8684,8 @@ async def cmd_tazelenme(u: Update, c: ContextTypes.DEFAULT_TYPE):
         f"📥 <b>İndirme yolu:</b> {'🌐 SİTE — «Evet»e basınca site tarayıcıda (Chrome) açılır' if site_m else '📱 UYGULAMA İÇİ — VPS IP linkinden indirip kendisi kurar'} <i>(1.47.43+; eski sürümler hep uygulama içi)</i>\n\n"
         "<code>/tazelenme ac</code> — açmak · <code>/tazelenme dur</code> — durdurmak\n"
         "<code>/tazelenme site</code> — yeni sürüm siteden · <code>/tazelenme program</code> — uygulama içinden\n<code>/sayt</code> — indirme sitesi (sabit: da.gd/tmvpn2)\n"
-        "<i>Site Türkmenistan'da engelliyken AÇMA: 1.47.17–1.47.26 kullanıcıları VPN'e bağlanamaz. Yeni sürüm zaten «Habarlar»da duyurulur.</i>", parse_mode="HTML")
+        "<i>Site Türkmenistan'da engelliyken AÇMA: 1.47.17–1.47.26 kullanıcıları VPN'e bağlanamaz. Yeni sürüm zaten «Habarlar»da duyurulur.</i>"
+        + ("\n\n⏳ <b>Kaydedildi</b> — uygulamalara gönderiliyor, bitince ayrı mesaj gelir." if a_ else ""), parse_mode="HTML")
 
 # 1.47.46: /vpn — botuň ähli buýruklary (sanaw bota hasaba alnan buýruklardan özi düzülýär: täze buýruk goşulsa hem görünýär)
 CMD_HELP = {

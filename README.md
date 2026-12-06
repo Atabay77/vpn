@@ -14,6 +14,13 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**36. Bot: `/tazelenme ac|dur` hemen cevap veriyor** (sadece `subbot.py`)
+- Kullanıcı: «/tazelenme dur, /tazelenme ac çok bekletiyor» (komutları bu sohbete yazdı; bunlar bot komutu, burada bir şey çalıştırılmadı).
+- Sebep: `cmd_tazelenme` cevaptan önce `app_sync(True)`'yu bekliyordu (tüm abonelik kodlarını toplar, `APP_LOCK` bekler) → dakikalarca cevap yok.
+- Düzeltme: ayar hemen kaydedilir ve durum mesajı hemen gelir («⏳ Kaydedildi — uygulamalara gönderiliyor»); `app_sync` arka planda,
+  bitince ayrı mesaj «✅ Uygulamalara gönderildi (N sn)» ya da «⚠️ Gönderilemedi».
+- Test: sahte 3 sn'lik sync ile cevap 0.00 sn, ikinci mesaj arkadan geliyor, argümansız `/tazelenme` tek mesaj (4/4); önceki testler 13/13, 5/5, 15/15, 24/24.
+
 **35. 45.92.160 sebebi kesinleşti + yolsuz yayın linki düzeltildi** (sadece `subbot.py`)
 - Kullanıcı ön VPS'te (45.92.160.234) kontrol komutunu çalıştırdı: `/root/apk`'ta sadece `TurkmenVPN-1.47.51…1.47.89.apk` var, `/root` ve `/home`'da apk yok;
   `apk_srv` `Content-Disposition: filename="TurkmenVPN-1.47.89.apk"` veriyor → (b) yolu (IP adlı dosya) değil. Sebep (a): yayın linki yolsuz
