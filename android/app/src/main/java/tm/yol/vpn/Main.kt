@@ -287,6 +287,8 @@ open class Main : Activity() {
                 .put("noudp", State.noUdp(s))   // 1.47.44: PUBG-a ýaramaýar (UDP), ýöne işleýär
                 .also { o -> if (adm) (State.why[s.key] ?: State.badWhy(s))?.let { o.put("err", it) } }) }   // 1.43: mugt / Premium (1.47.34: Hysteria n/a sebäbi — diňe adminlere)
             val p = JSONObject(); State.pings.forEach { (k, v) -> p.put(k, if (v > 0 && State.badKey(k)) -1L else v) }   // 1.47.32: barlagdan geçmedik — n/a (aşakda)
+            val now = System.currentTimeMillis()
+            Sub.list.forEach { s -> State.crowdOf(s, now)?.let { v -> p.put(s.key, if (State.badKey(s.key)) -1L else v) } }   // 1.47.81: ähli telefonlaryň ortaça ms-i (bar bolsa öz ölçeginiň ýerine)
             return JSONObject().put("list", a).put("pings", p).toString()
         }
 
@@ -442,7 +444,7 @@ open class Main : Activity() {
             if (!(Upd.isLink(u.second) && Upd.linkFail == u.first) && siteShown != u.first) { askUpdate(true); return }   // 1.47.43: saýt açylandan soň birikmäge rugsat
             toast(t("Täze wersiýany ýükläp bolmady — häzirki wersiýa bilen birigýär", "Не удалось загрузить новую версию — подключаемся текущей", "Yeni sürüm indirilemedi — mevcut sürümle bağlanılıyor"))
         }
-        if (State.now == State.OFF && State.warming()) { toast(t("Birneme garaşyň — 1 minutdan täzeden synanyşyň", "Подождите немного — попробуйте через минуту", "Biraz bekleyin — 1 dakika sonra tekrar deneyin")); return }   // 1.47.9: açylyşdaky barlag gutarýança
+        if (State.now == State.OFF && State.warming() && !Lic.prem(this)) { toast(t("Birneme garaşyň — 1 minutdan täzeden synanyşyň", "Подождите немного — попробуйте через минуту", "Biraz bekleyin — 1 dakika sonra tekrar deneyin")); return }   // 1.47.9: açylyşdaky barlag gutarýança (1.47.81: Premium — garaşdyrylmaýar, ortaça ms bilen derrew)
         if (otherVpn()) toast(t("Telefonda başga VPN açyk — Türkmen VPN birikende ol öçýär", "В телефоне включён другой VPN — при подключении он отключится", "Telefonda başka VPN açık — bağlanınca o kapanır"))   // 1.47
         val i = VpnService.prepare(this)
         if (i != null) startActivityForResult(i, 1) else startVpn()

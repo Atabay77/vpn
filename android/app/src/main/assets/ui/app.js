@@ -274,6 +274,8 @@
   }
   const rpOf = (m, nm) => ({ i: m.id || m.gk || '', n: nm || '', t: (m.st || (m.pi || m.ph ? '📷' : '') || m.x || m.t || '').slice(0, 90) });
 
+  const muteTxt = (tx) => tx.g_muteOn.replace('{m}', String(Math.max(1, Math.ceil(((+LS.get('muteUntil', 0) || 0) - Date.now()) / 60000))));   // 1.47.81: galan minut
+
   function loadServers() {
     const r = J(NB.servers(), { list: [], pings: {} });
     SV = r.list.map((s) => {
@@ -1715,7 +1717,7 @@
     } else if (e.k === 'ad') {
       showAd(e.link);
     } else if (e.k === 'gfail') {
-      const gw = { ban: '⛔ ' + tx.ub_msg, mute: '🔇 ' + tx.g_muteOn, rate: '⏳ ' + tx.g_rate, link: '🚫 ' + tx.g_link, bad: '⚠️ ' + tx.g_bad, own: '⚠️ ' + tx.g_fail, code: '🗑 ' + tx.g_code }[e.why];   // 1.47.41: TM-kod — pozuldy   // 1.47.31: bot kabul etmedi
+      const gw = { ban: '⛔ ' + tx.ub_msg, mute: '🔇 ' + muteTxt(tx), rate: '⏳ ' + tx.g_rate, link: '🚫 ' + tx.g_link, bad: '⚠️ ' + tx.g_bad, own: '⚠️ ' + tx.g_fail, code: '🗑 ' + tx.g_code }[e.why];   // 1.47.41: TM-kod — pozuldy   // 1.47.31: bot kabul etmedi
       if (gw && LGM.length) { LGM = LGM.slice(0, -1); up.gTick = (s.gTick || 0) + 1; }   // ugradylan (görkezilýän) soňky habar aýrylýar
       C.say(gw || (e.why === 'net' ? '📵 ' + tx.g_net : e.why === 'srv' ? '⚠️ ' + tx.g_srv : tx.g_fail));
     } else if (e.k === 'phfail') {
@@ -1943,7 +1945,7 @@
       else if (m.k === 'clone') { INFO.uban = true; INFO.clone = true; up.banTick = Date.now(); }   // 1.47.31: şol telefonda esasy programma bar   // 1.47.21: tutuş ekran gadagan ýazgysy (ýazyp / basyp bolmaýar)
       else if (m.k === 'quota') { qAdd(m.id, m.t, m.at); up.qTick = (s.qTick || 0) + 1; }
       else if (m.k === 'atk') { if (INFO.adm) { C.say((m.new ? tx.atk_new : '🎫') + ' #' + m.tid + (m.n ? ' · ' + m.n : '') + ': ' + String(m.t || '').slice(0, 70)); admAt = 0; } }
-      else if (m.k === 'mute') { LS.set('muteUntil', (m.until || 0) * 1000); C.say('🔇 ' + tx.g_muteOn); }
+      else if (m.k === 'mute') { LS.set('muteUntil', (m.until || 0) * 1000); if ((m.until || 0) * 1000 > Date.now()) C.say('🔇 ' + (m.why ? m.why + ' — ' : '') + muteTxt(tx)); }   // 1.47.81: sebäbi we näçe minut; until=0 — eýesi aýyrdy
       else if (m.k === 'gwarn') { C.say('⚠️ ' + tx.g_warn.replace('{n}', String(m.n || 1))); }
     }
   }

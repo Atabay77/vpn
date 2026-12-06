@@ -14,6 +14,32 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**18. APK 1.47.81 — ortalama ms (herkesin ölçümü), Premium'a hemen bağlanma, Global chat AI + susturma (`/aiban`)**
+- Kullanıcı: `/olcum` ekranı (7e52aeac5684 v1.47.79, sadece Free: 123 → 48 ms / 70 n/a / 5 cevapsız, ilk ms 8 sn, bitiş 151 sn; hatalar gstatic EOF 18×,
+  TCP 12×, TLS 10×, closed pipe 10×) + «Premium'daki free kodlar gitti ama aynı ms sorunu — başka türlü çözelim»: VPN'e girmeden, online olan ve VPN'i
+  açmamış herkesin ölçtüğü ortalama ms yazsın, sürekli güncellensin; Premium'a direkt bağlanmıyor, bekletiyor; AI eskisi gibi sık cevap versin;
+  happ / vless kodu, chat'e ID, küfür, 18+ gönderenleri sebebini yazarak sustursun ve mesajı silsin, `/aiban` ile görüp kaldırayım.
+- Ortalama ms: telefonlar zaten 10 dk'da bir ms raporu (`pr`) gönderiyor (VPN açık/kapalı, ölçüm tünel dışından). Bot (`app_cm_add` / `app_cm`) her
+  sunucu için son 20 dk'da her telefonun SON sonucunu tutar; ms verenlerin ortalaması (telefonların en az yarısı ms verdiyse). `app_online_loop`
+  her dakika (değiştiyse; 5 dk'da bir mutlaka) relay `…cm` konusuna yayınlar: `{"m": {hp: ms}}`, en çok telefonun ölçtükleri önce, JSON ≤ 5800 B
+  (relay bu konuda 8192 B sınırı; 231 sunucu sığıyor — test). Uygulama (`Msg.crowdNow`, açılır açılmaz ve her dakika, sadece yeni mesaj) →
+  `State.crowd`; `Main.servers()` ortalama varsa onu gösterir (yoksa kendi ölçümü; 500 KB kontrolünden geçmeyen yine n/a). Kendi ölçümü sürüyor (raporlar için).
+- Premium bekletme — bulunan 3 neden: (a) açılıştaki ölçüm sürerken (30 sn) «Birneme garaşyň» kilidi → Premium'a uygulanmıyor; (b) elle seçilen
+  Premium sunucuda abonelik yenilemesi 5 sn bekleniyordu (sadece Auto Premium hızlıydı) → elle Premium da hemen; (c) `premFirst` kendi ms yoksa
+  8 sn ping bekliyordu → ortalama ms'i en iyi Premium'a hemen. Test `CrowdTest` (freshOnly, premiumWithoutOwnPing).
+- Global chat AI: soru içeren mesajlar (`GAI_Q`: ?, nädip, näme üçin, işlänok, как, nasıl…) `tag="q"` ile hemen AI'ya (3 dk bekleme yok);
+  AI kuralı «❓ SORAG — HÖKMAN JOGAP BER». Diğer mesajlar eskisi gibi (`@AI` hemen, 3 dk kimse yazmazsa).
+- Susturma (`gm_hard`): VPN kodu / linki (`vless://`, `happ://`, `ss://`…), ID / telefon (ID+4 rakam, 8+ rakam, +numara, TM mobil 6x xx xx xx,
+  12 haneli telefon ID'si), TM-kod, 31/69, 18+ kelimeler, küfür (`GCHAT_BAD`) + AI moderasyonu (küfür / 18+) → mesaj silinir (bot yolu: hiç
+  konmaz), 1 saat (`GM_MUTE`) yazamaz, sebep kişiye (`{"k":"mute","why"}` — uygulama «sebep — N dakika yazamazsınız» gösterir) ve chat'e
+  TurkmenVPN notu («🔇 Ad — 60 minut ýazyp bilmez. Sebäbi: …», 10 sn'de en çok 1). Önce küfür 3 seferde 10 dk idi. AI'nın kendi susturması da 1 saat.
+  Kayıt `gmlog` (son 100) → botta `/aiban`: kim, sebep, mesaj, kalan süre, «🔊 Kaldır» düğmesi (`aiun:`). Sahip / admin / satıcı susturulmaz.
+  Linkler (http, t.me, alan adı) eskisi gibi sadece silinir (google.com sorusu yüzünden susturmamak için).
+- Kontrol: regex testi 15/15 (sürüm 1.47.80, 31 ms, 69 TMT, 15:31, 2026-12-06, 100 200 300 → susturma yok); sahte DB ile `app_gmod_core`: vless yazan
+  silindi + susturuldu + not + `/aiban` satırı, aynı kişinin sonraki mesajı silindi, sahibin vless'i kaldı. 81 Kotlin testi geçti, arayüz testi hatasız.
+- `APP_AI_RULES` 1.47.81 satırı, `CMD_HELP` `aiban`, `/chatai` metni. APK 1.47.81 (versionCode 184) SHA-256
+  `bed732ab2fc91e3092889d95bb1c2b7a2641187a47a3c8f900722732db483edb` (iki link de doğrulandı).
+
 **17. Global chat AI («TurkmenVPN») cevap vermiyor — teşhis (değişiklik yok, karar kullanıcıda)**
 - Kullanıcı `/chatai` ekranı: AÇIK, anahtar ✅, okunan mesaj 95, «AI'ya soruldu: 0», hata yok. «Admine ýaz düğmesi yok» — sorun Global chat AI'sı.
 - Kod (`app_gai_pick` / `app_gai_queue`, 1.47.60 + 1.47.71 eyesinin isteği «adamlar biri-biri bilen ýazyşsyn»): AI hemen cevaplar SADECE

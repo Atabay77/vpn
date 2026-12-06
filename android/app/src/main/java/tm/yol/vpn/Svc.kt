@@ -70,6 +70,11 @@ object State {
     // ---- ping önbelleği: açılışta ve «Barla»da ölçülür, bağlanırken bekletmez ----
     val pings = ConcurrentHashMap<String, Long>()   // server.key → ms (-1 = yok)
     @Volatile var pingAt = 0L
+    /** 1.47.81: ortaça ms — ähli telefonlaryň (VPN açyk / ýapyk) soňky 20 minutdaky ölçegleri, bot her minut iberýär (hp → ms).
+     *  Programma açylan badyna görkezilýär (öz ölçegine garaşylmaýar); 12 minutdan köne bolsa ulanylmaýar. */
+    @Volatile var crowd: Map<String, Long> = emptyMap()
+    @Volatile var crowdAt = 0L
+    fun crowdOf(s: Server, now: Long = System.currentTimeMillis()): Long? = if (now - crowdAt < 12 * 60_000L) crowd[s.hp]?.takeIf { it > 0 } else null
     /** 1.43: Premium bolmasa diňe mugt serwerler (#tvfree); sanaw ýok bolsa (köne bot) — hemmesi. */
     fun allowed(ctx: Context?, s: Server): Boolean = ctx == null || (Sub.free.isEmpty() && Sub.pkeys == null) || Lic.prem(ctx) || s.hp in Sub.free   // 1.47: täze bot (#tvkp bar) — mugt sanaw boş bolsa hem Premium serwerler açylmaýar
     private fun cands(): List<Server> {
@@ -384,6 +389,8 @@ object State {
         if (pc.isEmpty()) return null
         if (System.currentTimeMillis() - pingAt < 600_000L)   // 1.47.56: 10 minut (Premium serwerler durnukly) — derrew birikilsin
             pc.filter { (pings[it.key] ?: -1L) > 0 }.minByOrNull { pings[it.key] ?: Long.MAX_VALUE }?.let { ms = pings[it.key] ?: 0L; return it }
+        // 1.47.81: öz ölçeg ýok — ähli telefonlaryň ortaça ms-i iň gowy Premium serwere derrew (ping garaşylmaýar)
+        pc.mapNotNull { s -> crowdOf(s)?.let { s to it } }.minByOrNull { it.second }?.let { (s, v) -> ms = v; return s }
         var first: Server? = null
         pingAll(pc, each = { s, v -> if (v > 0 && first == null) { synchronized(this) { if (first == null) first = s } } }, stop = { _, v -> v > 0 }, maxWaitMs = 8000)
         first?.let { ms = pings[it.key] ?: 0L }
@@ -606,7 +613,9 @@ class Svc : VpnService() {
             val app = applicationContext
             val th = Thread { runCatching { if (Sub.refresh(app, 5000)) Msg.events.add(org.json.JSONObject().put("k", "srv")) } }.apply { isDaemon = true; start() }
             // 1.47.56: Premium (awtomatik) — abuna täzelenmesine garaşylmaýar (fonda täzelenýär), derrew Premium serwere
-            val quick = Lic.prem(this) && !State.pubg(this) && State.selKey(this).let { it == "auto:p" || it == "auto:b" } && Sub.list.isNotEmpty() && System.currentTimeMillis() - Sub.okAt < 30 * 60_000L   // sanaw täze bolsa
+            // 1.47.81: elle saýlanan Premium serwer hem — derrew (öň abuna täzelenmesine 5 sn garaşýardy)
+            val quick = Lic.prem(this) && Sub.list.isNotEmpty() && System.currentTimeMillis() - Sub.okAt < 30 * 60_000L &&   // sanaw täze bolsa
+                ((!State.pubg(this) && State.selKey(this).let { it == "auto:p" || it == "auto:b" }) || State.selected(this)?.let { it.hp !in Sub.free } == true)
             if (!quick) th.join(5000)
             val slow = th.isAlive
             if (Sub.list.isEmpty()) Sub.load(this)
@@ -622,7 +631,7 @@ class Svc : VpnService() {
             val s = sel ?: State.bestFb(this) ?: if (keep) return else throw IllegalStateException("ping yok")
             if (keep) stopLoop()
             State.noPing = false; State.noNet = false; State.ms = 0; State.dead = false; bad = 0
-            if (sel != null) State.ms = State.pings[sel.key]?.takeIf { it > 0 && System.currentTimeMillis() - State.pingAt < 5 * 60_000 } ?: 0L
+            if (sel != null) State.ms = State.pings[sel.key]?.takeIf { it > 0 && System.currentTimeMillis() - State.pingAt < 5 * 60_000 } ?: State.crowdOf(sel) ?: 0L   // 1.47.81: ýok bolsa ortaça ms
             State.active = s
             val port = 20000 + java.security.SecureRandom().nextInt(20000)
             val cfg = Cfg.full(s.uri, true, port, port + 1, s.game)   // 1.47.41: PUBG serweri — UDP gözegçiligi we diňe IPv4

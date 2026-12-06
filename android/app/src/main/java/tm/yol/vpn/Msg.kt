@@ -44,6 +44,20 @@ object Msg {
     fun topicMe(ctx: Context) = base?.let { it + "d" + dev(ctx) }
     fun topicG() = base?.let { it + "g" }
     fun topicOn() = base?.let { it + "on" }   // 1.47: onlaýn sany (bot her minut)
+    fun topicCm() = base?.let { it + "cm" }   // 1.47.81: ortaça ms (bot her minut)
+    @Volatile private var cmAt = 0L
+    @Volatile private var cmId = ""
+    /** 1.47.81: ähli telefonlaryň ortaça ms-i — diňe täze habar (soňky okalandan soňky); sanaw sahypasy derrew täzelenýär. */
+    private fun crowdNow() {
+        val tp = topicCm() ?: return
+        val got = poll(tp, cmId.ifEmpty { "10m" }) ?: return
+        val last = got.lastOrNull() ?: return
+        cmId = last.optString("id").ifEmpty { cmId }
+        val m = dec(last.optString("message"))?.let { runCatching { JSONObject(it).optJSONObject("m") }.getOrNull() } ?: return
+        val out = HashMap<String, Long>(); m.keys().forEach { k -> m.optLong(k).takeIf { it > 0 }?.let { out[k] = it } }
+        State.crowd = out; State.crowdAt = System.currentTimeMillis()
+        events.add(JSONObject().put("k", "srv"))
+    }
     @Volatile private var onAt = 0L
     @Volatile private var lastSv = ""
     private fun onlineNow() {
@@ -333,6 +347,7 @@ object Msg {
             if (visible && !(rel && watchG) && now - gAt > gEvery) { gAt = now; runCatching { global() } }   // 1.40.1: chat açyk + VPS — relGLoop
             runCatching { Chat.poll(c, visible, dmPage) }
             if ((visible || on) && relOn() && now - onAt > 60_000L) { onAt = now; runCatching { onlineNow() } }   // 1.47: onlaýn sany / sanaw üýtgedimi — her minut
+            if ((visible || on) && relOn() && now - cmAt > 60_000L) { cmAt = now; runCatching { crowdNow() } }   // 1.47.81: ortaça ms — her minut (açylan badyna hem)
             if (visible || on) runCatching { State.pingExtra(c) }
             if (visible) runCatching { Probe.run(c, 24, every = 5 * 60_000L) }   // 1.46: bot tapan kodlary Türkmenistanyň interneti bilen synamak (1.47.41: 5 minutda bir — täze kodlar çalt sanawa)
             else if (on) runCatching { Probe.run(c, 10, every = 30 * 60_000L) }   // 1.46.3: VPN açyk — fonda hem (30 minutda 10 kod, az trafik)

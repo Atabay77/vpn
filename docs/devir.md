@@ -1,6 +1,6 @@
 # Türkmen VPN — devir notu (yeni sohbet için)
 
-Son güncelleme: 6 Aralık 2026 (APK 1.47.80). Yeni oturumda önce `CLAUDE.md` (kalıcı kurallar), sonra bu dosya.
+Son güncelleme: 6 Aralık 2026 (APK 1.47.81). Yeni oturumda önce `CLAUDE.md` (kalıcı kurallar), sonra bu dosya.
 **Depo herkese açık:** şifre, imza anahtarı, abonelik linki (API anahtarlı), VPS root şifreleri BURAYA YAZILMAZ.
 
 ## 1. Sunucular
@@ -110,6 +110,13 @@ ile telefondan mesaj gelmiş gibi yap. Uygulama arayüzü: `assets/ui` klasörü
 kullan (`send` / `take` / `state` / `info`). Bot mesajı arayüze `{k:'in', m:{...}}` olayı olarak gelir. `window.C` uygulamanın kendisidir.
 
 ## 5. Açık işler (6 Aralık 2026)
+- 1.47.81: (1) Ortalama ms: bot telefonların `pr` raporlarından (`app_cm_add`, `RUN["cm"]`, son 20 dk, her telefonun son sonucu) ortalamayı
+  her dakika relay `…cm` konusuna yayınlar (`app_cm_pack`, ≤5800 B — relay sınırı 8192); uygulama `Msg.crowdNow` → `State.crowd`,
+  `Main.servers()` listede kendi ölçümü yerine gösterir (`State.crowdOf`, 12 dk geçerli). Telefonların yarısından fazlası n/a ise ortalama yok.
+  (2) Premium hemen: açılış kilidi (`warming`) Premium'a uygulanmaz, elle seçilen Premium abonelik yenilemesini beklemez (`quick`),
+  `premFirst` kendi ms yoksa ortalama ms'e göre seçer. (3) Global chat: `gm_hard` (VPN kodu/linki, ID/telefon, TM-kod, 31/69, 18+, küfür) +
+  AI moderasyonu → mesaj silinir, `GM_MUTE`=1 saat, sebep kişiye (`mute.why`) ve chat'e (TurkmenVPN notu), kayıt `gmlog` → botta `/aiban`
+  («🔊 Kaldır»). AI soru içeren mesajlara (`GAI_Q`, tag "q") hemen cevap verir. Linkler eskisi gibi sadece silinir. Cihazda onay bekleniyor (README 18).
 - 1.47.80: Free / Premium SIRAYLA ölçülüyor (`/olcum` verisi: aynı anda ölçümde Premium 4/40). Onay: kullanıcıdan yeni `/olcum` — 👑 satırında
   Premium+PUBG «Pinger ms» sayısı Termux'taki gibi ~12+ olmalı (README günlüğü 15).
 - 1.47.79: Premium ölçümünde bölünme paralelliği düzeltildi, admin satırda ms'siz sebep görünür, kutu (backdrop-filter) düzeltmesi,
