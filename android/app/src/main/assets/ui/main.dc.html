@@ -290,6 +290,31 @@ html .ayna,html[class*="ph-"] .ayna{background:transparent!important;border-colo
 .tgbg.bgl::after{inset:0!important;filter:none!important;background:#000 url(img/bg3_d_c.jpg) center bottom/cover no-repeat!important}
 html.ph-s .tgbg.bgl::after{background-image:url(img/bg3_s_c.jpg)!important}
 html.ph-n .tgbg.bgl::after{background-image:url(img/bg3_n_c.jpg)!important}
+/* 1.47.89: hususy habarlar — köne görnüş: opak gutular (eýesiniň islegi). Ýarym-aýna habar gutulary, kölege we fon suraty ýok — käbir
+   telefonlaryň GPU-sy ýarym-aýna zatlary çyzmaýardy (karşy tarapyň habarlary, ýazmak setiri ýitýärdi). «Ekrany CPU bilen çyz» aýryldy (kasýardy). */
+.tgc.dmpg{background:#06100B}
+.tgc.dmpg>.tgbg{display:none}
+.dmbox{background:#0B1F16;border:1px solid #6B5A2E;border-radius:16px;padding:8px 6px!important}
+html .tgc.dmpg .gb{box-shadow:none}
+html .tgc.dmpg .gb-o{background:#14301F;border:1px solid #51562C;color:#F3E7D0}
+html .tgc.dmpg .gb-me{background:linear-gradient(135deg,#2BBF7A,#1F8F5C);border:none;color:#06100B}
+html .tgc.dmpg .gb-me .bt,html .tgc.dmpg .gb-me.nrd .bt::after{color:#0B3D24;opacity:1}
+html .tgc.dmpg .gb-me.rd .bt::after{color:#0A3A8C}
+html .tgc.dmpg .gb-me .rpq{background:#24A86B;border-left-color:#06100B}
+html .tgc.dmpg .gb-me .rpq b,html .tgc.dmpg .gb-me .mlink,html .tgc.dmpg .gb-me .nlink{color:#06331F}
+html .tgc.dmpg .gb-o .rpq{background:#1C3A29}
+html .tgc.dmpg .rxc{background:#1E3A2B}
+html .tgc.dmpg .gb-me .rxc{background:#178A53;color:#06100B}
+html .tgc.dmpg .kchip{background:#2A2614}
+html .tgc.dmpg .dsys{background:#12283A}
+html .tgc.dmpg .rpb{background:#12281D}
+html .tgc.dmpg .rxbar{background:#17212B;box-shadow:none}
+html .tgc.dmpg .rpbar{background:#12281D}
+html .tgc.dmpg .tgfield{background:#12281D;border:1px solid #6B5A2E;box-shadow:none}
+html .tgc.dmpg .bt,html .tgc.dmpg .rpq{opacity:1}
+html .tgc.dmpg .gb-o .bt{color:#A9B5A0}
+html .tgc.dmpg .tgsend{background:linear-gradient(135deg,#2BBF7A,#1F8F5C);box-shadow:none}
+html[class] .pg.tgc.dmpg .glass{background:#0B1F16!important;border-color:#6B5A2E!important;box-shadow:none!important}
 /* 1.47.84: baş sahypadaky ýagtylyk geçişi (.sweep, background-position animasiýasy) her kadrda 390×600 meýdany täzeden çyzýardy — beýleki sahypalarda
    (hususy habar, Global chat…) sahypanyň özi hem şol gatlakda bolansoň her kadrda gaýtadan çyzylýardy, gowşak telefonda bölekleri çyzylman galýardy. Diňe baş sahypada. */
 .sweep.sw-off{animation:none!important;display:none!important}
@@ -1035,7 +1060,7 @@ html.ph-n .tgbg.bgl::after{background-image:url(img/bg3_n_c.jpg)!important}
   </sc-if>
 
   <sc-if value="{{isDm}}" hint-placeholder-val="{{false}}">
-    <div class="pg tgc" style="position:absolute;top:94px;bottom:0;display:flex;flex-direction:column;gap:6px">
+    <div class="pg tgc dmpg" style="position:absolute;top:94px;bottom:0;display:flex;flex-direction:column;gap:6px">
       <div class="tgbg {{tgbgCls}}" aria-hidden="true"></div>
       <button onClick="{{dmProf}}" class="glass tap" style="border-radius:16px;padding:8px 12px;display:flex;align-items:center;gap:10px;cursor:pointer;text-align:left;flex-shrink:0">
         <sc-if value="{{dp.hasPh}}" hint-placeholder-val="{{false}}"><img src="{{dp.photo}}" alt="" style="width:38px;height:38px;border-radius:19px;object-fit:cover;flex-shrink:0"></sc-if><sc-if value="{{dp.noPh}}" hint-placeholder-val="{{true}}"><span style="width:38px;height:38px;border-radius:19px;background:{{dp.bg}};display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#0B2117;flex-shrink:0">{{dp.ini}}</span></sc-if>
@@ -1053,7 +1078,7 @@ html.ph-n .tgbg.bgl::after{background-image:url(img/bg3_n_c.jpg)!important}
           </div>
         </div>
       </sc-if>
-      <div ref="{{dmRef}}" style="flex-grow:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:5px;padding:6px 2px 4px">
+      <div ref="{{dmRef}}" class="dmbox" style="flex-grow:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:5px;padding:6px 2px 4px">
         <sc-for list="{{dmMsgs}}" as="dmm" hint-placeholder-count="4">
           <div class="dmm {{dmm.cls}}">
             <sc-if value="{{dmm.isSys}}" hint-placeholder-val="{{false}}"><div class="dsys">{{dmm.t}}</div></sc-if>

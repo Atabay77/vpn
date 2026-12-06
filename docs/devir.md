@@ -1,6 +1,6 @@
 # Türkmen VPN — devir notu (yeni sohbet için)
 
-Son güncelleme: 6 Aralık 2026 (APK 1.47.88). Yeni oturumda önce `CLAUDE.md` (kalıcı kurallar), sonra bu dosya.
+Son güncelleme: 6 Aralık 2026 (APK 1.47.89). Yeni oturumda önce `CLAUDE.md` (kalıcı kurallar), sonra bu dosya.
 **Depo herkese açık:** şifre, imza anahtarı, abonelik linki (API anahtarlı), VPS root şifreleri BURAYA YAZILMAZ.
 
 ## 1. Sunucular
@@ -110,8 +110,16 @@ ile telefondan mesaj gelmiş gibi yap. Uygulama arayüzü: `assets/ui` klasörü
 kullan (`send` / `take` / `state` / `info`). Bot mesajı arayüze `{k:'in', m:{...}}` olayı olarak gelir. `window.C` uygulamanın kendisidir.
 
 ## 5. Açık işler (6 Aralık 2026)
-- 1.47.88: kullanıcı onayladı — «Ekrany CPU bilen çyz» DM/kutu hatasını çözüyor (GPU sürücü hatası kesin). CPU modunda `html.swr` hafif görünüm
-  (animasyon/blur yok). Akıcılık onayı bekleniyor. Sonraki adım: GPU adını öğrenip (anahtar satırı) o GPU'da varsayılan açık yapmak.
+- 1.47.89: «Ekrany CPU bilen çyz» KALDIRILDI (kullanıcı: hafif görünümde bile aşırı kasıyordu) — `NB.swr`, pref `swr` okunmaz, `html.swr` CSS yok.
+  Yerine sadece Hususy habarlar (DM) sayfası eski tarz opak: `.tgc.dmpg` düz `#06100B` zemin (fon fotoğrafı `.tgbg` gizli), mesajlar `.dmbox`
+  kutusunda, balonlar opak (karşı `#14301F`, benim yeşil degrade), gölge / yarı saydam / backdrop-filter yok (Playwright: DM'de yarı saydam
+  öğe 0). Diğer sayfalar aynı. Telefonda onay bekleniyor; DM yine bozulursa sıradaki şüpheli: `.pg` giriş animasyonu (opacity/transform).
+- Bot AI (1.47.89 ile): (1) `ai_own` — sahibin (founder cihazı) Global chat mesajları (12+ harf, son 60; chatta silerse silinir, düzenlerse
+  güncellenir) Global chat AI'sına ve «Admine ýaz» AI'sına «EÝESINIŇ GLOBAL CHATDA ÝAZANLARY» olarak gider; panel «👑 Chatte yazdıklarım».
+  (2) `ai_gstyle` — günde bir relay'deki son 2000 mesaj (14 gün, isimler U1/U2…, AI'nın kendi / silinen / yasak mesajlar hariç) AI'ya
+  «yazış tarzı» çıkarttırılır, Global chat AI istemine eklenir; panel «🗣 Yazış tarzı» (🔄 yeniden öğren). (3) `GAI_RULES`: ADAM ÝALY ÝAZ,
+  GAHAR, DIŇE EMOJI, CHATY JANLY SAKLA, TM HACK / MOD şakası, DOŇÝAR → yeni sürüm. İstenen Telegram grupları (fiji_chat1, turkmen_community)
+  web'den okunamadı (grup, herkese açık önizleme yok); okumak için o gruplara üye bir Telegram hesabı / dışa aktarma gerekir.
 - Bot `app_reward_block` / `app_hw_twin` (6 Aralık): hediye ve dost kodu mod / klon / sanal / aynı telefon hesaplarına verilmez. `/koruma` modların
   kaç farklı telefon olduğunu gösterir. İstemci işaretleri taklit edilebilir — kötüye kullanım sürerse davet edene günlük sınır düşün.
 - 1.47.87: bağlanma seçimi sırasında arka plan tam kontrolü yol verir (`Pinger.urgentOn/Off`); test yapılamayan Free'ye bağlanılmaz; bağlanma
@@ -121,7 +129,7 @@ kullan (`send` / `take` / `state` / `info`). Bot mesajı arayüze `{k:'in', m:{.
   pencerede `DL_STALL` 3 sn veri yoksa donma (0); `fullCheck(big)` DNS/ülke/UDP indirme ile aynı anda; `topFirst` 3 kod ms verince durur (≤5 sn,
   retry yok); `Svc.start` liste <10 dk ise Free de abonelik beklemez. Testten geçmeyen Free'ye yine bağlanılmaz. Telefonda süre onayı bekleniyor.
   Açılıştaki ilk ölçüm (≤30 sn) sırasında Premium'suz «Birneme garaşyň» uyarısı (`Main.connect`, `State.warming()`) bilerek bırakıldı.
-- 1.47.85 «Ekrany CPU bilen çyz» (Sazlamalar; pref `p/swr`, `NB.swr`, `web.setLayerType(LAYER_TYPE_SOFTWARE)`): kullanıcının telefonunda GPU
+- (1.47.89'da kaldırıldı) 1.47.85 «Ekrany CPU bilen çyz» (Sazlamalar; pref `p/swr`, `NB.swr`, `web.setLayerType(LAYER_TYPE_SOFTWARE)`): kullanıcının telefonunda GPU
   çizimi bozuk — yarı saydam dolgulu kutular (Premium satırları, karşı balonlar, yazma satırı) ve GPU karo sınırını (672 px) kesen kutular çizilmiyor.
   Masaüstü Chromium'da (GPU raster zorlanmış, SwiftShader) aynı sayfa kusursuz → Chromium mantığı değil, cihaz GPU sürücüsü/WebView. Anahtarın
   altında GPU adı + WebView sürümü yazar (teşhis için ekran görüntüsü iste). Açıkken hikâye videoları görünmeyebilir. Kullanıcı onayı bekleniyor;

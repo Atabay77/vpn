@@ -20,7 +20,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
-import android.view.View
 import android.view.WindowInsets
 import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
@@ -69,7 +68,6 @@ open class Main : Activity() {
         window.statusBarColor = Color.parseColor("#06100B"); window.navigationBarColor = Color.parseColor("#06100B")
         val root = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#06100B")) }
         web = WebView(this).apply { setBackgroundColor(Color.parseColor("#06100B")) }
-        if (getSharedPreferences("p", 0).getBoolean("swr", false)) web.setLayerType(View.LAYER_TYPE_SOFTWARE, null)   // 1.47.85: ekran CPU bilen (käbir telefonlaryň GPU-sy gutulary / habarlary çyzmaýar)
         root.addView(web, FrameLayout.LayoutParams(-1, -1))
         // Android 15: ekranyň ýokarky/aşaky zolagy tasarymyň üstüne düşmesin
         // Android 11+: zolaklary we klawiaturany özümiz hasaplaýarys (her wersiýada birmeňzeş); köne wersiýalarda ulgam özi edýär
@@ -274,7 +272,7 @@ open class Main : Activity() {
                 .put("roles", JSONObject().apply { Sub.roles.forEach { (d, rn) -> put(d, JSONArray().put(rn.first).put(rn.second)) } })
                 .put("sct", JSONObject().apply { Sub.sct.forEach { (d, j) -> runCatching { put(d, JSONObject(j)) } } })   // 1.47.53
                 .put("uban", Lic.banned(c)).put("clone", Lic.clone(c)).put("lite", lite(c)).put("gpin", runCatching { JSONObject(Sub.pin) }.getOrNull() ?: JSONObject.NULL)
-                .put("nkb", Lic.bonus(c)).put("kson", Lic.kill(c)).put("swr", getSharedPreferences("p", 0).getBoolean("swr", false))
+                .put("nkb", Lic.bonus(c)).put("kson", Lic.kill(c))
                 .put("tr", JSONObject().put("on", Sub.trOn).put("m", Sub.trMin).put("h", Sub.trH).put("at", maxOf((Sub.trUsed[Msg.dev(c).take(8)] ?: 0L) * 1000, Msg.trAt(c))))   // 1.47.57: synag Premium — soňky synag (ms)
                 .put("disg", runCatching { packageManager.getComponentEnabledSetting(android.content.ComponentName(c, "tm.yol.vpn.Calc")) == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED }.getOrDefault(false))
                 .put("adm", Msg.admPw(c) != null).put("admMe", Msg.admMe(c) ?: JSONObject()).toString()
@@ -353,8 +351,6 @@ open class Main : Activity() {
         @JavascriptInterface fun speed() { if (!Speed.busy) Thread { Speed.run() }.start() }
         @JavascriptInterface fun lang(l: String) { if (l in Lang.codes) Lang.set(this@Main, l) }
         @JavascriptInterface fun snd(on: Boolean) = Snd.setOn(this@Main, on)
-        /** 1.47.85: «Ekrany CPU bilen çyz» — WebView GPU-syz (programma täzeden açylanda hem). Käbir telefonlarda GPU sahypanyň böleklerini çyzmaýar. */
-        @JavascriptInterface fun swr(on: Boolean) { getSharedPreferences("p", 0).edit().putBoolean("swr", on).apply(); ui { web.setLayerType(if (on) View.LAYER_TYPE_SOFTWARE else View.LAYER_TYPE_NONE, null) } }
         @JavascriptInterface fun tap() = Snd.play(this@Main, R.raw.tap, 0.4f)
         @JavascriptInterface fun refresh() = Thread {
             val ok = Sub.refresh(this@Main)

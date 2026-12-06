@@ -14,6 +14,50 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**31. APK 1.47.89 — «Ekrany CPU bilen çyz» kaldırıldı, Hususy habarlar eski tarz opak kutulu**
+- Kullanıcı: «CPU modu hâlâ aşırı kasıyor; onu kaldırıp sadece hususy habarlar kısmını eski tarzda kutulu yapalım, geri kalan yerler aynı kalsın,
+  CPU butonunu da kaldır».
+- Varsayım (söylendi): «eski tarz kutulu» = 1.47.59 öncesi opak balonlar (`.gb-o` koyu yeşil + altın kenar, `.gb-me` yeşil degrade; CSS'te
+  duruyordu, 1.47.59 `html .tgc .gb-*` yarı saydamla eziyordu) + mesajların bir kutu içinde olması. Gerekçe: 1.47.85 incelemesinde telefonda
+  yarı saydam dolgular (karşı balonlar, yazma satırı, Premium satırları) çizilmiyor, opaklar çiziliyordu.
+- CPU kaldırma: `Main.kt` (açılışta `LAYER_TYPE_SOFTWARE` satırı, `INFO.swr`, `NB.swr`, kullanılmayan `View` import'u), `app.js` (`swrCls`,
+  `GPUI`, Sazlamalar satırı), `index.html` (`html.swr` kuralları). Önceden açmış olanlarda pref artık okunmaz → GPU ile çizer.
+- DM (sadece bu sayfa, `.tgc.dmpg`): düz `#06100B` zemin, fon fotoğrafı (`.tgbg`) gizli, mesaj listesi `.dmbox` kutusunda (opak `#0B1F16`, altın
+  kenar), balonlar opak (karşı `#14301F` + opak kenar, benim yeşil degrade + koyu saat / ✓), yanıt alıntısı, tepki, `rxbar`, `rpbar`, yazma satırı,
+  gönder düğmesi, üst profil kutusu opak; gölge yok. Global chat ve diğer sayfalar değişmedi.
+- Doğrulama: Playwright (412×915, sahte köprü): DM'de görünen hiçbir öğede yarı saydam arka plan / gölge / opacity<1 yok (önce 3: `.bt`, `.rpq`,
+  gönder gölgesi — düzeltildi); Sazlamalar'da «CPU» satırı yok; JS hatası yok. Ekran görüntüsü kontrol edildi. Telefonda onay bekleniyor.
+- 91 Kotlin testi, 0 hata. APK 1.47.89 (versionCode 192) SHA-256 `79fc9798db6cff8e4a87994ad9fd59ab9d1c09ed502b4680271ffe27facb8c29`
+  (github.com/raw ve raw.githubusercontent.com'dan indirilip doğrulandı, imza 38d53222… aynı). `APP_AI_RULES` 1.47.89 satırı (CPU önerme).
+
+**30. Bot AI — sahibin chat mesajları, günlük «yazış tarzı», insansı davranış, TM HACK şakası (sadece `subbot.py`)**
+- Kullanıcı (iki mesaj): (a) «AI TM HACK kanalı / kullanıcıları / fake fotoğraflar hakkında hiçbir şey yapamadıklarıyla dalga geçsin; VPN /
+  telefon donuyor, hususy habar hatası, hatalı fotoğraf atanlara CPU önersin»; (b) «AI benim chatte yazdıklarımı kaydetsin, kullanıcılara
+  (düzenleyip) anlatsın; eski yazışmalardan ve t.me/fiji_chat1, t.me/turkmen_community'den derinlemesine araştırıp daha insansı yazsın —
+  gerektiğinde sinirlensin, gerektiğinde sadece emoji ile geçiştirsin, soru sorup chati aktif tutsun».
+- Araştırma (dürüst sonuç): iki adres de Telegram GRUBU (10 600 ve 30 359 üye) — `t.me/s/…` 302 → herkese açık önizleme yok; tek mesaj gömme
+  (`?embed=1`) her denenen kimlikte «Post not found» (kanalda aynı betik çalışıyor). tgstat / telemetr dizinleri 403; web aramasında Türkmence
+  sohbet derlemi / argo sözlüğü bulunamadı (sonuçlar Türkiye Türkçesi); ok.ru «Degişme» grubu Rusça; t.me/s/gulki_tm (birkaç gönderi) — işe
+  yarar veri yok. O grupları okumak için gruba üye bir Telegram hesabı ya da sohbet dışa aktarımı (Telegram Desktop → Export chat) gerekir.
+- Bunun yerine «eski yazışmalar» botun kendi verisinden: relay Global chat'te 14 gün / 2000 mesaj tutuyor (`KIND["g"]`). Yeni `app_gstyle`:
+  günde bir (bot açılınca hemen) bütün mesajları okur, isimleri U1/U2… yapar, AI'nın kendi, silinen ve `gm_hard` yasaklı mesajları çıkarır,
+  ≤110 KB'ı `GSTYLE_SYS` ile AI'ya verir: yazım (ä→a, nm, «)))»), sık sözler, selam / gülme, konular, chati canlandıran sorular, ne zaman
+  sinirlenilir, ne zaman sadece emoji, 8–12 öneri. Sonuç `ai_gstyle` → Global chat AI istemine «CHATYŇ ÝAZUW USULY»; sahibe Telegram'da
+  bildirilir; panel «🗣 Yazış tarzı» (🔄 yeniden öğren, 🗑).
+- Sahibin mesajları: `app_gai_own_track` (`app_gmod_after` içinde) — founder cihazının Global chat mesajları (emoji hariç ≥12 harf; yanıt
+  verdiği soru da) `ai_own`'a (son 60); chatta silerse (`dl`) silinir, düzenlerse (`ed`) güncellenir, başkasının `dl`'i etkilemez.
+  `app_gai_own_txt` hem Global chat AI'sına hem «Admine ýaz» AI'sına (tarih + «geçmiş geçici bilgiyi söyleme» kuralıyla). Panel «👑 Chatte yazdıklarım».
+- `GAI_RULES` yeni bölümler: ADAM ÝALY ÝAZ (kısa, resmi/robot cümle yok, her cevaba «Salam» yok, kullanıcının yazışına uy, adı / önceki
+  konuşmayı hatırla, duygu), GAHAR (bilerek kabalık / tekrar hakaret / spam / yalan / mod övme → kısa sert cevap, küfürsüz; normal şikâyete asla),
+  DIŇE EMOJI (ok, sağ ol, haha… → tek emoji; soruya emoji yok), CHATY JANLY SAKLA (sohbet sönerse kişinin konusundan soru, 3–4 cevapta bir,
+  kişisel bilgi sorma), TM HACK / MOD (106751970374 gün ≈ 292 milyon yıl, «Häzirki açar: ýok», Premium gerçek anahtarsız açılmaz; mod linki /
+  yapımı asla), DOŇÝAR / HUSUSY HABAR / BOZUK SURAT → da.gd/tmvpn2'den 1.47.89 (CPU önerisi CPU kaldırıldığı için yeni sürüm önerisine çevrildi).
+  Eski «emojiden duran jogap ýazma» kaldırıldı; «en çok 1 emoji» ve «agam/aga/jigim yok» kuralları aynı. Zorunlu cevap etiketi:
+  «💬 JOGAP BER (gysga; jogap gerek däl bolsa — diňe bir emoji)». `APP_AI_RULES`: TM HACK maddesi, CPU satırları güncellendi.
+- Test (sahte veri, `importlib`): 24/24 — sahip kaydı / tekrar / düzenleme / silme / başkasının silmesi / 60 sınırı, gstyle (since=all,
+  AI'nın kendi + silinen + vless mesajı yok, isimler gizli, «→ AI»), istemde yeni bölümler, sadece-emoji cevap geçer, 1 emoji sınırı,
+  panel düğmeleri + FOUNDER_ONLY; `cb` ile 5 panel düğmesi sahte güncellemeyle çalıştırıldı (HTML kaçışlı).
+
 **29. APK 1.47.88 — «Ekrany CPU bilen çyz» hafif görünüm (kasma) + html sınıfı silinme hatası**
 - Kullanıcı: «CPU ile çiz'de o hata olmuyor ama aşırı kasıyordu» → teşhis kesinleşti: DM / kutu kaybolması telefonun GPU çizim hatası.
 - Kasma nedeni: CPU (LAYER_TYPE_SOFTWARE) çiziminde her sürekli animasyon (arka plan `kb` 40 sn yakınlaşma, `sweep`, `ring` dönüşü, menü nabzı,
