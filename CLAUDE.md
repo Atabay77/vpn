@@ -8,6 +8,12 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
 - Her oturumda yapılan HER ŞEY (küçük / gereksiz görünse bile: inceleme, bulgu, değişiklik, commit, açık soru) `README.md` → «Çalışma günlüğü»
   bölümüne ayrıntılı yazılır (en yeni en üstte) ve commit + push edilir. Gizli bilgi (API anahtarı, tam Drive kimliği, şifre) yazılmaz.
 
+## VPS komutları (6 Aralık 2026 isteği)
+- Kullanıcıya VPS komutu verirken HER ZAMAN başına hangi sunucuya yazılacağını IP ile yaz: «🖥 VPS 45.92.160.234 (ön VPS)» /
+  «🖥 VPS 23.95.197.251 (baza)»; telefon komutları «📱 Termux (VPN kapalı/açık)». Ön VPS'te `unzip` yok (python3 zipfile kullan).
+- Termux'ta github.com / raw.githubusercontent.com açılmıyor (Happ açıkken de olmadı); dosyayı ön VPS'ten ver. TM'de indirme ~30 KB/s:
+  büyük dosyayı 1 MB parçalara böl (`split`), `curl --retry` ile parça parça indir; `curl -m` sınırı koyma.
+
 ## Dosya teslimi
 - **APK her zaman GitHub `apk` dalından link olarak verilir** (sohbete dosya olarak GÖNDERME — Claude uygulaması
   dosyayı kendi içinde indiriyor, ilerleme görünmüyor):

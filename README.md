@@ -14,6 +14,14 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**9. Termux testi için dosya taşıma denemeleri**
+- Termux'ta github.com / raw.githubusercontent.com açılmadı (VPN kapalı da, Happ açık da: «Could not resolve / connect»).
+- Ön VPS 45.92.160.234'te geçici `python3 -m http.server 8099` (`/root/tmt`): Termux'tan erişiliyor ama hız ~33 KB/s,
+  15 MB x.zip `curl -m 120` ile kesildi. Çözüm: xray gzip + 1 MB parçalar (`split`), Termux'ta parça parça `curl --retry`.
+- Ön VPS'te `unzip` yok → `python3 -c "import zipfile..."`.
+- Kullanıcı isteği: VPS komutlarında hangi IP'ye yazılacağı mutlaka yazılsın (CLAUDE.md'ye eklendi).
+
+
 **8. Kullanıcı: 1.47.76'da Premium artık hemen «n/a» veriyor; Happ aynı kodlarda ms gösteriyor** (Happ ayarı: via Proxy GET,
 KeepAlive, timeout ~7 sn, URL `http://api.browser.yandex.ru/generate_204`). Yani 1.47.76 düzeltmesi işe yaramadı.
 - Kontrol: botun Premium işleme zinciri (`hunt_parse` → `app_brand_names`) gerçek Premium dosyasıyla çalıştırıldı:
