@@ -14,6 +14,27 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**32. Bot: Global chat yanlış susturma düzeltildi, sebep tek ve belli, `/aiban` yenilendi** (sadece `subbot.py`, APK yok)
+- Kullanıcı: «AI iyi çalışmıyor. VPN gibi yazı yazanları da susturuyor ve "18+ ya da küfür" diyor — ikisi de değil; biri olsa bile sadece küfür demeli.
+  `/aiban` içeriğini de iyileştir: sebebi ve yazdığı şey olsun.»
+- Bulgu: susturma sebebi «sögünç ýa-da 18+ (AI barlagy)» sabit metni `app_gmod_core`'daki AI kontrolünden (`gmod_ai`) geliyordu. `gmod_ai` modelden
+  sadece mesaj numaraları alıyordu (tür yok, kelime yok) → ucuz model VPN konuşmalarını da işaretleyince kontrol edilmeden susturuluyordu.
+  Kelime listeleri (`GCHAT_BAD`, `GCHAT_VPN`) VPN konuşmasını yakalamıyor (test edildi); `GCHAT_18` «1.47.18+», «18 + 5» gibi metinleri 18+ sayıyordu.
+- Düzeltme:
+  1. `gmod_ai`: model artık her işaret için tür (`bad` = küfür / `18` = 18+) ve mesajdaki kelimeyi vermek zorunda; kelime mesajda yoksa ya da
+     sadece numara döndüyse sayılmaz. İstem: VPN / uygulama adları, kod, sunucu, ping, Premium, şikâyet, küfürsüz kızgınlık, anlamadığı kelime — işaretleme.
+  2. Sebep tek: küfür → «sögünç», 18+ → «18+ (ahlaksyz söz)»; «ýa-da» yok. Bulunan kelime sadece `/aiban`'da görünür (chat notuna / kişiye yazılmaz).
+  3. `GCHAT_18`: «18+» sadece önünde sayı/nokta, arkasında sayı yoksa (sürüm numarası, hesap değil).
+  4. Global chat AI kuralları (`GAI_RULES`): VPN maddesi sadece gerçek kod/link ya da açık reklam; VPN konuşması/sorusu susturulmaz;
+     «why» tek belli sebep, mesajda o şey yoksa susturma.
+  5. `gmlog`: mesaj 80 → 400 karakter, `k` (sebep anahtarı), `m` (bulunan kelime) saklanır.
+  6. `/aiban`: her kayıt — numara, nick, kısa ID, ne zaman; «Sebep» (🤬 Küfür / 🔞 18+ / 🔗 VPN kodu / 🆔 ID / 🎟 TM kod / 📝 AI'nın sebebi) + kelime;
+     «Karar» (⚙️ Bot filtresi / 🤖 AI kontrolü / 🤖 AI chat'i okurken); «Yazdığı» — mesajın tamamı (300 karaktere kadar) alıntı kutusunda; kalan süre.
+     4096 sınırına sığdığı kadar kayıt, «🔊 Kaldır: N. nick».
+  7. `APP_AI_RULES`: VPN konuşmak yasak değil, sebep tek yazılır, yanlış susturmada «Admine ýaz».
+- Test (yerel düzenek, sahte AI cevabı): 15/15 — VPN konuşması silinmiyor, numara-only / uydurma kelime sayılmıyor, küfür ve 18+ ayrı,
+  chat notunda kelime yok, uzun mesaj saklanıyor, `/aiban` < 4096; eski testler 24/24.
+
 **31. APK 1.47.89 — «Ekrany CPU bilen çyz» kaldırıldı, Hususy habarlar eski tarz opak kutulu**
 - Kullanıcı: «CPU modu hâlâ aşırı kasıyor; onu kaldırıp sadece hususy habarlar kısmını eski tarzda kutulu yapalım, geri kalan yerler aynı kalsın,
   CPU butonunu da kaldır».

@@ -4400,6 +4400,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - 1.47.83: Her ulanyjynyň profilinde ulanýan wersiýasy görünýär (hemmeler biri-biriniňkini görýär) — köne wersiýaly bolsa täze wersiýany da.gd/tmvpn2-den guruň.
 - 1.47.82: Premium serwerleriň ortaça ms-i hem görünýär (Premium we 20 minutlyk synag Premium alanlaryň ölçegleri saklanýar). Hususy habar sahypasy käbir telefonlarda bölekleýin çyzylmaýardy (ady, habarlar, ýazmak setiri ýok, fon gara zolak) — düzedildi. Global chat AI «?»-siz soraglary hem tanaýar («nm», «işleýämi», «senmi»).
 - 1.47.81: Serwerler sanawyndaky ms — ähli ulanyjylaryň telefonlarynyň soňky 20 minutdaky ortaça ms-i (VPN-e girmezden öň eýýäm görünýär, her minut täzelenýär). Premium-a derrew birikýär (garaşdyrmaýar). Global chatda: VPN kody / linki (happ, vless…), ID / telefon belgisi, TM-kod, sögünç, 18+ ýazan adamyň habary pozulýar we 1 sagat (1.47.84-den 4 sagat) ýazyp bilmeýär (sebäbi ýazylýar); nädogry bolsa adminlere ýazyň. Global chat AI soraglara derrew jogap berýär.
+- Global chat gözegçiligi (6.12.2026 düzedildi): VPN, serwer, ping, kod, Premium, başga VPN-iň ady barada gürrüň etmek, sorag bermek, şikaýat — GADAGAN DÄL, ses öçürilmeýär; diňe VPN kodunyň / linkiň özi (vless://, happ://…) gadagan. Ses öçürilende sebäbi anyk we diňe biri ýazylýar («sögünç» ýa-da «18+» — haýsysy bolsa şol). Ýalňyşlykda öçürilen bolsa: «Admine ýaz» arkaly ýazyň — eýesi barlap açýar.
 - 1.47.80: Premium serwerleriň ms-i gelmeýärdi — Free we Premium indi yzly-yzyna ölçülýär (Premium-ly telefonda ilki Premium); Premium ms görünmese täze wersiýany da.gd/tmvpn2-den guruň.
 - 1.47.79: Serwerler sahypasynda käbir setirleriň kutusy görünmeýärdi — düzedildi; Premium serwerleriň ms ölçegi birbada köp ölçeg sebäpli dykylýardy — çäklendirildi. Premium ms-i ýa-da kutular nädogry görünse — täze wersiýany da.gd/tmvpn2-den guruň.
 - 1.47.78: «Awtomatik» Free-de ulanyjylaryň iň köp hakykatdan ulanýan (internet geçýän) mugt kodlaryna birikýär — birnäçesi saklanýar we tötänleýin biri saýlanýar (hemmeler bir koda dykylmasyn); ol kodlar işlemese öňki ýaly iň çalt kod saýlanýar. Hususy hatda «Yza» düwmesi profil bilen hatyň arasynda aýlanyp galýardy — düzedildi. Premium ms-i gijä galýan bolsa — täze wersiýany da.gd/tmvpn2-den guruň.
@@ -5177,19 +5178,32 @@ GCHAT_BAD = re.compile(r"(хуй|хуе|хуё|хуя|пизд|п[иі]здец|
 GMOD_AI = ["google/gemini-3.8-flash", "qwen/qwen3.8-omni-flash:free", "mistralai/mistral-large-2512"]
 
 def gmod_ai(texts):
-    """[(i, tekst)] → ýaramaz sözli habarlaryň i-leri (AI). Ýalňyşlykda boş."""
-    if not texts or not ai_key(): return set()
-    sys_ = ("Sen çat moderatory. Her setirde «belgi: habar». Söwmek, kemsidiji/ahlaksyz sözler (türkmen, rus, türk, iňlis dillerinde, "
-            "harplary çalşyrylan görnüşleri hem) ýa-da jynsy / 18+ mazmun bar bolan habarlaryň belgilerini ber. Adaty jedel, gaharly ýöne sögünmeýän söz — düzgün bozmak däl. "
-            "Jogaby diňe JSON: {\"bad\": [belgiler]}")
+    """[(i, tekst)] → {i: (açar, söz)} — açar «bad» (sögünç) ýa-da «18» (18+), söz — habardaky tapylan söz (AI). Ýalňyşlykda boş.
+    1.47.90: öň diňe belgiler gelýärdi («sögünç ýa-da 18+») we VPN barada ýazanlar hem öçürilýärdi — indi AI anyk görnüşi we habardaky sözi
+    bermeli; ol söz habarda ýok bolsa (AI oýlap tapdy) — hasap edilmeýär."""
+    if not texts or not ai_key(): return {}
+    sys_ = ("You are a chat moderator for a Turkmen VPN app's group chat. Each line is «number: message» (Turkmen, Russian, Turkish or English). "
+            "Flag ONLY two things: \"bad\" = a real swear word / obscene insult (also with swapped letters, e.g. «s*ka», «amk»); "
+            "\"18\" = sexual / porn content or sexual words. NOT a violation (never flag): talk about VPN, VPN apps or names (Happ, Hiddify, v2ray, Outline…), "
+            "codes, servers, ping, Premium, prices, bugs, the app not working, questions, complaints, anger WITHOUT swear words, arguing, jokes, numbers, "
+            "words you do not understand. If unsure — do not flag. For every flagged message copy the offending word EXACTLY as written in the message into \"w\". "
+            "Answer ONLY JSON: {\"bad\": [{\"i\": number, \"k\": \"bad\" or \"18\", \"w\": \"word from the message\"}]} (empty list if none).")
     msg = "\n".join(f"{i}: {t[:300]}" for i, t in texts)
+    src_ = {i: str(t) for i, t in texts}
     for mdl in GMOD_AI:
         try:
-            raw = ai_call(sys_, [{"role": "user", "content": msg}], None, 200, 25, mdl)
+            raw = ai_call(sys_, [{"role": "user", "content": msg}], None, 300, 25, mdl)
             m_ = re.search(r"\{.*\}", raw, re.S)
-            return {int(x) for x in (json.loads(m_.group(0)).get("bad") or []) if str(x).lstrip("-").isdigit()} if m_ else set()
+            if not m_: return {}
+            out = {}
+            for x in (json.loads(m_.group(0)).get("bad") or []):
+                if not isinstance(x, dict) or not str(x.get("i")).lstrip("-").isdigit(): continue   # diňe belgi (görnüşsiz, sözsüz) — hasap däl
+                i_, w_ = int(x["i"]), str(x.get("w") or "").strip(" «»\"'.,!?")
+                if i_ not in src_ or len(w_) < 2 or w_.lower() not in src_[i_].lower(): continue   # söz habarda ýok — AI ýalňyşdy
+                out[i_] = ("18" if "18" in str(x.get("k") or "") else "bad", w_[:40])
+            return out
         except Exception as e: log.info("gmod ai %s: %s", mdl, e)
-    return set()
+    return {}
 
 def fs_epoch(t):
     """Firestore wagty (RFC3339) → sekunt."""
@@ -5262,7 +5276,7 @@ CHATY JANLY SAKLA: gürrüň gowşasa ýa-da biri «skuçno», «hiç kim ýokmy
 TM HACK / MOD / GALP SURATLAR: biri TM HACK kanaly, onuň adamlary, «mod» / «hack» Türkmen VPN, galp açar ýa-da «106751970374 gün galdy» ýaly suratlar barada ýazsa — ýeňil degişme bilen galp programmany masgara et (soraýan adamy däl): 106751970374 gün ≈ 292 million ýyl (dinozawrlar hem beýle ýaşamandyr 🦖) — bu diňe ekranda ýazylan san, hakyky açar däl; şol ekranda «Häzirki açar: ýok» ýazylýar; Premium serwerleri diňe hakyky açar açýar (satyjydan); mod programmada Global chat ýok, sowgat / dost kody hasaba alynmaýar, serwer sanawy hem kesilýär — ýagny ekranda ýazgy üýtgedipdirler, başga hiç zat edip bilmeýärler. Mysal äheňi: «Ekranda 292 million ýyl ýazmak — Premium däl, surat 😂», «Mod bilen Premium — suratdaky howuzda ýüzmek ýaly 🏊». Mod / hack linkini, nireden almalydygyny, nädip ýasamalydygyny HIÇ HAÇAN ýazma; ol kanaly mahabat etme; sögünme. Asyl programma — da.gd/tmvpn2.
 DOŇÝAR / HUSUSY HABAR ÝALŇYŞ / BOZUK SURAT: biri «VPN / telefon / programma doňýar», «hususy habarlarda ýalňyş (habarlar, ady, ýazmak setiri ýitýär)» diýse ýa-da gutulary / habarlary ýitýän, bölekleýin çyzylan ekranyň suratyny iberse — täze wersiýany maslahat ber: «da.gd/tmvpn2 salgysyndan täze wersiýany (1.47.89+) ýükläň — hususy habarlar indi opak gutular bilen, şol ýalňyşlyk düzedildi». «Ekrany CPU bilen çyz» düwmesi 1.47.89-da aýryldy (aşa kasýardy) — ony maslahat berme.
 Surat iberilse («📷 [surat]» — surat aşakda berilýär) — suraty gör we şoňa görä jogap ber: ekrandaky ýalňyşlyga kömek et, gülkünç surata degişme bilen jogap ber, owadan surata öwgi aýt; suratdaky adamyň daş keşbini masgaralama.
-SESINI ÖÇÜRMEK (saňa rugsat berildi, çäk ýok, çekinme — eýesi /aiban bilen görýär we ýalňyş bolsa aýyrýar): 1) sögünç (islendik dilde, harplary çalşyrylan görnüşleri hem); 2) 18+ — ahlaksyz ýa-da jynsy söz / degişme / mazmun; 31, 69 ýaly jynsy manyly sanlar (3131, 6969, «31 boldum» we ş.m.); 3) VPN kody ýa-da linki (happ://, vless://, ss:// we ş.m.), başga VPN / kanal mahabaty; 4) ID, telefon belgisi, oýun ID-si, çagyryş kody (TM-…) paýlaşmak (ýazgysy üýtgedilen görnüşleri hem); 5) bilgeşleýin manysyz harp ýygyndysy (mysal: «hfjdkskdjfh»). Şol habaryň belgisini «mute» sanawyna goş, «why»-a gysga sebäp ýaz (ulanyja we chata görkezilýär): habar pozulýar we adam 4 sagat ýazyp bilmeýär. ÖÇÜRME: sorag, şikaýat, jedel, adaty sanlar (wersiýa 1.47.31, 31 ms, 69 TMT, sene, baha). Adminleri, satyjylary we eýesini öçürip bolmaýar.
+SESINI ÖÇÜRMEK (saňa rugsat berildi, çäk ýok, çekinme — eýesi /aiban bilen görýär we ýalňyş bolsa aýyrýar): 1) sögünç (islendik dilde, harplary çalşyrylan görnüşleri hem); 2) 18+ — ahlaksyz ýa-da jynsy söz / degişme / mazmun; 31, 69 ýaly jynsy manyly sanlar (3131, 6969, «31 boldum» we ş.m.); 3) VPN kody ýa-da linki — diňe hakyky kod / link (happ://, vless://, ss:// we ş.m.), başga VPN-iň / kanalyň aç-açan mahabaty (link ýa-da «şuny ýükläň / şu kanala geliň» çagyryşy bilen); VPN, serwer, ping, kod, Premium, başga VPN-iň ady barada gürrüň, sorag ýa-da şikaýat — DÜZGÜN BOZMAK DÄL, öçürme; 4) ID, telefon belgisi, oýun ID-si, çagyryş kody (TM-…) paýlaşmak (ýazgysy üýtgedilen görnüşleri hem); 5) bilgeşleýin manysyz harp ýygyndysy (mysal: «hfjdkskdjfh»). Şol habaryň belgisini «mute» sanawyna goş, «why»-a DIŇE BIR anyk sebäp ýaz (ulanyja we chata görkezilýär): «sögünç», «18+», «VPN kody / linki», «başga VPN mahabaty», «ID / telefon belgisi», «manysyz harplar» — «ýa-da» bilen iki sebäp ýazma; habarda şol zat hakykatdan ýok bolsa — öçürme: habar pozulýar we adam 4 sagat ýazyp bilmeýär. ÖÇÜRME: sorag, şikaýat, jedel, adaty sanlar (wersiýa 1.47.31, 31 ms, 69 TMT, sene, baha). Adminleri, satyjylary we eýesini öçürip bolmaýar.
 ÝÜZLENME: «agam», «aga», «jigim» ýaly sözleri ULANMA (eýesiniň islegi) — adyny ýa-da «siz» ulan.
 GAÝTALANÝAN ŞIKAÝAT: habarda «🔁 ŞOL MESELÄNI … GEZEK ÝAZÝAR» bellik bolsa — umumy maslahaty (Awtomatik saýla, başga serwer…) GAÝTALAMA; suratyny sora: «Ekranyň suratyny (skrinşot) ugradyň, göreli 📸» — surat gelende şoňa görä kömek et.
 JOGABYŇ HILI (iň möhümi): diňe şol adamyň ýazan zadyna laýyk jogap ber — «Salam»-a diňe salam bilen, soraga — şol soraga. Soralmadyk maslahat (awtomatik saýla, Premium al, serwer çalyş…) GOŞMA; öňki gürrüňi başga adamyň habary bilen garyşdyrma. Jogap gysga (1–2 sözlem), janly we manyly bolsun; bilmeýän zadyňy oýlap tapma.
@@ -5625,12 +5639,12 @@ GP_RATE = (4, 12)   # 2 sn-da 1, minutda iň köp 12 habar (tepki / pozmak hasab
 #      eýesi /aiban bilen görýär we nädogry bolsa aýyrýar. Eýesi / adminler / satyjylar — ýok.
 GM_MUTE = 4 * 3600   # 1.47.84: 1 sagat → 4 sagat (eýesiniň islegi)
 GCHAT_VPN = re.compile(r"\b(?:vless|vmess|trojan|ssr?|ssconf|hysteria2?|hy2|tuic|wireguard|wg|happ|hiddify|v2ray|sing-?box|outline|socks5?)://", re.I)
-GCHAT_18 = re.compile(r"(секс|порн|porn|\bsex|\bseks|\bxxx\b|sikiş|sikis|минет|\bminet|\bnudes?\b|onlyfans|голая|голые|\b18\s*\+)", re.I)
+GCHAT_18 = re.compile(r"(секс|порн|porn|\bsex|\bseks|\bxxx\b|sikiş|sikis|минет|\bminet|\bnudes?\b|onlyfans|голая|голые|(?<![\d.])18\s*\+(?!\s*\d))", re.I)
 GCHAT_IDK = re.compile(r"(?<!\w)(?:id|ид|айди)(?!\w)\s*[:=#№-]?\s*\d{4,}", re.I)   # «ID 51234…», «ид: 1234»
 GCHAT_NUM = re.compile(r"(?<![\d.,:])\d{8,}(?![\d.,:])|\+\d[\d \t()-]{6,}\d|(?<![\d.,:-])(?:8|993)?[ \t-]?6[1-5][ \t-]?\d\d[ \t-]?\d\d[ \t-]?\d\d(?![\d.,:-])")   # oýun / Telegram ID (8+ san), +telefon, TM mobil (65 12 34 56)
 GCHAT_HEX = re.compile(r"\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{12}\b", re.I)   # programmanyň telefon ID-si (12 harp)
 GM_WHY = {"vpn": "VPN kody / linki (happ, vless…) paýlaşdy", "id": "ID / telefon belgisi paýlaşdy", "code": "çagyryş kody (TM-…) paýlaşdy",
-          "18": "18+ / ahlaksyz habar", "bad": "sögünç", "3169": "31 / 69 — ahlaksyz degişme"}
+          "18": "18+ (ahlaksyz söz)", "bad": "sögünç", "3169": "31 / 69 — ahlaksyz degişme"}
 
 def gm_hard(txt):
     """1.47.81: habarda derrew ses öçürilýän zat bar bolsa — sebäbiň açary (GM_WHY), ýogsa None."""
@@ -5655,12 +5669,15 @@ def app_gm_notice(a, nick, why):
     try: app_gai_post(a, f"🔇 {str(nick or '?')[:32]} — Global chatda {GM_MUTE // 3600} sagat ýazyp bilmez. Sebäbi: {why}", {})
     except Exception as e: log.info("gm notice: %s", e)
 
-def app_gm_mute(a, dv, nick, txt, key, src="bot", why=None):
+def app_gm_mute(a, dv, nick, txt, key, src="bot", why=None, word=None):
     """1.47.81: GM_MUTE ses öçürmek + ýazgy (gmlog — /aiban) + ulanyja sebäbi + chata bellik. Dönüş: until (0 — öçürilmedi: eýesi / admin)."""
     dv = str(dv or "")
     if not DEV_RE.match(dv) or dv == GAI_DEV or dv in gm_staff(a) or dv in set(app_founder_devs(a)): return 0
     now = time.time(); until = int(now + GM_MUTE); why = str(why or GM_WHY.get(key, key))[:90]
-    ent = {"t": int(now), "d": dv, "n": str(nick or "?")[:32], "x": str(txt or "")[:80], "w": why, "s": src, "u": until}
+    if word is None and key in ("bad", "18"):   # 1.47.90: süzgüçde tapylan söz — diňe /aiban-da görünýär
+        m_ = (GCHAT_BAD if key == "bad" else GCHAT_18).search(str(txt or "")); word = m_.group(0) if m_ else None
+    ent = {"t": int(now), "d": dv, "n": str(nick or "?")[:32], "x": str(txt or "")[:400], "w": why, "s": src, "u": until, "k": key}
+    if word: ent["m"] = str(word)[:40]
     def f(x):
         x.setdefault("gmutes", {})[dv] = until
         x["gmlog"] = ((x.get("gmlog") or []) + [ent])[-100:]
@@ -5878,11 +5895,12 @@ async def app_gmod_core(a, rows, tsof, now):
         if GCHAT_LINK.search(txt): dele.append((name, dv, "link")); continue
         if txt.strip(): ask.append((i, txt))
     bad_ai = await asyncio.to_thread(gmod_ai, ask)
-    for i, _ in ask:   # 1.47.81: AI tapan sögünç / 18+ — hem derrew ses öçürilýär
+    for i, _ in ask:   # 1.47.81: AI tapan sögünç / 18+ — hem derrew ses öçürilýär (1.47.90: anyk sebäp — diňe biri, tapylan söz /aiban-da)
         if i in bad_ai:
-            name, o = rows[i]; dv = str(o.get("i") or ""); dele.append((name, dv, "bad"))
+            k_, w_ = bad_ai[i]
+            name, o = rows[i]; dv = str(o.get("i") or ""); dele.append((name, dv, k_))
             if float(mutes.get(dv) or 0) <= now:
-                u_ = await asyncio.to_thread(app_gm_mute, a, dv, o.get("n"), o.get("t"), "bad", "AI", "sögünç ýa-da 18+ (AI barlagy)")
+                u_ = await asyncio.to_thread(app_gm_mute, a, dv, o.get("n"), o.get("t"), k_, "AI", None, w_)
                 if u_: mutes[dv] = u_
     why_ = {n_: w_ for n_, _, w_ in dele}
     kept = [(dict(o_, id=o_.get("id") or str(n_).split("/")[-1]), tsof(n_)) for n_, o_ in rows if n_ not in why_]
@@ -8726,22 +8744,40 @@ async def cmd_chatai(u: Update, c: ContextTypes.DEFAULT_TYPE):
            "<code>/chatai ac</code> — açmak · <code>/chatai dur</code> — kapatmak")
     await c.bot.send_message(u.effective_user.id, txt, parse_mode="HTML")
 
+GM_KTR = {"bad": "🤬 Küfür", "18": "🔞 18+", "vpn": "🔗 VPN kodu / linki", "id": "🆔 ID / telefon", "code": "🎟 TM davet kodu", "3169": "🔞 31 / 69"}
+
 def aiban_view(a, done=""):
-    """1.47.81: /aiban — Global chatda ses öçürilenler (bot / AI / adminler): kim, näme üçin, haýsy habar; «🔊» — aýyrmak."""
+    """1.47.81: /aiban — Global chatda ses öçürilenler (bot / AI / adminler): kim, näme üçin, haýsy habar; «🔊» — aýyrmak.
+    1.47.90: her biri — sebep (tek ve belli), kim karar verdi (bot filtresi / AI), bulunan kelime, yazdığı mesajın tamamı (Telegram 4096 sınırına sığdığı kadar)."""
     now = time.time(); mu_ = a.get("gmutes") or {}; L = list(reversed(a.get("gmlog") or []))[:25]
-    def ago(t): t = int(now - t); return f"{t // 60} dk" if t < 3600 else f"{t // 3600} sa" if t < 86400 else f"{t // 86400} gün"
-    lines = [f"🔇 <b>Global chat — susturulanlar</b> (bot / AI, {GM_MUTE // 3600} saat; son {len(L)})", done] if done else [f"🔇 <b>Global chat — susturulanlar</b> (bot / AI, {GM_MUTE // 3600} saat; son {len(L)})"]
-    rows, seen = [], set()
-    for e in L:
+    def ago(t): t = int(now - t); return f"{t // 60} dk" if t < 3600 else f"{t // 3600} sa {t % 3600 // 60} dk" if t < 86400 else f"{t // 86400} gün"
+    def left(t): t = int(t - now); return f"{t // 3600} sa {t % 3600 // 60} dk" if t >= 3600 else f"{t // 60 + 1} dk"
+    head = [f"🔇 <b>Global chat — susturulanlar</b> (son {len(L)}; her biri {GM_MUTE // 3600} saat)"] + ([done] if done else [])
+    blocks, rows, seen, size = [], [], set(), 600
+    for n_, e in enumerate(L, 1):
         on_ = float(mu_.get(e.get("d")) or 0) > now
-        st_ = f"🔇 {int((float(mu_[e['d']]) - now) // 60) + 1} dk kaldı" if on_ else "✅ açık"
-        lines.append(f"• {ago(e.get('t') or now)} önce · <b>{esc(e.get('n') or '?')}</b> <code>{esc(str(e.get('d') or '')[:6])}</code> · {esc(e.get('s') or '')}\n"
-                     f"   {esc(e.get('w') or '')} — «{esc(e.get('x') or '')}» · {st_}")
+        k_ = e.get("k") or ""; w_ = str(e.get("w") or "")
+        x_ = str(e.get("x") or "—"); x_ = x_ if len(x_) <= 300 else x_[:300] + "…"
+        if e.get("s") == "bot": src_ = "⚙️ Bot filtresi (kelime listesi)"
+        elif k_ == "ai": src_ = "🤖 AI (chat'i okurken)"
+        elif e.get("s") == "AI": src_ = "🤖 AI kontrolü"
+        else: src_ = "👮 " + esc(str(e.get("s") or "?"))
+        why_ = GM_KTR.get(k_) or "📝 " + esc(w_ or "?")
+        if k_ in GM_KTR and k_ != "ai" and w_ and w_ != GM_WHY.get(k_): why_ += f" — {esc(w_)}"
+        b_ = (f"<b>{n_}. {esc(e.get('n') or '?')}</b> <code>{esc(str(e.get('d') or '')[:6])}</code> · {ago(e.get('t') or now)} önce\n"
+              f"   Sebep: <b>{why_}</b>" + (f" · kelime: «<code>{esc(e['m'])}</code>»" if e.get("m") else "") + "\n"
+              f"   Karar: {src_}\n"
+              f"   Yazdığı:\n<blockquote>{esc(x_)}</blockquote>\n"
+              f"   {'🔇 susturuldu, ' + left(float(mu_[e['d']])) + ' kaldı' if on_ else '✅ süresi bitti / açıldı'}")
+        if size + len(b_) > 3700: blocks.append(f"<i>… {len(L) - n_ + 1} kayıt daha (sığmadı)</i>"); break
+        blocks.append(b_); size += len(b_)
         if on_ and e.get("d") not in seen and len(rows) < 10:
-            seen.add(e.get("d")); rows.append([_IKB(f"🔊 Kaldır: {str(e.get('n') or '?')[:20]}", callback_data=f"aiun:{e.get('d')}")])
-    if not L: lines.append("Henüz kimse susturulmadı.")
-    lines.append(f"\n<i>VPN kodu / linki, ID / telefon, TM-kod, küfür, 18+ → mesaj silinir, {GM_MUTE // 3600} saat yazamaz, sebebi kişiye ve chat'e yazılır.</i>")
-    return "\n".join(lines), KB(rows + [[_IKB("🔄 Yenile", callback_data="aiun:-")]])
+            seen.add(e.get("d")); rows.append([_IKB(f"🔊 Kaldır: {n_}. {str(e.get('n') or '?')[:20]}", callback_data=f"aiun:{e.get('d')}")])
+    if not L: blocks.append("Henüz kimse susturulmadı.")
+    foot = (f"<i>Bot filtresi: VPN kodu / linki (vless://, happ://…), ID / telefon, TM davet kodu, küfür, 18+ kelime listesi. "
+            f"AI: sadece küfür ya da 18+ (bulduğu kelime mesajda yoksa susturmaz). Mesaj silinir, {GM_MUTE // 3600} saat yazamaz. "
+            f"Yanlışsa «🔊 Kaldır».</i>")
+    return "\n".join(head) + "\n\n" + "\n\n".join(blocks) + "\n\n" + foot, KB(rows + [[_IKB("🔄 Yenile", callback_data="aiun:-")]])
 
 async def cmd_aiban(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """1.47.81: /aiban — Global chatda bot / AI tarapyndan ses öçürilenler; nädogry bolsa «🔊 Kaldır»."""
