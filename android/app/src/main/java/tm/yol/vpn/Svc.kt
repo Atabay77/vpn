@@ -183,8 +183,11 @@ object State {
     fun warm() {
         val c = Sub.list.toList(); if (c.isEmpty()) return   // 1.47.31: ähli serwerler (Free, Premium, PUBG) — sahypa açylanda ms taýýar bolsun
         warmAt = System.currentTimeMillis()
-        try { pingAll(c) } finally { warmAt = 0L }
+        try { val (pr, fr) = splitPrem(c); pingAll(pr); pingAll(fr) } finally { warmAt = 0L }   // 1.47.69: ilki Premium (+PUBG), soň Free
     }
+    /** 1.47.69: Premium we PUBG serwerleri aýratyn we ILKI ölçülýär, soň Free (öň hemmesi bir ölçegde garyşykdy — 15 sn dolanda Premium-yň
+     *  bir bölegi asla ölçenmän «n/a» galýardy). Ölçeg usuly ikisinde-de şol bir (Pinger, Happ ýaly). */
+    fun splitPrem(all: List<Server>): Pair<List<Server>, List<Server>> = all.partition { it.game || it.hp !in Sub.free }
 
     @Volatile private var repAt = 0L
     /** 1.16.6: ping netijeleri bota (Telegram kanalynyň işlemeýän kodlary aýrylsyn). Iň köp 20 minutda bir;
