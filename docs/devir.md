@@ -1,6 +1,6 @@
 # Türkmen VPN — devir notu (yeni sohbet için)
 
-Son güncelleme: 6 Aralık 2026 (APK 1.47.74). Yeni oturumda önce `CLAUDE.md` (kalıcı kurallar), sonra bu dosya.
+Son güncelleme: 6 Aralık 2026 (APK 1.47.75). Yeni oturumda önce `CLAUDE.md` (kalıcı kurallar), sonra bu dosya.
 **Depo herkese açık:** şifre, imza anahtarı, abonelik linki (API anahtarlı), VPS root şifreleri BURAYA YAZILMAZ.
 
 ## 1. Sunucular
@@ -98,7 +98,19 @@ cd $S/apkwt && git rm -q *.apk && cp /home/user/vpn/android/app/build/outputs/ap
 - `tools/`: VPS kurulum / teşhis betikleri, `android_ortam.sh` (derleme ortamı). `tmtest.py`: Termux'ta TM test programı.
 - `docs/`: `chat_yavaslik.md`, `tm_acik_siteler.md`, bu dosya.
 
+### Bot nasıl test edilir (depoda test klasörü yok)
+Python ile `subbot.py`'yi `importlib` ile yükle. Veritabanını geçici klasöre yönlendir:
+`sb.DB_FILE`, `LOCK_FILE`, `VIP_LOG`, `AUDIT_LOG`, `BACKUP_DIR`. Ortam değişkenleri sahte olabilir: `BOT_TOKEN=x ADMIN_IDS=111 API_KEY=KEY AI_API_KEY=k`.
+`sb.app_send = lambda d, o: sent.append((d, o))` ile giden mesajları topla. `await sb.app_on_msg(None, "f", {"dev": "c00000000001", "k": "ref", "c": "TM-AAAAA"})`
+ile telefondan mesaj gelmiş gibi yap. Uygulama arayüzü: `assets/ui` klasörünü `python3 -m http.server` ile aç, Playwright'ta sahte `window.NB`
+kullan (`send` / `take` / `state` / `info`). Bot mesajı arayüze `{k:'in', m:{...}}` olayı olarak gelir. `window.C` uygulamanın kendisidir.
+
 ## 5. Açık işler (6 Aralık 2026)
 - 1.47.74 (Premium önce ölçülür, ölçülmeyene -1 yazılmaz): kullanıcı cihazda henüz onaylamadı.
-- Davet kodu yazınca bazen «Barlanýar…»da takılı kalıyor: inceleniyor (6 Aralık).
+- Davet kodu yazınca bazen «Barlanýar…»da takılı kalıyordu: 1.47.75 + bot düzeltmesi (cihazda onay bekleniyor).
+  - Sebep: botta `ref` mesajı, yüzlerce telefonun ping raporlarıyla aynı sıradaydı (`app_relay_loop` → tek işçi); cevap dakikalarca gecikebiliyordu.
+    Klon / ban / taşınmış telefona da hiç cevap gitmiyordu.
+  - Bot: `ref` sırayı beklemez (`gp` gibi hemen işlenir), aynı kod tekrar gelirse yine `refok` (dosta ödül bir kez — kontrol `app_mut` kilidinde),
+    klon / ban / taşınmışa `refbad`.
+  - Uygulama: 45 sn cevap yoksa «Jogap gelmedi — internetiňizi barlap, täzeden basyň» (`r_slow`); geç gelen cevap yine işlenir.
 - Web sitesi (barındırma / tasarım): yarım. Site şu an ön VPS :80'de (`relay/site`).

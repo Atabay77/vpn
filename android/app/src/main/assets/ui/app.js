@@ -440,6 +440,7 @@
       // çagyryş
       r.myCode = INFO.code || '—'; r.invites = String(s.invites || 0);
       if (s.refMsg === 'wait') { r.refMsg = tx.r_wait; r.refMsgCls = 'ok'; }
+      if (s.refMsg === 'slow') { r.refMsg = tx.r_slow; r.refMsgCls = 'bad'; }   // 1.47.75: jogap gelmedi — «Barlanýar…» asylyp galmaýar
       if (s.refSet) r.refMsg = '✓ ' + tx.r_okMsg.replace('{c}', s.refSet);
       // ulanyş grafigi (hakyky)
       const U = s.usage || {}, mbd = (t) => (U[dayKey(t)] || 0) / 1024;
@@ -1283,6 +1284,7 @@
       if (c === INFO.code) { C.setState({ refMsg: 'own' }); return; }
       if (!/^TM-[A-Z0-9]{5}$/.test(c)) { C.setState({ refMsg: 'bad' }); return; }
       C.setState({ refMsg: 'wait' }); NB.send(JSON.stringify({ k: 'ref', c }));
+      clearTimeout(C._refT); C._refT = setTimeout(() => { if (C.state.refMsg === 'wait' && !C.state.refSet) C.setState({ refMsg: 'slow' }); }, 45000);   // 1.47.75
     };
     C.claim = () => gift(C, true);
     // ---- 1.16: nik (bot barlaýar: iki adam bir nigi ulanyp bilmeýär) ----

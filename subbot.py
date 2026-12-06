@@ -4246,6 +4246,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Satyjy jogap ýazanda baş sahypadaky «👑 Premium» düwmesinde gyzyl san görünýär; oňa basylsa göni şol satyjy bilen söhbet açylýar (gözläp ýörmek gerek däl). Menýu düwmesinde hem täze hususy habarlaryň sany görünýär.
 - AÇAR satylmaýar, sowgat bolýar (dost çagyrmak, günlük sowgat, admin): Menýu → «Açar ýaz» → açary ýazyň → «Barla». Açar wagt çägini aýyrýar (Premium däl).
 - «Dostuňy çagyr»: dostuň programmany açyp siziň kodyňyzy (TM-XXXXX) ýazsa — 1 gün wagt çäksiz; her täze dost +1 gün.
+- 1.47.75: dost kody ýazylanda «Barlanýar…» asylyp galmaýar — 45 sekuntda jogap gelmese «Jogap gelmedi» çykýar: interneti barlap täzeden basyň (kod bir gezek kabul edilýär, gaýtadan basmak zyýansyz; dosta baýrak bir gezek).
 - «Günlük sowgat»: 7 gün yzygiderli — 2 gün wagt çäksiz.
 - Täze wersiýa: programma özi soraýar — «Hawa» basyň: programmanyň içinde ýüklenýär ýa-da ýükleme sahypasy (da.gd/tmvpn2) brauzerde açylýar — şol ýerden ýükläň (VPN gerek däl). Köne programmany pozmaň — üstünden gurnalýar, maglumatlar galýar.
 - Programmany ýükläp almak (täze ulanyjy, dost, pozulan programma, täze wersiýa): brauzerde da.gd/tmvpn2 (VPN-siz açylýar). Ätiýaçlyk: tkmvpnn@gmail.com salgysyna «vpn» diýip hat ýazyň — ýükläp almak linki geler.
@@ -4615,6 +4616,7 @@ async def app_on_msg(app, fid, o):
         if time.time() - rl_.get(dev, 0) > 600:
             rl_[dev] = time.time()
             await asyncio.to_thread(app_send, dev, {"k": "uban", "on": True})
+            if k == "ref": await asyncio.to_thread(app_send, dev, {"k": "refbad", "why": "used"})   # 1.47.75
             if k == "tk": await asyncio.to_thread(app_send, dev, {"k": "tk", "who": "a", "t": "✅ Siziň hasabyňyz täze programma geçirildi. Bu köne programma indi işlemeýär — täze programmany ulanyň we muny pozuň.", "tid": int(o.get("tid") or 0)})
         return
     cl_ = app_clone_of(a, dev, str(o.get("hw") or "")[:40], o.get("bt"), bool(o.get("cl"))) if k not in ("pr", "pe", "fcm", "fcmerr", "reach") else None
@@ -4629,6 +4631,7 @@ async def app_on_msg(app, fid, o):
                 vlog(f"🧬 Klon programma: {dev[:6]}… (esasy: {str(cl_)[:6]}…)")
             pn_ = ((a.get("devs") or {}).get(cl_) or {}) if cl_ != "local" else {}
             await asyncio.to_thread(app_send, dev, {"k": "clone", "on": True, "n": str(pn_.get("nk") or pn_.get("nick") or "")[:32]})
+        if k == "ref": await asyncio.to_thread(app_send, dev, {"k": "refbad", "why": "used"})   # 1.47.75: klon — dost kody kabul edilmeýär, ýöne jogap berilýär
         return
     if dev in (a.get("ubans") or []) and k not in ("pr", "pe", "fcm", "fcmerr", "reach"):   # 1.47.21: möhletsiz gadagan — hiç zat edip bilmeýär (ýazmak, sowgat, açar, Premium…)
         rl_ = RUN.setdefault("ban_at", {})
@@ -4636,6 +4639,7 @@ async def app_on_msg(app, fid, o):
             rl_[dev] = time.time()
             try: await asyncio.to_thread(app_send, dev, {"k": "uban", "on": True})
             except Exception as e: log.info("uban resend: %s", e)
+        if k == "ref": await asyncio.to_thread(app_send, dev, {"k": "refbad", "why": "used"})   # 1.47.75
         return
     if k == "adm": await app_adm(app, dev, o); return
     if k == "gp":   # 1.47.31: Global chat setiri — bot barlap goýýar (gadagan / ses öçürilen / spam / başganyň habaryny pozmak bolmaýar)
@@ -4830,9 +4834,12 @@ async def app_on_msg(app, fid, o):
         c = str(o.get("c") or "").upper(); inv = (a.get("codes") or {}).get(c)
         if o.get("old") or ((a.get("devs") or {}).get(dev) or {}).get("mvf"):   # 1.47: köne programmasy bar / göçürilen — täze ulanyjy däl
             await asyncio.to_thread(app_send, dev, {"k": "refbad", "why": "used"}); return
-        if (a.get("ref_devs") or {}).get(dev): await asyncio.to_thread(app_send, dev, {"k": "refbad", "why": "used"}); return
+        r0_ = (a.get("ref_devs") or {}).get(dev)   # 1.47.75: şol kod gaýtadan geldi (jogap gijikdi / gaýtadan basdy) — «kabul edildi», baýrak täzeden berilmeýär
+        if r0_: await asyncio.to_thread(app_send, dev, {"k": "refok", "c": c} if r0_ == inv else {"k": "refbad", "why": "used"}); return
         if not inv or inv == dev: await asyncio.to_thread(app_send, dev, {"k": "refbad", "why": "own" if inv == dev else "bad"}); return
         def f(a_):
+            r1_ = (a_.get("ref_devs") or {}).get(dev)
+            if r1_: return "dup", r1_, 0   # 1.47.75: şol wagtda gelen ikinji haýyş — iki gezek baýrak bolmasyn
             a_.setdefault("ref_devs", {})[dev] = inv
             if app_dev_prem(a_, inv): u_ = a_.setdefault("devs", {}).setdefault(inv, {}); u_["pb"] = int(u_.get("pb") or 0) + 50   # 1.47: Premium — dost üçin hem 2 esse
             cnt = sum(1 for v in a_["ref_devs"].values() if v == inv)
@@ -4844,6 +4851,7 @@ async def app_on_msg(app, fid, o):
             a_.setdefault("refkey", {})[inv] = k_
             return k_, exp, cnt
         rk, exp, cnt = app_mut(f)
+        if rk == "dup": await asyncio.to_thread(app_send, dev, {"k": "refok", "c": c} if exp == inv else {"k": "refbad", "why": "used"}); return
         await asyncio.to_thread(app_send, dev, {"k": "refok", "c": c})
         await asyncio.to_thread(app_send, inv, {"k": "key", "key": rk, "why": "ref", "days": max(1, round((exp - time.time()) / 86400)), "invites": cnt})
         try: await asyncio.to_thread(app_lvl_check, inv)
@@ -5711,6 +5719,7 @@ async def app_relay_loop(app):
                 if o.get("k") == "gp":   # 1.47.31: chat habary nobata garaşmaýar
                     o["_rt"] = float(j.get("time") or 0); o["_pk"] = time.time()   # 1.47.53: gijikme ölçegi (/chathiz)
                     asyncio.create_task(app_on_msg_safe(app, fid, o)); continue
+                if o.get("k") == "ref": asyncio.create_task(app_on_msg_safe(app, fid, o)); continue   # 1.47.75: dost kody hem nobata garaşmaýar (ekranda «Barlanýar…» garaşýar)
                 rest.append(o)
             if got: cur[2] = got[-1].get("id"); q_.put_nowait((fid, rest, cur[2]))
         except Exception as e:
