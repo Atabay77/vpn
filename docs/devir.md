@@ -1,6 +1,6 @@
 # Türkmen VPN — devir notu (yeni sohbet için)
 
-Son güncelleme: 6 Aralık 2026 (APK 1.47.82). Yeni oturumda önce `CLAUDE.md` (kalıcı kurallar), sonra bu dosya.
+Son güncelleme: 6 Aralık 2026 (APK 1.47.83). Yeni oturumda önce `CLAUDE.md` (kalıcı kurallar), sonra bu dosya.
 **Depo herkese açık:** şifre, imza anahtarı, abonelik linki (API anahtarlı), VPS root şifreleri BURAYA YAZILMAZ.
 
 ## 1. Sunucular
@@ -110,6 +110,8 @@ ile telefondan mesaj gelmiş gibi yap. Uygulama arayüzü: `assets/ui` klasörü
 kullan (`send` / `take` / `state` / `info`). Bot mesajı arayüze `{k:'in', m:{...}}` olayı olarak gelir. `window.C` uygulamanın kendisidir.
 
 ## 5. Açık işler (6 Aralık 2026)
+- 1.47.83: profilde herkesin sürümü — bot `lvof` cevabı (`lvs`) `v: {dev: devs[dev].ver}`; uygulama `VERB` (localStorage `verb`), profil açılınca
+  `lvAsk([d], true)` (60 sn genel sınırı yok, kişi başı 20 sn). Önceden sadece Global chat'teki son mesajın `v`'si kullanılıyordu (README 20).
 - 1.47.82: Premium ortalama ms (`app_cm(prem=)` çoğunluk kuralı yok, `app_cm_keep` → bazada `cm_keep` 3 gün, pakette önce), Global chat AI gündelik
   sorular (`GAI_Q`: nm, -my/-mi, mu…), DM sayfası bölük çizilmiyordu → chat fonu önceden bulanık resim (`img/bg3_*_c.jpg`, CSS `filter` yok).
   Cihazda onay bekleniyor (README 19).

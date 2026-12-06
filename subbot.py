@@ -4352,6 +4352,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - AÇAR satylmaýar, sowgat bolýar (dost çagyrmak, günlük sowgat, admin): Menýu → «Açar ýaz» → açary ýazyň → «Barla». Açar wagt çägini aýyrýar (Premium däl).
 - «Dostuňy çagyr»: dostuň programmany açyp siziň kodyňyzy (TM-XXXXX) ýazsa — 1 gün wagt çäksiz; her täze dost +1 gün.
 - 1.47.75: dost kody ýazylanda «Barlanýar…» asylyp galmaýar — 45 sekuntda jogap gelmese «Jogap gelmedi» çykýar: interneti barlap täzeden basyň (kod bir gezek kabul edilýär, gaýtadan basmak zyýansyz; dosta baýrak bir gezek).
+- 1.47.83: Her ulanyjynyň profilinde ulanýan wersiýasy görünýär (hemmeler biri-biriniňkini görýär) — köne wersiýaly bolsa täze wersiýany da.gd/tmvpn2-den guruň.
 - 1.47.82: Premium serwerleriň ortaça ms-i hem görünýär (Premium we 20 minutlyk synag Premium alanlaryň ölçegleri saklanýar). Hususy habar sahypasy käbir telefonlarda bölekleýin çyzylmaýardy (ady, habarlar, ýazmak setiri ýok, fon gara zolak) — düzedildi. Global chat AI «?»-siz soraglary hem tanaýar («nm», «işleýämi», «senmi»).
 - 1.47.81: Serwerler sanawyndaky ms — ähli ulanyjylaryň telefonlarynyň soňky 20 minutdaky ortaça ms-i (VPN-e girmezden öň eýýäm görünýär, her minut täzelenýär). Premium-a derrew birikýär (garaşdyrmaýar). Global chatda: VPN kody / linki (happ, vless…), ID / telefon belgisi, TM-kod, sögünç, 18+ ýazan adamyň habary pozulýar we 1 sagat ýazyp bilmeýär (sebäbi ýazylýar); nädogry bolsa adminlere ýazyň. Global chat AI soraglara derrew jogap berýär.
 - 1.47.80: Premium serwerleriň ms-i gelmeýärdi — Free we Premium indi yzly-yzyna ölçülýär (Premium-ly telefonda ilki Premium); Premium ms görünmese täze wersiýany da.gd/tmvpn2-den guruň.
@@ -5009,7 +5010,8 @@ async def app_on_msg(app, fid, o):
         a_ = app_cfg(load_db()); dv_ = a_.get("devs") or {}
         out_ = {d_: app_lvl(app_xp(a_, d_)[0]) for d_ in ds_ if d_ in dv_}
         if GAI_DEV in ds_: out_[GAI_DEV] = GAI_LV   # 1.47.46: AI-nyň derejesi (eýesiniň islegi)
-        await asyncio.to_thread(app_send, dev, {"k": "lvs", "m": out_})
+        vv_ = {d_: str((dv_.get(d_) or {}).get("ver") or "")[:12] for d_ in ds_ if (dv_.get(d_) or {}).get("ver")}   # 1.47.83: ulanýan wersiýasy — profilde hemmelere (eýesiniň islegi)
+        await asyncio.to_thread(app_send, dev, {"k": "lvs", "m": out_, "v": vv_})
     elif k == "kgift":   # 1.28: öz açaryňdan dostuňa (ID bilen) gün sowgat etmek
         to_ = str(o.get("to") or "").upper().strip()
         d_ = int(o.get("d") or 0) if str(o.get("d") or "").isdigit() else 0

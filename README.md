@@ -14,6 +14,17 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**20. APK 1.47.83 — her kullanıcının profilinde sürümü (herkes görür)**
+- Kullanıcı: «Bütün kullanıcıların profilinde kullandığı sürüm yazılı olmalıydı ve herkes birbirininkini görebilmeliydi».
+- Bulgu: profil satırı «Türkmen VPN v…» 1.47.55'ten beri var, ama sürüm sadece o kişinin Global chat'te yüklü son mesajından (`q.v`) okunuyordu →
+  chat'e yazmamış / mesajı listede olmayan kişide boş. Profil kaydı (`p/<dev>`) sadece profil değişince yazılıyor, sürüm için uygun değil.
+- Düzeltme: bot her mesajda `devs[dev].ver`'i zaten güncelliyor; seviye sorgusunun (`lvof`) cevabı `lvs` artık `v: {telefon: sürüm}` da taşıyor
+  (eski sürümler `v`'yi görmezden gelir). Uygulama `VERB`'e kaydeder (localStorage), profilde önce bunu, yoksa chat mesajındakini gösterir.
+  Profil açılınca sorgu hemen gider (Global chat'in 60 sn sınırı yok; aynı kişi için 20 sn'de bir). Kendi profilinde kendi sürümü (eskisi gibi).
+- Test (Playwright, sahte bot cevabı): chat'e yazmamış kişinin profili açıldı → `{"k":"lvof","d":["bbbbbbbbbbbb"]}` gönderildi; cevaptan önce
+  satır yok, sonra «Türkmen VPN v1.47.80»; kendi profili «v1.47.83». 81 Kotlin testi geçti, arayüz testi hatasız.
+- APK 1.47.83 (versionCode 186) SHA-256 `18b3a26b5997a3516dd6ffef699e1007b7e6b7a2b2e91af18bb0153e75d24adc` (iki link doğrulandı). `APP_AI_RULES` 1.47.83 satırı.
+
 **19. APK 1.47.82 — Premium ortalama ms, DM sayfası çizim hatası, AI gündelik soruları tanıyor**
 - Kullanıcı (1.47.81 sonrası): «Free güzel olmuş, Premium'da ortalama ms yok; 20 dk deneme alanların verileri de kaydedilip kalsın»; «Hususy habarlarda
   hâlâ sorun var» (3 ekran: başlıkta isim / geri düğmesi yok, gelen mesajın sadece saati, kişi kartı ve yazma satırı yok, fon ~500 px bantlar halinde
