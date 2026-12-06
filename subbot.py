@@ -3506,7 +3506,7 @@ def app_y_line(cfg, mv, fcodes, extra, ysec):
 
 def app_y_stats(cfg, days=3):
     """Soňky günlerde işjeň telefonlar: asyl (açýar) / mod (başga gol) / açyp bilmeýär / köne wersiýa."""
-    now = time.time(); r = {"ok": 0, "mod": 0, "bad": 0, "old": 0, "mods": [], "flags": {}}
+    now = time.time(); r = {"ok": 0, "mod": 0, "bad": 0, "old": 0, "mods": [], "flags": {}, "mhw": set(), "mcert": {}}
     for d, u in (cfg.get("devs") or {}).items():
         if u.get("mvto") or now - float(u.get("l") or 0) > days * 86400: continue
         if _vk(u.get("ver") or "0") < _vk(APP_YVER): r["old"] += 1; continue
@@ -3522,6 +3522,8 @@ def app_y_stats(cfg, days=3):
             r["ok"] += 1
         else:
             r["mod"] += 1
+            if u.get("hw"): r["mhw"].add(u["hw"])   # 1.47.88: näçe dürli telefon (bir adam köp hasapmy)
+            r["mcert"][f8] = r["mcert"].get(f8, 0) + 1
             if len(r["mods"]) < 20:
                 r["mods"].append({"code": app_ref_code(d), "nick": str(u.get("nick") or "?"), "cert": f8, "fl": fl, "ver": u.get("ver") or "?"})
     return r
@@ -4045,6 +4047,37 @@ async def app_sync_now():
         if ST_SYNC["done"] >= my: return
         g = ST_SYNC["gen"]; await asyncio.to_thread(app_sync, True); ST_SYNC["done"] = g
 
+def app_reward_block(x, dev, o=None, inv=None):
+    """1.47.88: çoklu hasap (mod / klon / wirtual programma / telefonyň ikili programmasy / şol telefonda täze ID) bilen baýrak ýygnamagyň öňi:
+    haftalyk sowgat (gift) we dost kody (ref). «Synap gör» (app_self_trial) öňden şeýle barlanýar. Dönüş: sebäp («mod» / «own» / «used») ýa-da None."""
+    if dev in set(app_founder_devs(x)): return None
+    o = o or {}; devs = x.get("devs") or {}
+    u = dict(devs.get(dev) or {}); u.update({f_: str(o[f_])[:40] for f_ in ("sg", "ver", "hw") if o.get(f_)})   # täze telefon — baza heniz ýazylmadyk bolsa
+    if not u.get("sg") or _vk(u.get("ver") or "0") < _vk("1.47.57"): return "mod"   # näbelli / köne / goragsyz programma
+    if u.get("clone") or u.get("mvto") or app_is_mod(u) or dev in (x.get("ubans") or []) or o.get("cl") or o.get("mu"): return "mod"
+    hw = u.get("hw")
+    if inv and hw:
+        if (devs.get(inv) or {}).get("hw") == hw: return "own"   # şol bir telefon özüni çagyrýar (klon / täze ID)
+        for d2, i2 in (x.get("ref_devs") or {}).items():
+            if i2 == inv and d2 != dev and (devs.get(d2) or {}).get("hw") == hw: return "used"   # şol telefondan şol adama öň çagyryş geldi
+    return None
+
+def app_hw_twin(x, dev, log, per, now=None):
+    """1.47.88: şol enjamda (hw) soňky «per» sekuntda baýrak alan başga hasap bar: şol açylyşda (klon) ýa-da köne hasap ýitip täzesi peýda boldy (ID çalşylan)."""
+    now = now or time.time(); devs = x.get("devs") or {}; u = devs.get(dev) or {}; hw = u.get("hw")
+    if not hw: return False
+    try: bt, f0 = int(u.get("bt") or 0), int(u.get("f") or 0)
+    except Exception: bt, f0 = 0, 0
+    for d2, t2 in (log or {}).items():
+        try:
+            if d2 == dev or now - float(t2) >= per: continue
+            u2 = devs.get(d2) or {}
+            if u2.get("hw") != hw: continue
+            if bt and abs(int(u2.get("bt") or 0) - bt) <= APP_CLONE_BOOT: return True
+            if f0 and f0 - 6 * 3600 <= int(u2.get("l") or 0) <= f0 + 120: return True
+        except Exception: continue
+    return False
+
 def app_self_trial(dev):
     """1.47.57: ulanyjynyň özi «Synap gör». Dönüş: (açar, möhlet, minut) ýa-da (None, sebäp, galan sekunt)."""
     now = time.time(); res = {}
@@ -4356,7 +4389,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Premium diňe satyjydan alynýar: baş sahypa → «👑 Premium» → möhlet → satyjy → satyja hususy habar. Töleg: satyjy telefon belgisini berýär, ulanyjy 0804 arkaly telefon şotundan (balansdan) töleýär (çek şol ýerde satyja iberilýär), soň satyjy Premium-y açýar. Goldaw (bu söhbet) töleg kabul etmeýär.
 - Satyjy jogap ýazanda baş sahypadaky «👑 Premium» düwmesinde gyzyl san görünýär; oňa basylsa göni şol satyjy bilen söhbet açylýar (gözläp ýörmek gerek däl). Menýu düwmesinde hem täze hususy habarlaryň sany görünýär.
 - AÇAR satylmaýar, sowgat bolýar (dost çagyrmak, günlük sowgat, admin): Menýu → «Açar ýaz» → açary ýazyň → «Barla». Açar wagt çägini aýyrýar (Premium däl).
-- «Dostuňy çagyr»: dostuň programmany açyp siziň kodyňyzy (TM-XXXXX) ýazsa — 1 gün wagt çäksiz; her täze dost +1 gün.
+- «Dostuňy çagyr»: dostuň programmany açyp siziň kodyňyzy (TM-XXXXX) ýazsa — 1 gün wagt çäksiz; her täze dost +1 gün. Diňe hakyky täze telefon hasaplanýar: şol bir telefondaky ikinji / klon programma, modlanan programma ýa-da şol telefonda täzeden açylan hasap kabul edilmeýär (haftalyk sowgat hem şeýle).
 - 1.47.75: dost kody ýazylanda «Barlanýar…» asylyp galmaýar — 45 sekuntda jogap gelmese «Jogap gelmedi» çykýar: interneti barlap täzeden basyň (kod bir gezek kabul edilýär, gaýtadan basmak zyýansyz; dosta baýrak bir gezek).
 - 1.47.87: «Awtomatik» Free indi hökman barlanan serwere birikýär (köp ulanylýan kodlar ilki synanylýar). Öň programma açylandan soň fonda serwerler barlanýarka basylsa barlagsyz serwere birikip, hiç zat açylmaýan ýagdaý bolýardy — düzedildi.
 - 1.47.86: Free serwere birikmek çaltlandy — adatça 10–15 sekunt (öň 30 sekunt – 1 minut): birikmezden öň serwer ýene barlanýar (ping, DNS, 5 sekuntlyk ýükleme tizligi), ýöne 500 KB-a garaşylmaýar. Barlagdan geçmedik Free serwere öňküsi ýaly birikilmeýär (indiki serwer synanylýar — onda birneme uzak bolup biler).
@@ -4967,6 +5000,10 @@ async def app_on_msg(app, fid, o):
         r0_ = (a.get("ref_devs") or {}).get(dev)   # 1.47.75: şol kod gaýtadan geldi (jogap gijikdi / gaýtadan basdy) — «kabul edildi», baýrak täzeden berilmeýär
         if r0_: await asyncio.to_thread(app_send, dev, {"k": "refok", "c": c} if r0_ == inv else {"k": "refbad", "why": "used"}); return
         if not inv or inv == dev: await asyncio.to_thread(app_send, dev, {"k": "refbad", "why": "own" if inv == dev else "bad"}); return
+        rb_ = app_reward_block(a, dev, o, inv)   # 1.47.88: çoklu hasap — mod / klon / şol telefon
+        if rb_:
+            vlog(f"🧬 Çagyryş kabul edilmedi ({rb_}): {dev[:6]}… → {str(inv)[:6]}…")
+            await asyncio.to_thread(app_send, dev, {"k": "refbad", "why": "own" if rb_ == "own" else "used"}); return
         def f(a_):
             r1_ = (a_.get("ref_devs") or {}).get(dev)
             if r1_: return "dup", r1_, 0   # 1.47.75: şol wagtda gelen ikinji haýyş — iki gezek baýrak bolmasyn
@@ -5078,6 +5115,8 @@ async def app_on_msg(app, fid, o):
     elif k == "gift":
         last = (a.get("gift") or {}).get(dev, 0)
         if now - last < 6.5 * 86400: return
+        if app_reward_block(a, dev, o) or app_hw_twin(a, dev, a.get("gift"), 6.5 * 86400, now):   # 1.47.88: çoklu hasap bilen sowgat ýygnamak
+            vlog(f"🧬 Sowgat berilmedi (mod / klon / şol telefon): {dev[:6]}…"); return
         app_mut(lambda a_: a_.setdefault("gift", {}).__setitem__(dev, now))
         gk, _ = app_key_make(2, dev, "gift")
         await asyncio.to_thread(app_send, dev, {"k": "key", "key": gk, "why": "gift", "days": 2})
@@ -8715,7 +8754,9 @@ async def cmd_koruma(u: Update, c: ContextTypes.DEFAULT_TYPE):
     elif a_ in ("yumusak", "yumuşak", "gecis", "geçiş", "on"): app_mut(lambda x: x.pop("xoff", None)); RUN["app_dirty"] = True
     cfg = app_cfg(load_db()); st = app_y_stats(cfg); xoff = bool(cfg.get("xoff"))
     txt = ["🛡 <b>Ultra gorag</b> (1.47.16 we täzeler — 1.47.19 hem)",
-           f"<blockquote>Asyl programma: <b>{st['ok']}</b>\nModlanan (üýtgedilen): <b>{st['mod']}</b>\nAçyp bilmeýär: <b>{st['bad']}</b>\nKöne wersiýa: <b>{st['old']}</b></blockquote>",
+           f"<blockquote>Asyl programma: <b>{st['ok']}</b>\nModlanan (üýtgedilen): <b>{st['mod']}</b> ({len(st['mhw'])} dürli telefon; gol: "
+           + ", ".join(f"{esc(k_)}×{v_}" for k_, v_ in sorted(st['mcert'].items(), key=lambda z: -z[1])[:3]) + ")"
+           f"\nAçyp bilmeýär: <b>{st['bad']}</b>\nKöne wersiýa: <b>{st['old']}</b></blockquote>",
            ("🔴 <b>Katı mod AÇIK</b> — sadece asıl 1.47.16+ sunucu görür. Modlar ve eski sürümler «güncelle» görür." if xoff
             else "🟡 <b>Geçiş modu</b> — eski sürümler de çalışır (modlar dahil). Çoğu kişi 1.47.16'ya geçince <code>/koruma kati</code> yaz.")]
     if st["flags"]: txt.append("⚠️ " + " · ".join(f"{k}: {v}" for k, v in sorted(st["flags"].items(), key=lambda x: -x[1])))

@@ -110,6 +110,8 @@ ile telefondan mesaj gelmiş gibi yap. Uygulama arayüzü: `assets/ui` klasörü
 kullan (`send` / `take` / `state` / `info`). Bot mesajı arayüze `{k:'in', m:{...}}` olayı olarak gelir. `window.C` uygulamanın kendisidir.
 
 ## 5. Açık işler (6 Aralık 2026)
+- Bot `app_reward_block` / `app_hw_twin` (6 Aralık): hediye ve dost kodu mod / klon / sanal / aynı telefon hesaplarına verilmez. `/koruma` modların
+  kaç farklı telefon olduğunu gösterir. İstemci işaretleri taklit edilebilir — kötüye kullanım sürerse davet edene günlük sınır düşün.
 - 1.47.87: bağlanma seçimi sırasında arka plan tam kontrolü yol verir (`Pinger.urgentOn/Off`); test yapılamayan Free'ye bağlanılmaz; bağlanma
   testinde cevap yok = 0. Her bağlanma bota `cs` → `/olcum` «🔌 Birikmeler» (top koda mı, kaç sn, KB/s). Telefonda onay bekleniyor.
 - Mod uygulama (TM HACK kanalı): uydurma anahtar «106751970374 gün» = görüntü yaması; Premium kodlar gerçek anahtarsız açılmaz. `/koruma` ile izle.

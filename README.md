@@ -14,6 +14,25 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**28. Çoklu hesap (klon / mod) — bot ödül kapıları kapatıldı (sadece bot, APK yok)**
+- Kullanıcı (`/koruma` ekranı: Modlanan 58, Köne 455, Katı mod AÇIK; liste çoğu v1.47.51 gol a40da80a): «Nasıl çoklu uygulama yapıyor,
+  biz engellemedik mi? Kendin farklı yollarla dene, hepsini blokla».
+- Ortam: emülatör / KVM yok → klon uygulamalar burada çalıştırılamadı; her yol koddan izlendi:
+  1. Veri silme / yeniden kurma: `Msg.dev` = sha(ANDROID_ID) → aynı kimlik. Kapalı.
+  2. Telefonun Dual apps / İkinci alan / İş profili: Android kullanıcısı ≠ 0 → `Dev.multi()` uygulama çalışmaz + bot `mu`. Kapalı.
+  3. Parallel Space vb. sanal ortam: `Dev.virt()` → `cl` sadece işaretti (yanlış pozitif korkusuyla engellenmiyordu).
+  4. App Cloner / mod (yeniden imzalı): imza farklı → `sg` mod, ANDROID_ID de farklı → her kurulum YENİ kimlik. Katı modda liste açılmaz
+     (`N.d` imzaya bağlı), Premium kodlar gerçek anahtarsız açılmaz, Global chat yok, «Synap gör» `app_self_trial` engelliyor.
+  5. Aynı telefonda klon (aynı açılış zamanı) → `app_clone_of` (hw + bt ±10 sn, ana hesap son 3 günde görüldüyse).
+- AÇIK KAPI (bulundu): haftalık hediye (`gift`, 2 gün anahtar) ve dost kodu (`ref`, davet edene +1 gün) hiçbir mod / klon / sanal / aynı
+  telefon kontrolü yapmıyordu → her mod kurulumu / klon yeni hediye + davet günü toplayabiliyordu (sonra `kgift` ile ana hesaba aktarılabilir).
+- Düzeltme (subbot.py): `app_reward_block` (sg yok / <1.47.57 / mod / klon / taşınmış / ban / `cl` / `mu` → red; davette davet edenle aynı hw →
+  «own», aynı davet edene aynı hw'den ikinci davet → «used») + `app_hw_twin` (aynı hw'de 6.5 gün içinde hediye alan hesap: aynı açılış ya da
+  eski hesap kaybolup yenisi çıktı = kimlik değiştirme). `ref` → refbad, `gift` → sessiz; vlog «🧬». `/koruma`: modların kaç FARKLI telefon
+  (hw) olduğu ve imza dağılımı. Python fixture testi: 16/16. AI kuralı: «Dostuňy çagyr» satırına ek.
+- Kalan sınır (dürüst): tamamen yamalanmış bir istemci sg / hw / cl alanlarını sahte gönderebilir — istemci tarafı her işaret taklit edilebilir.
+  Gerekirse sonraki adım: davet edene günlük davet sınırı.
+
 **27. Mod uygulama ekranları (TM HACK kanalı) — inceleme, kod değişikliği yok**
 - Kullanıcı: kanalda «MOD» rozetli uygulamada uydurma anahtarlar (BBDJ-DJSJ-EIEI, 1010-2838-DU38, TMHA-CKKI-NGOF…) «Açar kabul edildi ·
   106751970374 gün galdy» gösteriyor; gerçek mi, sadece görüntü mü?
