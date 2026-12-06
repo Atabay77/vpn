@@ -14,6 +14,18 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**8. Kullanıcı: 1.47.76'da Premium artık hemen «n/a» veriyor; Happ aynı kodlarda ms gösteriyor** (Happ ayarı: via Proxy GET,
+KeepAlive, timeout ~7 sn, URL `http://api.browser.yandex.ru/generate_204`). Yani 1.47.76 düzeltmesi işe yaramadı.
+- Kontrol: botun Premium işleme zinciri (`hunt_parse` → `app_brand_names`) gerçek Premium dosyasıyla çalıştırıldı:
+  33 kodun 33'ü orijinaliyle birebir aynı (sadece ad değişiyor). Bot kodları bozmuyor → sorun telefondaki ölçümde.
+- Körlemesine değişiklik yerine ölçüm: `tools/tm_ping_test.py` yazıldı (Termux, VPN kapalı). Programın yöntemini birebir
+  taklit eder (tek Xray, kod × adres başına dokodemo-door portu, aynı bağlantıda 2 GET) ve 5 test adresini yan yana
+  dener (gstatic, yandex, cloudflare, connectivitycheck, google); `--tek` her kodu ayrı Xray ile de dener.
+  Çıktı `tm_ping_sonuc.txt`. Burada mekanik olarak denendi (ayar OK, tablo çıkıyor; dış ağ kapalı olduğu için hepsi x).
+- Bekleyen: kullanıcının Termux sonucu → hangi adres / yöntem çalışıyorsa program ona göre değiştirilecek
+  (Free ve Premium ayrı ölçüm, test adresi seçimi).
+
+
 **1. Soru: Free kodlar Drive'dan mı geliyor, ön VPS'ten mi?** (kod incelendi, değişiklik yok)
 - Telefon listeyi (Free + Premium birlikte, tek dosya) önce ön VPS'ten alır: `http://45.92.160.234:8090` → `n/sub`
   (`Sub.kt` → `refresh` → `fromVps`). VPS cevap vermezse ya da oradaki liste 3 saatten eskiyse Google Drive'dan alır.
