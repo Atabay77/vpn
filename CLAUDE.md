@@ -39,6 +39,14 @@
 - **Siteden inen APK «paket geçersiz / поврежден»** (çözüldü): Chrome dosyayı 3 parçaya bölüp paralel indiriyor, Türkmen internetinde
   orta parça kopunca 12 MB sıfır kalıyordu (boyut doğru görünür). Çözüm: `relay/apk_srv.py` tam (Range'siz) cevapta
   `Accept-Ranges` göndermez; Range isteklerine 206 verir (kaldığı yerden devam çalışır). Bunu geri ekleme.
+- **Global chat / admin paneli yavaş (mesaj ⏳'de 30 sn – dakikalar, panel 0/0/0)** (5 Aralık 2026 çözüldü, kullanıcı onayladı).
+  Ayrıntı ve teşhis komutları: `docs/chat_yavaslik.md` — chat/admin yavaşlığında ÖNCE onu oku. Özet, 4 düzeltme birlikte:
+  1. Asıl neden: ön VPS (45.92)'deki Python yönlendirici tıkanmıştı (CPU %98, Recv-Q 498). Çözüm `tools/on_nat.sh`: çekirdek iptables
+     DNAT :8090 → baza. Ön VPS'e Python yönlendiriciyi geri koyma; `on_vps_kur.sh` DNAT'ı kendisi kurar.
+  2. `relay/relay.py`: bekleyen sorgular sadece yeni mesajlara bakar (önce her sorguda 2000 mesaj taranıyordu). `/health` silinmez.
+  3. `subbot.py`: relay'i okuma işlemekten ayrı, chat mesajı diğer işlerin arkasında beklemez.
+  4. Uygulama (1.47.60): gidemeyen mesaj kuyruğu tıkamaz, 4xx atılır, eski chat (10 dk) / admin (90 sn) istekleri gönderilmez.
+  Teşhis: botta `/chathiz`, VPS'te `tools/diag_chat.sh`. «Kutular eski haline dönüyor» ayrı bir çizim sorunudur, yavaşlık değil.
 
 ## Türkmenistan'da VPN'siz açılan siteler
 - Liste ve test yöntemi: `docs/tm_acik_siteler.md` (kullanıcının telefonundan test). Dosya / site / sunucu seçerken önce ona bak.
