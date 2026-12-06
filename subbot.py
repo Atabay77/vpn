@@ -2920,7 +2920,7 @@ def app_sync(force=False):
             for u in subs:
                 for c in last.get(hashlib.md5(u.encode()).hexdigest()[:8], []): hs_.setdefault(app_x_hp(c), "🔗 " + src_label(u))
             for v in (app_cfg(load_db()).get("xcodes") or {}).values():
-                hs_[app_x_hp(v["c"])] = ("📡 @" + str(v["ch"])) if v.get("ch") else ("✍️ elle" if v.get("src") == "m" else "📡 " + str(v.get("src") or "?"))
+                hs_[app_x_hp(v["c"])] = "tm" if v.get("ch") else ("✍️ elle" if v.get("src") == "m" else "📡 " + str(v.get("src") or "?"))
             for u in psubs:
                 for c in plast.get(hashlib.md5(u.encode()).hexdigest()[:8], []): hs_[app_x_hp(c)] = "👑 " + src_label(u)
             for c in codes: hs_.setdefault(app_x_hp(c), "🔎 kod awy")
