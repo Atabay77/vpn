@@ -14,6 +14,10 @@
        (site — apk_srv — 90 sn sonra yeni sürümü verir; dosya adında sürüm olmalı)
 - APK: bütün telefonlar için tek dosya (universal) ver, arm64'e ayırma.
 - 5 MB'tan küçük dosyalar (subbot.py vb.) sohbete doğrudan dosya olarak gönderilir (bot «subbot» adlı dosyayı tanır).
+- `subbot.py` her değişiklikte AYRICA GitHub linkiyle de verilir (kullanıcı isteği): commit + push'tan sonra
+  `https://raw.githubusercontent.com/Atabay77/vpn/claude/inceleme-aagn5q/subbot.py` linkini curl ile indirip SHA-256'yı yerel dosyayla karşılaştır, sonra ver:
+  1. Link (yukarıdaki)  2. Baza VPS'e (bot orada, `/root/subbot.py`, servis `subbot`) Termius komutu:
+     `curl -fL -o /root/subbot.py.new https://raw.githubusercontent.com/Atabay77/vpn/claude/inceleme-aagn5q/subbot.py && python3 -m py_compile /root/subbot.py.new && cp /root/subbot.py /root/subbot.py.bak && mv /root/subbot.py.new /root/subbot.py && systemctl restart subbot`
 - Programın abonelik linkindeki API anahtarı koda / depoya yazılmaz.
 
 ## AI goldaw (programmanyň «Admine ýaz» AI-sy) — kullanıcının kalıcı isteği
