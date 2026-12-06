@@ -71,7 +71,7 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
   TM interneti (~30 KB/s) tıkanır (33 birden: 12/33, 165 birden: 0/33). Bir deneme yetmez: aynı kod bir turda x/400, diğerinde ms.
   Kural: Free ve Premium AYRI ve SIRAYLA (`State.measureAll`, `State.order`: Premium'lu telefonda önce Premium+PUBG, diğerlerinde önce Free) —
   1.47.77–79'daki «aynı anda» `/olcum` ile çürütüldü (24 eşzamanlı ölçüm: Premium 4/40, Termux'ta tek başına 12–14/33; README günlüğü 15). Aynı anda en çok `State.PAR`=12,
-  her koda `State.TRIES`=3 deneme (`Pinger.run(tries)`). «Premium hepsi birden / önce» (1.47.74–76) geri getirme; `MeasureOrderTest.limitedParallel` korur.
+  her koda `State.TRIES`=3 deneme (`Pinger.run(tries)`). «Premium hepsi birden, sınırsız» (1.47.74–76) geri getirme; `MeasureOrderTest.limitedParallel` / `sequentialUserFirst` korur.
   Ölçüm sorunu çıkınca önce telefonda Termux testi (`--app`, `--par`, `--tek`) — dosyalar ön VPS'ten (CLAUDE.md «VPS komutları»).
   1.47.78+: telefon ölçüm zaman çizelgesini bota gönderir — önce botta `/olcum` çıktısına bak (Premium / Free ayrı, Xray hataları).
 
