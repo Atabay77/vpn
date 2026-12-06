@@ -923,6 +923,7 @@ def _tm_sync(db, sources, codes=None):
 APP_MAX_SUBS = 5
 APP_EVERY = 600            # 10 dakikada bir abonelikler toplanıp programın dosyasına yazılır
 APP_LOCK = threading.Lock()
+APP_FAST_LOCK = threading.Lock()   # 6.12.2026: çalt ýazgy (app_sync fast) — biri-biriniň üstüne köne sanaw ýazmasyn
 
 def app_cfg(db): return db.get("app") or {}
 
@@ -2950,20 +2951,27 @@ async def hunt_loop(app):
         except Exception as e: log.exception("hunt loop"); RUN["hunt_err"] = str(e)[:200]
         await asyncio.sleep(60)
 
-def app_sync(force=False):
+def app_sync(force=False, fast=False):
     """Admin bölümünde eklenen aboneliklerin kodlarını toplar, programın Drive dosyasına yazar.
-    Bir abonelik o an açılmazsa son başarılı kodları kullanılır. Dönüş: (kod sayısı, hatalar)."""
-    try: app_news_fs()
-    except Exception as e: log.info("news fs: %s", e)
-    with APP_LOCK:
+    Bir abonelik o an açılmazsa son başarılı kodları kullanılır. Dönüş: (kod sayısı, hatalar).
+    6.12.2026 fast=True: diňe täze açar üçin (synag Premium) — internetden hiç zat okalmaýar, diňe VPS-däki n/sub ýazylýar
+    (programma ilki şony okaýar); Drive we baza yzyndaky adaty ýaýratmada (app_dirty). APP_LOCK-a garaşmaýar."""
+    if fast:
+        a0 = app_cfg(load_db())
+        if not (a0.get("fid") and a0.get("fs_ok") and a0.get("fs_proj")): return app_sync(True)   # VPS ýok — adaty ýol
+    else:
+        try: app_news_fs()
+        except Exception as e: log.info("news fs: %s", e)
+    with (APP_FAST_LOCK if fast else APP_LOCK):
+        gen0 = RUN.get("sub_gen", 0)
         db = load_db(); cfg = app_cfg(db)
         subs = list(cfg.get("subs", []))
         last = dict(cfg.get("last", {}))
         errs, codes, keys = [], [], set()
-        sf_ = RUN.setdefault("sub_fetch", {}); now_f = time.time(); now_all = RUN.pop("subs_now", None)
+        sf_ = RUN.setdefault("sub_fetch", {}); now_f = time.time(); now_all = None if fast else RUN.pop("subs_now", None)
         for u in subs:
             h = hashlib.md5(u.encode()).hexdigest()[:8]
-            if not now_all and h in last and now_f - sf_.get(h, 0) < 300: pass   # 1.47: 5 minutda bir okalýar (her ýazgyda däl — bot haýallamasyn)
+            if fast or (not now_all and h in last and now_f - sf_.get(h, 0) < 300): pass   # 1.47: 5 minutda bir okalýar (her ýazgyda däl — bot haýallamasyn)
             else:
                 sf_[h] = now_f
                 try:
@@ -2981,10 +2989,11 @@ def app_sync(force=False):
         n_raw = len(codes); base1 = app_clean_codes(codes)   # 1.16.11 (her baýdakdan biri — mugt serwerleri saýlamak üçin)
         codes = [c for c in codes if not app_is_info(c)]; keys = {code_key(c) for c in codes}   # 1.43: Premium — ähli hakyky kodlar (sahypa baýdaklary ýok)
         if n_raw != len(codes): log.info("app: %d maglumat/gaýtalanýan kod aýryldy", n_raw - len(codes))
-        try: app_tg_refresh()
-        except Exception as e: errs.append(f"Telegram: {str(e)[:60]}")
-        try: app_quota_check()
-        except Exception as e: log.info("quota: %s", e)
+        if not fast:
+            try: app_tg_refresh()
+            except Exception as e: errs.append(f"Telegram: {str(e)[:60]}")
+            try: app_quota_check()
+            except Exception as e: log.info("quota: %s", e)
         for c in app_x_named(codes, app_cfg(load_db())):   # 1.16.6: kanal + admin kodlary
             if code_key(c) not in keys: keys.add(code_key(c)); codes.append(c)
         try:
@@ -2998,7 +3007,7 @@ def app_sync(force=False):
         psubs = list(cfg.get("psubs", [])); plast = dict(cfg.get("plast", {})); php = set()
         for u in psubs:
             h = hashlib.md5(u.encode()).hexdigest()[:8]
-            if not now_all and h in plast and now_f - sf_.get("p" + h, 0) < 300: pass
+            if fast or (not now_all and h in plast and now_f - sf_.get("p" + h, 0) < 300): pass
             else:
                 sf_["p" + h] = now_f
                 try:
@@ -3079,7 +3088,12 @@ def app_sync(force=False):
             if not cfg.get("xoff"):   # geçiş döwri: 1.47.0–1.47.15 köne şifr (#tvx) bilen işleýär — eýesi /koruma bilen öçürende diňe asyl 1.47.16+ işleýär
                 meta.append(f"#tvx: {fv_ or APP_XVER} {app_enc(cfg['fid'], chr(10).join(all_codes))}")
             codes = [APP_OLD_STUB]
-        dig = hashlib.sha256("\n".join(meta + codes).encode()).hexdigest()[:16]; RUN["sub_dig"] = dig   # 1.47: programmalar her minut barlaýar — üýtgän badyna täzeleýär
+        dig = hashlib.sha256("\n".join(meta + codes).encode()).hexdigest()[:16]
+        if fast:   # 6.12.2026: diňe n/sub — Drive, baza, synag sanawy yzyndaky adaty ýaýratmada
+            fs_write(cfg["fs_proj"], "n/sub", app_enc(cfg["fid"], build_text("vpn", "", meta + codes).decode("utf-8")), None, False)
+            RUN["sub_gen"] = RUN.get("sub_gen", 0) + 1; RUN["sub_fs"] = dig; RUN["sub_fs_at"] = time.time(); RUN["sub_dig"] = dig; RUN["app_dirty"] = True
+            return len(codes), errs
+        RUN["sub_dig"] = dig   # 1.47: programmalar her minut barlaýar — üýtgän badyna täzeleýär
         svc = new_service()
         if not svc: raise RuntimeError("drive-sa.json bulunamadı")
         fid = cfg.get("fid")
@@ -3091,7 +3105,8 @@ def app_sync(force=False):
                 d0.setdefault("app", {})["fid"] = fid; save_db(d0)
             if not make_public(svc, fid): raise RuntimeError("Drive dosyası herkese açık yapılamadı")
             force = True
-        if cfg.get("fs_ok") and cfg.get("fs_proj") and (force or RUN.get("sub_fs") != dig or time.time() - RUN.get("sub_fs_at", 0) > 1800):   # 1.45.3: sanaw öz VPS-de hem (n/sub) — programma ilki şondan alýar
+        if RUN.get("sub_gen", 0) != gen0: RUN["app_dirty"] = True   # 6.12.2026: şu wagt çalt ýazgy (synag açary) boldy — köne sanaw onuň üstüne ýazylmasyn, yzyndan täzesi
+        elif cfg.get("fs_ok") and cfg.get("fs_proj") and (force or RUN.get("sub_fs") != dig or time.time() - RUN.get("sub_fs_at", 0) > 1800):   # 1.45.3: sanaw öz VPS-de hem (n/sub) — programma ilki şondan alýar
             try:
                 fs_write(cfg["fs_proj"], "n/sub", app_enc(fid, build_text("vpn", "", meta + codes).decode("utf-8")), None, False); RUN["sub_fs"] = dig; RUN["sub_fs_at"] = time.time()
             except Exception as e: log.info("sub fs: %s", e)
@@ -4049,6 +4064,11 @@ def app_st_cfg(a):
     return c_
 
 ST_SYNC = {"lock": None, "gen": 0, "done": 0}
+async def app_key_fast():
+    """6.12.2026: täze Premium açary — diňe VPS-däki sanaw derrew (1–2 sek), doly ýaýratma fonda (app_dirty)."""
+    try: await asyncio.to_thread(app_sync, True, True)
+    except Exception as e: RUN["app_dirty"] = True; log.info("fast sync: %s", e)
+
 async def app_sync_now():
     """1.47.57: abuna faýlyny derrew ýaýrat — bir wagtda köp synag gelse bir ýaýratma (garaşýanlar birleşýär)."""
     ST_SYNC["gen"] += 1; my = ST_SYNC["gen"]
@@ -4493,6 +4513,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - AÇAR satylmaýar, sowgat bolýar (dost çagyrmak, günlük sowgat, admin): Menýu → «Açar ýaz» → açary ýazyň → «Barla». Açar wagt çägini aýyrýar (Premium däl).
 - «Dostuňy çagyr»: dostuň programmany açyp siziň kodyňyzy (TM-XXXXX) ýazsa — 1 gün wagt çäksiz; her täze dost +1 gün. Diňe hakyky täze telefon hasaplanýar: şol bir telefondaky ikinji / klon programma, modlanan programma ýa-da şol telefonda täzeden açylan hasap kabul edilmeýär (haftalyk sowgat hem şeýle).
 - 1.47.75: dost kody ýazylanda «Barlanýar…» asylyp galmaýar — 45 sekuntda jogap gelmese «Jogap gelmedi» çykýar: interneti barlap täzeden basyň (kod bir gezek kabul edilýär, gaýtadan basmak zyýansyz; dosta baýrak bir gezek).
+- «🎁 Synap gör» / satyjy beren Premium (6.12.2026): indi derrew açylýar (birnäçe sekunt). «⏳ …» uzak dursa — internet haýal: biraz garaşyň ýa-da programmany ýapyp açyň.
 - 1.47.90: «Awtomatik» VPN-i öçürip-açanda şol serwere gaýtadan birikmeýär — soňky 3 birikilen serwer saýlanmaýar (her gezek başga serwer); başga 3 serwerden soň ýene şol serwere birikip biler. Başga işleýän serwer ýok bolsa — öňkä birikýär (birikmesiz galmaýar). Elle saýlanan serwere — göni birikýär.
 - 1.47.89: Hususy habarlar köne görnüşde — opak (doly reňkli) gutular, fon suraty we ýarym-aýna ýok: käbir telefonlarda garşy tarapyň habarlary, ady, ýazmak setiri ýitýärdi — düzedildi. «Ekrany CPU bilen çyz» düwmesi AÝRYLDY (programmany aşa kasdyrýardy; öň açan bolsaňyz hem özi öçýär) — ony maslahat berme. Programma / VPN doňýan, hususy habarlary ýa-da gutulary ýitýän / bölekleýin çyzylýan bolsa: täze wersiýany da.gd/tmvpn2 salgysyndan ýükläň.
 - 1.47.88: (köne) CPU çyzgysyna ýeňil görnüş — 1.47.89-da düwme aýryldy.
@@ -5007,8 +5028,13 @@ async def app_on_msg(app, fid, o):
     if k == "trialme":   # 1.47.57: «🎁 Synap gör» — herkes üçin synag Premium
         k_, e_, m_ = await asyncio.to_thread(app_self_trial, dev)
         if k_:
-            try: await app_sync_now()   # açar abuna faýlynda bolsun — soň telefona habar (telefon derrew täzeleýär; açar ýok bolsa 20 minut boşuna geçerdi)
-            except Exception as e: RUN["app_dirty"] = True; log.info("trial sync: %s", e)
+            t0_ = time.time()
+            try: await asyncio.to_thread(app_sync, True, True)   # açar abuna faýlynda bolsun — soň telefona habar (6.12.2026: çalt ýol — diňe VPS-däki sanaw, Drive fonda)
+            except Exception as e:
+                log.info("trial fast sync: %s", e)
+                try: await app_sync_now()
+                except Exception as e2: RUN["app_dirty"] = True; log.info("trial sync: %s", e2)
+            RUN["trial_sync_s"] = round(time.time() - t0_, 1)
             await asyncio.to_thread(app_send, dev, {"k": "prem", "key": k_, "d": 0, "m": m_, "exp": e_, "tr": int(time.time())})
             nk_ = ((a.get("devs") or {}).get(dev) or {}).get("nick") or "?"
             vlog(f"🎁 Synag Premium ({m_} min): {nk_}")
@@ -6571,6 +6597,7 @@ async def app_adm(app, dev, o):
                 try: RUN.__setitem__("app_dirty", True)   # 1.47: fonda (admin jogaby garaşmasyn)
                 except Exception as e2: RUN["app_err"] = str(e2)[:150]
                 nk_ = ((app_cfg(load_db()).get("devs") or {}).get(dv) or {}).get("nick") or "?"
+                await app_key_fast()   # 6.12.2026: açar VPS-däki sanawda bolsun — telefon derrew Premium görsün
                 await asyncio.to_thread(app_send, dv, {"k": "prem", "key": k_, "d": d_, "exp": exp_})
                 msg = f"prem:{dv}:{exp_}"
                 if not f_:   # satyjy berdi — eýesine Telegram-da we programda
@@ -6594,6 +6621,7 @@ async def app_adm(app, dev, o):
                 if not k_: err = {"prem": "bu ulanyjyda eýýäm Premium bar", "max": f"bu ulanyja {APP_TRIAL_MAX} gezek berdiňiz"}.get(exp_, "ýalňyşlyk")
                 else:
                     RUN["app_dirty"] = True
+                    await app_key_fast()   # 6.12.2026
                     await asyncio.to_thread(app_send, dv, {"k": "prem", "key": k_, "d": 0, "m": APP_TRIAL_MIN, "exp": exp_})
                     msg = f"ptrial:{dv}:{exp_}"
                     if not f_:

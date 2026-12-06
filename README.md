@@ -14,6 +14,24 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**40. Bot: Premium verme hızlandı — «🎁 Synap gör» artık «⏳ …»da beklemiyor** (sadece `subbot.py`, APK gerekmez)
+- Kullanıcı (ekran: Premium penceresinde deneme düğmesi «⏳ …»): «Bu premium verme çok fazla bekletiyor».
+- Sebep: `trialme` telefona Premium'u göndermeden önce `app_sync_now()` ile abonelik dosyasını BAŞTAN kuruyordu — `APP_LOCK` altında
+  abonelik indirme (`fetch_codes`), Telegram kanal tarama (`app_tg_refresh`), kota kontrolü (`app_quota_check`), Drive'a yazma. Arka plandaki
+  düzenli senkron o an kilidi tutuyorsa deneme onun bitmesini de bekliyordu (testte tek senkron 18 sn; gerçekte ağ yavaşsa dakikalar).
+- Uygulama tarafı kontrol edildi: `Lic.exp` anahtarı abonelik dosyasında (`Sub.keys`) görmeden Premium açmıyor, dosyayı önce VPS'teki
+  `n/sub`'dan okuyor (`Sub.kt`). Yani anahtarı önce göndermek işe yaramaz; doğru çözüm dosyayı hızlı yazmak.
+- Çözüm: `app_sync(force, fast=True)` — internetten hiçbir şey okumaz (son kodlar önbellekten), sadece `n/sub` yazılır, `APP_LOCK`'u beklemez
+  (kendi `APP_FAST_LOCK`'u var). Drive / veritabanı / deneme listesi `app_dirty` ile ≤ 1 dk içinde normal senkronda. VPS (`fs_ok`) yoksa eski yol.
+  Yarış koruması: `RUN["sub_gen"]` — hızlı yazmadan önce başlamış eski senkron `n/sub`'ın üstüne eski listeyi yazmaz, arkasından yenisi gelir.
+- `trialme`: önce hızlı yol (hata olursa eski `app_sync_now`), sonra telefona `prem`. Süre `RUN["trial_sync_s"]`'de.
+  Satıcı / kurucu Premium'u (`act == "prem"`, `ptrial`) da aynı hızlı yazmayı (`app_key_fast`) yapıp sonra gönderiyor — önceden anahtar
+  telefona gidiyor ama dosyaya 1–2 dk sonra giriyordu.
+- `APP_AI_RULES`: «Premium indi derrew açylýar; ⏳ uzak dursa — internet haýal, garaşyň / programmany ýapyp açyň».
+- Test (`t_fast.py`, 13/13): yavaş normal senkron kilidi tutarken hızlı yol 0 sn; ağ çağrısı yok; eski senkron `n/sub`'ı ezmez; arkadaki tam senkron
+  hızlı listeyle aynı içeriği yazar + Drive; VPS yoksa eski yol. Eski testler: t_own 24/24, t_own2 14/14, t_pl 20/20, t_ban 15/15, t_ver 13/13,
+  t_site 5/5, t_taz 4/4.
+
 **39. Bot: Global chat — argo küfür, cümle içindeki kod, kurucunun chat emri; susturma 2 saat** (sadece `subbot.py`)
 - Kullanıcı (2 ekran): «İjn skeyin vpn gou isledayin» (küfür) ve «HUUSC sy kody kim yaza…» (kod) susturulmadı; kurucu chatte «küfür etti» deyince AI
   yardım etmeye çalıştı. «Susturma 2 saat olsun; anlamını anlayabilmeli, ona göre kısıtlama vermeli.»
