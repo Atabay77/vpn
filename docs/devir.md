@@ -1,6 +1,6 @@
 # Türkmen VPN — devir notu (yeni sohbet için)
 
-Son güncelleme: 6 Aralık 2026 (APK 1.47.86). Yeni oturumda önce `CLAUDE.md` (kalıcı kurallar), sonra bu dosya.
+Son güncelleme: 6 Aralık 2026 (APK 1.47.87). Yeni oturumda önce `CLAUDE.md` (kalıcı kurallar), sonra bu dosya.
 **Depo herkese açık:** şifre, imza anahtarı, abonelik linki (API anahtarlı), VPS root şifreleri BURAYA YAZILMAZ.
 
 ## 1. Sunucular
@@ -110,6 +110,9 @@ ile telefondan mesaj gelmiş gibi yap. Uygulama arayüzü: `assets/ui` klasörü
 kullan (`send` / `take` / `state` / `info`). Bot mesajı arayüze `{k:'in', m:{...}}` olayı olarak gelir. `window.C` uygulamanın kendisidir.
 
 ## 5. Açık işler (6 Aralık 2026)
+- 1.47.87: bağlanma seçimi sırasında arka plan tam kontrolü yol verir (`Pinger.urgentOn/Off`); test yapılamayan Free'ye bağlanılmaz; bağlanma
+  testinde cevap yok = 0. Her bağlanma bota `cs` → `/olcum` «🔌 Birikmeler» (top koda mı, kaç sn, KB/s). Telefonda onay bekleniyor.
+- Mod uygulama (TM HACK kanalı): uydurma anahtar «106751970374 gün» = görüntü yaması; Premium kodlar gerçek anahtarsız açılmaz. `/koruma` ile izle.
 - 1.47.86 Free bağlanma ~10–15 sn: bağlanma testi `Pinger.dlKbps(winMs)` — başlık ≤`DL_HEAD` 5 sn, sonra `DL_WIN` 5 sn okuma (500 KB beklenmez),
   pencerede `DL_STALL` 3 sn veri yoksa donma (0); `fullCheck(big)` DNS/ülke/UDP indirme ile aynı anda; `topFirst` 3 kod ms verince durur (≤5 sn,
   retry yok); `Svc.start` liste <10 dk ise Free de abonelik beklemez. Testten geçmeyen Free'ye yine bağlanılmaz. Telefonda süre onayı bekleniyor.

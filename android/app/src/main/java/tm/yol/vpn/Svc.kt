@@ -212,6 +212,7 @@ object State {
     private const val CHK_TTL = 40 * 60_000L
     private fun chkOf(s: Server) = chk[s.key]?.takeIf { System.currentTimeMillis() - it.second < CHK_TTL }?.first
     /** Barlagdan geçmedi (DNS ýok / ýüklenmeýär) ýa-da PUBG serweri oýna goýbermeýär (UDP geçmeýär). 1.47.42: PUBG ähli ýurtlar (öň diňe Russiýa). */
+    fun kbOf(s: Server): Int = chkOf(s)?.kbps ?: -9   // 1.47.87: soňky barlagyň ýükleme tizligi (-9 — barlag ýok)
     fun bad(s: Server): Boolean { val f = chkOf(s) ?: return false; return !f.ok }
     /** 1.47.44: PUBG serwerinde UDP geçmeýär — oýna goýbermeýär, ýöne internet üçin işleýär (öň n/a görünýärdi — ulanyjy birigip işleýändigini gördi). */
     fun noUdp(s: Server): Boolean = s.game && (chkOf(s)?.udp ?: 0L) < 0
@@ -226,7 +227,7 @@ object State {
     const val GOOD_KBPS = 20   // 1.47.51: birikmezden öňki 500 KB barlagda şundan haýal — «zordan açýar», indiki serwer synanylýar
     fun bigFresh(s: Server) = System.currentTimeMillis() - (bigAt[s.key] ?: 0L) < BIG_FRESH && chkOf(s) != null
     fun fullAll(ctx: Context, list: List<Server>, each: ((Server, Pinger.Full) -> Unit)? = null, big: Boolean = false): Map<String, Pinger.Full>? {
-        val r = Pinger.runFull(list, big = big, each = { s, f ->
+        val one = { Pinger.runFull(list, big = big, each = { s, f ->
             // 1.47.36: barlagyň özi serwere ýetip bilmedi (ms ýok) — netije belli däl, «işlemeýär» diýilmeýär (öň n/a bolýardy, ähli serwerlerde)
             if (f.ms > 0) {
                 chk[s.key] = f to System.currentTimeMillis(); pings[s.key] = f.ms
@@ -234,7 +235,11 @@ object State {
                 val w = if (!f.dns) "DNS işlemeýär" else if (f.kbps in 0 until Pinger.MIN_KBPS) "ýükleme: ${maxOf(f.kbps, 0)} KB/s" else if (s.game && f.udp < 0) "PUBG: UDP geçmeýär (oýna girip bolmaýar)" else ""
                 if (w.isNotEmpty()) why[s.key] = w else why.remove(s.key)
             }
-            each?.invoke(s, f) }) ?: return null
+            each?.invoke(s, f) }) }
+        var r0 = one()
+        // 1.47.87: birikmezden öňki barlag — başga ölçeg (Ýewropa pingi ~15 sn) gutarýança garaşýar (öň derrew null — barlagsyz geçilýärdi); fondaky doly barlag özi ýol berýär
+        if (r0 == null && big) { val t0 = System.currentTimeMillis(); while (r0 == null && System.currentTimeMillis() - t0 < 16_000L) { Thread.sleep(150); r0 = one() } }
+        val r = r0 ?: return null
         fullAt = System.currentTimeMillis()
         runCatching {   // bota: işlemeýänler (-1) we PUBG serwerleriniň çykyş ýurdy
             val o = org.json.JSONObject(); var bad = 0
@@ -324,20 +329,23 @@ object State {
      * yanıt verenlerden biri seçilir (ilk yanıttan sonra kısa süre beklenir, iyi olanlar arasından rastgele).
      * Hiçbiri yanıt vermezse null: ms vermeyen koda asla bağlanılmaz.
      */
+    /** 1.47.87: soňky awtomatik saýlawyň ýoly (top / ping / slow / prem …) — bota «cs» (/olcum: köp ulanylýan koda birikýärmi). */
+    @Volatile var how = ""
     const val FAST_MS = 200L   // 1.47.31: şundan çalt ilkinji serwere derrew birikilýär (eýesiniň islegi — garaşdyrmasyn)
     fun best(ctx: Context): Server? {
         noPing = false; noNet = false
         val c = cands()
         if (c.isEmpty()) return null
         // 1.47.53: Premium kodlary hemişe işleýär (eýesi) — garaşmazdan: ilki ms beren Premium serwere derrew (500 KB barlag ýok)
-        if (!pubg(ctx) && Lic.prem(ctx)) premFirst(c)?.let { return it }
+        how = ""
+        if (!pubg(ctx) && Lic.prem(ctx)) premFirst(c)?.let { how = "prem"; return it }
         // 1.47.78: ulanyjylaryň iň köp ulanýan mugt kodlary (#tvtop) — işleýänleriň TÖTÄNLEÝIN birine (hemmeler bir koda dykylmasyn)
-        if (!pubg(ctx)) topFirst(ctx, c)?.let { return it }
+        if (!pubg(ctx)) topFirst(ctx, c)?.let { how = "top"; return it }
         // 1) soňky 2 minutda ölçenen we 200 ms-den çalt serwer bar bolsa — derrew (täzeden ölçemezden)
         //    1.47.51: diňe soňky 3 minutda 500 KB barlagdan çalt geçen (öň 40 minutlyk köne barlag hem ýeterlikdi — arada doňan serwere birikilýärdi)
         if (System.currentTimeMillis() - pingAt < 120_000L)
             c.filter { (pings[it.key] ?: -1L) in 1..FAST_MS && bigFresh(it) && chkOf(it)?.let { f -> f.ok && (f.kbps < 0 || f.kbps >= GOOD_KBPS) } == true }
-                .minByOrNull { pings[it.key] ?: Long.MAX_VALUE }?.let { ms = pings[it.key] ?: 0L; return it }
+                .minByOrNull { pings[it.key] ?: Long.MAX_VALUE }?.let { ms = pings[it.key] ?: 0L; how = "fresh"; return it }
         // 2) ölçeg: 200 ms-den çalt ilkinji serwer tapylan badyna — şoňa
         val got = ConcurrentHashMap<Server, Long>()
         pingAll(c, each = { s, v -> if (v > 0) got[s] = v }, stop = { _, v -> v in 1..FAST_MS }, maxWaitMs = 8000)
@@ -349,16 +357,16 @@ object State {
         //        Çalt ýok bolsa — barlagdan geçenleriň iň çaltysy; hiç biri geçmese — iň çalt ping (öňki ýaly, birikmesiz galmasyn).
         var slow: Server? = null; var slowK = -2
         for (s in order.take(6)) {   // 1.47.60: 4 → 6 (barlagdan geçmedik serwere indi birikilmeýär)
-            if (!bigFresh(s)) { val f = fullAll(ctx, listOf(s), big = true)?.get(s.key); if (f != null && f.ms <= 0) continue }   // şu wagt barlag serwere ýetmedi — köne netijä ynanylmaýar
+            if (!bigFresh(s)) { val f = fullAll(ctx, listOf(s), big = true)?.get(s.key); if (f == null || f.ms <= 0) continue }   // şu wagt barlag serwere ýetmedi — köne netijä ynanylmaýar (1.47.87: barlap bolmady — hem)
             if (!good(s)) continue
             val k = chkOf(s)?.kbps ?: -1
-            if (k < 0 || k >= GOOD_KBPS) { ms = got[s] ?: 0L; return s }
+            if (k < 0 || k >= GOOD_KBPS) { ms = got[s] ?: 0L; how = "ping"; return s }
             if (k > slowK) { slow = s; slowK = k }
         }
-        slow?.let { ms = got[it] ?: 0L; return it }
+        slow?.let { ms = got[it] ?: 0L; how = "slow"; return it }
         // 1.47.60: mugt (Free) serwer 500 KB barlagdan geçmese birikilmeýär (eýesiniň islegi — öň iň çalt ping-e barlagsyz birikilýärdi); Premium serwer — öňki ýaly
         val pick = order.firstOrNull { good(it) && Lic.prem(ctx) && it.hp !in Sub.free } ?: run { noPing = true; return null }
-        ms = got[pick] ?: 0L
+        ms = got[pick] ?: 0L; how = "premNoTest"
         return pick
     }
     /** 1.47.78: köp ulanylýan mugt kodlar (Sub.top) — ms beren we 500 KB barlagdan geçenleriň tötänleýin biri; ýok bolsa null (adaty saýlaw). */
@@ -382,7 +390,7 @@ object State {
     /** 1.47.60: elle saýlanan mugt (Free) serwer hem birikmezden öň 500 KB bilen barlanýar (3 minutda barlanan bolsa — täzeden däl). Premium serwer — göni. */
     fun freeOk(ctx: Context, s: Server): Boolean {
         if (Lic.prem(ctx) && s.hp !in Sub.free) return true
-        val f = if (bigFresh(s)) chkOf(s) else fullAll(ctx, listOf(s), big = true)?.get(s.key) ?: chkOf(s)
+        val f = if (bigFresh(s)) chkOf(s) else fullAll(ctx, listOf(s), big = true)?.get(s.key)   // 1.47.87: barlap bolmasa köne (fondaky 100 KB) netijä ynanylmaýar
         return f != null && f.ok
     }
     /** 1.47.53: Premium sanawy (mugt däl) — soňky 10 minutda (1.47.56) ms beren bolsa derrew iň çaltysy, ýogsa ilkinji jogap beren. Premium ýok / hiç biri jogap bermese — null (adaty saýlaw). */
@@ -624,15 +632,21 @@ class Svc : VpnService() {
             val slow = th.isAlive
             if (Sub.list.isEmpty()) Sub.load(this)
             if (!want || g != gen) return
-            var sel = State.selected(this)   // 1.35: saýlanan serwer — abuna gijä galsa-da başga serwere geçilmeýär
-            if (sel != null && !State.online(this)) { State.noNet = true; throw IllegalStateException("internet yok") }
-            if (sel != null && !State.freeOk(this, sel)) {   // 1.47.60: mugt serwer barlagdan geçmedi — awtomatik (şol bölüm)
+            // 1.47.87: saýlaw wagty fondaky doly barlag ýol berýär (Pinger.urgentOn) — birikmezden öňki barlag «meşgul» bolup geçilmesin
+            val t0s = System.currentTimeMillis(); Pinger.urgentOn()
+            var sel: Server? = null
+            val s = try {
+                sel = State.selected(this)   // 1.35: saýlanan serwer — abuna gijä galsa-da başga serwere geçilmeýär
+                if (sel != null && !State.online(this)) { State.noNet = true; throw IllegalStateException("internet yok") }
+                if (sel != null && !State.freeOk(this, sel)) {   // 1.47.60: mugt serwer barlagdan geçmedi — awtomatik (şol bölüm)
+                    if (!want || g != gen) return
+                    State.selectSameAuto(this); sel = null
+                    Msg.events.add(org.json.JSONObject().put("k", "dlsw").put("c", ""))
+                }
                 if (!want || g != gen) return
-                State.selectSameAuto(this); sel = null
-                Msg.events.add(org.json.JSONObject().put("k", "dlsw").put("c", ""))
-            }
-            if (!want || g != gen) return
-            val s = sel ?: State.bestFb(this) ?: if (keep) return else throw IllegalStateException("ping yok")
+                sel ?: State.bestFb(this) ?: if (keep) return else throw IllegalStateException("ping yok")
+            } finally { Pinger.urgentOff() }
+            val tSel = System.currentTimeMillis() - t0s
             if (keep) stopLoop()
             State.noPing = false; State.noNet = false; State.ms = 0; State.dead = false; bad = 0
             if (sel != null) State.ms = State.pings[sel.key]?.takeIf { it > 0 && System.currentTimeMillis() - State.pingAt < 5 * 60_000 } ?: State.crowdOf(sel) ?: 0L   // 1.47.81: ýok bolsa ortaça ms
@@ -666,6 +680,9 @@ class Svc : VpnService() {
             State.onAt = System.currentTimeMillis(); premAtOn = Lic.prem(this)
             State.set(State.ON); wasOn = true
             Msg.start(applicationContext); Msg.kick()
+            // 1.47.87: nähili saýlandy (top — köp ulanylýan kod, ping, slow…), näçe wagt, barlagdaky tizlik — bota «cs» (/olcum)
+            runCatching { Msg.send(this, org.json.JSONObject().put("k", "cs").put("hp", s.hp).put("w", if (sel != null) "sel" else State.how).put("t", tSel)
+                .put("kb", State.kbOf(s)).put("top", s.hp in Sub.top).put("nt", Sub.top.size).put("fr", s.hp in Sub.free)) }
             if (s.game) { val ps = port; Thread { exitCheck(s, ps) }.start() }   // 1.47.31: PUBG serweri hakykatdan Russiýamy (telefondan çykyş IP)
             runCatching { getSystemService(NotificationManager::class.java).notify(1, note(s)) }   // bildirim: «Birikdirildi · ülke»
             if (slow) Thread { if (System.currentTimeMillis() - Sub.okAt > 60_000) Sub.refresh(app) }.start()

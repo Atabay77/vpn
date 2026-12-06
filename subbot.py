@@ -4358,6 +4358,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - AÇAR satylmaýar, sowgat bolýar (dost çagyrmak, günlük sowgat, admin): Menýu → «Açar ýaz» → açary ýazyň → «Barla». Açar wagt çägini aýyrýar (Premium däl).
 - «Dostuňy çagyr»: dostuň programmany açyp siziň kodyňyzy (TM-XXXXX) ýazsa — 1 gün wagt çäksiz; her täze dost +1 gün.
 - 1.47.75: dost kody ýazylanda «Barlanýar…» asylyp galmaýar — 45 sekuntda jogap gelmese «Jogap gelmedi» çykýar: interneti barlap täzeden basyň (kod bir gezek kabul edilýär, gaýtadan basmak zyýansyz; dosta baýrak bir gezek).
+- 1.47.87: «Awtomatik» Free indi hökman barlanan serwere birikýär (köp ulanylýan kodlar ilki synanylýar). Öň programma açylandan soň fonda serwerler barlanýarka basylsa barlagsyz serwere birikip, hiç zat açylmaýan ýagdaý bolýardy — düzedildi.
 - 1.47.86: Free serwere birikmek çaltlandy — adatça 10–15 sekunt (öň 30 sekunt – 1 minut): birikmezden öň serwer ýene barlanýar (ping, DNS, 5 sekuntlyk ýükleme tizligi), ýöne 500 KB-a garaşylmaýar. Barlagdan geçmedik Free serwere öňküsi ýaly birikilmeýär (indiki serwer synanylýar — onda birneme uzak bolup biler).
 - 1.47.85: Ekranda gutular, habarlar ýa-da ýazmak setiri ýitýän / bölekleýin görünýän bolsa (käbir telefonlaryň GPU-sy çyzmaýar): Menýu → Sazlamalar → «Ekrany CPU bilen çyz» açyň (hekaýa wideolary şonda görünmän biler — gerek bolsa ýapyň). Premium serwerleriň ms-i öňki ölçeglerden derrew görünýär (öz ölçegine garaşmaýar).
 - 1.47.84: Hususy habar sahypasy käbir telefonlarda bölekleýin çyzylýardy (ady, habarlar, ýazmak setiri ýok) — düzedildi; profillerde wersiýa has ygtybarly görünýär; Global chatda AI garaşman (birnäçe sekuntda) jogap berýär.
@@ -4785,6 +4786,10 @@ async def app_on_msg(app, fid, o):
     if k == "use": await asyncio.to_thread(app_use_report, dev, o.get("hp"), o.get("mb")); return   # 1.47.78: mugt kodda hakyky ulanyş
     if k == "mt":   # 1.47.78: telefonyň ölçeg wagt çyzgysy (/olcum)
         L_ = RUN.setdefault("mt", []); L_.append([time.time(), str(dev or "")[:12], str(o.get("ver") or "?")[:12], bool(o.get("pr")), o.get("g"), o.get("late"), o.get("t"), o.get("e")]); del L_[:-40]
+        return
+    if k == "cs":   # 1.47.87: telefon nähili serwer saýlady (top / ping / slow / sel), näçe sekuntda, barlagdaky tizlik (/olcum)
+        L_ = RUN.setdefault("cs", []); L_.append([time.time(), str(dev or "")[:12], str(o.get("ver") or "?")[:12], str(o.get("hp") or "")[:60], str(o.get("w") or "")[:12],
+                                                o.get("t"), o.get("kb"), bool(o.get("top")), o.get("nt"), bool(o.get("fr"))]); del L_[:-40]
         return
     if k == "pu": await asyncio.to_thread(app_pu_report, dev, o.get("p"), str(o.get("w") or ""), o.get("ver")); return   # 1.47.41: PUBG UDP (telefondan)
     if k == "cc": await asyncio.to_thread(app_cc_report, dev, o.get("hp"), o.get("c")); return   # 1.47.31: PUBG serweriň telefondan çykyş ýurdy
@@ -8395,7 +8400,8 @@ async def cmd_olcum(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """1.47.78: /olcum — telefonlaryň Serwerler sahypasyndaky ms ölçeginiň wagt çyzgysy (Premium / Free aýratyn)."""
     if not is_fo(u.effective_user.id): return
     L = list(RUN.get("mt") or [])[-10:]
-    if not L:
+    CS = list(RUN.get("cs") or [])[-12:]
+    if not L and not CS:
         await c.bot.send_message(u.effective_user.id, "Bot açylandan bäri ölçeg habary gelmedi (1.47.78+ gerek, 10 minutda bir).", parse_mode="HTML"); return
     def sec(v): return f"{float(v) / 1000:.0f} sn" if v else "—"
     out = ["📶 <b>Ölçeg wagt çyzgysy</b> (soňky 10)\n<i>topar: sany · Pinger ms / n/a / jogapsyz · ilkinji ms · Pinger gutardy · gaýtadan +ms · gutardy</i>"]
@@ -8409,6 +8415,15 @@ async def cmd_olcum(u: Update, c: ContextTypes.DEFAULT_TYPE):
             s_.append(f"  {nm}: {a[0]} · {a[1]} / {a[2]} / {a[3]} · ilk {sec(a[4])} · {sec(a[5])} · +{a[6]} · {sec(a[7])}")
         for x in (e or [])[:4]: s_.append("  ⚠️ " + esc(str(x))[:90])
         out.append("\n".join(s_))
+    if CS:   # 1.47.87: birikmeler — köp ulanylýan (top) koda birikýärmi, näçe sekuntda
+        W_ = {"top": "🔥 köp ulanylýan", "ping": "📶 iň çalt ping", "slow": "🐢 haýal (başga geçmedi)", "sel": "👆 elle saýlanan", "prem": "👑 Premium",
+              "fresh": "⚡ täze barlanan", "premNoTest": "👑 barlagsyz"}
+        r_ = ["🔌 <b>Birikmeler</b> (soňky 12) <i>wagt · telefon · wersiýa · nähili · saýlaw wagty · barlag KB/s · top sanawy</i>"]
+        for x in reversed(CS):
+            ts, dev, ver, hp, w, t, kb, top, nt, fr = x
+            r_.append(f"{datetime.datetime.fromtimestamp(ts):%H:%M} <code>{esc(dev)}</code> v{esc(ver)} {'Free' if fr else 'Prem'} <code>{esc(hp)}</code> · {W_.get(w, esc(w))}"
+                      f" · {float(t or 0) / 1000:.0f} sn · {kb if (kb or 0) >= 0 else '—'} KB/s · top {'✅' if top else '❌'} ({nt})")
+        out.append("\n".join(r_))
     await c.bot.send_message(u.effective_user.id, "\n\n".join(out)[:4000], parse_mode="HTML")
 
 async def cmd_chathiz(u: Update, c: ContextTypes.DEFAULT_TYPE):
@@ -8470,7 +8485,7 @@ async def cmd_tazelenme(u: Update, c: ContextTypes.DEFAULT_TYPE):
 # 1.47.46: /vpn — botuň ähli buýruklary (sanaw bota hasaba alnan buýruklardan özi düzülýär: täze buýruk goşulsa hem görünýär)
 CMD_HELP = {
     "vpn": "Bütün komutlar (bu liste)",
-    "olcum": "Telefonların ms ölçüm zaman çizelgesi (Premium / Free ayrı, 1.47.78+)",
+    "olcum": "Telefonların ms ölçüm zaman çizelgesi (Premium / Free ayrı, 1.47.78+) + son bağlanmalar: top koda mı, kaç sn (1.47.87+)",
     "aiban": "Global chat'te bot / AI'nın susturdukları (sebep, mesaj) — yanlışsa «🔊 Kaldır»",
     "start": "Ana menü",
     "id": "Telegram ID'ni gösterir",

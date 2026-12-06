@@ -14,6 +14,35 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**27. Mod uygulama ekranları (TM HACK kanalı) — inceleme, kod değişikliği yok**
+- Kullanıcı: kanalda «MOD» rozetli uygulamada uydurma anahtarlar (BBDJ-DJSJ-EIEI, 1010-2838-DU38, TMHA-CKKI-NGOF…) «Açar kabul edildi ·
+  106751970374 gün galdy» gösteriyor; gerçek mi, sadece görüntü mü?
+- Bulgu: 106751970374 gün ≈ Long.MAX_VALUE ms − şimdi → mod bitiş süresini sabit en büyük sayıya yamamış. Bizim metin «… · N gün galdy» gerçek
+  bitişten hesaplanır; aynı ekranda «Häzirki açar: ýok» yazıyor (uygulama anahtarı tanımıyor). «MOD» rozeti bizim değil (bizde sadece «HIZLI MOD»).
+  Premium kodlar `#tvpb` içinde şifreli, sadece gerçek anahtarın HMAC'i ile açılıyor (`Sub.openPrem`) → uydurma anahtarla Premium sunucu
+  açılmaz (kilitli yer tutucu 10.255.255.255). Liste de imza sertifikasına bağlı (`N.d`, native). Mod en fazla ekranda Premium gösterebilir /
+  zaman sınırını kaldırabilir (liste açılabiliyorsa). Takip: botta `/koruma` (modlu telefon sayısı, kodu, nik, imza); gerekirse `/koruma kati`.
+- Hususy habarlar «hala aynı»: 1.47.85 «Ekrany CPU bilen çyz» denendi mi bilinmiyor — kullanıcıdan anahtar satırının (GPU adı / WebView) ve
+  açıkken DM ekranının görüntüsü istendi.
+
+**26. APK 1.47.87 — Free Awtomatik: testsiz bağlanma deliği kapatıldı + /olcum'da bağlanma kaydı**
+- Kullanıcı: «En çok kullanılan sunuculara bağlanmıyor mu? Free'de bağlandığı awto sunucu hiçbir şey açmadı».
+- Kök neden (kod okuması): program açılınca ilk ölçümden sonra `Main.autoPing` 23 sunucunun tam kontrolünü (`State.fullAll` → `Pinger.runFull`,
+  `busy`, ~1 dk) başlatıyor. Bu sırada bağlan'a basılınca `topFirst`'teki 500 KB/5 sn testi `runFull` → null («meşgul») → top kodların HEPSİ
+  atlanıyordu; `best()` 2. adımda `f == null` geçiliyor, eski arka plan sonucu ya da hiç sonuç yokken (-1) ping'i hızlı sunucuya TESTSİZ
+  bağlanılıyordu. Ayrıca bağlanma testinde cevap hiç gelmezse -1 («belli değil») sayılıp geçiyordu.
+- Değişiklikler (versionCode 190):
+  1. `Pinger.urgentOn/Off` (`Svc.start` seçim sırasında): arka plandaki `runFull` 100 ms içinde bırakır, yeni başlamaz; kesilen kontrolün
+     sonuçları yazılmaz (`over`) — sunucular haksız n/a olmasın.
+  2. `State.fullAll(big)`: başka ölçüm (Avrupa pingi ≤15 sn) sürüyorsa 16 sn'ye kadar bekler (önce hemen null).
+  3. `best()` 2. adım ve `freeOk`: test yapılamazsa (null) o sunucu atlanır / eski arka plan sonucuna güvenilmez.
+  4. `dlKbps(winMs)`: bağlanma testinde cevap hiç gelmez / bağlantı kapanırsa 0 (geçmez); site 404 → -1 aynı. `DL_HEAD` 5 → 6 sn.
+  5. `State.how` + telefon → bot `cs` olayı (sunucu, nasıl seçildi: top / ping / slow / sel / prem, seçim süresi, test KB/s, top listesi);
+     bot `RUN["cs"]` (son 40), `/olcum` altında «🔌 Birikmeler» (CMD_HELP güncellendi).
+- Top listesi bot `app_use_top`: son 3 saatte en çok farklı telefonun gerçekten kullandığı en çok 3 Free kod (`APP_USE_TOP`=3).
+- Testler: `winNoAnswerBad`, `winClosedBad`, `win404Unknown`; 91 test, 0 hata. AI kuralı: 1.47.87 satırı.
+- APK SHA-256 `141d12fe339dc86d89068664cff37f060dae194d31a5870aadf5d5bf915a011a` (iki linkten doğrulandı, imza aynı).
+
 **25. APK 1.47.86 — Free bağlanma ~10–15 sn (test kalıyor, 500 KB beklenmiyor)**
 - Kullanıcı: «Free kodların bağlanması fazla uzun sürüyor… direkt değil ama 10-15 saniye falan bekletsin test etsin».
 - İnceleme (eski akış, Awtomatik Free): `Svc.start` abonelik için ≤5 sn bekliyordu (Premium beklemiyordu) → `State.topFirst` top kodlara

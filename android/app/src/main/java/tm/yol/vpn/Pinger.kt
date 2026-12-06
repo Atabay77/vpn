@@ -22,6 +22,12 @@ import java.util.concurrent.atomic.AtomicBoolean
 object Pinger {
     const val HOST = "www.gstatic.com"; const val PATH = "/generate_204"
     private val busy = AtomicBoolean(false)
+    /** 1.47.87: birikme üçin serwer saýlanýar — fondaky doly barlag (runFull, ~1 minut, 23 serwer) ýol berýär. Öň şol wagt birikmezden öňki
+     *  barlag «meşgul» bolup geçilýärdi: köp ulanylýan kodlar synanylmaýardy, ping-i çalt serwere BARLAGSYZ birikilýärdi («hiç zat açylmady»). */
+    private val urgentN = java.util.concurrent.atomic.AtomicInteger(0); private val mine = ThreadLocal<Boolean>()
+    fun urgentOn() { urgentN.incrementAndGet(); mine.set(true) }
+    fun urgentOff() { mine.set(false); urgentN.decrementAndGet() }
+    private fun yieldNow() = urgentN.get() > 0 && mine.get() != true
     /** 1.47.72: ölçäp bolmadyk serweriň sebäbi (kod açylmady / Xray açylmady) — State.pingAll muny why-a geçirýär (adminlere görünýär). */
     val err = ConcurrentHashMap<String, String>()
 
@@ -35,7 +41,7 @@ object Pinger {
     // 1.47.86: birikmezden öňki barlag wagt bilen çäklendi (eýesiniň islegi: «Free bağlanması fazla uzun — 10-15 saniye bekletsin test etsin»):
     // 500 KB-a garaşylmaýar (Türkmen internetinde ~17–20 sn) — jogap gelýänçä iň köp DL_HEAD, soň DL_WIN okalýar we tizlik şondan hasaplanýar;
     // penjiräniň içinde DL_STALL maglumat gelmese — doňdy (0). Tiz serwerde 500 KB penjireden öň gelýär — derrew.
-    const val DL_HEAD = 5_000L
+    const val DL_HEAD = 6_000L
     const val DL_WIN = 5_000L
     const val DL_STALL = 3_000
     private val EXTRA = listOf("d" to ("1.1.1.1" to 53), "c" to (CC_HOST to 80), "s" to (DL_HOST to 80))
@@ -200,8 +206,9 @@ object Pinger {
             while (System.currentTimeMillis() < end) {
                 val n = try { inp.read(buf) } catch (e: java.net.SocketTimeoutException) {   // jogap başlap durdy — doňdy
                     // 1.47.86: penjire doldy (maglumat gelýärdi) — tizligi; penjiräniň içinde durdy — doňdy
-                    return@use if (!inBody) -1 else if (winMs > 0 && System.currentTimeMillis() >= end - 100) (if (got < 8_000) 0 else kb(got)) else 0 }
-                if (n < 0) return@use if (!inBody) -1 else if (got >= max) kb(got) else 0   // jogap ýarym ýolda kesildi
+                    // 1.47.87: birikmezden öňki barlagda jogap asla gelmese — 0 (öň -1 «belli däl» bolup GEÇÝÄRDI: hiç zat açylmaýan serwere birikilýärdi)
+                    return@use if (!inBody) (if (winMs > 0) 0 else -1) else if (winMs > 0 && System.currentTimeMillis() >= end - 100) (if (got < 8_000) 0 else kb(got)) else 0 }
+                if (n < 0) return@use if (!inBody) (if (winMs > 0) 0 else -1) else if (got >= max) kb(got) else 0   // jogap ýarym ýolda kesildi
                 if (!inBody) {
                     head.write(buf, 0, n); val raw = head.toByteArray(); var h = -1
                     for (i in 0 until raw.size - 3) if (raw[i] == 13.toByte() && raw[i + 1] == 10.toByte() && raw[i + 2] == 13.toByte() && raw[i + 3] == 10.toByte()) { h = i + 4; break }
@@ -214,7 +221,7 @@ object Pinger {
                 if (got >= max) return@use kb(got)
                 if (winMs > 0) so.soTimeout = maxOf(1L, minOf(stallMs.toLong(), end - System.currentTimeMillis())).toInt()   // penjireden aşa garaşylmaýar
             }
-            if (!inBody) -1 else if (got < 8_000) 0 else kb(got)   // wagt doldy: haýal, ýöne gelýär — tizligi
+            if (!inBody) (if (winMs > 0) 0 else -1) else if (got < 8_000) 0 else kb(got)   // wagt doldy: haýal, ýöne gelýär — tizligi
         }
     }.getOrDefault(-1)
 
@@ -222,8 +229,8 @@ object Pinger {
     /** 1.47.32: doly barlag (birikmezden öň): ping + DNS + ýurt + 100 KB ýükleme. each — her netije. Dönüş null — Xray açylmady / başga barlag bar. */
     fun runFull(list: List<Server>, parallel: Int = 8, maxWaitMs: Long = 60_000, each: ((Server, Full) -> Unit)? = null, big: Boolean = false): Map<String, Full>? {
         if (list.isEmpty()) return emptyMap()
-        if (!busy.compareAndSet(false, true)) return null
-        val res = ConcurrentHashMap<String, Full>(); var core: libv2ray.CoreController? = null
+        if (yieldNow() || !busy.compareAndSet(false, true)) return null
+        val res = ConcurrentHashMap<String, Full>(); var core: libv2ray.CoreController? = null; val over = AtomicBoolean(false)
         try {
             val ports = freePorts(list.size * STRIDE)
             val (cfg, used) = config(list, ports, full = true)
@@ -240,9 +247,13 @@ object Pinger {
                 Thread.sleep(40)
             }
             val pool = Executors.newFixedThreadPool(minOf(parallel, used.size))
-            used.keys.forEach { i -> val s = list[i]; pool.execute { val f = fullCheck(ports, i * STRIDE, s.game, big); res[s.key] = f; runCatching { each?.invoke(s, f) } } }
+            used.keys.forEach { i -> val s = list[i]; pool.execute { val f = fullCheck(ports, i * STRIDE, s.game, big)
+                if (over.get()) return@execute   // 1.47.87: kesilen barlagyň netijesi (Xray ýapylyp ýükleme 0) ýazylmaýar — serwer nähak n/a bolmasyn
+                res[s.key] = f; runCatching { each?.invoke(s, f) } } }
             pool.shutdown()
-            pool.awaitTermination(maxWaitMs, TimeUnit.MILLISECONDS); pool.shutdownNow()
+            val end = System.currentTimeMillis() + maxWaitMs
+            while (!pool.isTerminated && System.currentTimeMillis() < end && !yieldNow()) pool.awaitTermination(100, TimeUnit.MILLISECONDS)
+            over.set(true); pool.shutdownNow()
             return res
         } catch (e: Throwable) { return if (res.isEmpty()) null else res
         } finally { runCatching { core?.stopLoop() }; busy.set(false) }
