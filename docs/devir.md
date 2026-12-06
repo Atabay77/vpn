@@ -1,6 +1,6 @@
 # Türkmen VPN — devir notu (yeni sohbet için)
 
-Son güncelleme: 6 Aralık 2026 (APK 1.47.77). Yeni oturumda önce `CLAUDE.md` (kalıcı kurallar), sonra bu dosya.
+Son güncelleme: 6 Aralık 2026 (APK 1.47.78). Yeni oturumda önce `CLAUDE.md` (kalıcı kurallar), sonra bu dosya.
 **Depo herkese açık:** şifre, imza anahtarı, abonelik linki (API anahtarlı), VPS root şifreleri BURAYA YAZILMAZ.
 
 ## 1. Sunucular
@@ -110,6 +110,10 @@ ile telefondan mesaj gelmiş gibi yap. Uygulama arayüzü: `assets/ui` klasörü
 kullan (`send` / `take` / `state` / `info`). Bot mesajı arayüze `{k:'in', m:{...}}` olayı olarak gelir. `window.C` uygulamanın kendisidir.
 
 ## 5. Açık işler (6 Aralık 2026)
+- 1.47.78: Premium ms hâlâ geç (kullanıcı, 12:32). Kesin sebep bilinmiyor → telefon `k:"mt"` ile ölçüm zaman çizelgesini gönderiyor; botta `/olcum`.
+  Sonraki adım: kullanıcıdan Serwerler sayfasını açıp 2–3 dk beklemesini iste, `/olcum` çıktısına göre düzelt (README günlüğü 12).
+- 1.47.78: «en çok kullanılan Free kodlar» (`#tvtop`, bot `app_use_top`, uygulama `State.topFirst`) — cihazda onay bekleniyor.
+- Hususy yazışma sayfasında başlık boş / siyah alan (kullanıcı ekranı 09:21) — çizim sorunu, bakılmadı.
 - 1.47.77: Premium n/a / geç ms → Termux testiyle sebep bulundu (hepsi birden ölçüm hattı tıkıyor + tek deneme yetmiyor).
   Free ve Premium ayrı ve aynı anda, aynı anda 12, her koda 3 deneme. Cihazda onay bekleniyor. Ayrıntı: `README.md` günlüğü 8–11.
 - Termux ping testi: `tools/tm_ping_test.py` (`--app`, `--par`, `--tek`). Telefona dosya ön VPS 45.92.160.234'ten:

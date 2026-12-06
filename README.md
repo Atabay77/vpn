@@ -14,6 +14,33 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**13. APK 1.47.78 yayını**
+- versionCode 181. Bütün birim testleri: 78 test, 0 hata (yeni `TopTest`: `#tvtop` okuma, sadece Free kodlar, sıra rastgele).
+- İmza sertifikası 38:D5:32…AE:26 (aynı anahtar). Universal APK SHA-256 `0541a0de15be7ce215687b9ef2feacf21ac0aa7cd93ad7856d657de8e401a33d`.
+- `apk` dalı tek commit'e indirildi; iki link (github.com/raw ve raw.githubusercontent.com) indirilip SHA karşılaştırıldı — aynı.
+- `APP_AI_RULES`'a 1.47.78 satırı eklendi (Awtomatik en çok kullanılan Free kodlar, «Yza» döngüsü düzeltildi). `subbot.py` kullanıcıya gönderildi.
+
+**12. Kullanıcı bildirimi (12:32 ekranları) ve 1.47.78 değişiklikleri**
+- İstek: «Free'de kullanıcıların en çok aktif çalıştırdığı kodları kaydet, Awtomatik onlara bağlansın; 1'den fazla kaydet, hepsi bir koda yüklenmesin.»
+  - Uygulama (`Svc.useReport`): bağlı Free kodda (Sub.free) 5 dakikada ≥ 2 MB (`USE_MB`) veri geçerse bota `{"k":"use","hp","mb"}`
+    (uygulamanın kendi trafiği `TrafficStats.getUidRxBytes`; kod değişince sayaç sıfırlanır).
+  - Bot (`app_use_report`, `app_use_top`): `db.app.fuse = {hp: {telefon: [zaman, MB]}}` (6 saatten eski silinir), son 3 saatte (`APP_USE_WIN`)
+    en çok FARKLI telefonun kullandığı (eşitlikte MB) ve hâlâ Free listesinde olan en çok 3 kod (`APP_USE_TOP`) → abonelikte `#tvtop:` (hem dışta hem `#tvy` içinde).
+    Liste değişince `RUN["app_dirty"]` (abonelik yeniden). Yazma `app_mut_later` ile (2 sn toplu).
+  - Uygulama (`Sub.top`, `State.topFirst`): Awtomatik (PUBG değil) önce bu kodları RASTGELE sırayla dener: ms veriyor (2 deneme) ve 500 KB kontrolünden
+    geçiyorsa bağlanır; hiçbiri olmazsa eski yol (en hızlı kod). Premium Awtomatik değişmedi (`premFirst` önce).
+  - Varsayılanlar (değiştirilebilir): en çok 3 kod, 3 saat penceresi, 5 dk'da ≥ 2 MB = aktif kullanım.
+- Bildirim: «Hususy chat'te profilde geri → yazışma, yazışmada geri → profil, döngü; VPN'den çıkmadan çıkılamıyor.»
+  - Sebep (`assets/ui/app.js`): yazışmadan ada basınca profil «geri = dm» (`C._back`), profilden «Ýaz» → yazışma «geri = uprof» (`C._dmBack`); birbirini gösteriyordu.
+  - Düzeltme: profil yazışmadan açıldıysa «Ýaz» `_dmBack`'i ezmez (ve tersi). Node ile 4 senaryo simüle edildi: dms→dm→profil→dm→geri→dms→main; global→profil→dm→profil→geri→global — döngü yok.
+  - Not: ekranlardaki yazışma sayfasında başlık boş / siyah alan görünüyor — ayrı çizim sorunu, bu sürümde dokunulmadı (açık iş).
+- Bildirim: «Premium ms hâlâ geç; önce PUBG, sonra Free, sonra Premium; Free'nin hepsi ms verse bile Premium başlamıyor.» (Hangi sürümde olduğu sorulmadı — 1.47.77 varsayıldı.)
+  - Kodda kesin sebep bulunamadı (konteynerden TM interneti test edilemiyor). Tahmin: Premium kodlar ölçüm başladığında listede yoktu ya da Premium grubunun ortak Xray'i
+    sonuç vermedi; yeni ölçüm önceki ölçümün (Free grubu ~150 kod, 2 dk'ya kadar) bitmesini bekliyor.
+  - 1.47.78: (a) ölçüm başladığında listede olmayan (sonradan gelen, ör. Premium açılan) kodlar ölçüm bitince hemen ölçülür;
+    (b) ölçüm zaman çizelgesi bota gider (`k: "mt"`, 10 dk'da bir): her grup için sayı, Pinger ms / n/a / cevapsız, ilk ms zamanı, Pinger bitiş, tekrar denemede +ms, bitiş,
+    sonradan gelen sayısı, Xray hataları. Botta `/olcum` (CMD_HELP'e eklendi). Kör değişiklik yerine gerçek telefondan veri.
+
 **11. `--par` sonucu (telefon, VPN kapalı) ve APK 1.47.77**
 - Ortak Xray, gstatic: aynı anda 33 → 7 sn, 12/33 ms; aynı anda 8 → 19 sn, 14/33; aynı anda 4 → 32 sn, 14/33.
   Hangi kodun ms aldığı turdan tura değişiyor («x400» / «x» olan kod başka turda ms); üç tur birleşince 16 kod = `--tek`'teki 16 kodun aynısı.

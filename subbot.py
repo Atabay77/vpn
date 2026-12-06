@@ -1661,6 +1661,38 @@ def app_pu_report(dev, p, w="", ver=None):
     if res.get("chg"): RUN["app_dirty"] = True
     return bool(res.get("chg"))
 
+APP_USE_WIN = 3 * 3600   # 1.47.78: «köp ulanylýan mugt kod» — soňky 3 sagat
+APP_USE_TOP = 3          # «Awtomatik» şu kodlaryň arasyndan tötänleýin saýlaýar (hemmeler bir koda dykylmasyn)
+
+def app_use_top(a, free_=None, now=None):
+    """1.47.78: soňky APP_USE_WIN-de iň köp DÜRLI telefonyň hakykatdan ulanan (maglumat geçen) mugt kodlary — iň köp APP_USE_TOP."""
+    now = now or time.time(); fs_ = set(free_) if free_ is not None else None; sc = []
+    for hp, ds in (a.get("fuse") or {}).items():
+        if fs_ is not None and hp not in fs_: continue
+        live = [v for v in ds.values() if now - float(v[0]) < APP_USE_WIN]
+        if live: sc.append((len(live), sum(float(v[1]) for v in live), hp))
+    return [hp for _, _, hp in sorted(sc, reverse=True)[:APP_USE_TOP]]
+
+def app_use_report(dev, hp, mb):
+    """1.47.78: telefon bagly mugt kodda hakykatdan internet ulandy (≥ 2 MB / 5 minut) — {hp: {telefon: [wagt, MB]}}."""
+    hp = str(hp or "")[:80]
+    if ":" not in hp: return False
+    try: mb = max(0.0, min(float(mb), 10_000.0))
+    except Exception: return False
+    now = int(time.time()); key_ = str(dev or "")[:12]
+    def f(x):
+        before = app_use_top(x, now=now)
+        fu = x.setdefault("fuse", {}); e = dict(fu.get(hp) or {})
+        old = e.get(key_) or [now, 0]
+        e[key_] = [now, round((float(old[1]) if now - float(old[0]) < APP_USE_WIN else 0) + mb, 1)]
+        fu[hp] = e
+        for h_ in list(fu):
+            fu[h_] = {k_: v_ for k_, v_ in fu[h_].items() if now - float(v_[0]) < 2 * APP_USE_WIN}
+            if not fu[h_]: fu.pop(h_, None)
+        if app_use_top(x, now=now) != before: RUN["app_dirty"] = True   # abuna täzeden ýygnalsyn (#tvtop)
+    app_mut_later(f)   # gyssagly däl — 2 sekuntda bir toplumlaýyn
+    return True
+
 def app_pu_sets(a, now=None):
     now = now or time.time(); ok, bad = set(), set()
     for hp, e in (a.get("pu") or {}).items():
@@ -2960,6 +2992,9 @@ def app_sync(force=False):
         # sanawdan hem mugt serwere birikip bilmeýär (öň köne wersiýa soňky işlän sanawyny saklap birikýärdi). Täze wersiýa hakyky mugt sanawy #tvy içinden alýar.
         meta = app_meta(cfg) + ((["#tvfree: 0.0.0.0:0"] if fv0_ else ["#tvfree: " + ",".join(free_)]) if free_ else [])   # 1.47.16: köne wersiýalar üçin daşynda hem (diňe host:port, kod däl)
         if both_ and not cfg.get("prem_own"): meta.append("#tvboth: " + ",".join(both_))
+        top_ = app_use_top(cfg, free_) if free_ else []   # 1.47.78: iň köp ulanylýan mugt kodlar — «Awtomatik» şolaryň birine birikýär
+        RUN["use_top"] = list(top_)
+        if top_: meta.append("#tvtop: " + ",".join(top_))
         if mv_ and cfg.get("fid") and codes:   # 1.47.16: kodlar programmanyň gol şahadatnamasyna bagly şifrlenýär (#tvy); Premium aýratyn zarpda (#tvpb)
             all_codes = list(codes)
             ysec = app_ysec(cfg)
@@ -2967,6 +3002,7 @@ def app_sync(force=False):
             pcodes = [c for c in codes if app_x_hp(c) not in free_set]
             inner = (["#tvfree: " + ",".join(free_)] if free_ else [])
             if both_ and not cfg.get("prem_own"): inner.append("#tvboth: " + ",".join(both_))   # kanal kodlary Premium-da hem
+            if top_: inner.append("#tvtop: " + ",".join(top_))
             inner += app_prem_env(cfg, pcodes, ysec)
             fv_ = app_force_ver(cfg)   # 1.47.50: zorunlu täzelenme — köne wersiýa sanawy açyp bilmeýär
             meta.append(app_y_line(cfg, fv_ or APP_YVER, fcodes, inner, ysec))
@@ -4247,6 +4283,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - AÇAR satylmaýar, sowgat bolýar (dost çagyrmak, günlük sowgat, admin): Menýu → «Açar ýaz» → açary ýazyň → «Barla». Açar wagt çägini aýyrýar (Premium däl).
 - «Dostuňy çagyr»: dostuň programmany açyp siziň kodyňyzy (TM-XXXXX) ýazsa — 1 gün wagt çäksiz; her täze dost +1 gün.
 - 1.47.75: dost kody ýazylanda «Barlanýar…» asylyp galmaýar — 45 sekuntda jogap gelmese «Jogap gelmedi» çykýar: interneti barlap täzeden basyň (kod bir gezek kabul edilýär, gaýtadan basmak zyýansyz; dosta baýrak bir gezek).
+- 1.47.78: «Awtomatik» Free-de ulanyjylaryň iň köp hakykatdan ulanýan (internet geçýän) mugt kodlaryna birikýär — birnäçesi saklanýar we tötänleýin biri saýlanýar (hemmeler bir koda dykylmasyn); ol kodlar işlemese öňki ýaly iň çalt kod saýlanýar. Hususy hatda «Yza» düwmesi profil bilen hatyň arasynda aýlanyp galýardy — düzedildi. Premium ms-i gijä galýan bolsa — täze wersiýany da.gd/tmvpn2-den guruň.
 - 1.47.77: Serwerler sahypasynda ms ölçegi düzedildi — Free we Premium aýry-aýry we bir wagtda ölçülýär, her serwer 3 gezege çenli synalýar (Türkmen internetinde ilkinji synanyşyk köplenç boşa gidýär). Öňki wersiýalarda Premium-da «n/a» ýa-da ms gijä galýardy — täze wersiýany da.gd/tmvpn2-den guruň.
 - «Günlük sowgat»: 7 gün yzygiderli — 2 gün wagt çäksiz.
 - Täze wersiýa: programma özi soraýar — «Hawa» basyň: programmanyň içinde ýüklenýär ýa-da ýükleme sahypasy (da.gd/tmvpn2) brauzerde açylýar — şol ýerden ýükläň (VPN gerek däl). Köne programmany pozmaň — üstünden gurnalýar, maglumatlar galýar.
@@ -4662,6 +4699,10 @@ async def app_on_msg(app, fid, o):
     if k == "pr" and o.get("why") == "dl" and _vk(o.get("ver") or "0") < _vk("1.47.49"): return   # 1.47.49: köne wersiýalaryň ýükleme barlagy öli salgylary ulanýar (cachefly 404, tele2 ýok) — her serwer ýalňyşlyk bilen «işlemeýär»
     if k == "pr": await asyncio.to_thread(app_x_report, dev, o.get("p"), o.get("ver"), o.get("why")); return
     if k == "pe": await asyncio.to_thread(app_eu_report, dev, o.get("p")); return   # 1.47.18: PUBG Ýewropa pingi
+    if k == "use": await asyncio.to_thread(app_use_report, dev, o.get("hp"), o.get("mb")); return   # 1.47.78: mugt kodda hakyky ulanyş
+    if k == "mt":   # 1.47.78: telefonyň ölçeg wagt çyzgysy (/olcum)
+        L_ = RUN.setdefault("mt", []); L_.append([time.time(), str(dev or "")[:12], str(o.get("ver") or "?")[:12], bool(o.get("pr")), o.get("g"), o.get("late"), o.get("t"), o.get("e")]); del L_[:-40]
+        return
     if k == "pu": await asyncio.to_thread(app_pu_report, dev, o.get("p"), str(o.get("w") or ""), o.get("ver")); return   # 1.47.41: PUBG UDP (telefondan)
     if k == "cc": await asyncio.to_thread(app_cc_report, dev, o.get("hp"), o.get("c")); return   # 1.47.31: PUBG serweriň telefondan çykyş ýurdy
     if k == "alog": await asyncio.to_thread(alog_add, dev, o.get("e")); return   # 1.47: admin log
@@ -8226,6 +8267,25 @@ async def cmd_satyjylink(u: Update, c: ContextTypes.DEFAULT_TYPE):
         "<code>/satyjylink 1 tg @kullanici</code>\n<code>/satyjylink 1 imo https://…</code>\n<code>/satyjylink 1 link https://…</code>\n"
         "Silmek: <code>/satyjylink 1 imo -</code>\n<i>1.47.53 ve üstü sürümlerde görünür.</i>", parse_mode="HTML", disable_web_page_preview=True)
 
+async def cmd_olcum(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """1.47.78: /olcum — telefonlaryň Serwerler sahypasyndaky ms ölçeginiň wagt çyzgysy (Premium / Free aýratyn)."""
+    if not is_fo(u.effective_user.id): return
+    L = list(RUN.get("mt") or [])[-10:]
+    if not L:
+        await c.bot.send_message(u.effective_user.id, "Bot açylandan bäri ölçeg habary gelmedi (1.47.78+ gerek, 10 minutda bir).", parse_mode="HTML"); return
+    def sec(v): return f"{float(v) / 1000:.0f} sn" if v else "—"
+    out = ["📶 <b>Ölçeg wagt çyzgysy</b> (soňky 10)\n<i>topar: sany · Pinger ms / n/a / jogapsyz · ilkinji ms · Pinger gutardy · gaýtadan +ms · gutardy</i>"]
+    for r in reversed(L):
+        ts, dev, ver, pr, g, late, t, e = r
+        s_ = [f"{datetime.datetime.fromtimestamp(ts):%H:%M} <code>{esc(dev)}</code> v{esc(ver)} {'👑' if pr else ''} jemi {sec(t)}" + (f" · soň gelen {late}" if late else "")]
+        for i, a in enumerate(g or []):
+            if not a or not a[0]: continue
+            nm = "Premium+PUBG" if i == 0 else "Free"
+            s_.append(f"  {nm}: {a[0]} · {a[1]} / {a[2]} / {a[3]} · ilk {sec(a[4])} · {sec(a[5])} · +{a[6]} · {sec(a[7])}")
+        for x in (e or [])[:4]: s_.append("  ⚠️ " + esc(str(x))[:90])
+        out.append("\n".join(s_))
+    await c.bot.send_message(u.effective_user.id, "\n\n".join(out)[:4000], parse_mode="HTML")
+
 async def cmd_chathiz(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """1.47.53: /chathiz — soňky Global chat habarlarynyň gijikmesi (telefon → relay → bot → chat)."""
     if not is_fo(u.effective_user.id): return
@@ -8285,6 +8345,7 @@ async def cmd_tazelenme(u: Update, c: ContextTypes.DEFAULT_TYPE):
 # 1.47.46: /vpn — botuň ähli buýruklary (sanaw bota hasaba alnan buýruklardan özi düzülýär: täze buýruk goşulsa hem görünýär)
 CMD_HELP = {
     "vpn": "Bütün komutlar (bu liste)",
+    "olcum": "Telefonların ms ölçüm zaman çizelgesi (Premium / Free ayrı, 1.47.78+)",
     "start": "Ana menü",
     "id": "Telegram ID'ni gösterir",
     "admin": "<code>/admin kod</code> — başka hesaba tek kullanımlık kurucu yetkisi",
@@ -14790,6 +14851,7 @@ def main():
     app.add_handler(CommandHandler("pubgms", cmd_pubgms))   # 1.47.18
     app.add_handler(CommandHandler("tazelenme", cmd_tazelenme))   # 1.47.27
     app.add_handler(CommandHandler("chathiz", cmd_chathiz))   # 1.47.53
+    app.add_handler(CommandHandler("olcum", cmd_olcum))   # 1.47.78
     app.add_handler(CommandHandler("satyjylink", cmd_satyjylink))   # 1.47.53
     app.add_handler(CommandHandler("synag", cmd_synag))   # 1.47.57
     app.add_handler(CommandHandler("chatgorag", cmd_chatgorag))   # 1.47.31

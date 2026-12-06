@@ -135,16 +135,41 @@ object State {
     /** 1.47.77: Free we Premium (+PUBG) AÝRY ölçeg — iki topar bir wagtda (her biri öz Xray-y), haýsy öň gutarsa şonuň ms-i görünýär;
      *  her toparyň köne usul bilen gaýtadan barlagy öz akymynda (biri beýlekisine garaşmaýar). */
     fun measureAll(ctx: Context?, each: ((Server, Long) -> Unit)?, step: (() -> Unit)? = null) {
+        val t0 = System.currentTimeMillis()
         val gs = groups(Sub.list.toList()) { allowed(ctx, it) }
+        val st = Array(gs.size) { LongArray(8) }   // 1.47.78: ölçeg wagt çyzgysy (bota «mt» — Premium näme üçin gijä galýar, hakyky telefondan görmek üçin)
         gs.mapIndexed { i, g -> Thread {
             if (g.isNotEmpty()) runCatching {
-                val p = par(i, g.size)
-                val r = pingAll(g, each, maxWaitMs = waitFor(g.size, p), parallel = p, excl = false, again = false, tries = TRIES)
+                val p = par(i, g.size); val a = st[i]; a[0] = g.size.toLong()
+                val first = java.util.concurrent.atomic.AtomicLong(0)
+                val ev: (Server, Long) -> Unit = { s, v -> if (v > 0) first.compareAndSet(0, System.currentTimeMillis() - t0); each?.invoke(s, v) }
+                val r = pingAll(g, ev, maxWaitMs = waitFor(g.size, p), parallel = p, excl = false, again = false, tries = TRIES)
+                a[1] = r.values.count { it > 0 }.toLong(); a[2] = r.values.count { it <= 0 }.toLong(); a[3] = (g.size - r.size).toLong()
+                a[4] = first.get(); a[5] = System.currentTimeMillis() - t0
                 step?.invoke()
-                retry(g, r, cbOf(each)); step?.invoke()
+                val r2 = retry(g, r, cbOf(each)); step?.invoke()
+                a[6] = (r2.values.count { it > 0 } - a[1]); a[7] = System.currentTimeMillis() - t0
             }
         }.apply { start() } }.forEach { it.join() }
         pingAt = System.currentTimeMillis()
+        // 1.47.78: ölçeg başlanda sanawda ýok bolan (soň gelen, meselem Premium açylan) serwerler — garaşman derrew ölçülýär
+        val seen = gs.flatten().mapTo(HashSet()) { it.key }
+        val late = Sub.list.filter { it.key !in seen && allowed(ctx, it) && !pings.containsKey(it.key) }
+        if (late.isNotEmpty()) runCatching {
+            val p = par(0, late.size)
+            val r = pingAll(late, each, maxWaitMs = waitFor(late.size, p), parallel = p, excl = false, again = false, tries = TRIES)
+            step?.invoke(); retry(late, r, cbOf(each)); step?.invoke()
+        }
+        ctx?.let { mtReport(it, st, late.size, System.currentTimeMillis() - t0) }
+    }
+    @Volatile private var mtAt = 0L
+    /** 1.47.78: ölçegiň netijesi bota (10 minutda bir): her topar [sany, Pinger ms, Pinger n/a, Pinger jogapsyz, ilkinji ms (ms), Pinger gutardy (ms),
+     *  gaýtadan barlagda goşmaça ms, gutardy (ms)] + soň gelenler + Xray ýalňyşlyklary. Bot: /olcum. */
+    private fun mtReport(ctx: Context, st: Array<LongArray>, late: Int, total: Long) {
+        val now = System.currentTimeMillis(); if (now - mtAt < 10 * 60_000L) return; mtAt = now
+        val g = org.json.JSONArray(); st.forEach { a -> g.put(org.json.JSONArray().apply { a.forEach { put(it) } }) }
+        val e = org.json.JSONArray(); why.values.groupingBy { it.take(60) }.eachCount().entries.sortedByDescending { it.value }.take(4).forEach { e.put("${it.value}× ${it.key}") }
+        Msg.send(ctx, org.json.JSONObject().put("k", "mt").put("g", g).put("late", late).put("t", total).put("e", e).put("pr", Lic.prem(ctx)))
     }
 
     /** 1.47.36: umumy Xray-da (Pinger) n/a ýa-da ölçenmedik (wagt ýetmedi) serwerler — köne usul bilen (1.47.30-a çenli: her serwer
@@ -294,6 +319,8 @@ object State {
         if (c.isEmpty()) return null
         // 1.47.53: Premium kodlary hemişe işleýär (eýesi) — garaşmazdan: ilki ms beren Premium serwere derrew (500 KB barlag ýok)
         if (!pubg(ctx) && Lic.prem(ctx)) premFirst(c)?.let { return it }
+        // 1.47.78: ulanyjylaryň iň köp ulanýan mugt kodlary (#tvtop) — işleýänleriň TÖTÄNLEÝIN birine (hemmeler bir koda dykylmasyn)
+        if (!pubg(ctx)) topFirst(ctx, c)?.let { return it }
         // 1) soňky 2 minutda ölçenen we 200 ms-den çalt serwer bar bolsa — derrew (täzeden ölçemezden)
         //    1.47.51: diňe soňky 3 minutda 500 KB barlagdan çalt geçen (öň 40 minutlyk köne barlag hem ýeterlikdi — arada doňan serwere birikilýärdi)
         if (System.currentTimeMillis() - pingAt < 120_000L)
@@ -321,6 +348,22 @@ object State {
         val pick = order.firstOrNull { good(it) && Lic.prem(ctx) && it.hp !in Sub.free } ?: run { noPing = true; return null }
         ms = got[pick] ?: 0L
         return pick
+    }
+    /** 1.47.78: köp ulanylýan mugt kodlar (Sub.top) — ms beren we 500 KB barlagdan geçenleriň tötänleýin biri; ýok bolsa null (adaty saýlaw). */
+    internal fun topPick(c: List<Server>): List<Server> = Sub.top.mapNotNull { hp -> c.firstOrNull { it.hp == hp && it.hp in Sub.free } }.shuffled()
+    private fun topFirst(ctx: Context, c: List<Server>): Server? {
+        val tp = topPick(c).filter { !bad(it) && !ruOf(it) }
+        if (tp.isEmpty()) return null
+        val got = pingAll(tp, maxWaitMs = 8000, tries = 2)
+        for (s in tp) {
+            val v = got[s.key] ?: -1L
+            if (v <= 0) continue
+            if (!bigFresh(s)) { val f = fullAll(ctx, listOf(s), big = true)?.get(s.key); if (f == null || f.ms <= 0) continue }
+            if (bad(s) || ruOf(s)) continue
+            val f = chkOf(s) ?: continue
+            if (f.ok && (f.kbps < 0 || f.kbps >= GOOD_KBPS)) { ms = v; return s }
+        }
+        return null
     }
     /** 1.47.60: elle saýlanan mugt (Free) serwer hem birikmezden öň 500 KB bilen barlanýar (3 minutda barlanan bolsa — täzeden däl). Premium serwer — göni. */
     fun freeOk(ctx: Context, s: Server): Boolean {
@@ -377,6 +420,16 @@ class Svc : VpnService() {
     @Volatile private var gen = 0                 // her bağlan/kapat isteğinde artar: eski deneme sonucu yok sayılır
     private val h = Handler(Looper.getMainLooper())
     private var beatAt = 0L
+    private var useHp = ""; private var useRx = -1L   // 1.47.78: bagly mugt kodda geçen maglumat (5 minutda bir bota «use»)
+    /** 1.47.78: bagly mugt kodda soňky 5 minutda ≥ USE_MB geçen bolsa bota habar — bot iň köp ulanylýan mugt kodlary (#tvtop) saýlaýar. */
+    private fun useReport() {
+        val act = State.active; val rx = android.net.TrafficStats.getUidRxBytes(android.os.Process.myUid())
+        val hp = if (act != null && act.hp in Sub.free) act.hp else ""
+        val d = if (hp.isNotEmpty() && hp == useHp && useRx >= 0 && rx >= useRx) rx - useRx else -1L
+        useHp = hp; useRx = rx
+        val mb = d / 1_048_576.0
+        if (mb >= USE_MB) Msg.send(this, org.json.JSONObject().put("k", "use").put("hp", hp).put("mb", Math.round(mb * 10) / 10.0))
+    }
     // 1.35: awtomatik serwer çalşmak aýryldy (eýesiniň islegi) — birikdirilen serweriň pingi diňe ölçenýär
     @Volatile private var hcBusy = false
     private var movedAt = 0L
@@ -408,6 +461,7 @@ class Svc : VpnService() {
             }
             if (want && State.now == State.ON && System.currentTimeMillis() - beatAt > 5 * 60_000) {
                 beatAt = System.currentTimeMillis(); Thread { Stats.beat(this@Svc, true) }.start()
+                runCatching { useReport() }
             }
             if (want) h.postDelayed(this, 10_000)
         }
@@ -695,6 +749,7 @@ class Svc : VpnService() {
 
     companion object {
         const val STOP = "stop"
+        const val USE_MB = 2.0   // 1.47.78: 5 minutda şundan köp maglumat — kod hakykatdan ulanylýar
 
         /** Programma ýapykka admin jogap berse: bildiriş. */
         /** Admin telefonyna: täze bilet / habar (1.16.4 — Telegram bot deregine). */

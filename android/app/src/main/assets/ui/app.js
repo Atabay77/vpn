@@ -1325,13 +1325,13 @@
     C.openProf = (dev) => {
       if (!dev) return;
       if (dev === INFO.dev) { C.setState({ page: 'profile', menu: false }); return; }
-      if (C.state.page !== 'uprof') C._back = C.state.page;
+      if (C.state.page !== 'uprof' && !(C.state.page === 'dm' && C._dmBack === 'uprof')) C._back = C.state.page;   // 1.47.78: profil → Ýaz → ady → profil: «yza» aýlawy bolmasyn
       C.setState({ page: 'uprof', upDev: dev, menu: false }); NB.prof(dev);
     };
     C.openDm = (dev) => {
       if (!dev || dev === INFO.dev) return;
       const x = DMS[dev] || (DMS[dev] = { msgs: [], un: 0, st: '' }); x.un = 0; x.seen = true; saveMeta();
-      if (C.state.page !== 'dm') C._dmBack = C.state.page;
+      if (C.state.page !== 'dm' && !(C.state.page === 'uprof' && C._back === 'dm')) C._dmBack = C.state.page;   // 1.47.78: hat → ady → profil → Ýaz: «yza» aýlawy bolmasyn
       C.setState({ page: 'dm', dmPeer: dev, dmIn: '', menu: false }); NB.dmOpen(dev); if (!P2[dev]) NB.prof(dev);
     };
     C.muteDm = (dev) => { const tx = C.T()[C.state.lang]; if (MUTE[dev]) delete MUTE[dev]; else MUTE[dev] = 1; LS.set('dmMute', MUTE); C.say(MUTE[dev] ? '🔇 ' + tx.dm_mutedOk : '🔔 ' + tx.dm_unmutedOk); tick(); };

@@ -72,6 +72,7 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
   Kural: Free ve Premium AYRI ve aynı anda (`State.measureAll`, iki iş parçacığı), grup başına aynı anda en çok `State.PAR`=12,
   her koda `State.TRIES`=3 deneme (`Pinger.run(tries)`). «Premium hepsi birden / önce» (1.47.74–76) geri getirme; `MeasureOrderTest.limitedParallel` korur.
   Ölçüm sorunu çıkınca önce telefonda Termux testi (`--app`, `--par`, `--tek`) — dosyalar ön VPS'ten (CLAUDE.md «VPS komutları»).
+  1.47.78+: telefon ölçüm zaman çizelgesini bota gönderir — önce botta `/olcum` çıktısına bak (Premium / Free ayrı, Xray hataları).
 
 ## Türkmenistan'da VPN'siz açılan siteler
 - Liste ve test yöntemi: `docs/tm_acik_siteler.md` (kullanıcının telefonundan test). Dosya / site / sunucu seçerken önce ona bak.
