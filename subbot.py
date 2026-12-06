@@ -3249,6 +3249,8 @@ def app_publish_link(link):
             hv_ = apk_head_ver(url_)
             if hv_ and hv_ != t_: raise RuntimeError(f"VPS'teki en yeni APK {hv_} sürümü — önce {t_} APK'sını VPS'e yükle (adında sürüm olsun)")
         t_ = t_ + " " + url_
+    if url_ and re.fullmatch(r"https?://[^/?#]+/?", url_):   # 6.12.2026: diňe «http://IP» — sürüm IP-den okalýardy (45.92.160); serwerdäki iň täze APK
+        url_ = url_.rstrip("/") + "/turkmenvpn.apk"
     if url_ and not DRIVE_ID_RE.search(url_) and "drive.google." not in url_:
         fn_ = urllib.parse.unquote(url_.split("?")[0].rstrip("/").rsplit("/", 1)[-1])
         mv = VER_FIND.search(t_.replace(url_, " ")) or VER_FIND.search(fn_)   # 6.12.2026: «http://45.92.160.234» → «45.92.160» däl

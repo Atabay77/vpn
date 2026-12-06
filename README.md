@@ -14,6 +14,13 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**35. 45.92.160 sebebi kesinleşti + yolsuz yayın linki düzeltildi** (sadece `subbot.py`)
+- Kullanıcı ön VPS'te (45.92.160.234) kontrol komutunu çalıştırdı: `/root/apk`'ta sadece `TurkmenVPN-1.47.51…1.47.89.apk` var, `/root` ve `/home`'da apk yok;
+  `apk_srv` `Content-Disposition: filename="TurkmenVPN-1.47.89.apk"` veriyor → (b) yolu (IP adlı dosya) değil. Sebep (a): yayın linki yolsuz
+  («http://45.92.160.234») gönderilmiş, `app_publish_link` dosya adı olarak «45.92.160.234»ten sürüm okumuş.
+- Düzeltme: `app_publish_link` yolsuz linke (`http://IP` / `http://IP:port`) kendisi `/turkmenvpn.apk` ekler → sürüm VPS'ten (`Content-Disposition`) okunur.
+- Test: `http://45.92.160.234` → `http://45.92.160.234/turkmenvpn.apk`, sürüm 1.47.89 (13/13).
+
 **34. ACİL: «Täze wersiýa 45.92.160» — VPS IP'si sürüm sanıldı, zorunlu güncelleme herkesi kilitliyordu** (`subbot.py` + `relay/apk_srv.py`, APK yok)
 - Kullanıcı (ekran görüntüsü, 20:34): uygulamada «TÄZE WERSIÝA Türkmen VPN 45.92.160 — Tazele», botta `/tazelenme`: «Sunucu listesi sadece v45.92.160 ve üstünde
   açılır», «Sunucudaki sürüm: 45.92.160». «Neden VPS'in IP'sini yazdı?»
