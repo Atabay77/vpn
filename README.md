@@ -14,6 +14,16 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**33. Bot: yeni sürüm bildirimindeki link her zaman da.gd/tmvpn2** (sadece `subbot.py`, APK yok)
+- Kullanıcı: «Yeni sürüm geldiğinde herkese uygulama üzerinden bildirim girdiğinde link olarak her zaman da.gd/tmvpn2 sitesini kullansın, mutlaka.»
+- Bulgu: uygulama bildirimdeki linki `#tvsite`'tan (`app_site` → `site_url`) alıyor; `/vpsip` `site_url`'yi `http://<VPS IP>` yapıyordu,
+  `/sayt` ile de değişebiliyordu → bildirimde ve «Habarlar»daki yeni sürüm haberinde IP linki çıkıyordu.
+- Düzeltme: `APP_SITE = "https://da.gd/tmvpn2"`; `app_site()` hep bunu döndürür (`site_url` yok sayılır). `/vpsip` artık `site_url` yazmıyor
+  (eskisini siler); uygulama içi indirme («Hawa») yine VPS IP'sinden (`upd_link`). `/sayt` artık değiştirmiyor, sabit linki gösteriyor (`CMD_HELP` güncellendi).
+  `app_upd_news`: aynı sürümün haberi da.gd içermiyorsa yeniden yazılır; bot açılırken (`post_init`) eski IP linkli haber bir kez düzeltilir.
+  `APP_AI_RULES`'a not eklendi. Uygulama tarafı değişmedi (zaten `#tvsite`'ı kullanıyor; varsayılan da.gd/tmvpn2).
+- Test: `site_url` IP iken `app_site` → da.gd; eski IP'li haber yeniden yazılıyor ve tekrarlanmıyor; `post_init` eski haberi düzeltiyor (5/5); önceki testler 15/15, 24/24.
+
 **32. Bot: Global chat yanlış susturma düzeltildi, sebep tek ve belli, `/aiban` yenilendi** (sadece `subbot.py`, APK yok)
 - Kullanıcı: «AI iyi çalışmıyor. VPN gibi yazı yazanları da susturuyor ve "18+ ya da küfür" diyor — ikisi de değil; biri olsa bile sadece küfür demeli.
   `/aiban` içeriğini de iyileştir: sebebi ve yazdığı şey olsun.»

@@ -4401,6 +4401,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - 1.47.82: Premium serwerleriň ortaça ms-i hem görünýär (Premium we 20 minutlyk synag Premium alanlaryň ölçegleri saklanýar). Hususy habar sahypasy käbir telefonlarda bölekleýin çyzylmaýardy (ady, habarlar, ýazmak setiri ýok, fon gara zolak) — düzedildi. Global chat AI «?»-siz soraglary hem tanaýar («nm», «işleýämi», «senmi»).
 - 1.47.81: Serwerler sanawyndaky ms — ähli ulanyjylaryň telefonlarynyň soňky 20 minutdaky ortaça ms-i (VPN-e girmezden öň eýýäm görünýär, her minut täzelenýär). Premium-a derrew birikýär (garaşdyrmaýar). Global chatda: VPN kody / linki (happ, vless…), ID / telefon belgisi, TM-kod, sögünç, 18+ ýazan adamyň habary pozulýar we 1 sagat (1.47.84-den 4 sagat) ýazyp bilmeýär (sebäbi ýazylýar); nädogry bolsa adminlere ýazyň. Global chat AI soraglara derrew jogap berýär.
 - Global chat gözegçiligi (6.12.2026 düzedildi): VPN, serwer, ping, kod, Premium, başga VPN-iň ady barada gürrüň etmek, sorag bermek, şikaýat — GADAGAN DÄL, ses öçürilmeýär; diňe VPN kodunyň / linkiň özi (vless://, happ://…) gadagan. Ses öçürilende sebäbi anyk we diňe biri ýazylýar («sögünç» ýa-da «18+» — haýsysy bolsa şol). Ýalňyşlykda öçürilen bolsa: «Admine ýaz» arkaly ýazyň — eýesi barlap açýar.
+- Täze wersiýa bildirişinde (programma soraýan penjire, «Habarlar»-daky täze wersiýa habary) ýükleme salgysy HEMIŞE da.gd/tmvpn2 (6.12.2026-dan; öň käwagt IP salgy çykýardy). Şol salgy brauzerde VPN-siz açylýar.
 - 1.47.80: Premium serwerleriň ms-i gelmeýärdi — Free we Premium indi yzly-yzyna ölçülýär (Premium-ly telefonda ilki Premium); Premium ms görünmese täze wersiýany da.gd/tmvpn2-den guruň.
 - 1.47.79: Serwerler sahypasynda käbir setirleriň kutusy görünmeýärdi — düzedildi; Premium serwerleriň ms ölçegi birbada köp ölçeg sebäpli dykylýardy — çäklendirildi. Premium ms-i ýa-da kutular nädogry görünse — täze wersiýany da.gd/tmvpn2-den guruň.
 - 1.47.78: «Awtomatik» Free-de ulanyjylaryň iň köp hakykatdan ulanýan (internet geçýän) mugt kodlaryna birikýär — birnäçesi saklanýar we tötänleýin biri saýlanýar (hemmeler bir koda dykylmasyn); ol kodlar işlemese öňki ýaly iň çalt kod saýlanýar. Hususy hatda «Yza» düwmesi profil bilen hatyň arasynda aýlanyp galýardy — düzedildi. Premium ms-i gijä galýan bolsa — täze wersiýany da.gd/tmvpn2-den guruň.
@@ -6819,11 +6820,11 @@ async def app_bc_ai(dev, t1, x1):
         try: await asyncio.to_thread(app_send, dev, {"k": "bcai", "ok": False, "e": str(e)[:120]})
         except Exception: pass
 
+APP_SITE = "https://da.gd/tmvpn2"
 def app_site(cfg=None):
-    """1.47.27: täze wersiýa ýüklenýän sahypa (eýesi /sayt bilen çalşyp bilýär)."""
-    cfg = cfg if cfg is not None else app_cfg(load_db_ro())
-    u_ = str(cfg.get("site_url") or "https://da.gd/tmvpn2").strip()   # 1.47.38: turkmenvpn.ru ýapyldy
-    return u_ if re.fullmatch(r"https?://[\w.\-]+(?::\d+)?/?[\w./\-]*", u_) else "https://da.gd/tmvpn2"
+    """1.47.27: täze wersiýa ýüklenýän sahypa (#tvsite — programmanyň täzelenme bildirişi, «Habarlar»).
+    6.12.2026 (eýesiniň berk islegi): HEMIŞE da.gd/tmvpn2 — /vpsip (http://IP) ýa-da /sayt ony çalşmaýar. «Hawa» bilen programmanyň içinde ýüklemek öňküsi ýaly VPS IP-den."""
+    return APP_SITE
 
 APP_UPD_NEWS = "upd"   # 1.47.22: täze wersiýa habary (awtomatik — diňe şu)
 def app_upd_news(ver):
@@ -6832,7 +6833,7 @@ def app_upd_news(ver):
     if not re.fullmatch(r"\d+(\.\d+)+", ver): return False
     def f(x):
         nw = [n_ for n_ in (x.get("news") or []) if n_.get("auto") != APP_UPD_NEWS]
-        if any(n_.get("auto") == APP_UPD_NEWS and n_.get("v") == ver for n_ in (x.get("news") or [])): return False
+        if any(n_.get("auto") == APP_UPD_NEWS and n_.get("v") == ver and APP_SITE in str(n_.get("x") or "") for n_ in (x.get("news") or [])): return False   # 6.12.2026: köne salgyly (IP) habar täzeden
         item = {"id": news_id(nw), "ts": int(time.time()), "auto": APP_UPD_NEWS, "v": ver, "btn": ["update"],
                 "t": f"🆕 Täze wersiýa {ver} çykdy!",
                 "x": f"Türkmen VPN-iň täze wersiýasy {ver} taýýar.\n\n📥 Programma özi soraýar — «Hawa» basyň, programmanyň içinde ýüklenýär we gurnalýar (VPN gerek däl).\n\nÝüklenmese şu salgyny açyň: {app_site(x)}\n\nKöne programmanyň üstünden gurnaň — maglumatlaryňyz galýar."}
@@ -7384,6 +7385,10 @@ async def post_init(app):
     try: fs_mode_sync()   # 1.41: baza VPS-de bolsa ilkinji soraglardan öň
     except Exception as e: log.info("fs mode: %s", e)
     await asyncio.to_thread(migrate_announce)
+    try:   # 6.12.2026: «Habarlar»-daky köne täze-wersiýa habary (http://IP salgyly) — da.gd/tmvpn2 bilen täzeden
+        v_ = next((n_.get("v") for n_ in (app_cfg(load_db_ro()).get("news") or []) if n_.get("auto") == APP_UPD_NEWS and APP_SITE not in str(n_.get("x") or "")), None)
+        if v_: await asyncio.to_thread(app_upd_news, v_)
+    except Exception as e: log.info("upd news site: %s", e)
     try:   # 1.47.57: satyjy salgylary (bir gezek)
         r_ = await asyncio.to_thread(app_boost_links)
         if r_.get("name"): RUN["app_dirty"] = True; vlog(f"💬 Satyjy salgylary goýuldy: {r_['name']}")
@@ -8623,7 +8628,7 @@ async def cmd_chathiz(u: Update, c: ContextTypes.DEFAULT_TYPE):
         f"<blockquote expandable>{rows}</blockquote>", parse_mode="HTML")
 
 async def cmd_tazelenme(u: Update, c: ContextTypes.DEFAULT_TYPE):
-    """1.47.27: /tazelenme — täze wersiýany programmalara yglan etmek (ac) ýa-da saklamak (dur); /sayt https://… — ýükleme sahypasy."""
+    """1.47.27: /tazelenme — täze wersiýany programmalara yglan etmek (ac) ýa-da saklamak (dur); /sayt — ýükleme sahypasy (sabit da.gd/tmvpn2)."""
     if not is_fo(u.effective_user.id): return
     a_ = (c.args or [""])[0].lower()
     if a_ in ("ac", "aç", "on"):
@@ -8647,7 +8652,7 @@ async def cmd_tazelenme(u: Update, c: ContextTypes.DEFAULT_TYPE):
         f"Sunucudaki sürüm: <code>{esc(str(ul_.get('ver') or '—'))}</code> · Site: <code>{esc(app_site(cfg))}</code>\n"
         f"📥 <b>İndirme yolu:</b> {'🌐 SİTE — «Evet»e basınca site tarayıcıda (Chrome) açılır' if site_m else '📱 UYGULAMA İÇİ — VPS IP linkinden indirip kendisi kurar'} <i>(1.47.43+; eski sürümler hep uygulama içi)</i>\n\n"
         "<code>/tazelenme ac</code> — açmak · <code>/tazelenme dur</code> — durdurmak\n"
-        "<code>/tazelenme site</code> — yeni sürüm siteden · <code>/tazelenme program</code> — uygulama içinden\n<code>/sayt https://…</code> — indirme sitesini değiştir\n"
+        "<code>/tazelenme site</code> — yeni sürüm siteden · <code>/tazelenme program</code> — uygulama içinden\n<code>/sayt</code> — indirme sitesi (sabit: da.gd/tmvpn2)\n"
         "<i>Site Türkmenistan'da engelliyken AÇMA: 1.47.17–1.47.26 kullanıcıları VPN'e bağlanamaz. Yeni sürüm zaten «Habarlar»da duyurulur.</i>", parse_mode="HTML")
 
 # 1.47.46: /vpn — botuň ähli buýruklary (sanaw bota hasaba alnan buýruklardan özi düzülýär: täze buýruk goşulsa hem görünýär)
@@ -8665,7 +8670,7 @@ CMD_HELP = {
     "synag": "Herkese deneme Premium: aç / kapat / süre (dakika, saat) — /synag 20 48",
     "chathiz": "Global chat gecikmesi: telefon → sunucu → bot → chat (saniye)",
     "tazelenme": "Zorunlu güncelleme aç / durdur · <code>/tazelenme site</code> / <code>program</code> — yeni sürüm nereden insin",
-    "sayt": "İndirme sitesi adresi (da.gd/tmvpn2)",
+    "sayt": "İndirme sitesi (sabit da.gd/tmvpn2 — bildirimde hep bu link)",
     "vpsip": "Yeni sürümün indirildiği VPS IP'si",
     "minver": "En düşük sürüm — eski sürümler çalışmasın",
     "koruma": "Modlanmış (değiştirilmiş) uygulamalara karşı koruma",
@@ -8862,7 +8867,7 @@ async def cmd_vpsip(u: Update, c: ContextTypes.DEFAULT_TYPE):
         await c.bot.send_message(u.effective_user.id, f"❌ <code>{esc(url_)}</code> cevap vermedi.\nVPS'te Caddy'de IP satırı var mı ve 80 port açık mı? (bana sor)", parse_mode="HTML"); return
     def f(x):
         x["upd_link"] = {"ver": v_, "url": url_, "fn": fn_, "auto": True, "ts": int(time.time())}
-        x["site_url"] = f"http://{ip_}"   # 1.47.30: zorunlu täzelenme özi açylmaýar — diňe /tazelenme ac
+        x.pop("site_url", None)   # 6.12.2026: bildirişdäki salgy hemişe da.gd/tmvpn2 (app_site) — IP däl
         x["news"] = [n_ for n_ in (x.get("news") or []) if n_.get("auto") != APP_UPD_NEWS]   # habar täze salgy bilen täzeden
     app_mut(f); RUN["app_dirty"] = True
     hold_ = app_cfg(load_db()).get("upd_hold", True)
@@ -8873,13 +8878,10 @@ async def cmd_vpsip(u: Update, c: ContextTypes.DEFAULT_TYPE):
         + ("Kullanıcılara 🟡 <b>YAYINLANMADI</b>. Herkese yaymak için: <code>/tazelenme ac</code>" if hold_ else "🟢 Yayında — kullanıcılar uygulamanın içinde indiriyor. Durdurmak: <code>/tazelenme dur</code>"), parse_mode="HTML")
 
 async def cmd_sayt(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """/sayt — indirme sitesi (6.12.2026: sabit da.gd/tmvpn2, değiştirilmez — kurucunun isteği)."""
     if not is_fo(u.effective_user.id): return
-    v_ = (c.args or [""])[0].strip()
-    if v_:
-        if not re.fullmatch(r"https?://[\w.\-]+(?::\d+)?/?[\w./\-]*", v_):
-            await c.bot.send_message(u.effective_user.id, "⚠️ Link şöyle olmalı: https://site.com"); return
-        app_mut(lambda x: x.__setitem__("site_url", v_)); RUN["app_dirty"] = True
-    await c.bot.send_message(u.effective_user.id, f"🌐 İndirme sitesi: <code>{esc(app_site())}</code>\n<code>/sayt https://…</code> — değiştir (1.47.27+ uygulamalar kullanır)", parse_mode="HTML")
+    await c.bot.send_message(u.effective_user.id, f"🌐 İndirme sitesi: <code>{esc(app_site())}</code>\n<i>Sabit — yeni sürüm bildiriminde ve «Habarlar»da her zaman bu link. "
+                             f"Uygulama içinden indirme (Hawa) <code>/vpsip</code> ile ayarlanan VPS'ten.</i>", parse_mode="HTML")
 
 async def cmd_pubgms(u: Update, c: ContextTypes.DEFAULT_TYPE):
     if not is_fo(u.effective_user.id): return
