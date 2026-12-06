@@ -14,6 +14,15 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**17. Global chat AI («TurkmenVPN») cevap vermiyor — teşhis (değişiklik yok, karar kullanıcıda)**
+- Kullanıcı `/chatai` ekranı: AÇIK, anahtar ✅, okunan mesaj 95, «AI'ya soruldu: 0», hata yok. «Admine ýaz düğmesi yok» — sorun Global chat AI'sı.
+- Kod (`app_gai_pick` / `app_gai_queue`, 1.47.60 + 1.47.71 eyesinin isteği «adamlar biri-biri bilen ýazyşsyn»): AI hemen cevaplar SADECE
+  `@AI` / `@TurkmenVPN` etiketine ya da AI'nın mesajına alıntıyla cevaba. Diğer mesajlar 3 dk (`GAI_WAIT=180`) bekler; bu sürede başka biri
+  yazarsa bekleyenler silinir (cevap verilmiş sayılır). Kalabalık chatta 3 dk sessizlik olmadığı için etiketsiz soru hiç AI'ya gitmez → 95/0.
+- Doğrulama: yerel simülasyon — `@AI` etiketli → hemen; etiketsiz + 3 dk kimse yazmadı → «wait» ile AI'ya; başka biri yazdıysa → ilk mesaj düşer.
+  Mesaj saati sorunu yok: 1.47.31+ telefon `ts` koymuyor, bot ntfy `time` kullanıyor. `GAI_Q` / `GAI_TOPIC` (VPN sorusu tanıma) tanımlı ama 1.47.60'tan beri kullanılmıyor.
+- Açık soru (kullanıcıya): VPN hakkındaki soruları (soru + VPN/Premium/serwer/kod… kelimesi) etiketsiz de hemen cevaplasın mı, yoksa böyle mi kalsın.
+
 **16. «AI de çalışmıyor» bildirimi — inceleme (değişiklik yok)**
 - Bu oturumdaki bot değişiklikleri (`use`, `mt`, `/olcum`, `#tvtop`, `hsrc` sırası, `APP_AI_RULES` satırları) AI çağrı yoluna (`ai_call`, `APP_AI_MODELS`, Global chat AI) dokunmuyor.
 - Kontrol: `subbot.py` yükleniyor, `app_ai_rules_base({})` hatasız (20 126 karakter, 1.47.80 satırı içinde). Sunucu kaydı / anahtar buradan görülemiyor.
