@@ -14,6 +14,14 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**23. Global chat otomatik susturma 1 saat → 4 saat (sadece bot)**
+- Kullanıcı: «AI 1 saat susturmasını 4 saat yap».
+- `subbot.py`: `GM_MUTE = 4 * 3600`. Bu süre bot kuralının (VPN kodu/link, ID/telefon, TM-kod, küfür, 18+) ve AI'nın susturmalarının ikisinde de kullanılıyor
+  (tek değişken; kullanıcı ikisini de «AI susturması» olarak görüyor). Elle admin susturması (kendi süresi) değişmedi.
+- Metinler: chat duyurusu «… Global chatda 4 sagat ýazyp bilmez», `/aiban` başlığı/notu «4 saat», `GAI_RULES` «4 sagat», `APP_AI_RULES` 1.47.81 satırına not.
+  Önceden susturulanların bitiş zamanı değişmez (yeni susturmalar 4 saat).
+- Uygulama değişmedi: kalan süreyi `until`'dan dakika olarak hesaplıyor → «240 minut ýazyp bilmersiňiz». `ast` kontrolü ve f-string çıktıları denendi.
+
 **22. APK 1.47.84 — DM sayfası çizimi, profil sürümü önbelleği, AI beklemesiz**
 - Kullanıcı (16:19 ekran kaydı, 19 sn): «Hâlâ hususy habarlarda sorun var; profillerde sürümler yazılı değil; AI daha hızlı cevap versin, 3 dakika beklemeyi kaldır».
 - Video (1 kare/sn + 10 kare/sn): DM listesinden sohbete geçince başlıkta isim ve geri düğmesi, profil satırı, ilk «Salam» balonu (saati görünüyor),
