@@ -17,7 +17,8 @@ Son güncelleme: 6 Aralık 2026 (APK 1.47.75). Yeni oturumda önce `CLAUDE.md` (
 ### Akış
 - Telefon → `http://45.92.160.234:8090` (ön VPS, çekirdek DNAT) → `23.95.197.251:8090` (relay) ↔ bot (aynı VPS).
 - Relay adresi uygulamaya abonelik dosyasındaki `#tvrel:` satırıyla gelir. Bot yazar, botta ayarı: 📡 Habar serweri →
-  🌐 Öňdäki VPS-i çalyş → `http://IP:8090` (ya da 🗄 Baza). Ön VPS düşerse bot telefonları otomatik bazaya geçirir ve owner'a yazar.
+  🌐 Öňdäki VPS-i çalyş → `http://IP:8090` (ya da 🗄 Baza). Otomatik geçiş KAPALI: `app_relay_fo_loop` (1.47.17) kodda duruyor ama başlatılmıyor.
+  Ön VPS düşerse botta 📡 Habar serweri'nden yeni ön VPS ya da 🗄 Baza elle seçilir.
 - Uygulamadaki sabit yedek adresler (`Sub.kt` SEEDS): `http://23.95.197.251:8090`, `http://81.26.177.63:8090`.
 - Abonelik dosyası (kodlar + `#tv…` meta satırları) Google Drive'da. Bot servis hesabıyla yazar, uygulama `SUB_URL`
   ile okur (googleapis + API anahtarı, derlemede koda gömülür).
@@ -51,7 +52,9 @@ libv2ray, Xray çekirdeğidir; `2dust/androidlibxraylite` kaynağından gomobile
 **Gizliler** (depoda YOK; scratchpad'e koy, `S=<scratchpad>`):
 - **İmza anahtarı:** Google Drive'daki gizli klasör «TurkmenVPN-yedek (gizli — paylasmayin)».
   - İçinde: `yol2.jks`, `yol2-pass.txt`, `BUILD-NOTLAR.txt`, `sub-url.txt`.
-  - Drive bağlayıcısıyla indir: `$S/sign/yol2.jks` ve `$S/sign/pass.txt`. Alias `yol`.
+  - Drive bağlayıcısıyla indir (`download_file_content`; dosya tool-results altına kaydedilir, yolunu sonuç söyler) → `$S/sign/yol2.jks`
+    ve `$S/sign/pass.txt`. Alias `yol`. `yol2.jks` dosyasının SHA-256'sı `45d4c1830c98f028908791eaf75b7ee1037c6ae9ae155841554e61fad1be9284`
+    olmalı (6 Aralık'ta bu yolla indirilip doğrulandı).
   - Sertifika SHA-256: `38:D5:32:22:70:90:30:11:BD:B2:46:C0:E6:29:9E:A7:93:48:E4:F6:2A:5F:2B:D4:90:FD:7F:5F:7D:DC:AE:26`.
     APK'da `apksigner verify --print-certs` ile aynı olmalı.
   - Bu anahtar kaybolursa telefonlar güncellenemez. Yeni anahtar ÜRETME, Drive'dan al.
@@ -98,8 +101,9 @@ cd $S/apkwt && git rm -q *.apk && cp /home/user/vpn/android/app/build/outputs/ap
 - `tools/`: VPS kurulum / teşhis betikleri, `android_ortam.sh` (derleme ortamı). `tmtest.py`: Termux'ta TM test programı.
 - `docs/`: `chat_yavaslik.md`, `tm_acik_siteler.md`, bu dosya.
 
-### Bot nasıl test edilir (depoda test klasörü yok)
-Python ile `subbot.py`'yi `importlib` ile yükle. Veritabanını geçici klasöre yönlendir:
+### Bot / ekran nasıl test edilir
+Örnek testler: `tools/test_davet_bot.py` (bot, 10 kontrol) ve `tools/test_davet_ui.js` (ekran, Playwright); kullanımı dosyaların başında.
+Yeni test için aynı yol: Python ile `subbot.py`'yi `importlib` ile yükle. Veritabanını geçici klasöre yönlendir:
 `sb.DB_FILE`, `LOCK_FILE`, `VIP_LOG`, `AUDIT_LOG`, `BACKUP_DIR`. Ortam değişkenleri sahte olabilir: `BOT_TOKEN=x ADMIN_IDS=111 API_KEY=KEY AI_API_KEY=k`.
 `sb.app_send = lambda d, o: sent.append((d, o))` ile giden mesajları topla. `await sb.app_on_msg(None, "f", {"dev": "c00000000001", "k": "ref", "c": "TM-AAAAA"})`
 ile telefondan mesaj gelmiş gibi yap. Uygulama arayüzü: `assets/ui` klasörünü `python3 -m http.server` ile aç, Playwright'ta sahte `window.NB`
@@ -108,7 +112,7 @@ kullan (`send` / `take` / `state` / `info`). Bot mesajı arayüze `{k:'in', m:{.
 ## 5. Açık işler (6 Aralık 2026)
 - 1.47.74 (Premium önce ölçülür, ölçülmeyene -1 yazılmaz): kullanıcı cihazda henüz onaylamadı.
 - Davet kodu yazınca bazen «Barlanýar…»da takılı kalıyordu: 1.47.75 + bot düzeltmesi (cihazda onay bekleniyor).
-  - Sebep: botta `ref` mesajı, yüzlerce telefonun ping raporlarıyla aynı sıradaydı (`app_relay_loop` → tek işçi); cevap dakikalarca gecikebiliyordu.
+  - Muhtemel sebep (sunucu kaydıyla doğrulanmadı): botta `ref` mesajı, yüzlerce telefonun ping raporlarıyla aynı sıradaydı (`app_relay_loop` → tek işçi); cevap dakikalarca gecikebiliyordu.
     Klon / ban / taşınmış telefona da hiç cevap gitmiyordu.
   - Bot: `ref` sırayı beklemez (`gp` gibi hemen işlenir), aynı kod tekrar gelirse yine `refok` (dosta ödül bir kez — kontrol `app_mut` kilidinde),
     klon / ban / taşınmışa `refbad`.

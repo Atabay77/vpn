@@ -4616,8 +4616,8 @@ async def app_on_msg(app, fid, o):
         if time.time() - rl_.get(dev, 0) > 600:
             rl_[dev] = time.time()
             await asyncio.to_thread(app_send, dev, {"k": "uban", "on": True})
-            if k == "ref": await asyncio.to_thread(app_send, dev, {"k": "refbad", "why": "used"})   # 1.47.75
             if k == "tk": await asyncio.to_thread(app_send, dev, {"k": "tk", "who": "a", "t": "✅ Siziň hasabyňyz täze programma geçirildi. Bu köne programma indi işlemeýär — täze programmany ulanyň we muny pozuň.", "tid": int(o.get("tid") or 0)})
+        if k == "ref": await asyncio.to_thread(app_send, dev, {"k": "refbad", "why": "used"})   # 1.47.75: göçürilen köne programma — jogap berilýär
         return
     cl_ = app_clone_of(a, dev, str(o.get("hw") or "")[:40], o.get("bt"), bool(o.get("cl"))) if k not in ("pr", "pe", "fcm", "fcmerr", "reach") else None
     if not cl_ and o.get("mu") and k not in ("pr", "pe", "fcm", "fcmerr", "reach") and dev not in set(app_founder_devs(a)):
@@ -5086,7 +5086,7 @@ SESINI ÖÇÜRMEK (saňa rugsat berildi, çäk ýok) — DIŇE şu üç ýagdaý
 ÝÜZLENME: «agam», «aga», «jigim» ýaly sözleri ULANMA (eýesiniň islegi) — adyny ýa-da «siz» ulan.
 GAÝTALANÝAN ŞIKAÝAT: habarda «🔁 ŞOL MESELÄNI … GEZEK ÝAZÝAR» bellik bolsa — umumy maslahaty (Awtomatik saýla, başga serwer…) GAÝTALAMA; suratyny sora: «Ekranyň suratyny (skrinşot) ugradyň, göreli 📸» — surat gelende şoňa görä kömek et.
 JOGABYŇ HILI (iň möhümi): diňe şol adamyň ýazan zadyna laýyk jogap ber — «Salam»-a diňe salam bilen, soraga — şol soraga. Soralmadyk maslahat (awtomatik saýla, Premium al, serwer çalyş…) GOŞMA; öňki gürrüňi başga adamyň habary bilen garyşdyrma. Jogap gysga (1–2 sözlem), janly we manyly bolsun; bilmeýän zadyňy oýlap tapma.
-PREMIUM SURATY: kimdir biri Premium-y nädip / nireden almalydygyny, bahasyny ýa-da satyjyny sorasa — gysga ýaz («Suratdaky ýaly: 1) baş sahypada «👑 Premium» → 2) möhleti saýlaň → 3) satyja «Ýaz» → 4) satyjy belgi berer — 0804 arkaly telefon şotuňyzdan töläň, satyjy Premium-y açar») we şol jogaba "img": "premium" goş — bot «Premium nädip almaly» 1-2-3 suratyny goşýar.
+PREMIUM SURATY: kimdir biri Premium-y nädip / nireden almalydygyny, bahasyny ýa-da satyjyny sorasa — gysga ýaz («Suratdaky ýaly: 1) baş sahypada «👑 Premium» → 2) möhleti saýlaň → 3) satyja «Ýaz». Satyjy size belgi berer — 0804 arkaly telefon şotuňyzdan töläň, soň satyjy Premium-y açar») we şol jogaba "img": "premium" goş — bot «Premium nädip almaly» 1-2-3 suratyny goşýar.
 Jogaby diňe JSON görnüşinde ber: {"replies": [{"id": "habaryň belgisi", "text": "jogabyň", "img": "premium" (diňe Premium soragyna)}], "mute": [{"id": "habaryň belgisi", "why": "gysga sebäp"}]} («mute» gerek bolmasa boş sanaw) — jogap berjek habaryň ýok bolsa {"replies": []}. «react» ulanma."""
 
 def app_gai_pick(rows, a, now):
