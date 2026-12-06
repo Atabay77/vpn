@@ -38,6 +38,8 @@
   let INFO = J(NB.info(), {});
   const liteOn = () => { try { if (INFO.lite) { document.documentElement.classList.add('lite'); if (document.body) document.body.classList.add('lite'); } } catch (e) {} };   // 1.47.31: gowşak telefon — ýeňil görnüş
   liteOn(); document.addEventListener('DOMContentLoaded', liteOn); setTimeout(liteOn, 1500);
+  const swrCls = (on) => { try { document.documentElement.classList.toggle('swr', !!on); } catch (e) {} };   // 1.47.88: CPU çyzgysy — ýeňil görnüş (animasiýasyz)
+  swrCls(INFO.swr);
   let SV = [];          // serwerler (tasarym görnüşinde)
   let G = [];           // Global chat habarlary
   let gDel = {};
@@ -360,7 +362,7 @@
     P.renderVals = function () {
       const r = rv0.call(this), s = this.state, tx = r.tx, on = s.st === 'on', now = Date.now();
       Object.assign(tx, RKX[s.lang] || RKX.tk);
-      if (r.phase && document.documentElement.className !== 'ph-' + r.phase) document.documentElement.className = 'ph-' + r.phase;   // wagta görä tema
+      if (r.phase && !document.documentElement.classList.contains('ph-' + r.phase)) { const de = document.documentElement; [...de.classList].filter((c) => c.indexOf('ph-') === 0).forEach((c) => de.classList.remove(c)); de.classList.add('ph-' + r.phase); }   // wagta görä tema (1.47.88: beýleki synplar — swr, lite — pozulmaýar)
       if (INFO.ver) ['s_updS', 'i_ver'].forEach((k) => { tx[k] = String(tx[k]).replace(/1\.\d+(\.\d+)?/, INFO.ver); });
       const kexp = s.kexp; // -1 ýok, 0 çäksiz, >0 möhlet (sn)
       const keyLeft = kexp > 0 ? Math.max(0, kexp - now / 1000) : 0;
@@ -740,11 +742,11 @@
       if (Array.isArray(r.opts) && pg === 'settings') { const sn = r.opts.find((o) => o.t === tx.s_snd), sw = !!(s.swr != null ? s.swr : INFO.swr);
         if (GPUI == null) { GPUI = ''; try { const cv = document.createElement('canvas'), gl = cv.getContext('webgl'), dx = gl && gl.getExtension('WEBGL_debug_renderer_info');
           GPUI = (dx ? String(gl.getParameter(dx.UNMASKED_RENDERER_WEBGL) || '') : '').slice(0, 40); const lc = gl && gl.getExtension('WEBGL_lose_context'); if (lc) lc.loseContext(); } catch (e) {} }
-        const wv = (navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1] || '?', W = ({ ru: ['Рисовать экран процессором', 'Вкл — экран рисуется без GPU', 'Выкл · включите, если пропадают рамки / сообщения', '✅ Экран рисуется процессором — проверьте страницы', 'Экран рисуется обычно (GPU)'],
-          tr: ['Ekranı CPU ile çiz', 'Açık — ekran GPU\'suz çiziliyor', 'Kapalı · kutular / mesajlar kayboluyorsa açın', '✅ Ekran CPU ile çiziliyor — sayfaları kontrol edin', 'Ekran normal (GPU) çiziliyor'] })[s.lang]
-          || ['Ekrany CPU bilen çyz', 'Açyk — ekran GPU-syz çyzylýar', 'Ýapyk · gutular / habarlar ýitýän bolsa açyň', '✅ Ekran CPU bilen çyzylýar — sahypalary barlaň', 'Ekran adaty (GPU) çyzylýar'];
+        const wv = (navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1] || '?', W = ({ ru: ['Рисовать экран процессором', 'Вкл — без GPU, анимации выключены', 'Выкл · включите, если пропадают рамки / сообщения', '✅ Экран рисуется процессором — проверьте страницы', 'Экран рисуется обычно (GPU)'],
+          tr: ['Ekranı CPU ile çiz', 'Açık — GPU\'suz, animasyonlar kapalı (hızlı)', 'Kapalı · kutular / mesajlar kayboluyorsa açın', '✅ Ekran CPU ile çiziliyor — sayfaları kontrol edin', 'Ekran normal (GPU) çiziliyor'] })[s.lang]
+          || ['Ekrany CPU bilen çyz', 'Açyk — GPU-syz, animasiýalar öçük (çalt)', 'Ýapyk · gutular / habarlar ýitýän bolsa açyň', '✅ Ekran CPU bilen çyzylýar — sahypalary barlaň', 'Ekran adaty (GPU) çyzylýar'];
         if (sn) r.opts.push(Object.assign({}, sn, { i1: 'M3 5h18v11H3z', i2: 'M8 20h8M12 16v4', t: W[0], s: (sw ? W[1] : W[2]) + ' · ' + (GPUI || 'GPU ?') + ' · WebView ' + wv,
-          aria: sw ? 'true' : 'false', swCls: sw ? 'sw-on' : '', d: '0.45', on: () => { NB.swr(!sw); this.setState({ swr: !sw }); this.say(sw ? W[4] : W[3]); } })); }
+          aria: sw ? 'true' : 'false', swCls: sw ? 'sw-on' : '', d: '0.45', on: () => { NB.swr(!sw); swrCls(!sw); this.setState({ swr: !sw }); this.say(sw ? W[4] : W[3]); } })); }
       // 1.20: derejeler — baş sahypadaky düwme, profil kartoçkasy, «Derejeler» sahypasy, nyşany ýakyndan görmek
       { const L = LS.get('lvl', null), t0 = L ? rkT(L.lv) : 1, xp = L ? +L.xp || 0 : 0, nx = t0 < RK_L.length ? (L && L.next) || RK_L[t0] : 0;
         r.rkT = String(t0); r.rkName = tx['rk_n' + t0]; r.rkNcls = rkNc(t0); r.rkAria = tx.p_rank + ': ' + r.rkName + ' · ' + t0;

@@ -14,6 +14,19 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**29. APK 1.47.88 — «Ekrany CPU bilen çyz» hafif görünüm (kasma) + html sınıfı silinme hatası**
+- Kullanıcı: «CPU ile çiz'de o hata olmuyor ama aşırı kasıyordu» → teşhis kesinleşti: DM / kutu kaybolması telefonun GPU çizim hatası.
+- Kasma nedeni: CPU (LAYER_TYPE_SOFTWARE) çiziminde her sürekli animasyon (arka plan `kb` 40 sn yakınlaşma, `sweep`, `ring` dönüşü, menü nabzı,
+  `ahot`, parıltılar…) ve bulanıklık (`backdrop-filter` blur 6–18px, `.tgbg.bgl::after` blur 7px) her karede ekranı yeniden çizdiriyor.
+- Değişiklik: `index.html` `html.swr` (yüksek özgüllük `:not(.x-a):not(.x-b)` — `!important` animasyonları da ezer): animasyon / geçiş /
+  backdrop-filter yok, `.glass` opak, arka plan bulanıklığı yerine sadece karartma, `.spin` (yükleniyor) kalır. `app.js` `swrCls`: açılışta
+  `INFO.swr`'a göre, anahtar değişince hemen.
+- Bulunan ek hata: `app.js` tema değişiminde `documentElement.className = 'ph-…'` diğer sınıfları siliyordu (swr ve 1.47.31 `lite` de) →
+  artık sadece `ph-*` değişir.
+- Doğrulama (headless Chromium, mock köprü): ana sayfa GPU 5 çalışan animasyon → CPU açıkken 0, kapatınca 5; hata yok; smoke t.js temiz.
+  Telefonda akıcılık onayı bekleniyor. Anahtar metni: «Açyk — GPU-syz, animasiýalar öçük (çalt)». AI kuralı: 1.47.88 satırı.
+- 91 test, 0 hata. APK SHA-256 `db3a5732f87006ea09874e4f731520273da1a158fc0b97a1b37fde9f8178a6dd` (iki linkten doğrulandı, imza aynı).
+
 **28. Çoklu hesap (klon / mod) — bot ödül kapıları kapatıldı (sadece bot, APK yok)**
 - Kullanıcı (`/koruma` ekranı: Modlanan 58, Köne 455, Katı mod AÇIK; liste çoğu v1.47.51 gol a40da80a): «Nasıl çoklu uygulama yapıyor,
   biz engellemedik mi? Kendin farklı yollarla dene, hepsini blokla».

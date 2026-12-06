@@ -1,6 +1,6 @@
 # Türkmen VPN — devir notu (yeni sohbet için)
 
-Son güncelleme: 6 Aralık 2026 (APK 1.47.87). Yeni oturumda önce `CLAUDE.md` (kalıcı kurallar), sonra bu dosya.
+Son güncelleme: 6 Aralık 2026 (APK 1.47.88). Yeni oturumda önce `CLAUDE.md` (kalıcı kurallar), sonra bu dosya.
 **Depo herkese açık:** şifre, imza anahtarı, abonelik linki (API anahtarlı), VPS root şifreleri BURAYA YAZILMAZ.
 
 ## 1. Sunucular
@@ -110,6 +110,8 @@ ile telefondan mesaj gelmiş gibi yap. Uygulama arayüzü: `assets/ui` klasörü
 kullan (`send` / `take` / `state` / `info`). Bot mesajı arayüze `{k:'in', m:{...}}` olayı olarak gelir. `window.C` uygulamanın kendisidir.
 
 ## 5. Açık işler (6 Aralık 2026)
+- 1.47.88: kullanıcı onayladı — «Ekrany CPU bilen çyz» DM/kutu hatasını çözüyor (GPU sürücü hatası kesin). CPU modunda `html.swr` hafif görünüm
+  (animasyon/blur yok). Akıcılık onayı bekleniyor. Sonraki adım: GPU adını öğrenip (anahtar satırı) o GPU'da varsayılan açık yapmak.
 - Bot `app_reward_block` / `app_hw_twin` (6 Aralık): hediye ve dost kodu mod / klon / sanal / aynı telefon hesaplarına verilmez. `/koruma` modların
   kaç farklı telefon olduğunu gösterir. İstemci işaretleri taklit edilebilir — kötüye kullanım sürerse davet edene günlük sınır düşün.
 - 1.47.87: bağlanma seçimi sırasında arka plan tam kontrolü yol verir (`Pinger.urgentOn/Off`); test yapılamayan Free'ye bağlanılmaz; bağlanma
