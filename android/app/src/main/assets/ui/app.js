@@ -121,8 +121,8 @@
   let lvAskAt = 0;
   const lvOf = (dev, msgLv) => (LVB[dev] ? LVB[dev][0] : msgLv || 0);
   const ASKD = {};
-  const lvAsk = (devs, force) => { const tn = Date.now(), need = devs.filter((d) => d && d !== INFO.dev && (!LVB[d] || !VERB[d] || tn - LVB[d][1] > 15 * 60000));
-    if (!need.length || (tn - lvAskAt < 60000 && !(force && need.every((d) => tn - (ASKD[d] || 0) > 20000)))) return; lvAskAt = tn; need.forEach((d) => { ASKD[d] = tn; }); NB.send(JSON.stringify({ k: 'lvof', d: need.filter((d, i) => need.indexOf(d) === i).slice(0, 60) })); };   // 1.47.83: profil (force) — 60 sn garaşmaýar, şol adam üçin 20 sn-da bir
+  const lvAsk = (devs, force) => { const tn = Date.now(), need = devs.filter((d) => d && d !== INFO.dev && (!LVB[d] || !(VERB[d] && VERB[d][0]) || tn - LVB[d][1] > 15 * 60000));
+    if (!need.length || (tn - lvAskAt < 60000 && !(force && need.every((d) => tn - (ASKD[d] || 0) > 20000)))) return; lvAskAt = tn; need.forEach((d) => { ASKD[d] = tn; }); NB.send(JSON.stringify({ k: 'lvof', d: need.filter((d, i) => need.indexOf(d) === i).slice(0, 60) })); };   // 1.47.83: profil (force) — 60 sn garaşmaýar, şol adam üçin 20 sn-da bir; 1.47.84: wersiýasy gelmedik (köne bot boş jogap berdi) bolsa 15 minut garaşman gaýtadan soralýar
   const UPX = {};         // 1.21: eýesiniň beren bal/derejesiniň netijesi
   // 1.22: tegelek baýdaklar (img/flags/xx.svg) — emoji baýdagyndan ýurt kody
   const FLAGS = new Set('ac,ad,ae,af,ag,ai,al,am,an,ao,aq,ar,as,at,au,aw,ax,az,ba,bb,bd,be,bf,bg,bh,bi,bj,bl,bm,bn,bo,bq,br,bs,bt,bv,bw,by,bz,ca,cc,cd,cf,cg,ch,ci,ck,cl,cm,cn,co,cp,cq,cr,cu,cv,cw,cx,cy,cz,de,dg,dj,dk,dm,do,dz,ea,ec,ee,eg,eh,er,es,et,eu,fi,fj,fk,fm,fo,fr,fx,ga,gb,gd,ge,gf,gg,gh,gi,gl,gm,gn,gp,gq,gr,gs,gt,gu,gw,gy,hk,hm,hn,hr,ht,hu,ic,id,ie,il,im,in,io,iq,ir,is,it,je,jm,jo,jp,ke,kg,kh,ki,km,kn,kp,kr,kw,ky,kz,la,lb,lc,li,lk,lr,ls,lt,lu,lv,ly,ma,mc,md,me,mf,mg,mh,mk,ml,mm,mn,mo,mp,mq,mr,ms,mt,mu,mv,mw,mx,my,mz,na,nc,ne,nf,ng,ni,nl,no,np,nr,nu,nz,om,pa,pe,pf,pg,ph,pk,pl,pm,pn,pr,ps,pt,pw,py,qa,re,ro,rs,ru,rw,sa,sb,sc,sd,se,sg,sh,si,sj,sk,sl,sm,sn,so,sr,ss,st,su,sv,sx,sy,sz,ta,tc,td,tf,tg,th,tj,tk,tl,tm,tn,to,tr,tt,tv,tw,tz,ua,ug,uk,um,un,us,uy,uz,va,vc,ve,vg,vi,vn,vu,wf,ws,xk,xx,ye,yt,yu,za,zm,zw'.split(','));
@@ -1911,7 +1911,7 @@
       } else if (m.k === 'tagset') { if (m.ok) { tagPut(INFO.dev, m.t); up.tgSt = 'ok'; up.tgIn = null; up.tagTick = t; } else if (m.why === 'wait') { up.tgSt = 'lock'; up.tgLeft = +m.s || 0; } else up.tgSt = m.why === 'taken' ? 'taken' : 'bad';   // 1.47.22: öz @belgisi
       } else if (m.k === 'utag') { tagPut(m.d, m.t); up.tagTick = t;   // 1.47.4: @belgi
       } else if (m.k === 'top') { LS.set('top', m.l || []); up.payTick = t; }
-      else if (m.k === 'lvs') { const tn = Date.now(); Object.keys(m.m || {}).forEach((d) => { LVB[d] = [+m.m[d] || 0, tn]; VERB[d] = [String((m.v || {})[d] || '').slice(0, 12), tn]; }); LS.set('lvb', LVB); LS.set('verb', VERB); up.gTick = (s.gTick || 0) + 1; }   // 1.47.83: «v» — wersiýalar
+      else if (m.k === 'lvs') { const tn = Date.now(); Object.keys(m.m || {}).forEach((d) => { LVB[d] = [+m.m[d] || 0, tn]; if ((m.v || {})[d]) VERB[d] = [String(m.v[d]).slice(0, 12), tn]; }); LS.set('lvb', LVB); LS.set('verb', VERB); up.gTick = (s.gTick || 0) + 1; }   // 1.47.83: «v» — wersiýalar
       else if (m.k === 'kgift') { if (m.ok) { C.say(tx.gf_ok.replace('{n}', m.to || '?').replace('{d}', String(m.d || 1))); up.gfTo = ''; try { NB.refresh(); } catch (e2) {} } else C.say('⚠️ ' + (tx['gf_e_' + m.why] || tx.gf_e_notfound)); }
       else if (m.k === 'pay') { LS.set('payInfo', { p: m.p, i: m.i, pi: m.pi || '', at: Date.now() }); up.payTick = t; }
       else if (m.k === 'prem') {   // 1.43: Premium berildi

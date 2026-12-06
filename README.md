@@ -14,6 +14,24 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**22. APK 1.47.84 — DM sayfası çizimi, profil sürümü önbelleği, AI beklemesiz**
+- Kullanıcı (16:19 ekran kaydı, 19 sn): «Hâlâ hususy habarlarda sorun var; profillerde sürümler yazılı değil; AI daha hızlı cevap versin, 3 dakika beklemeyi kaldır».
+- Video (1 kare/sn + 10 kare/sn): DM listesinden sohbete geçince başlıkta isim ve geri düğmesi, profil satırı, ilk «Salam» balonu (saati görünüyor),
+  yazma satırı birkaç saniye çizilmiyor; arada keskin Derweze fotoğrafı (alttaki ana sayfa fonu) görünüyor; ~8 sn sonra düzeliyor, çekip yenileyince yine bozuluyor.
+  1.47.82'deki fon değişikliği (filter blur kaldırma) yetmedi.
+- Bulgu: DM sayfasında çalışan tek sürekli animasyon ana sayfanın `.sweep` ışık geçişi (390×600, `background-position`, 9 sn, sonsuz).
+  Ölçüm (Chromium, CDP Tracing): DM açıkken 2 sn'de **184 Paint**. Sayfa ayrı GPU katmanı olmadığı için (1.47.68/79/82'de katmanlar kaldırıldı)
+  DM içeriği her karede yeniden boyanıyordu → zayıf telefonda boyama yetişmiyor, parçalar çizilmeden kalıyor (hipotez; telefonda onay bekliyor).
+- Düzeltme: `.sweep` sadece ana sayfada (`sweepCls`; diğer sayfalarda `.sweep.sw-off{animation:none;display:none}`). Sonra DM'de 2 sn'de **0 Paint**,
+  `getAnimations()` boş; ana sayfaya dönünce sweep yine çalışıyor. Görünür fark: diğer sayfalarda arka plandaki hafif ışık geçişi yok.
+- Profil sürümü: bot eski sürümdeyken `lvs` cevabında `v` yoktu → uygulama `VERB[d] = ['']` yazıp 15 dk tekrar sormuyordu (bot güncellense de).
+  Artık boş sürüm kaydedilmez ve sürümü olmayan kişi için profil açılınca yine sorulur (kişi başı 20 sn). Görünmesi için botta 1.47.83+ `subbot.py` gerekli.
+- AI: `GAI_WAIT` 180 → 0. Soru/etiket olmayan mesajlar da hemen AI'ya «💬 HÖKMAN JOGAP BER» ile gider (bot 10 sn'de bir okur). Aynı okumada başka biri
+  yazdıysa öncekine cevap verilmez (eski «insanlar birbiriyle yazışsın» kuralı). `GAI_RULES` ve `APP_AI_RULES` metinleri güncellendi (3 dakika yazısı yok).
+  Simülasyon: tek «salam» → hemen `wait` (zorunlu); 3 kişilik toplu okumada sadece son kişinin (soru) mesajı.
+- Testler: 81 Kotlin testi geçti; arayüz testi (`t.js`, `ver.js`) hatasız. APK 1.47.84 (versionCode 187) SHA-256
+  `9ec771048c19ba944609cfccfa76d8617b01f6225828d483b13096834d61f51c` (iki link doğrulandı).
+
 **21. Kanal yazısı: 1.47.51 → 1.47.83 kullanıcıya görünen yenilikler**
 - Kullanıcı: 1.47.51'den bu sürüme geçenler için sadece onları ilgilendiren yenilikler (kanal metni).
 - Kaynak: `git log` (1.47.52–1.47.83 commit başlıkları) + `subbot.py` `APP_AI_RULES` sürüm satırları. Admin/bot içi işler, ara sürümlerde

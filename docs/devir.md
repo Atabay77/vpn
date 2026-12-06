@@ -1,6 +1,6 @@
 # Türkmen VPN — devir notu (yeni sohbet için)
 
-Son güncelleme: 6 Aralık 2026 (APK 1.47.83). Yeni oturumda önce `CLAUDE.md` (kalıcı kurallar), sonra bu dosya.
+Son güncelleme: 6 Aralık 2026 (APK 1.47.84). Yeni oturumda önce `CLAUDE.md` (kalıcı kurallar), sonra bu dosya.
 **Depo herkese açık:** şifre, imza anahtarı, abonelik linki (API anahtarlı), VPS root şifreleri BURAYA YAZILMAZ.
 
 ## 1. Sunucular
@@ -110,6 +110,12 @@ ile telefondan mesaj gelmiş gibi yap. Uygulama arayüzü: `assets/ui` klasörü
 kullan (`send` / `take` / `state` / `info`). Bot mesajı arayüze `{k:'in', m:{...}}` olayı olarak gelir. `window.C` uygulamanın kendisidir.
 
 ## 5. Açık işler (6 Aralık 2026)
+- 1.47.84: DM sayfası parça parça çizilmiyordu (1.47.82'deki fon düzeltmesi yetmedi). Ölçüm: DM'de 2 sn'de 184 Paint — sebep ana sayfanın `.sweep`
+  ışık animasyonu (background-position, sonsuz) her sayfada sayfayla aynı katmanı her karede yeniden boyatıyordu. Artık sadece `page === 'main'`'de
+  (`sweepCls`, `.sweep.sw-off`) → DM'de 0 Paint. Telefonda onay bekliyor. Bir daha «sayfa parça parça çizilmiyor» olursa önce sürekli animasyonları
+  (`document.getAnimations()`) ve Paint sayısını ölç (scratchpad `paint.js` yöntemi: CDP Tracing `devtools.timeline`, `Paint` olayları).
+- 1.47.84: Global chat AI `GAI_WAIT = 0` — non-soru mesajlar da hemen (zorunlu cevap, «💬 HÖKMAN JOGAP BER»); aynı 10 sn'lik okumada başka biri
+  yazdıysa öncekilere cevap yok (eski kural). Spam olursa `GAI_WAIT`'i küçük bir değere (ör. 20) çek.
 - 1.47.83: profilde herkesin sürümü — bot `lvof` cevabı (`lvs`) `v: {dev: devs[dev].ver}`; uygulama `VERB` (localStorage `verb`), profil açılınca
   `lvAsk([d], true)` (60 sn genel sınırı yok, kişi başı 20 sn). Önceden sadece Global chat'teki son mesajın `v`'si kullanılıyordu (README 20).
 - 1.47.82: Premium ortalama ms (`app_cm(prem=)` çoğunluk kuralı yok, `app_cm_keep` → bazada `cm_keep` 3 gün, pakette önce), Global chat AI gündelik

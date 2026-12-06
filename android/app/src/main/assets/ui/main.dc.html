@@ -290,13 +290,16 @@ html .ayna,html[class*="ph-"] .ayna{background:transparent!important;border-colo
 .tgbg.bgl::after{inset:0!important;filter:none!important;background:#000 url(img/bg3_d_c.jpg) center bottom/cover no-repeat!important}
 html.ph-s .tgbg.bgl::after{background-image:url(img/bg3_s_c.jpg)!important}
 html.ph-n .tgbg.bgl::after{background-image:url(img/bg3_n_c.jpg)!important}
+/* 1.47.84: baş sahypadaky ýagtylyk geçişi (.sweep, background-position animasiýasy) her kadrda 390×600 meýdany täzeden çyzýardy — beýleki sahypalarda
+   (hususy habar, Global chat…) sahypanyň özi hem şol gatlakda bolansoň her kadrda gaýtadan çyzylýardy, gowşak telefonda bölekleri çyzylman galýardy. Diňe baş sahypada. */
+.sweep.sw-off{animation:none!important;display:none!important}
 
 </helmet>
 <div style="width:390px;height:var(--H);position:relative;overflow:hidden;background:#06100B;color:#F3E7D0;font-family:'Manrope',system-ui,sans-serif">
   <div class="c-bg" style="position:absolute;left:0;top:0;width:390px;height:var(--H)" aria-hidden="true"></div>
   <div class="c-day {{dayCls}}" style="position:absolute;left:0;top:0;width:390px;height:var(--H)" aria-hidden="true"></div>
   <div class="shade-day {{dayCls}}" style="position:absolute;left:0;top:0;width:390px;height:var(--H);pointer-events:none" aria-hidden="true"></div>
-  <div class="sweep" style="position:absolute;left:0;top:0;width:390px;height:600px" aria-hidden="true"></div>
+  <div class="{{sweepCls}}" style="position:absolute;left:0;top:0;width:390px;height:600px" aria-hidden="true"></div>
   <div class="{{shadeCls}}" style="position:absolute;left:0;top:0;width:390px;height:var(--H);transition:opacity .4s" aria-hidden="true"></div>
 
   <div class="glass" style="position:absolute;left:16px;right:16px;top:20px;height:60px;border-radius:18px;display:flex;align-items:center;gap:10px;padding:0 8px;z-index:5">
@@ -2548,7 +2551,7 @@ class Component extends DCLogic {
       tx, fan: s.fan, fanAria: s.fan ? 'true' : 'false', langFlag: flags[s.lang], menu: s.menu, menuItems,
       langs: ['tk', 'ru', 'tr'].map((l, i) => ({ flag: flags[l], name: names[l], delay: (i * 0.07).toFixed(2), cls: l === s.lang ? 'c-on' : 'c-off', pick: () => this.setState({ lang: l, fan: false }) })),
       isMain: pg === 'main', isPage: pg !== 'main', isServers: pg === 'servers', isSpeed: pg === 'speed', isSettings: pg === 'settings', isKey: pg === 'key', isInfo: pg === 'info',
-      shadeCls: pg === 'main' ? 'shade' : 'shade-pg', pageTitle: titles[pg] || '',
+      shadeCls: pg === 'main' ? 'shade' : 'shade-pg', sweepCls: pg === 'main' ? 'sweep' : 'sweep sw-off', pageTitle: titles[pg] || '',
       testText: s.testing ? tx.testing : tx.test, rows, opts,
       isWait: s.st === 'wait', isOn: on, notOn: !on,
       ringCls: 'ring' + (s.st === 'wait' ? ' ring-fast' : ''), coreCls: 'core-' + s.st, powerLabel: on ? tx.pwOn : tx.pwOff,
