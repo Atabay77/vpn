@@ -14,6 +14,15 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**10. Termux test sonucu (telefon, VPN kapalı, Xray 26.11.9 android/arm64, 33 Premium kod)** — ASIL BULGU
+- 1) Ortak Xray, kod × 5 adres = 165 bağlantı aynı anda: neredeyse hepsi «zaman» (7 sn'de cevap yok), hiçbir adreste ms yok.
+- 2) Her kod ayrı Xray (tek tek, gstatic): 8 VLESS'in 8'i ms (156–423), hysteria2 8/10/12/14/16 ms (159–299), ss 22/24 ms (192, 212);
+  diğer hysteria2 / ss «x» (TM'den çalışmıyor olabilir, Happ ekranında da sadece VLESS görünüyordu).
+- Sonuç: kodlar ve test adresi (gstatic) sorun değil. Sorun AYNI ANDA ÇOK ölçüm: TM interneti ~30 KB/s, 1.47.74'ten beri Premium
+  «hepsi birden» (`State.par(0, n) = n`) ölçülüyor → hat tıkanıyor, hepsi zaman aşımı. Happ birkaç tane birden ölçüyor.
+- Sonraki ölçüm: `--par` modu eklendi (ortak Xray, gstatic, aynı anda 33 / 8 / 4) → programdaki paralellik sayısı buna göre seçilecek.
+
+
 **9. Termux testi için dosya taşıma denemeleri**
 - Termux'ta github.com / raw.githubusercontent.com açılmadı (VPN kapalı da, Happ açık da: «Could not resolve / connect»).
 - Ön VPS 45.92.160.234'te geçici `python3 -m http.server 8099` (`/root/tmt`): Termux'tan erişiliyor ama hız ~33 KB/s,

@@ -9,6 +9,7 @@ ve bu sunucularda çalışıyor, görülür.
 Kullanım (Termux):
   python tm_ping_test.py prem.txt            # abonelik dosyası (base64 ya da düz)
   python tm_ping_test.py prem.txt --tek      # her kodu AYRI Xray ile de dene (programın 2. yöntemi)
+  python tm_ping_test.py prem.txt --par      # ortak Xray, aynı anda 33 / 8 / 4 ölçüm karşılaştırması
 Çıktı ekranda + tm_ping_sonuc.txt (bu dosyayı gönder).
 """
 import base64, json, os, socket, subprocess, sys, time, urllib.parse as U
@@ -140,9 +141,39 @@ def run_cfg(cfg, tag):
     return pr
 
 
+def parlar(codes, say):
+    """Ortak Xray, sadece gstatic, aynı anda N ölçüm (programda Premium hepsi birden = 33)."""
+    ins, outs, rules, ok = [], [], [], []
+    for i, c in enumerate(codes):
+        try: ob = outbound(c)
+        except Exception: continue
+        ob["tag"] = f"o{i}"; outs.append(ob); ok.append(i)
+        ins.append({"tag": f"i{i}", "protocol": "dokodemo-door", "listen": "127.0.0.1", "port": BASE + i,
+                    "settings": {"address": "www.gstatic.com", "port": 80, "network": "tcp"}})
+        rules.append({"type": "field", "inboundTag": [f"i{i}"], "outboundTag": f"o{i}"})
+    outs.append({"tag": "direct", "protocol": "freedom"})
+    cfg = {"log": {"loglevel": "warning"}, "inbounds": ins, "outbounds": outs, "routing": {"domainStrategy": "AsIs", "rules": rules}}
+    NS = [len(ok), 8, 4]; tab = {}; sure = {}
+    for n in NS:
+        pr = run_cfg(cfg, f"par{n}"); t0 = time.time()
+        with ThreadPoolExecutor(n) as ex:
+            for i, v in zip(ok, ex.map(lambda i: measure(BASE + i, "www.gstatic.com", "/generate_204"), ok)): tab[(n, i)] = v
+        sure[n] = int(time.time() - t0); pr.terminate(); time.sleep(1)
+        say(f"  aynı anda {n}: bitti, {sure[n]} sn, ms alan: {sum(isinstance(tab[(n, i)], int) for i in ok)}/{len(ok)}")
+    say("\n== 3) ORTAK Xray, aynı anda N ölçüm (gstatic) ==")
+    say("#  proto     " + " | ".join(f"N={n}".ljust(7) for n in NS) + " | ad")
+    for i in ok:
+        say(f"{i:<2} {codes[i].split('://')[0][:9]:<9} " + " | ".join(str(tab[(n, i)]).ljust(7) for n in NS) + " | " + name(codes[i]))
+
+
 def main():
     if len(sys.argv) < 2: print(__doc__); return
     codes = codes_of(sys.argv[1]); tek = "--tek" in sys.argv
+    if "--par" in sys.argv:
+        out = open("tm_ping_par.txt", "w")
+        def say(*a):
+            s = " ".join(str(x) for x in a); print(s); out.write(s + "\n"); out.flush()
+        say("kod:", len(codes), "| saat:", time.strftime("%Y-%m-%d %H:%M:%S")); parlar(codes, say); return
     out = open("tm_ping_sonuc.txt", "w")
     def say(*a):
         s = " ".join(str(x) for x in a); print(s); out.write(s + "\n"); out.flush()
