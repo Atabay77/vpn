@@ -14,6 +14,12 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**21. Kanal yazısı: 1.47.51 → 1.47.83 kullanıcıya görünen yenilikler**
+- Kullanıcı: 1.47.51'den bu sürüme geçenler için sadece onları ilgilendiren yenilikler (kanal metni).
+- Kaynak: `git log` (1.47.52–1.47.83 commit başlıkları) + `subbot.py` `APP_AI_RULES` sürüm satırları. Admin/bot içi işler, ara sürümlerde
+  çıkıp sonra düzelen hatalar (1.47.63–71 kutu/fon denemeleri, 1.47.72–76 ölçüm denemeleri) yazılmadı; sadece 1.47.51'e göre net fark.
+- Kod değişikliği yok.
+
 **20. APK 1.47.83 — her kullanıcının profilinde sürümü (herkes görür)**
 - Kullanıcı: «Bütün kullanıcıların profilinde kullandığı sürüm yazılı olmalıydı ve herkes birbirininkini görebilmeliydi».
 - Bulgu: profil satırı «Türkmen VPN v…» 1.47.55'ten beri var, ama sürüm sadece o kişinin Global chat'te yüklü son mesajından (`q.v`) okunuyordu →
