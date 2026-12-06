@@ -14,6 +14,26 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**39. Bot: Global chat — argo küfür, cümle içindeki kod, kurucunun chat emri; susturma 2 saat** (sadece `subbot.py`)
+- Kullanıcı (2 ekran): «İjn skeyin vpn gou isledayin» (küfür) ve «HUUSC sy kody kim yaza…» (kod) susturulmadı; kurucu chatte «küfür etti» deyince AI
+  yardım etmeye çalıştı. «Susturma 2 saat olsun; anlamını anlayabilmeli, ona göre kısıtlama vermeli.»
+- Sebepler: (1) `GCHAT_BAD` Latin harfli fonetik yazımı bilmiyordu; `gmod_ai` istemi «anlamadığın kelimeyi işaretleme» diyordu; (2) kod sadece «TM-XXXXX»
+  ya da mesajın tamamı kodsa yakalanıyordu; (3) AI bağlam mesajlarını kimliksiz görüyor, kurucunun sözü emir değil soru gibi gidiyordu.
+- Düzeltme:
+  1. `GM_MUTE` 4 → 2 saat (`GAI_RULES`, `APP_AI_RULES` metinleri de).
+  2. `GCHAT_BAD` + `s[iy]?k[eéý][yý]?[iı]n` («skeyin/sikeýin»), `sik[eé]r[iı][mn]`, `naxuy`, `pizd/pyzd`, `blyat/blyad`, `suka`, `gandon`, `jalap`, `mudak`, `pidor`,
+     `eblan`, `ejeni sik…` — «siksen», «ejeni söýýärin», «pizza», «sekiz» dokunulmuyor (test edildi).
+  3. `gmod_ai` istemi: Latin harfli fonetik Türkmence/Rusça küfür örnekleri, cümle içindeki küfür de küfür; «anlamadığın kelime» istisnası kaldırıldı
+     (kelime mesajda geçmeli kuralı duruyor).
+  4. `gm_refin`: mesajdaki 5 karakterlik kelime gerçek bir kullanıcının davet kodu (`app_ref_code`, 10 dk önbellek `gm_refcodes`) ise ve büyük harf / rakam
+     ya da mesajda «kod» geçiyorsa → «code».
+  5. Kurucu emri (`OWN_MUTE_RE`: küfür / sögdi / sustur / sesini öçür / mute / kod paylaştı / 18+ / ahlaksyz / ругал…): kurucu bir mesaja yanıt verirse
+     ya da mesajda kişinin nick'i geçerse (son 30 dk, `RUN["g_recent"]`) → o kişi hemen 2 saat susturulur, mesajı silinir; sebep hedef mesajda bulunan
+     (`gm_hard`), yoksa kurucunun sözünden (kod / 18+ / küfür). AI o emre ayrıca cevap vermez (`gai_skip`). Kurucu/admin hedef olamaz.
+     `GAI_RULES`: kurucunun sözü emirdir; kim olduğu belli değilse «Kim? Habaryna reply edip ýaz» der. `/aiban`'da «👑 Senin emrin (chat'te)».
+- Test: 14/14 (argo küfür, cümle içi kod, küçük harf + «kod», normal cümle değil, yanıtla/nick ile emir, AI cevap vermez, kod sebebi, adi mesaj emir değil,
+  kurucu susturulmaz, AI anlamdan buluyor); önceki testler 20/20, 4/4, 13/13, 5/5, 15/15, 24/24.
+
 **38. APK 1.47.90 — VPN kapatıp açınca aynı sunucuya bağlanmıyor (son 3 sunucu atlanır)**
 - Kullanıcı: «VPN'i kapatıp açınca aynı sunucuya tekrar bağlanmasın; 3 kez başka sunucuya bağlansın, ondan sonra yine aynı sunucuya bağlanabilir.»
 - Varsayım (söylendi): kural sadece otomatik seçimde (Awtomatik / Free / Premium / PUBG otomatik); elle seçilen sunucuya doğrudan bağlanır.
