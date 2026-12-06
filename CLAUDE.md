@@ -1,5 +1,9 @@
 # Çalışma notları (kullanıcının kalıcı istekleri)
 
+**Yeni oturum: önce `docs/devir.md` oku.** İçinde VPS'ler (baza 23.95.197.251, ön VPS 45.92.160.234, eskiler), servisler/portlar,
+VPS komutları, derleme ortamı (`tools/android_ortam.sh`), imza anahtarı + SUB_URL'nin yeri (Drive gizli klasörü; depoda yok),
+yayın adımları, kod haritası ve açık işler var. Altyapı değişince o dosyayı da güncelle.
+
 ## Dosya teslimi
 - **APK her zaman GitHub `apk` dalından link olarak verilir** (sohbete dosya olarak GÖNDERME — Claude uygulaması
   dosyayı kendi içinde indiriyor, ilerleme görünmüyor):

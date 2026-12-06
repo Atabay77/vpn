@@ -1,0 +1,104 @@
+# Türkmen VPN — devir notu (yeni sohbet için)
+
+Son güncelleme: 6 Aralık 2026 (APK 1.47.74). Yeni oturumda önce `CLAUDE.md` (kalıcı kurallar), sonra bu dosya.
+**Depo herkese açık:** şifre, imza anahtarı, abonelik linki (API anahtarlı), VPS root şifreleri BURAYA YAZILMAZ.
+
+## 1. Sunucular
+
+| IP | Rol | Üzerinde çalışan | Not |
+|---|---|---|---|
+| **23.95.197.251** | **Baza** (ana VPS) | Telegram bot: systemd `subbot` → `/root/subbot.py`, veri `/root/subbot.json`; habar serweri (relay): systemd `tvrelay` → `/opt/tvrelay/relay.py`, port **8090**, veri `/var/lib/tvrelay` | Bütün veri burada. TM'den VPN'siz açılıyor. `/root/env.txt` (bot gizli ayarları) ve `/root/drive-sa.json` (Drive servis hesabı) gizli: okuma, paylaşma. |
+| **45.92.160.234** | **Ön VPS** (2 Aralık 2026'dan beri) | `tvfwd`: çekirdek iptables DNAT :8090 → 23.95.197.251:8090; `tvapk` :8091 ve `tvapk80` :80 (APK + web sitesi, `/opt/tvapk`); APK'lar `/root/apk` | Veri tutmaz, istenince değiştirilir. Python yönlendirici (tvrelay UPSTREAM) geri konmaz. |
+| 81.26.177.63 | Eski ön VPS | turkmenvpn.ru (Caddy → 8091) | turkmenvpn.ru TM'de engelli, kullanılmıyor. Uygulamada hâlâ yedek adres (SEEDS). |
+| 51.250.91.150 | Daha eski APK/site sunucusu | apk_srv :8091 | Kullanılmıyor. |
+| 144.31.5.17:5051 | happvpn paneli (üçüncü taraf) | Kod kaynağı (abonelik) | Bizim sunucumuz değil. |
+| 23.26.0.128, 85.198.90.231 | Eski VPS'ler | — | Kullanıcı sohbette root şifrelerini yazmıştı: o şifreleri ASLA kullanma / tekrarlama. |
+
+### Akış
+- Telefon → `http://45.92.160.234:8090` (ön VPS, çekirdek DNAT) → `23.95.197.251:8090` (relay) ↔ bot (aynı VPS).
+- Relay adresi uygulamaya abonelik dosyasındaki `#tvrel:` satırıyla gelir. Bot yazar, botta ayarı: 📡 Habar serweri →
+  🌐 Öňdäki VPS-i çalyş → `http://IP:8090` (ya da 🗄 Baza). Ön VPS düşerse bot telefonları otomatik bazaya geçirir ve owner'a yazar.
+- Uygulamadaki sabit yedek adresler (`Sub.kt` SEEDS): `http://23.95.197.251:8090`, `http://81.26.177.63:8090`.
+- Abonelik dosyası (kodlar + `#tv…` meta satırları) Google Drive'da. Bot servis hesabıyla yazar, uygulama `SUB_URL`
+  ile okur (googleapis + API anahtarı, derlemede koda gömülür).
+- Diğer kanallar: Firestore (`Fs.kt`, `Chat.kt`, `#tvfs:` meta; TM'de VPN'siz açılır: Global chat fotoğrafı, DM) ve FCM bildirimleri (`Push.kt`).
+- İndirme adresi (kullanıcıya / AI'ya): `da.gd/tmvpn2` → sites.google.com. github.com ve raw.githubusercontent.com TM'de VPN'siz açılmıyor.
+
+## 2. VPS komutları (Termius, `sudo -i`)
+- **Yeni ön VPS** (her şey tek komutla: DNAT, APK, site, kontrol):
+  `curl -fsSL https://raw.githubusercontent.com/Atabay77/vpn/claude/inceleme-aagn5q/tools/on_vps_kur.sh | sh`.
+  Sonra botta 📡 Habar serweri → 🌐 Öňdäki VPS-i çalyş → `http://IP:8090`. Kontrol (Termux, VPN kapalı): `curl -m 10 http://IP:8090/health`.
+- Çekirdek yönlendirme ayrıca: `tools/on_nat.sh` (geri almak: `| sh -s geri`).
+- Baza relay kurma/güncelleme: `curl -fsSL https://raw.githubusercontent.com/Atabay77/vpn/claude/inceleme-aagn5q/relay/kur.sh | sh`.
+- APK + site dağıtıcı: `relay/apk_kur.sh` (aynı curl biçimi). `/root/apk` içindeki en yeni sürümü verir (yeni dosyayı 90 sn sonra görür).
+  Tam cevapta `Accept-Ranges` göndermez (CLAUDE.md: «paket geçersiz» sorunu).
+- APK'yı VPS'e koymak: `mkdir -p /root/apk && curl -fL -o /root/apk/TurkmenVPN-<SÜRÜM>.apk https://raw.githubusercontent.com/Atabay77/vpn/apk/TurkmenVPN-<SÜRÜM>.apk`.
+  VPS'teki sürümü görmek: `ls /root/apk`.
+- **Botu yeni VPS'e taşıma:** bot her 6 saatte Telegram'a `Backup_YYYY-MM-DD_HHMM.zip` gönderir. Zip'i yeni VPS'e koy, sonra
+  `bash bot_kur.sh Backup_....zip` (`relay/bot_kur.sh`). Eski VPS'teki bot kendini durdurur.
+- **Bot güncelleme:** kullanıcı `subbot.py`'yi Telegram'da bota dosya olarak gönderir (bot «subbot» adlı dosyayı tanır).
+  Ona hem dosya gönderilir hem link verilir: `https://raw.githubusercontent.com/Atabay77/vpn/claude/inceleme-aagn5q/subbot.py`.
+- Teşhis:
+  - chat / admin yavaş → önce `docs/chat_yavaslik.md`; `tools/diag_chat.sh`, botta `/chathiz`;
+  - bot CPU → `tools/prof_bot.sh`;
+  - TM'den hangi veri merkezine erişiliyor → `tools/tm_vps_test.sh` (Termux, VPN kapalı).
+
+## 3. Derleme ve yayın (APK)
+**Ortam** (temiz oturumda bir kez, ~15–20 dk): `cd /home/user/vpn && sh tools/android_ortam.sh`.
+Kurulanlar: Android SDK `/opt/android-sdk` (platform 35, build-tools 35.0.0, NDK 27.2.12479018) ve `android/app/libs/libv2ray.aar`.
+libv2ray, Xray çekirdeğidir; `2dust/androidlibxraylite` kaynağından gomobile ile derlenir. Depoda yok.
+
+**Gizliler** (depoda YOK; scratchpad'e koy, `S=<scratchpad>`):
+- **İmza anahtarı:** Google Drive'daki gizli klasör «TurkmenVPN-yedek (gizli — paylasmayin)».
+  - İçinde: `yol2.jks`, `yol2-pass.txt`, `BUILD-NOTLAR.txt`, `sub-url.txt`.
+  - Drive bağlayıcısıyla indir: `$S/sign/yol2.jks` ve `$S/sign/pass.txt`. Alias `yol`.
+  - Sertifika SHA-256: `38:D5:32:22:70:90:30:11:BD:B2:46:C0:E6:29:9E:A7:93:48:E4:F6:2A:5F:2B:D4:90:FD:7F:5F:7D:DC:AE:26`.
+    APK'da `apksigner verify --print-certs` ile aynı olmalı.
+  - Bu anahtar kaybolursa telefonlar güncellenemez. Yeni anahtar ÜRETME, Drive'dan al.
+- **SUB_URL** (programın abonelik linki):
+  - Kaynak: aynı klasördeki `sub-url.txt`, ya da botta «🔗 Programın dosya linki».
+  - Koy: `$S/sign/sub.txt`.
+  - Koda, depoya, commit mesajına, kullanıcıya giden metne yazılmaz.
+
+**Derleme** (sürüm: `android/app/build.gradle.kts` → `versionCode` +1, `versionName`; paket `tm.yol.app`):
+```
+cd /home/user/vpn/android && ANDROID_HOME=/opt/android-sdk SIGN_KEYSTORE=$S/sign/yol2.jks SIGN_PASS="$(cat $S/sign/pass.txt)" \
+  SIGN_ALIAS=yol SUB_URL="$(tr -d '\n' < $S/sign/sub.txt)" ./gradlew --no-daemon -q :app:testReleaseUnitTest :app:assembleRelease
+```
+- Çıktı: `android/app/build/outputs/apk/release/app-universal-release.apk` (tek universal APK).
+- Test sonucu: `android/app/build/test-results/testReleaseUnitTest/*.xml`. 1.47.74'te 76 test, 0 hata.
+
+**Yayın** (`apk` dalı orphan: tek commit, içinde sadece en son APK + `SHA256.txt` + `README.txt`; force push serbest):
+```
+cd /home/user/vpn && git fetch origin apk && git worktree add -B apk $S/apkwt origin/apk     # ilk kez
+cd $S/apkwt && git rm -q *.apk && cp /home/user/vpn/android/app/build/outputs/apk/release/app-universal-release.apk TurkmenVPN-$V.apk \
+  && sha256sum TurkmenVPN-$V.apk > SHA256.txt && sed -i -E "s/1\.47\.[0-9]+/$V/g" README.txt \
+  && git add -A && git commit -q --amend -m "TurkmenVPN $V" && git push -q -f origin HEAD:apk
+```
+- Sonra iki linki curl ile indir, SHA-256'yı karşılaştır (CLAUDE.md'deki iki link). CDN aynı ad yeniden yüklenince birkaç dakika eskisini verebilir: eşleşene kadar bekle.
+- Her program değişikliğinde `subbot.py`'deki `APP_AI_RULES`'ı da güncelle ve `subbot.py`'yi gönder.
+
+## 4. Kod haritası
+- `android/app/src/main/assets/ui/main.dc.html` + `app.js`: bütün ekranlar (WebView). Şablon kayıp, doğrudan bu dosyalar düzenlenir.
+- `android/app/src/main/java/tm/yol/vpn/`:
+  - `Main.kt` (ekran ↔ Kotlin köprüsü, ölçüm başlatma), `Svc.kt` (`object State`: ping/grup/ölçüm sırası, VPN servisi),
+    `Pinger.kt` (tek Xray çekirdeğiyle toplu ms ölçümü), `Cfg.kt` (abonelik satırı → Xray JSON; DNS tcp-first).
+  - `Sub.kt` (abonelik indirme, `#tvy` çözme, Premium zarfı, SEEDS), `Msg.kt` (bot ile haberleşme), `Chat.kt` / `Fs.kt`
+    (Firestore: Global chat foto, DM), `Push.kt` (FCM), `Lic.kt` (key), `Dev.kt` (cihaz parmak izi / klon), `Ec.kt` (DM anahtarı).
+  - `Probe.kt` (TM internetinden kod testi), `Reach.kt` (VPN'siz açılan servisler), `Speed.kt`, `Stats.kt`, `Upd.kt` (güncelleme indirme),
+    `Tile.kt` (bildirim paneli düğmesi), `Lang.kt` (tm/ru/tr), `Snd.kt`, `Views.kt`, `Dns.kt`.
+- Testler `android/app/src/test/...` (Robolectric). Önemli korumalar: `CfgTest.dnsTcpFirst`, `MeasureOrderTest`, `PremFirstTest`, `PingerTest`.
+- `subbot.py` (~14.8k satır, tek dosya bot):
+  - `APP_AI_RULES`: programın «Admine ýaz» AI'sı, bölümleri ÝYGY SORAGLAR + FAKTLAR;
+  - `CMD_HELP`: `/vpn` listesi;
+  - `app_fail_ok`: hangi sürümün n/a (-1) raporu sayılır;
+  - `hunt_*`: kod avı;
+  - relay okuma / gönderme.
+- `relay/`: `relay.py` (habar serweri, `/health` silinmez), `apk_srv.py`, `site/` (web sitesi), `kur.sh`, `apk_kur.sh`, `bot_kur.sh`.
+- `tools/`: VPS kurulum / teşhis betikleri, `android_ortam.sh` (derleme ortamı). `tmtest.py`: Termux'ta TM test programı.
+- `docs/`: `chat_yavaslik.md`, `tm_acik_siteler.md`, bu dosya.
+
+## 5. Açık işler (6 Aralık 2026)
+- 1.47.74 (Premium önce ölçülür, ölçülmeyene -1 yazılmaz): kullanıcı cihazda henüz onaylamadı.
+- Davet kodu yazınca bazen «Barlanýar…»da takılı kalıyor: inceleniyor (6 Aralık).
+- Web sitesi (barındırma / tasarım): yarım. Site şu an ön VPS :80'de (`relay/site`).
