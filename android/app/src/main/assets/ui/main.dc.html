@@ -280,7 +280,9 @@ html .gb-me .gnm,html .gb-me .gnm>span{color:rgba(255,255,255,.82)!important}htm
 .psh{will-change:transform}
 /* 1.47.68: käbir telefonlarda (GPU) sanawdaky gutularyň fony zolak-zolak ýitýär. Sahypalarda (.pg) gutular dury däl (öňki reňk garaňky fonuň üstünde hasaplandy), kölegesiz; fon suraty hereketsiz we gizlin gündiz gatlagy çyzylmaýar */
 html.ph-m{--pnlO:linear-gradient(135deg,#0B3B41,#06252B)}html.ph-s{--pnlO:linear-gradient(135deg,#37240E,#1B1207)}html.ph-n{--pnlO:linear-gradient(135deg,#132048,#080D23)}
-html[class*="ph-"] .glass,html[class*="ph-"] [style*="background:rgba(8,24,17,.93)"]{background:var(--pnlO)!important;box-shadow:none!important}   /* 1.47.70: baş sahypada hem (Global chat, birikme kartlary) */
+html[class*="ph-"] .pg .glass,html[class*="ph-"] .pg [style*="background:rgba(8,24,17,.93)"]{background:var(--pnlO)!important;box-shadow:none!important}
+/* 1.47.71: baş sahypanyň aşaky kartlary (Global chat, Serwer saýla, birikme) — hemişe dury «aýna» (eýesiniň islegi); öň käte gutuly görünýärdi */
+html .ayna,html[class*="ph-"] .ayna{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
 .c-bg,.c-day{animation:none!important}.c-day:not(.day-on){display:none}
 
 </helmet>
@@ -429,7 +431,7 @@ html[class*="ph-"] .glass,html[class*="ph-"] [style*="background:rgba(8,24,17,.9
           </div>
         </div>
       </sc-if>
-      <button onClick="{{goGlobal}}" class="warn tap" aria-label="{{tx.p_global}}" style="min-height:62px;width:100%;border-radius:14px;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;box-sizing:border-box;background:rgba(8,24,17,.93);border:1px solid rgba(111,219,156,.6);box-shadow:0 6px 20px rgba(0,0,0,.45);cursor:pointer;text-align:left;color:#F3E7D0">
+      <button onClick="{{goGlobal}}" class="warn tap ayna" aria-label="{{tx.p_global}}" style="min-height:62px;width:100%;border-radius:14px;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;box-sizing:border-box;background:rgba(8,24,17,.93);border:1px solid rgba(111,219,156,.6);box-shadow:0 6px 20px rgba(0,0,0,.45);cursor:pointer;text-align:left;color:#F3E7D0">
         <span style="flex-grow:1;min-width:0;display:flex;flex-direction:column;gap:3px">
           <span style="display:flex;align-items:center;gap:6px;font-size:9px;font-weight:800;letter-spacing:.14em;color:#6FDB9C"><span class="livedot"></span>{{gHead}}</span>
           <sc-for list="{{ticker}}" as="tc" hint-placeholder-count="2"><span class="tkl" style="display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span style="font-weight:800;color:{{tc.c}}">{{tc.n}}:</span> {{tc.t}}</span></sc-for>
@@ -438,7 +440,7 @@ html[class*="ph-"] .glass,html[class*="ph-"] [style*="background:rgba(8,24,17,.9
       </button>
     </div>
     <sc-if value="{{isOn}}" hint-placeholder-val="{{false}}">
-      <div class="glass card-up" style="position:absolute;left:16px;right:16px;bottom:14px;border-radius:18px;padding:8px 10px;display:flex;flex-direction:column;gap:5px;box-sizing:border-box">
+      <div class="glass card-up ayna" style="position:absolute;left:16px;right:16px;bottom:14px;border-radius:18px;padding:8px 10px;display:flex;flex-direction:column;gap:5px;box-sizing:border-box">
         <div style="font-size:9px;font-weight:800;letter-spacing:.16em;color:#E0B04A">{{tx.from}}</div>
         <div style="display:flex;align-items:center;gap:8px">
           <img class="flg" src="img/flags/tm.svg" alt="" style="width:24px;height:24px">
@@ -468,7 +470,7 @@ html[class*="ph-"] .glass,html[class*="ph-"] [style*="background:rgba(8,24,17,.9
       </div>
     </sc-if>
     <sc-if value="{{notOn}}" hint-placeholder-val="{{true}}">
-      <button onClick="{{goServers}}" class="{{homeCls}}" style="position:absolute;left:16px;right:16px;bottom:24px;height:66px;border-radius:18px;display:flex;align-items:center;gap:12px;padding:0 14px;cursor:pointer;text-align:left">
+      <button onClick="{{goServers}}" class="{{homeCls}} ayna" style="position:absolute;left:16px;right:16px;bottom:24px;height:66px;border-radius:18px;display:flex;align-items:center;gap:12px;padding:0 14px;cursor:pointer;text-align:left">
         <span style="width:40px;height:40px;border-radius:20px;border:2px solid #E0B04A;display:flex;align-items:center;justify-content:center;font-size:20px;background:#0B2117;flex-shrink:0;overflow:hidden"><sc-if value="{{offCard.hasFc}}" hint-placeholder-val="{{false}}"><img class="flg" src="img/flags/{{offCard.fc}}.svg" alt="" style="width:36px;height:36px"></sc-if><sc-if value="{{offCard.noFc}}" hint-placeholder-val="{{true}}">{{offCard.f}}</sc-if></span>
         <span style="flex-grow:1;display:flex;flex-direction:column;gap:2px;min-width:0">
           <span style="font-size:9px;font-weight:800;letter-spacing:.16em;color:#6FDB9C">{{tx.sv_pickL}}</span>
