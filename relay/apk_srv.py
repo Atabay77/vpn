@@ -31,7 +31,8 @@ def apks():
             if x.lower().endswith(".apk") and os.path.isfile(f) and x not in out: out[x] = f
     return out
 def vkey(name):
-    m = re.search(r"(\d+)\.(\d+)(?:\.(\d+))?", name)
+    # 6.12.2026: diňe 1.47.90 görnüşi — «45.92.160.234» (IP-li faýl ady) iň täze wersiýa diýlip berilýärdi
+    m = re.search(r"(?<![\d.])([1-9])\.(\d{1,3})(?:\.(\d{1,3}))?(?!\.?\d)", name)
     return tuple(int(g or 0) for g in m.groups()) if m else ()
 def newest():
     """1.47.17: iň täze — faýl adyndaky wersiýa boýunça (SFTP köne senäni saklap bilýär); ýaňy ýazylýan (90 s) faýl alynmaýar (ýarym ýüklenen bolmasyn)."""

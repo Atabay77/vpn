@@ -3130,6 +3130,12 @@ def app_publish(abi, ver, data):
     app_sync(True)
     return fid
 
+VER_OK = re.compile(r"[1-9]\.\d{1,3}(?:\.\d{1,3})?")   # 6.12.2026: dogry wersiýa (1.47.90) — IP (45.92.160.234) wersiýa däl
+VER_FIND = re.compile(r"(?<![\d.])([1-9]\.\d{1,3}(?:\.\d{1,3})?)(?!\.?\d)")   # tekstde / faýl adynda: öň-yzynda san ýa-da «.san» ýok
+def ver_ok(v):
+    """6.12.2026: «45.92.160» (VPS IP-siniň bölegi) wersiýa diýlip okalýardy → zorunlu täzelenme hemmäni kilitledi. Diňe 1.47.90 görnüşi."""
+    return bool(VER_OK.fullmatch(str(v or "")))
+
 def apk_head_ver(url, fn=False):
     """1.45.4: sabit salgy (meselem http://IP:8091/TurkmenVPN.apk) — serwer häzir haýsy faýly berýär: Content-Disposition-dan wersiýa.
     1.47.17: fn=True — (wersiýa, faýl ady)."""
@@ -3138,7 +3144,7 @@ def apk_head_ver(url, fn=False):
         with urllib.request.urlopen(req, timeout=12) as r:
             cd = r.headers.get("Content-Disposition") or ""
         m = re.search(r'filename="?([^";]+)', cd)
-        mv = re.search(r"(\d+\.\d+(?:\.\d+)?)", m.group(1)) if m else None
+        mv = VER_FIND.search(m.group(1)) if m else None   # 6.12.2026: IP-li faýl ady wersiýa däl
         v_ = mv.group(1) if mv else None
         return (v_, m.group(1).strip() if v_ else None) if fn else v_
     except Exception as e:
@@ -3198,7 +3204,7 @@ def app_min_ver(cfg):
     «minv» = "0" — öçük (hemme wersiýa işleýär)."""
     if str(cfg.get("minv") or "") == "0": return None
     vs = [str(u.get("ver") or "") for u in (cfg.get("upd") or {}).values()] + [str((cfg.get("upd_link") or {}).get("ver") or "")]
-    vs = [v for v in vs if re.fullmatch(r"\d+(\.\d+)+", v)]
+    vs = [v for v in vs if ver_ok(v)]   # 6.12.2026: «45.92.160» ýaly nädogry wersiýa — hasap däl (hemmäni kilitleýärdi)
     if not vs: return None
     top = max(vs, key=_vk)
     return top if _vk(top) >= _vk(APP_XVER) else None
@@ -3217,7 +3223,8 @@ def app_upd_link_check():
     u0_ = str(ul_.get("url") or "")
     if not u0_ or DRIVE_ID_RE.search(u0_) or "drive.google." in u0_: return None
     # 1.47.26: öz serweriňizdäki islendik salgy (wersiýaly hem) — serwerdäki iň täze APK yzarlanýar (öň diňe «auto» bolsa)
-    lu_ = u0_ if apk_is_latest(u0_) else u0_.split("?")[0].rstrip("/").rsplit("/", 1)[0] + "/turkmenvpn.apk"
+    b0_ = u0_.split("?")[0].rstrip("/")
+    lu_ = u0_ if apk_is_latest(u0_) else (b0_ if re.fullmatch(r"https?://[^/]+", b0_) else b0_.rsplit("/", 1)[0]) + "/turkmenvpn.apk"   # 6.12.2026: ýolsuz salgy (http://IP) — «http://turkmenvpn.apk» bolýardy
     v_, fn_ = apk_head_ver(lu_, True); vk = lambda v: [int(x) if x.isdigit() else 0 for x in str(v or "0").split(".")]
     if v_ and v_ == str(ul_.get("ver")) and fn_ and fn_ != ul_.get("fn") and lu_ == u0_:   # 1.47.17: şol wersiýa, faýl ady täze (wersiýaly salgy üçin)
         mutate(lambda d: d.setdefault("app", {}).setdefault("upd_link", {}).update({"fn": fn_})); RUN["app_dirty"] = True; return None
@@ -3244,7 +3251,7 @@ def app_publish_link(link):
         t_ = t_ + " " + url_
     if url_ and not DRIVE_ID_RE.search(url_) and "drive.google." not in url_:
         fn_ = urllib.parse.unquote(url_.split("?")[0].rstrip("/").rsplit("/", 1)[-1])
-        mv = re.search(r"(?<![\d.])(\d+\.\d+(?:\.\d+)?)(?![\d.])", t_.replace(url_, " ")) or re.search(r"(\d+\.\d+(?:\.\d+)?)", fn_)
+        mv = VER_FIND.search(t_.replace(url_, " ")) or VER_FIND.search(fn_)   # 6.12.2026: «http://45.92.160.234» → «45.92.160» däl
         auto_ = False
         if not mv:   # 1.45.4: sabit salgy — wersiýany serwerden sora
             hv_ = apk_head_ver(url_)
@@ -3266,7 +3273,7 @@ def app_publish_link(link):
     except Exception as e: raise RuntimeError("Dosya açılamadı — Drive'da «Bağlantıya sahip olan herkes» olarak paylaş")
     name = meta.get("name", "")
     if not name.lower().endswith(".apk"): raise RuntimeError(f"Bu bir APK değil: {name}")
-    mv = re.search(r"(\d+(?:\.\d+)+)", name)
+    mv = VER_FIND.search(name)
     if not mv: raise RuntimeError(f"Dosya adında sürüm yok: {name} (ör. TurkmenVPN-1.3.apk)")
     # adında arm64 / arm32 varsa sadece o telefonlara gider (yarı boyut); yoksa herkese
     abi = "64" if re.search(r"arm64|v8a", name, re.I) else "32" if re.search(r"arm32|v7a|armeabi", name, re.I) else "all"
@@ -4402,6 +4409,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - 1.47.81: Serwerler sanawyndaky ms — ähli ulanyjylaryň telefonlarynyň soňky 20 minutdaky ortaça ms-i (VPN-e girmezden öň eýýäm görünýär, her minut täzelenýär). Premium-a derrew birikýär (garaşdyrmaýar). Global chatda: VPN kody / linki (happ, vless…), ID / telefon belgisi, TM-kod, sögünç, 18+ ýazan adamyň habary pozulýar we 1 sagat (1.47.84-den 4 sagat) ýazyp bilmeýär (sebäbi ýazylýar); nädogry bolsa adminlere ýazyň. Global chat AI soraglara derrew jogap berýär.
 - Global chat gözegçiligi (6.12.2026 düzedildi): VPN, serwer, ping, kod, Premium, başga VPN-iň ady barada gürrüň etmek, sorag bermek, şikaýat — GADAGAN DÄL, ses öçürilmeýär; diňe VPN kodunyň / linkiň özi (vless://, happ://…) gadagan. Ses öçürilende sebäbi anyk we diňe biri ýazylýar («sögünç» ýa-da «18+» — haýsysy bolsa şol). Ýalňyşlykda öçürilen bolsa: «Admine ýaz» arkaly ýazyň — eýesi barlap açýar.
 - Täze wersiýa bildirişinde (programma soraýan penjire, «Habarlar»-daky täze wersiýa habary) ýükleme salgysy HEMIŞE da.gd/tmvpn2 (6.12.2026-dan; öň käwagt IP salgy çykýardy). Şol salgy brauzerde VPN-siz açylýar.
+- «Täze wersiýa 45.92.160» / «Türkmen VPN 45.92.160» bildirişi (6.12.2026) — ÝALŇYŞLYKDY (serweriň IP salgysy wersiýa diýlip okaldy), düzedildi. Şeýle wersiýa ýok; iň täze wersiýa 1.47.89. Serwer görünmese programmany ýapyp açyň (ýa-da VPN-i öçürip-açyň) — sanaw täzelenýär.
 - 1.47.80: Premium serwerleriň ms-i gelmeýärdi — Free we Premium indi yzly-yzyna ölçülýär (Premium-ly telefonda ilki Premium); Premium ms görünmese täze wersiýany da.gd/tmvpn2-den guruň.
 - 1.47.79: Serwerler sahypasynda käbir setirleriň kutusy görünmeýärdi — düzedildi; Premium serwerleriň ms ölçegi birbada köp ölçeg sebäpli dykylýardy — çäklendirildi. Premium ms-i ýa-da kutular nädogry görünse — täze wersiýany da.gd/tmvpn2-den guruň.
 - 1.47.78: «Awtomatik» Free-de ulanyjylaryň iň köp hakykatdan ulanýan (internet geçýän) mugt kodlaryna birikýär — birnäçesi saklanýar we tötänleýin biri saýlanýar (hemmeler bir koda dykylmasyn); ol kodlar işlemese öňki ýaly iň çalt kod saýlanýar. Hususy hatda «Yza» düwmesi profil bilen hatyň arasynda aýlanyp galýardy — düzedildi. Premium ms-i gijä galýan bolsa — täze wersiýany da.gd/tmvpn2-den guruň.
@@ -6830,7 +6838,7 @@ APP_UPD_NEWS = "upd"   # 1.47.22: täze wersiýa habary (awtomatik — diňe şu
 def app_upd_news(ver):
     """1.47.22: täze wersiýa çykanda «Habarlar»-a özi habar goşýar (öňki awtomatik wersiýa habary aýrylýar)."""
     ver = str(ver or "").strip()
-    if not re.fullmatch(r"\d+(\.\d+)+", ver): return False
+    if not ver_ok(ver): return False
     def f(x):
         nw = [n_ for n_ in (x.get("news") or []) if n_.get("auto") != APP_UPD_NEWS]
         if any(n_.get("auto") == APP_UPD_NEWS and n_.get("v") == ver and APP_SITE in str(n_.get("x") or "") for n_ in (x.get("news") or [])): return False   # 6.12.2026: köne salgyly (IP) habar täzeden
@@ -7385,6 +7393,21 @@ async def post_init(app):
     try: fs_mode_sync()   # 1.41: baza VPS-de bolsa ilkinji soraglardan öň
     except Exception as e: log.info("fs mode: %s", e)
     await asyncio.to_thread(migrate_announce)
+    try:   # 6.12.2026: nädogry wersiýa («45.92.160» — IP) — upd_link / upd-dan we «Habarlar»-dan aýrylýar, sanaw täzeden
+        def fix_(x):
+            ch_ = False; ul_ = x.get("upd_link") or {}
+            if ul_.get("ver") and not ver_ok(ul_.get("ver")): ul_.pop("ver", None); ul_.pop("fn", None); ch_ = True
+            for k_, u_ in list((x.get("upd") or {}).items()):
+                if u_.get("ver") and not ver_ok(u_.get("ver")): x["upd"].pop(k_); ch_ = True
+            nw_ = [n_ for n_ in (x.get("news") or []) if not (n_.get("auto") == APP_UPD_NEWS and not ver_ok(n_.get("v")))]
+            if len(nw_) != len(x.get("news") or []): x["news"] = nw_; ch_ = True
+            return ch_
+        if app_mut(fix_):
+            RUN["app_dirty"] = True; vlog("🩹 Nädogry wersiýa (IP) aýryldy — zorunlu täzelenme kilidi açyldy")
+            try: await asyncio.to_thread(app_sync, True)   # derrew programlara
+            except Exception as e2: log.info("ver fix sync: %s", e2)
+            await notify_founders(app, "🩹 Sunucudaki sürüm yanlış okunmuştu (VPS IP'si «45.92.160» sürüm sanılmıştı) — silindi, kilit kalktı. Doğru sürüm VPS'ten yeniden okunacak.", silent=False)
+    except Exception as e: log.info("ver fix: %s", e)
     try:   # 6.12.2026: «Habarlar»-daky köne täze-wersiýa habary (http://IP salgyly) — da.gd/tmvpn2 bilen täzeden
         v_ = next((n_.get("v") for n_ in (app_cfg(load_db_ro()).get("news") or []) if n_.get("auto") == APP_UPD_NEWS and APP_SITE not in str(n_.get("x") or "")), None)
         if v_: await asyncio.to_thread(app_upd_news, v_)

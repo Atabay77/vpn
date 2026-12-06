@@ -14,6 +14,21 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**34. ACİL: «Täze wersiýa 45.92.160» — VPS IP'si sürüm sanıldı, zorunlu güncelleme herkesi kilitliyordu** (`subbot.py` + `relay/apk_srv.py`, APK yok)
+- Kullanıcı (ekran görüntüsü, 20:34): uygulamada «TÄZE WERSIÝA Türkmen VPN 45.92.160 — Tazele», botta `/tazelenme`: «Sunucu listesi sadece v45.92.160 ve üstünde
+  açılır», «Sunucudaki sürüm: 45.92.160». «Neden VPS'in IP'sini yazdı?»
+- Sebep: sürüm okuyan düzenli ifadeler gevşekti — `(\d+\.\d+(?:\.\d+)?)` IP adresinin ilk üç parçasını («45.92.160.234» → «45.92.160») sürüm sayıyor.
+  Olası iki yol (ikisi de kapatıldı): (a) yayın linki yolsuz gönderildi («http://45.92.160.234») → `app_publish_link` dosya adı yerine IP'den sürüm aldı;
+  (b) VPS'te adı IP içeren bir .apk → `apk_srv` onu «en yeni» seçip `Content-Disposition`'da verdi → `apk_head_ver` IP'yi sürüm okudu.
+  Zorunlu güncelleme açık olduğu için `app_force_ver` = 45.92.160 → 1.47.89 dahil herkes sunucu listesini göremiyordu.
+- Düzeltme: `VER_OK` / `VER_FIND` / `ver_ok()` — sürüm sadece «1.47.90» biçimi (tek haneli ana sürüm, önünde rakam/nokta yok, arkasında «.rakam» yok);
+  `apk_head_ver`, `app_publish_link`, Drive yayını bunu kullanıyor. `app_min_ver` geçersiz sürümü saymıyor (kilit hemen kalkar). `app_upd_news` geçersiz sürüm yazmaz.
+  Bot açılırken (`post_init`): `upd_link`/`upd`'den geçersiz sürüm, «Habarlar»dan o sürümün haberi silinir, uygulamalara hemen gönderilir, kurucuya bildirim.
+  VPS kontrolü: yolsuz link («http://IP») artık «http://IP/turkmenvpn.apk» soruyor (önce «http://turkmenvpn.apk» oluyordu).
+  `relay/apk_srv.py` `vkey`: IP'li dosya adı sürüm sayılmaz (VPS'e ayrıca kurulmalı). `APP_AI_RULES`: «45.92.160 bildirimi yanlıştı, en yeni 1.47.89».
+- Acil önlem (yeni subbot yüklenene kadar): botta `/tazelenme dur`.
+- Test: 13/13 (IP'ler sürüm değil, açılış onarımı, VPS kontrolü, publish_link, apk_srv); önceki testler 5/5, 15/15, 24/24.
+
 **33. Bot: yeni sürüm bildirimindeki link her zaman da.gd/tmvpn2** (sadece `subbot.py`, APK yok)
 - Kullanıcı: «Yeni sürüm geldiğinde herkese uygulama üzerinden bildirim girdiğinde link olarak her zaman da.gd/tmvpn2 sitesini kullansın, mutlaka.»
 - Bulgu: uygulama bildirimdeki linki `#tvsite`'tan (`app_site` → `site_url`) alıyor; `/vpsip` `site_url`'yi `http://<VPS IP>` yapıyordu,
