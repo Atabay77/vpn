@@ -14,6 +14,27 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**42. Bot: «skacat» (indirmek) küfür sayılıp susturulmuştu — düzeltildi** (sadece `subbot.py`)
+- Kullanıcı: «Bot skacat kelimesini küfür saymış ve sessize almış, indirmek anlamına geliyor».
+- Kontrol: bot filtresi (`GCHAT_BAD` / `gm_hard`) «skacat»ı yakalamıyor (test) → yakalayan AI. 39'da AI'a eklenen Latin harfli küfür örnekleri
+  («ijn skeyin», «sikeýin») AI'ı «skacat»a karıştırmış.
+- Çözüm (iki katman): `gmod_ai` istemine «skacat / skaçat / skachat / скачать / skacaý = indir, küfür değil; emin değilsen işaretleme»;
+  kod koruması `GM_AI_SAFE` — AI'ın bulduğu kelime bu listeye uyuyorsa susturma yok. Global chat AI'ı (GAI) için: `GAI_RULES`'a aynı not;
+  `app_gai_run`'da sebep «sögünç / 18+» ise, filtre bir şey bulmamışsa ve mesajda bu zararsız kelime varsa susturulmaz (log'a yazılır).
+  Kod / link susturması etkilenmez.
+- Test `t_sk2.py` 4/4 (skacat, Skaçat, скачать, skachat, skacaý → susturma yok; «skeyin» → susturulur; GAI yolu: skacat yok, küfür + kod linki var).
+  Eski testler: t_ban 15/15, t_own 24/24, t_own2 14/14, t_pl 20/20, t_fast 13/13.
+- Susturulan kişi: botta `/aiban` → o kişinin düğmesi ile susturma kaldırılır.
+
+**41. İnceleme (kod değişmedi, kullanıcı yarıda kesti): Premium'dan elle sunucu seçince «Birikdirilýär… Iň çalt serwer gözlenýär» sürekli dönüyor** (1.47.89)
+- Bulgu (`Svc.start`): bağlanma `synchronized(lock)` içinde. «Auto» arama (`bestFb` → `best` → `bestIn`: `topFirst` en çok 3 koda,
+  sonra en çok 6 koda 500 KB kontrol — her biri `fullAll` 16 sn bekleme + `runFull` 60 sn) TM internetinde dakikalar sürebilir; 1.47.90'da
+  `best()` son 3 sunucu yüzünden `bestIn`'i iki kez çalıştırabilir. Bu sırada elle sunucu seçilirse (`select` → `startVpn` → yeni `gen`)
+  yeni bağlantı eski aramanın bitmesini bekliyor; eski arama `gen` değiştiğini ancak arama bittikten sonra görüyor. Elle seçilen Premium
+  sunucu tek başına hemen bağlanıyor (`quick`, `freeOk` Premium'da hemen true) — yani sorun büyük ihtimalle bekleyen arama.
+- Önerilen düzeltme (APK, yapılmadı): arama `gen` değişince hemen dursun (`bestIn`/`topFirst` döngülerinde ve `Pinger.runFull` bekleme
+  döngüsünde iptal kontrolü). Kullanıcıya sorulacak: yeni APK (1.47.91) yapılsın mı.
+
 **40. Bot: Premium verme hızlandı — «🎁 Synap gör» artık «⏳ …»da beklemiyor** (sadece `subbot.py`, APK gerekmez)
 - Kullanıcı (ekran: Premium penceresinde deneme düğmesi «⏳ …»): «Bu premium verme çok fazla bekletiyor».
 - Sebep: `trialme` telefona Premium'u göndermeden önce `app_sync_now()` ile abonelik dosyasını BAŞTAN kuruyordu — `APP_LOCK` altında
