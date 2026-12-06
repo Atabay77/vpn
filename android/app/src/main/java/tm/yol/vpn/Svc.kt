@@ -122,7 +122,8 @@ object State {
      *  telefonda 10.255.255.255 ýer tutujy) ölçenmeýär — ekranda olsuz hem «—». Dönüş: [Premium + PUBG, Free]. */
     fun groups(all: List<Server>, ok: (Server) -> Boolean): List<List<Server>> {
         val xs = all.filter(ok)
-        return listOf(xs.filter { !it.game && it.hp !in Sub.free } + xs.filter { it.game }, xs.filter { !it.game && it.hp in Sub.free })
+        val pr = { s: Server -> s.hp !in Sub.free || s.hp in Sub.both }   // «both» (kanal kodlary) Premium bölüminde hem görünýär
+        return listOf(xs.filter { !it.game && pr(it) } + xs.filter { it.game }, xs.filter { !it.game && !pr(it) })
     }
     /** 1.47.74: birinji toparyň (Premium + PUBG) ähli serwerleri birden ölçülýär (nobat ýok); Free — 32-den, wagty sanyna görä. */
     fun par(i: Int, n: Int) = if (i == 0) minOf(maxOf(32, n), 128) else 32

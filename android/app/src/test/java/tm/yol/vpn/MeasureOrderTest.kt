@@ -21,6 +21,15 @@ class MeasureOrderTest {
         assertEquals(listOf(f1, f2), gs[1])
     }
 
+    @Test fun bothCodesWithPremium() {   // kanal kody iki bölümde hem — Premium bölüminde «…» galmasyn
+        val f1 = srv("1.0.0.1"); val b1 = srv("4.0.0.1"); val p1 = srv("3.0.0.1")
+        Sub.free = setOf(f1.hp, b1.hp); Sub.both = setOf(b1.hp)
+        try {
+            val gs = State.groups(listOf(f1, b1, p1)) { true }
+            assertEquals(listOf(b1, p1), gs[0]); assertEquals(listOf(f1), gs[1])
+        } finally { Sub.both = emptySet() }
+    }
+
     @Test fun lockedNotMeasured() {
         val f1 = srv("1.0.0.1"); val ph = Server("🇩🇪", "X", "t", "VLESS", "vless://x@10.255.255.255:900#Premium")   // Premium-syz telefondaky ýer tutujy
         Sub.free = setOf(f1.hp)
