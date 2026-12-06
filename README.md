@@ -39,5 +39,12 @@ En yeni kayıt en üstte.
   10 Shadowsocks. Ekranda ms çıkmayan Premium sunucular (Şwesiýa, Britaniýa, Latwiýa, Polşa…) hysteria2 olanlar.
 - Program hysteria2'yi destekliyor (`Cfg.kt` 39); Premium'da «…» görünmesinin sebebi henüz bulunmadı — kullanıcıya soruldu.
 
+**5. Kullanıcı: «Free kodlar ön VPS'e yazılıp oradan abonelik olarak veriliyor; Premium da Drive'dan alınıp ön VPS'e taşınsın»** (kod incelendi, değişiklik yok)
+- Kontrol: Premium kodlar zaten aynı yoldan gidiyor. `subbot.py` ~2955–2990: `pcodes` (Premium) → `app_prem_env` (#tvpv/#tvpk/#tvpb)
+  → `inner` → `app_y_line` (#tvy) → `meta` → `fs_write(..., "n/sub", ...)` = ön VPS / relay. Free kodlar (`fcodes`) aynı #tvy satırında.
+- Ön VPS'te ayrı bir «abonelik URL'si» yok (`relay.py`, `apk_srv.py` içinde `/sub` yok); telefon relay'den `n/sub` belgesini okur.
+- Drive'ın Premium'daki tek rolü: botun Premium kodlarını okuduğu kaynak (Free için kaynak Telegram kanalları / kod avı ne ise o).
+- Kullanıcıya kanıtla açıklandı; APK 1.47.75 linki verildi (kullanıcı «son sürüm 1.47.45» yazdı — muhtemelen 1.47.75, soruldu).
+
 **Açık soru (kullanıcıya soruldu):** «Premium kodları ön VPS'ten çekilsin» isteği tam olarak ne:
 botun Premium kaynağını Drive dosyası yerine başka bir yerden mi alması, yoksa Premium'da ms çıkmaması mı?
