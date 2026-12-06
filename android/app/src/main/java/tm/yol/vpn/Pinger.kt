@@ -22,6 +22,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 object Pinger {
     const val HOST = "www.gstatic.com"; const val PATH = "/generate_204"
     private val busy = AtomicBoolean(false)
+    /** 1.47.72: ölçäp bolmadyk serweriň sebäbi (kod açylmady / Xray açylmady) — State.pingAll muny why-a geçirýär (adminlere görünýär). */
+    val err = ConcurrentHashMap<String, String>()
 
     // 1.47.32: doly barlag — her serwer üçin goşmaça girişler: DNS (TCP 1.1.1.1:53 — VPN-iň DNS-i ýaly), çykyş ýurdy (ip-api), ýükleme tizligi (100 KB)
     const val CC_HOST = "ip-api.com"; const val CC_PATH = "/line/?fields=countryCode"
@@ -41,7 +43,7 @@ object Pinger {
     fun config(list: List<Server>, ports: IntArray, host: String = HOST, port: Int = 80, full: Boolean = false): Pair<String, Map<Int, Int>> {
         val ins = JSONArray(); val outs = JSONArray(); val rules = JSONArray(); val used = HashMap<Int, Int>()
         list.forEachIndexed { i, s ->
-            val ob = runCatching { Cfg.outbound(s.uri) }.getOrNull() ?: return@forEachIndexed
+            val ob = runCatching { Cfg.outbound(s.uri) }.onFailure { e -> err[s.key] = "kod: " + (e.message ?: e.javaClass.simpleName).take(120) }.getOrNull() ?: return@forEachIndexed   // 1.47.72: sebäbi görünsin
             ob.put("tag", "o$i"); outs.put(ob)
             val p0 = if (full) ports[i * STRIDE] else ports[i]
             ins.put(JSONObject().put("tag", "i$i").put("protocol", "dokodemo-door").put("listen", "127.0.0.1").put("port", p0)
@@ -278,7 +280,11 @@ object Pinger {
             pool.shutdownNow()
             return res
         } catch (e: Throwable) {
-            return if (res.isEmpty()) null else res
+            // 1.47.72: Xray açylmady (bir kod ýaramaz bolsa hemmesi) — öň null («meşgul») dolanýardy: pingAll 15 sn garaşyp, hiç setire
+            // netije ýazylmaýardy («…»). Indi boş netije — derrew köne usul (her serwer aýratyn); sebäbi adminlere görünýär.
+            val m = "Xray: " + (e.message ?: e.javaClass.simpleName).replace(Regex("\\s+"), " ").take(120)
+            list.forEach { if (!res.containsKey(it.key)) err[it.key] = m }
+            return res
         } finally {
             runCatching { core?.stopLoop() }
             busy.set(false)

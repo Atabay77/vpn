@@ -108,7 +108,9 @@ object State {
             while (!pool.isTerminated && !done.get() && System.currentTimeMillis() < end) pool.awaitTermination(80, java.util.concurrent.TimeUnit.MILLISECONDS)
             pool.shutdownNow(); r = got
         }
+        Pinger.err.forEach { (k, v) -> why[k] = v }; Pinger.err.clear()   // 1.47.72
         if (stop == null) r = retry(list, r, cb)   // 1.47.34 (1.47.36: ähli serwerler): birikmek üçin ölçegde däl (garaşdyrmasyn)
+        if (stop == null) list.forEach { pings.putIfAbsent(it.key, -1L) }   // 1.47.72: ölçenip bilinmedik — «n/a» (öň netije ýazylmaýardy, «…» galýardy); köne baha öçürilmeýär
         pingAt = System.currentTimeMillis()
         return r
     }
