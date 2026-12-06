@@ -47,6 +47,10 @@
   3. `subbot.py`: relay'i okuma işlemekten ayrı, chat mesajı diğer işlerin arkasında beklemez.
   4. Uygulama (1.47.60): gidemeyen mesaj kuyruğu tıkamaz, 4xx atılır, eski chat (10 dk) / admin (90 sn) istekleri gönderilmez.
   Teşhis: botta `/chathiz`, VPS'te `tools/diag_chat.sh`. «Kutular eski haline dönüyor» ayrı bir çizim sorunudur, yavaşlık değil.
+- **Ping kuralları (1.47.74):** ölçülmeyen sunucuya ASLA -1 («n/a») yazma — `State.pings` bota gider (`report` → `pr`), bot -1'e göre
+  kod siler (yeni kod avı kodu tek telefonun -1'iyle hemen silinir). 1.47.72–73 bunu yapıyordu; bot bu sürümlerin -1'ini saymaz
+  (`app_fail_ok`). Açılan Premium kodlar `Sub.list`'in EN SONUNA eklenir (`Sub.expandPrem`) — ölçüm sırası `State.groups`
+  (Premium → PUBG → Free) ile kurulur, Premium hepsi birden ölçülür (`State.par`); `MeasureOrderTest` korur.
 
 ## Türkmenistan'da VPN'siz açılan siteler
 - Liste ve test yöntemi: `docs/tm_acik_siteler.md` (kullanıcının telefonundan test). Dosya / site / sunucu seçerken önce ona bak.

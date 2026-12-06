@@ -92,13 +92,14 @@ object State {
 
     /** 1.47.31: köp serwer birden — Happ ýaly (bir Xray, KeepAlive, Pinger). Pinger işläp bilmese köne usul (her serwer aýratyn).
      *  each — her netije; stop — true bolsa galanlaryna garaşylmaýar. Netijeler pings-e ýazylýar (köne bahalar öçürilmeýär — «n/a» ýalpyldamasyn). */
-    fun pingAll(list: List<Server>, each: ((Server, Long) -> Unit)? = null, stop: ((Server, Long) -> Boolean)? = null, maxWaitMs: Long = 9000, parallel: Int = 16): Map<String, Long> {
+    fun pingAll(list: List<Server>, each: ((Server, Long) -> Unit)? = null, stop: ((Server, Long) -> Boolean)? = null, maxWaitMs: Long = 9000, parallel: Int = 16,
+                excl: Boolean = true, again: Boolean = true): Map<String, Long> {
         if (list.isEmpty()) return emptyMap()
-        val cb: (Server, Long) -> Unit = { s, v -> pings[s.key] = if (v > 0) v else -1L; each?.invoke(s, v) }
-        var r = Pinger.run(list, each = cb, stop = stop, maxWaitMs = maxWaitMs, parallel = parallel)
+        val cb = cbOf(each)
+        var r = Pinger.run(list, each = cb, stop = stop, maxWaitMs = maxWaitMs, parallel = parallel, excl = excl)
         if (r == null) {   // başga ölçeg dowam edýär — gutarmagyna garaş, soň ýene synanyş
             val t0 = System.currentTimeMillis()
-            while (System.currentTimeMillis() - t0 < maxWaitMs && r == null) { Thread.sleep(150); r = Pinger.run(list, each = cb, stop = stop, maxWaitMs = maxWaitMs, parallel = parallel) }
+            while (System.currentTimeMillis() - t0 < maxWaitMs && r == null) { Thread.sleep(150); r = Pinger.run(list, each = cb, stop = stop, maxWaitMs = maxWaitMs, parallel = parallel, excl = excl) }
         }
         if (r == null || (r.isEmpty() && list.isNotEmpty())) {   // Xray açylmady — köne usul
             val got = ConcurrentHashMap<String, Long>(); val done = java.util.concurrent.atomic.AtomicBoolean(false)
@@ -109,10 +110,30 @@ object State {
             pool.shutdownNow(); r = got
         }
         Pinger.err.forEach { (k, v) -> why[k] = v }; Pinger.err.clear()   // 1.47.72
-        if (stop == null) r = retry(list, r, cb)   // 1.47.34 (1.47.36: ähli serwerler): birikmek üçin ölçegde däl (garaşdyrmasyn)
-        if (stop == null) list.forEach { pings.putIfAbsent(it.key, -1L) }   // 1.47.72: ölçenip bilinmedik — «n/a» (öň netije ýazylmaýardy, «…» galýardy); köne baha öçürilmeýär
+        if (stop == null && again) r = retry(list, r, cb)   // 1.47.34 (1.47.36: ähli serwerler): birikmek üçin ölçegde däl (garaşdyrmasyn)
+        // 1.47.74: ölçenmedik serwere -1 ÝAZYLMAÝAR (1.47.72–73 ýazýardy): pings bota gidýär — bot «işlemeýär» diýip kody aýyrýar
         pingAt = System.currentTimeMillis()
         return r
+    }
+    private fun cbOf(each: ((Server, Long) -> Unit)?): (Server, Long) -> Unit = { s, v -> pings[s.key] = if (v > 0) v else -1L; each?.invoke(s, v) }
+
+    /** 1.47.74: ölçeg tertibi — 1) Premium, 2) PUBG, 3) Free. Açylan Premium kodlar sanawyň iň soňuna goşulýar (Sub.expandPrem):
+     *  1.47.69–73-de Premium nobatyň soňunda galyp, wagt dolanda asla ölçenmeýärdi («…»). Bu ulanyja ýapyk serwerler (Premium-syz
+     *  telefonda 10.255.255.255 ýer tutujy) ölçenmeýär — ekranda olsuz hem «—». Dönüş: [Premium + PUBG, Free]. */
+    fun groups(all: List<Server>, ok: (Server) -> Boolean): List<List<Server>> {
+        val xs = all.filter(ok)
+        return listOf(xs.filter { !it.game && it.hp !in Sub.free } + xs.filter { it.game }, xs.filter { !it.game && it.hp in Sub.free })
+    }
+    /** 1.47.74: birinji toparyň (Premium + PUBG) ähli serwerleri birden ölçülýär (nobat ýok); Free — 32-den, wagty sanyna görä. */
+    fun par(i: Int, n: Int) = if (i == 0) minOf(maxOf(32, n), 128) else 32
+    fun waitFor(n: Int, par: Int) = 12_000L + 9_000L * ((maxOf(n, 1) - 1) / maxOf(par, 1))   // her «tolkun» ~9 sn (7 sn garaşma + birikme)
+    /** 1.47.74: Serwerler sahypasy we açylyş — ilki Premium (+PUBG), soň Free; ikisi-de Pinger (Happ ýaly). Köne usul bilen gaýtadan
+     *  barlag (haýal) iň soňunda — Free Premium-yň gaýtadan barlagyna garaşmaýar. */
+    fun measureAll(ctx: Context?, each: ((Server, Long) -> Unit)?, step: (() -> Unit)? = null) {
+        val gs = groups(Sub.list.toList()) { allowed(ctx, it) }
+        val rs = gs.mapIndexed { i, g -> val p = par(i, g.size); g to pingAll(g, each, maxWaitMs = waitFor(g.size, p), parallel = p, excl = false, again = false).also { step?.invoke() } }
+        rs.forEach { (g, r) -> if (g.isNotEmpty()) { retry(g, r, cbOf(each)); step?.invoke() } }
+        pingAt = System.currentTimeMillis()
     }
 
     /** 1.47.36: umumy Xray-da (Pinger) n/a ýa-da ölçenmedik (wagt ýetmedi) serwerler — köne usul bilen (1.47.30-a çenli: her serwer
@@ -182,14 +203,7 @@ object State {
     /** Arka planda bütün adayları ölçer (açılışta). */
     @Volatile var warmAt = 0L   // 1.47.9: açylyşdaky barlag dowam edýär (iň köp 30 s) — şol wagt birikmek garaşdyrylýar
     fun warming() = System.currentTimeMillis() - warmAt < 30_000L
-    fun warm() {
-        val c = Sub.list.toList(); if (c.isEmpty()) return   // 1.47.31: ähli serwerler (Free, Premium, PUBG) — sahypa açylanda ms taýýar bolsun
-        warmAt = System.currentTimeMillis()
-        try { val (pr, fr) = splitPrem(c); pingAll(pr); pingAll(fr) } finally { warmAt = 0L }   // 1.47.69: ilki Premium (+PUBG), soň Free
-    }
-    /** 1.47.69: Premium we PUBG serwerleri aýratyn we ILKI ölçülýär, soň Free (öň hemmesi bir ölçegde garyşykdy — 15 sn dolanda Premium-yň
-     *  bir bölegi asla ölçenmän «n/a» galýardy). Ölçeg usuly ikisinde-de şol bir (Pinger, Happ ýaly). */
-    fun splitPrem(all: List<Server>): Pair<List<Server>, List<Server>> = all.partition { it.game || it.hp !in Sub.free }
+    // 1.47.74: açylyşdaky ölçeg (öňki warm) — Main.measure(warm = true) bilen, Serwerler sahypasyndaky bilen şol bir (State.measureAll)
 
     @Volatile private var repAt = 0L
     /** 1.16.6: ping netijeleri bota (Telegram kanalynyň işlemeýän kodlary aýrylsyn). Iň köp 20 minutda bir;

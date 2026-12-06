@@ -127,7 +127,7 @@ open class Main : Activity() {
             Push.init(this)   // 1.38: FCM bildirişleri
             Reach.maybe(this)   // 1.37: VPN-siz haýsy hyzmatlar açylýar (günde bir gezek, arka fonda)
             loadAd()
-            if (State.pings.isEmpty()) { State.warm(); push(JSONObject().put("k", "srv")); State.report(this) }
+            if (State.pings.isEmpty()) ui { measure(true, warm = true) }   // 1.47.74: açylyşdaky ölçeg Serwerler sahypasyndaky bilen şol bir (ilki Premium); «testing» — iki gezek başlamaýar
         }.start()
         if (b == null) handle(intent)
     }
@@ -456,20 +456,18 @@ open class Main : Activity() {
 
     /** 1.47.31: ähli serwerleriň (Free, Premium, PUBG) pingi — Happ ýaly bir Xray bilen; köne netijeler öçürilmeýär (sahypa «n/a» bilen ýalpyldamasyn).
      *  silent — awtomatik (sahypa açyk / fonda): netije ýok bolsa duýduryş görkezilmeýär. */
-    private fun measure(silent: Boolean = false) {
+    private fun measure(silent: Boolean = false, warm: Boolean = false) {
         if (testing) return
-        // 1.47.69: ilki Premium + PUBG (aýratyn ölçeg, öz wagty bilen), soň Free — öň hemmesi bir ölçegde garyşykdy we Premium-yň köpüsi «n/a» galýardy
-        val all = Sub.list.toList()
-        if (all.isEmpty()) return
-        val (prem, free) = State.splitPrem(all)
-        testing = true; push(JSONObject().put("k", "srv"))
+        // 1.47.74: ilki Premium (hemmesi birden), soň PUBG, soň Free — State.measureAll (açylyşda hem şol)
+        if (Sub.list.isEmpty()) return
+        testing = true; if (warm) State.warmAt = System.currentTimeMillis()
+        push(JSONObject().put("k", "srv"))
         Thread {
             var lastPush = 0L
             try {
                 val upd: (Server, Long) -> Unit = { _, _ -> val n = System.currentTimeMillis(); if (n - lastPush > 250) { lastPush = n; push(JSONObject().put("k", "srv")) } }
-                if (prem.isNotEmpty()) { State.pingAll(prem, each = upd, maxWaitMs = 15_000L, parallel = 32); push(JSONObject().put("k", "srv")) }
-                if (free.isNotEmpty()) State.pingAll(free, each = upd, maxWaitMs = 15_000L, parallel = 32)
-            } finally { testing = false }
+                State.measureAll(this, upd) { push(JSONObject().put("k", "srv")) }
+            } finally { testing = false; if (warm) State.warmAt = 0L }
             push(JSONObject().put("k", "srv")); State.report(this)
             if (!silent && State.pings.values.none { it > 0 }) { val on = State.online(this); ui { info(if (on) noCodes() else noNet()) } }
         }.start()

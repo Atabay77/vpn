@@ -242,9 +242,10 @@ object Pinger {
      * (meselem 200 ms-den az ilkinji serwer tapyldy). Dönüş: {server.key → ms}; Xray açylmasa null (köne usul ulanylsyn).
      */
     fun run(list: List<Server>, host: String = HOST, path: String = PATH, parallel: Int = 16, maxWaitMs: Long = 9000,
-            each: ((Server, Long) -> Unit)? = null, stop: ((Server, Long) -> Boolean)? = null): Map<String, Long>? {
+            each: ((Server, Long) -> Unit)? = null, stop: ((Server, Long) -> Boolean)? = null, excl: Boolean = true): Map<String, Long>? {
         if (list.isEmpty()) return emptyMap()
-        if (!busy.compareAndSet(false, true)) return null
+        // 1.47.74: excl=false — Serwerler sahypasynyň ölçegi fondaky ölçeglere (Ýewropa pingi, kanal kodlary, doly barlag) garaşmaýar: öz Xray-y
+        if (excl && !busy.compareAndSet(false, true)) return null
         val res = ConcurrentHashMap<String, Long>()
         var core: libv2ray.CoreController? = null
         try {
@@ -262,13 +263,14 @@ object Pinger {
                 if (runCatching { Socket().use { it.connect(InetSocketAddress("127.0.0.1", p0), 200) }; true }.getOrDefault(false)) break
                 Thread.sleep(40)
             }
-            val done = AtomicBoolean(false)
+            val done = AtomicBoolean(false); val over = AtomicBoolean(false)
             val pool = Executors.newFixedThreadPool(minOf(parallel, used.size))
             used.forEach { (i, port) ->
                 val s = list[i]
                 pool.execute {
-                    if (done.get()) return@execute
+                    if (done.get() || over.get()) return@execute
                     val ms = measure(port, host, path)
+                    if (over.get() && ms <= 0) return@execute   // 1.47.74: wagt dolup Xray ýapylanda kesilen ölçeg — «işlemeýär» diýilmeýär (bota-da gitmeýär)
                     res[s.key] = ms
                     runCatching { each?.invoke(s, ms) }
                     if (stop != null && runCatching { stop(s, ms) }.getOrDefault(false)) done.set(true)
@@ -277,7 +279,7 @@ object Pinger {
             pool.shutdown()
             val end = System.currentTimeMillis() + maxWaitMs
             while (!pool.isTerminated && !done.get() && System.currentTimeMillis() < end) pool.awaitTermination(50, TimeUnit.MILLISECONDS)
-            pool.shutdownNow()
+            over.set(true); pool.shutdownNow()
             return res
         } catch (e: Throwable) {
             // 1.47.72: Xray açylmady (bir kod ýaramaz bolsa hemmesi) — öň null («meşgul») dolanýardy: pingAll 15 sn garaşyp, hiç setire
@@ -287,7 +289,7 @@ object Pinger {
             return res
         } finally {
             runCatching { core?.stopLoop() }
-            busy.set(false)
+            if (excl) busy.set(false)
         }
     }
 }

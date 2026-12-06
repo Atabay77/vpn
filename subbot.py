@@ -1291,7 +1291,9 @@ def app_ver_ge(v, w):
 
 def app_fail_ok(ver):
     """1.47.41: telefonyň «n/a» habaryna ynanyp bolýarmy: 1.47.31–1.47.35 işleýän serweri hem n/a görkezýärdi (bir Xray ölçegi) — olaryňky hasaba alynmaýar.
-    1.47.30-a çenli (köne usul, ähli serwerde ms görkezýärdi) we 1.47.36+ — ynamly."""
+    1.47.30-a çenli (köne usul, ähli serwerde ms görkezýärdi) we 1.47.36+ — ynamly.
+    1.47.72–1.47.73: ölçenmedik (nobatda galan) serwerlere hem -1 iberýärdi — olaryňky hem hasaba alynmaýar."""
+    if ver and app_ver_ge(ver, "1.47.72") and not app_ver_ge(ver, "1.47.74"): return False
     return not ver or not app_ver_ge(ver, "1.47.31") or app_ver_ge(ver, APP_DEAD_VER)
 
 def app_x_report(dev, pr, ver=None, why=None):
