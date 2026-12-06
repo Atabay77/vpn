@@ -32,6 +32,12 @@ object Pinger {
     // 1.47.51: birikmezden öňki barlag — 500 KB (eýesiniň islegi: «hiç zat açylmaýan» serwerleri has gowy tapmak; birikmek birneme uzak bolup biler)
     const val DL_BIG_PATH = "/ajax/libs/angularjs/1.8.2/angular.js"   // Google, wersiýaly faýl (1.38 MB) — ilkinji 500 KB okalýar
     const val DL_BIG = 512_000
+    // 1.47.86: birikmezden öňki barlag wagt bilen çäklendi (eýesiniň islegi: «Free bağlanması fazla uzun — 10-15 saniye bekletsin test etsin»):
+    // 500 KB-a garaşylmaýar (Türkmen internetinde ~17–20 sn) — jogap gelýänçä iň köp DL_HEAD, soň DL_WIN okalýar we tizlik şondan hasaplanýar;
+    // penjiräniň içinde DL_STALL maglumat gelmese — doňdy (0). Tiz serwerde 500 KB penjireden öň gelýär — derrew.
+    const val DL_HEAD = 5_000L
+    const val DL_WIN = 5_000L
+    const val DL_STALL = 3_000
     private val EXTRA = listOf("d" to ("1.1.1.1" to 53), "c" to (CC_HOST to 80), "s" to (DL_HOST to 80))
     // 1.47.41: PUBG serwerlerine UDP barlagy — oýun UDP bilen işleýär (TCP ping bar, ýöne UDP geçmese oýna girip bolmaýar).
     // Telefondan (Türkmen interneti bilen) serwer arkaly DNS soragy UDP bilen: 8.8.8.8 we 1.1.1.1 (biri jogap berse — UDP işleýär).
@@ -164,11 +170,17 @@ object Pinger {
     fun fullCheck(ports: IntArray, base: Int, game: Boolean = false, big: Boolean = false): Full {
         val ms = measure(ports[base])
         if (ms <= 0) return Full(-1, false, "", -1)
-        val udp = if (game) udpCheck(ports, base) else 0L   // 1.47.41: PUBG — UDP geçýärmi
-        val dns = tcpDns(ports[base + 1]) || tcpDns(ports[base + 1])
-        val cc = httpGet(ports[base + 2], CC_HOST, CC_PATH, 64, 6000)?.first?.toString(Charsets.UTF_8)?.trim()?.uppercase()?.takeIf { Regex("^[A-Z]{2}$").matches(it) } ?: ""
-        val kbps = if (big) dlKbps(ports[base + 3], path = DL_BIG_PATH, max = DL_BIG, deadlineMs = 20_000L)   // 1.47.51: birikmezden öň — 500 KB
+        var udp = 0L; var dns = false; var cc = ""
+        val rest = Thread {
+            udp = if (game) udpCheck(ports, base) else 0L   // 1.47.41: PUBG — UDP geçýärmi
+            dns = tcpDns(ports[base + 1]) || tcpDns(ports[base + 1])
+            cc = httpGet(ports[base + 2], CC_HOST, CC_PATH, 64, 6000)?.first?.toString(Charsets.UTF_8)?.trim()?.uppercase()?.takeIf { Regex("^[A-Z]{2}$").matches(it) } ?: ""
+        }
+        // 1.47.86: birikmezden öňki barlagda (big) UDP / DNS / ýurt ýükleme bilen BIR WAGTDA (öň yzly-yzyna — 2–3 sn goşýardy); fondaky barlag — öňki ýaly yzly-yzyna
+        if (big) rest.start() else rest.run()
+        val kbps = if (big) dlKbps(ports[base + 3], path = DL_BIG_PATH, max = DL_BIG, stallMs = DL_STALL, deadlineMs = DL_HEAD, winMs = DL_WIN)   // 1.47.51: birikmezden öň (1.47.86: 500 KB ýa-da 5 sn)
                    else dlKbps(ports[base + 3])   // 1.47.50: başlap duran (doňan) ýükleme — 0 (öň «belli däl» bolup geçýärdi)
+        if (big) runCatching { rest.join() }
         return Full(ms, dns, cc, kbps, udp)
     }
 
@@ -176,17 +188,19 @@ object Pinger {
      *  Türkmen internetinde käbir serwerlerde ping we kiçi soraglar geçýär, ýöne uly maglumat ilkinji KB-lardan soň DURÝAR (doňýar) —
      *  sahypa / YouTube açylmaýar. Öň bu ýagdaý (okamakda wagt geçmesi) «belli däl» diýilip geçýärdi.
      *  Dönüş: KB/s; 0 — maglumat başlap durdy ýa-da kesildi (erbet); -1 — belli däl (saýt 2xx bermedi / jogap başlamady — serwer günäkär diýilmeýär). */
-    fun dlKbps(port: Int, host: String = DL_HOST, path: String = DL_PATH, max: Int = 102400, stallMs: Int = 6000, deadlineMs: Long = 12_000L): Int = runCatching {
+    fun dlKbps(port: Int, host: String = DL_HOST, path: String = DL_PATH, max: Int = 102400, stallMs: Int = 6000, deadlineMs: Long = 12_000L, winMs: Long = 0L): Int = runCatching {
         Socket().use { so ->
             so.connect(InetSocketAddress("127.0.0.1", port), 1000)
-            val t0 = System.nanoTime(); val end = System.currentTimeMillis() + deadlineMs
+            var t0 = System.nanoTime(); var end = System.currentTimeMillis() + deadlineMs
             val kb = { n: Int -> (n * 1000L / 1024 / maxOf(1L, (System.nanoTime() - t0) / 1_000_000)).toInt() }
             so.soTimeout = deadlineMs.toInt()   // jogabyň başy gelýänçä — haýal internetde birnäçe sekunt bolup biler
             so.getOutputStream().apply { write("GET $path HTTP/1.1\r\nHost: $host\r\nUser-Agent: Mozilla/5.0\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n".toByteArray()); flush() }
             val inp = so.getInputStream(); val buf = ByteArray(16384); val head = java.io.ByteArrayOutputStream()
             var inBody = false; var got = 0
             while (System.currentTimeMillis() < end) {
-                val n = try { inp.read(buf) } catch (e: java.net.SocketTimeoutException) { return@use if (inBody) 0 else -1 }   // jogap başlap durdy — doňdy
+                val n = try { inp.read(buf) } catch (e: java.net.SocketTimeoutException) {   // jogap başlap durdy — doňdy
+                    // 1.47.86: penjire doldy (maglumat gelýärdi) — tizligi; penjiräniň içinde durdy — doňdy
+                    return@use if (!inBody) -1 else if (winMs > 0 && System.currentTimeMillis() >= end - 100) (if (got < 8_000) 0 else kb(got)) else 0 }
                 if (n < 0) return@use if (!inBody) -1 else if (got >= max) kb(got) else 0   // jogap ýarym ýolda kesildi
                 if (!inBody) {
                     head.write(buf, 0, n); val raw = head.toByteArray(); var h = -1
@@ -195,8 +209,10 @@ object Pinger {
                     val st = String(raw, 0, minOf(h, 16))
                     if (!st.startsWith("HTTP/1.1 2") && !st.startsWith("HTTP/1.0 2")) return@use -1
                     inBody = true; got = raw.size - h; so.soTimeout = stallMs   // indi maglumat durup galsa — doňdy
+                    if (winMs > 0) { t0 = System.nanoTime(); end = System.currentTimeMillis() + winMs }   // 1.47.86: ölçeg penjiresi jogap gelenden soň
                 } else got += n
                 if (got >= max) return@use kb(got)
+                if (winMs > 0) so.soTimeout = maxOf(1L, minOf(stallMs.toLong(), end - System.currentTimeMillis())).toInt()   // penjireden aşa garaşylmaýar
             }
             if (!inBody) -1 else if (got < 8_000) 0 else kb(got)   // wagt doldy: haýal, ýöne gelýär — tizligi
         }

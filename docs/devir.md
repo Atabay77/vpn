@@ -1,6 +1,6 @@
 # Türkmen VPN — devir notu (yeni sohbet için)
 
-Son güncelleme: 6 Aralık 2026 (APK 1.47.85). Yeni oturumda önce `CLAUDE.md` (kalıcı kurallar), sonra bu dosya.
+Son güncelleme: 6 Aralık 2026 (APK 1.47.86). Yeni oturumda önce `CLAUDE.md` (kalıcı kurallar), sonra bu dosya.
 **Depo herkese açık:** şifre, imza anahtarı, abonelik linki (API anahtarlı), VPS root şifreleri BURAYA YAZILMAZ.
 
 ## 1. Sunucular
@@ -110,6 +110,10 @@ ile telefondan mesaj gelmiş gibi yap. Uygulama arayüzü: `assets/ui` klasörü
 kullan (`send` / `take` / `state` / `info`). Bot mesajı arayüze `{k:'in', m:{...}}` olayı olarak gelir. `window.C` uygulamanın kendisidir.
 
 ## 5. Açık işler (6 Aralık 2026)
+- 1.47.86 Free bağlanma ~10–15 sn: bağlanma testi `Pinger.dlKbps(winMs)` — başlık ≤`DL_HEAD` 5 sn, sonra `DL_WIN` 5 sn okuma (500 KB beklenmez),
+  pencerede `DL_STALL` 3 sn veri yoksa donma (0); `fullCheck(big)` DNS/ülke/UDP indirme ile aynı anda; `topFirst` 3 kod ms verince durur (≤5 sn,
+  retry yok); `Svc.start` liste <10 dk ise Free de abonelik beklemez. Testten geçmeyen Free'ye yine bağlanılmaz. Telefonda süre onayı bekleniyor.
+  Açılıştaki ilk ölçüm (≤30 sn) sırasında Premium'suz «Birneme garaşyň» uyarısı (`Main.connect`, `State.warming()`) bilerek bırakıldı.
 - 1.47.85 «Ekrany CPU bilen çyz» (Sazlamalar; pref `p/swr`, `NB.swr`, `web.setLayerType(LAYER_TYPE_SOFTWARE)`): kullanıcının telefonunda GPU
   çizimi bozuk — yarı saydam dolgulu kutular (Premium satırları, karşı balonlar, yazma satırı) ve GPU karo sınırını (672 px) kesen kutular çizilmiyor.
   Masaüstü Chromium'da (GPU raster zorlanmış, SwiftShader) aynı sayfa kusursuz → Chromium mantığı değil, cihaz GPU sürücüsü/WebView. Anahtarın

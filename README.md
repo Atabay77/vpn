@@ -14,6 +14,30 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**25. APK 1.47.86 — Free bağlanma ~10–15 sn (test kalıyor, 500 KB beklenmiyor)**
+- Kullanıcı: «Free kodların bağlanması fazla uzun sürüyor… direkt değil ama 10-15 saniye falan bekletsin test etsin».
+- İnceleme (eski akış, Awtomatik Free): `Svc.start` abonelik için ≤5 sn bekliyordu (Premium beklemiyordu) → `State.topFirst` top kodlara
+  ping: 8 sn + cevapsızlara `retry` (30 sn'ye kadar) → seçilen koda `fullAll(big)`: Xray + ping + DNS + ülke SIRAYLA + 500 KB indirme
+  (`deadlineMs` 20 sn; TM'de ~17–20 sn). Tipik 30 sn, kod geçemezse her yeni aday +20 sn (6 adaya kadar) → dakikalar.
+- Değişiklikler (1.47.86, versionCode 189):
+  1. `Pinger.dlKbps(winMs)`: bağlanma testi 500 KB'ı beklemiyor — cevap başlığı en çok `DL_HEAD`=5 sn, sonra `DL_WIN`=5 sn okunur, hız bu
+     pencereden (başlık geldikten sonra) hesaplanır; pencere içinde `DL_STALL`=3 sn veri gelmezse donma → 0 (geçmez). Hızlı sunucuda 500 KB
+     pencereden önce biter → hemen. `GOOD_KBPS`=20 / `MIN_KBPS`=3 aynı. Arka plandaki 100 KB testi (winMs=0) değişmedi.
+  2. `Pinger.fullCheck(big)`: UDP / DNS / ülke kontrolü indirme ile AYNI ANDA (ayrı thread + join); arka plan kontrolü eskisi gibi sırayla.
+  3. `State.topFirst`: 3 kod ms verince (en çok 5 sn) ping durur, `retry` yok (rastgele seçim bu 3'ün arasından).
+  4. `Svc.start`: liste son 10 dk'da yenilendiyse Free de abonelik için beklemez (açılışta yenileniyor; bot 30 dk'da bir yazıyor). Premium kuralı aynı (30 dk).
+- Kural korunuyor (1.47.60): testten geçmeyen Free koda bağlanılmaz; geçmezse sıradaki aday denenir (o zaman ~+8 sn).
+- Bilinen ödünleşim: 5 sn pencere TM'de ~100–250 KB okur; 300 KB'tan sonra donan sunucuyu bağlanmadan önce göremeyebilir —
+  bağlandıktan ~20 sn sonra çalışan DNS / indirme sağlık kontrolü (`dnsAt` / `dlAt`) yakalar.
+- Dokunulmadı: açılıştaki ilk ölçüm sürerken (≤30 sn, `State.warming()`) Premium'suz kullanıcıya «Birneme garaşyň» uyarısı (`Main.connect`) —
+  istenmedi; bant genişliği çakışmasını önlüyor. Kullanıcı isterse ayrı ele alınır.
+- Tahmini süre: liste taze + ilk aday geçerse ≈ ping ~2 sn + Xray/ping ~1.5 sn + indirme ~6 sn + bağlanma ~1 sn ≈ 10–11 sn; liste eskiyse +≤5 sn.
+- Testler: yeni `PingerDlTest` win* (6: pencerede hız, donma 0.7 sn'de, yavaş=yavaş, hızlı=hemen, cevap yok=-1, pencere başlıktan sonra) +
+  `connectTestBudget`, `FullTest.bigCheckParallel` (1.5 + 1.5 sn'lik ülke + indirme 1.8 sn'de); toplam 89 test, 0 hata.
+- `subbot.py` `APP_AI_RULES`: 1.47.86 satırı + «hiç zat açylmaýar» maddesindeki «10–30 sekunt (500 KB)» → «1.47.86-dan 10–15 sekunt».
+- APK: `apk` dalı (tek commit), SHA-256 `9411a28ecef194d823090838715a88a7819a920ee1c50418c2cb6bad89c0ca3c`; github.com/raw ve
+  raw.githubusercontent.com'dan indirilip doğrulandı; imza sertifikası 1.47.85 ile aynı.
+
 **24. APK 1.47.85 — «Ekrany CPU bilen çyz» (GPU çizim hatası) + Premium ortalama ms yedeği**
 - Kullanıcı (16:36–16:38 ekranları): DM'de profilden girince başlık / karşı balonlar / yazma satırı yok; «ms neden yok, çok sonra geliyor»;
   Free'deki PUBG satırlarının bazısında kutu var bazısında yok; Premium sekmesinde hiçbir satırda kutu yok, hepsi «···».

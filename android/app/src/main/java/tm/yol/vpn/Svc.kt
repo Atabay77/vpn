@@ -366,7 +366,9 @@ object State {
     private fun topFirst(ctx: Context, c: List<Server>): Server? {
         val tp = topPick(c).filter { !bad(it) && !ruOf(it) }
         if (tp.isEmpty()) return null
-        val got = pingAll(tp, maxWaitMs = 8000, tries = 2)
+        // 1.47.86: 3 kod ms beren badyna (iň köp 5 sn) — galanlaryna garaşylmaýar, jogapsyzlar gaýtadan barlanmaýar (öň 8 sn + 30 sn-a çenli)
+        val n = java.util.concurrent.atomic.AtomicInteger(0)
+        val got = pingAll(tp, stop = { _, v -> v > 0 && n.incrementAndGet() >= 3 }, maxWaitMs = 5000, tries = 2)
         for (s in tp) {
             val v = got[s.key] ?: -1L
             if (v <= 0) continue
@@ -614,8 +616,10 @@ class Svc : VpnService() {
             val th = Thread { runCatching { if (Sub.refresh(app, 5000)) Msg.events.add(org.json.JSONObject().put("k", "srv")) } }.apply { isDaemon = true; start() }
             // 1.47.56: Premium (awtomatik) — abuna täzelenmesine garaşylmaýar (fonda täzelenýär), derrew Premium serwere
             // 1.47.81: elle saýlanan Premium serwer hem — derrew (öň abuna täzelenmesine 5 sn garaşýardy)
-            val quick = Lic.prem(this) && Sub.list.isNotEmpty() && System.currentTimeMillis() - Sub.okAt < 30 * 60_000L &&   // sanaw täze bolsa
-                ((!State.pubg(this) && State.selKey(this).let { it == "auto:p" || it == "auto:b" }) || State.selected(this)?.let { it.hp !in Sub.free } == true)
+            // 1.47.86: Free hem — sanaw soňky 10 minutda täzelenen bolsa garaşylmaýar (açylyşda täzelenýär; bot 30 minutda bir ýazýar)
+            val age = System.currentTimeMillis() - Sub.okAt
+            val quick = Sub.list.isNotEmpty() && (age < 10 * 60_000L || Lic.prem(this) && age < 30 * 60_000L &&   // sanaw täze bolsa
+                ((!State.pubg(this) && State.selKey(this).let { it == "auto:p" || it == "auto:b" }) || State.selected(this)?.let { it.hp !in Sub.free } == true))
             if (!quick) th.join(5000)
             val slow = th.isAlive
             if (Sub.list.isEmpty()) Sub.load(this)
