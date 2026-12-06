@@ -1,6 +1,6 @@
 # Türkmen VPN — devir notu (yeni sohbet için)
 
-Son güncelleme: 6 Aralık 2026 (APK 1.47.84). Yeni oturumda önce `CLAUDE.md` (kalıcı kurallar), sonra bu dosya.
+Son güncelleme: 6 Aralık 2026 (APK 1.47.85). Yeni oturumda önce `CLAUDE.md` (kalıcı kurallar), sonra bu dosya.
 **Depo herkese açık:** şifre, imza anahtarı, abonelik linki (API anahtarlı), VPS root şifreleri BURAYA YAZILMAZ.
 
 ## 1. Sunucular
@@ -110,6 +110,12 @@ ile telefondan mesaj gelmiş gibi yap. Uygulama arayüzü: `assets/ui` klasörü
 kullan (`send` / `take` / `state` / `info`). Bot mesajı arayüze `{k:'in', m:{...}}` olayı olarak gelir. `window.C` uygulamanın kendisidir.
 
 ## 5. Açık işler (6 Aralık 2026)
+- 1.47.85 «Ekrany CPU bilen çyz» (Sazlamalar; pref `p/swr`, `NB.swr`, `web.setLayerType(LAYER_TYPE_SOFTWARE)`): kullanıcının telefonunda GPU
+  çizimi bozuk — yarı saydam dolgulu kutular (Premium satırları, karşı balonlar, yazma satırı) ve GPU karo sınırını (672 px) kesen kutular çizilmiyor.
+  Masaüstü Chromium'da (GPU raster zorlanmış, SwiftShader) aynı sayfa kusursuz → Chromium mantığı değil, cihaz GPU sürücüsü/WebView. Anahtarın
+  altında GPU adı + WebView sürümü yazar (teşhis için ekran görüntüsü iste). Açıkken hikâye videoları görünmeyebilir. Kullanıcı onayı bekleniyor;
+  işe yararsa aynı GPU'lu telefonlarda otomatik açmayı düşün (önce GPU adını öğren).
+- 1.47.85 bot: Premium ortalama ms — yeni ölçüm / `cm_keep` yoksa `hp_ms`'teki son başarılı ölçüm (son sonucu n/a değilse, 3 gün).
 - 1.47.84: DM sayfası parça parça çizilmiyordu (1.47.82'deki fon düzeltmesi yetmedi). Ölçüm: DM'de 2 sn'de 184 Paint — sebep ana sayfanın `.sweep`
   ışık animasyonu (background-position, sonsuz) her sayfada sayfayla aynı katmanı her karede yeniden boyatıyordu. Artık sadece `page === 'main'`'de
   (`sweepCls`, `.sweep.sw-off`) → DM'de 0 Paint. Telefonda onay bekliyor. Bir daha «sayfa parça parça çizilmiyor» olursa önce sürekli animasyonları

@@ -14,6 +14,24 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**24. APK 1.47.85 — «Ekrany CPU bilen çyz» (GPU çizim hatası) + Premium ortalama ms yedeği**
+- Kullanıcı (16:36–16:38 ekranları): DM'de profilden girince başlık / karşı balonlar / yazma satırı yok; «ms neden yok, çok sonra geliyor»;
+  Free'deki PUBG satırlarının bazısında kutu var bazısında yok; Premium sekmesinde hiçbir satırda kutu yok, hepsi «···».
+- Ölçümler / bulgular:
+  - Kutusuz PUBG satırları tam 3 satırda bir (≈669 cihaz px ≈ GPU raster karo yüksekliği 672 = 2688/4) — karo sınırını kesen kutu iki karoda da
+    çizilmiyor, metni (tek karoda) çiziliyor. DM ekranında da kesik çizgiler karo sınırlarında (ör. «Naçe wagtlyk gerek» balonu ortadan kesik).
+  - Premium sekmesinde tüm kutular yok (yarı saydam altın gradyan). DM'de karşı balonlar (rgba .97) ve yazma satırı yok, benim balonlarım (opak) var.
+  - Telefon taklidi (405×896, DPR 3): DM sayfası tek katman, 1.47.84'le hiç animasyon / Paint yok; masaüstü Chromium'da GPU raster zorlanınca
+    (SwiftShader, `--force-gpu-rasterization`) Free/Premium listesi kusursuz → hata Chromium mantığında değil, telefonun GPU sürücüsü / WebView'inde.
+    (Önceki «kutular zolak-zolak ýitýär» 1.47.68, 1.47.79 ve DM 1.47.82/84 CSS düzeltmeleri de bu yüzden tutmadı.)
+- Düzeltme (uygulama): Sazlamalar → «Ekrany CPU bilen çyz» (tk/ru/tr). Açıkken WebView `LAYER_TYPE_SOFTWARE` (GPU'suz; açılışta da uygulanır,
+  pref `swr`). Alt yazıda GPU adı (WebGL `UNMASKED_RENDERER`) + WebView sürümü — teşhis için. Açıkken hikâye videoları görünmeyebilir, biraz daha yavaş.
+  Varsayılan kapalı. Tarayıcı testi: anahtar `NB.swr(true)` çağırıyor, yazı «Açyk» oluyor.
+- Düzeltme (bot): Premium ortalama ms sadece 1.47.82'den sonraki ölçümlerden (`cm`, `cm_keep`) geliyordu → ölçen yoksa boş, telefon kendi ölçümünü
+  bekliyordu. Artık yedek: `hp_ms`'teki son başarılı ölçüm (son sonucu n/a değilse, 3 gün). Test: yeni 200 / kayıtlı 210 / hp_ms 180 geliyor; n/a ve 5 günlük gelmiyor.
+- `APP_AI_RULES` 1.47.85 satırı. 81 Kotlin testi geçti; arayüz testleri hatasız. APK 1.47.85 (versionCode 188) SHA-256
+  `946558948abd103dbf7f84c90fdd92ad91c98d3a0349e71dce7f3c13ec0d33c9` (iki link doğrulandı).
+
 **23. Global chat otomatik susturma 1 saat → 4 saat (sadece bot)**
 - Kullanıcı: «AI 1 saat susturmasını 4 saat yap».
 - `subbot.py`: `GM_MUTE = 4 * 3600`. Bu süre bot kuralının (VPN kodu/link, ID/telefon, TM-kod, küfür, 18+) ve AI'nın susturmalarının ikisinde de kullanılıyor

@@ -1333,12 +1333,18 @@ def app_cm_keep(cm, prem, now=None):
     if not prem: return cm
     K = RUN.get("cm_keep")
     if K is None: K = RUN["cm_keep"] = dict(app_cfg(load_db_ro()).get("cm_keep") or {})
-    ch_ = False
+    ch_ = False; hm_ = None
     for hp in prem:
         if hp in cm:
             if (K.get(hp) or [0])[0] != cm[hp][0]: ch_ = True
             K[hp] = [cm[hp][0], int(now)]
         elif K.get(hp) and now - K[hp][1] < CM_KEEP_DAYS * 86400: cm[hp] = [K[hp][0], 0, 0]
+        else:   # 1.47.85: entek ortaça ýok (1.47.82-den soň hiç kim ölçemedik) — bazadaky soňky işlän ölçegi (hp_ms, ähli telefonlardan; 3 gün)
+            if hm_ is None: hm_ = app_cfg(load_db_ro()).get("hp_ms") or {}
+            v_ = hm_.get(hp) or []
+            try:
+                if len(v_) > 2 and int(v_[0]) > 0 and now - int(v_[2] or 0) < CM_KEEP_DAYS * 86400: cm[hp] = [int(v_[0]), 0, 0]
+            except Exception: pass
     for hp in [h_ for h_, v_ in K.items() if h_ not in prem and now - v_[1] > CM_KEEP_DAYS * 86400]: K.pop(hp, None); ch_ = True
     if ch_ and now - RUN.get("cm_keep_at", 0) > 300:
         RUN["cm_keep_at"] = now; K2 = dict(K)
@@ -4352,6 +4358,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - AÇAR satylmaýar, sowgat bolýar (dost çagyrmak, günlük sowgat, admin): Menýu → «Açar ýaz» → açary ýazyň → «Barla». Açar wagt çägini aýyrýar (Premium däl).
 - «Dostuňy çagyr»: dostuň programmany açyp siziň kodyňyzy (TM-XXXXX) ýazsa — 1 gün wagt çäksiz; her täze dost +1 gün.
 - 1.47.75: dost kody ýazylanda «Barlanýar…» asylyp galmaýar — 45 sekuntda jogap gelmese «Jogap gelmedi» çykýar: interneti barlap täzeden basyň (kod bir gezek kabul edilýär, gaýtadan basmak zyýansyz; dosta baýrak bir gezek).
+- 1.47.85: Ekranda gutular, habarlar ýa-da ýazmak setiri ýitýän / bölekleýin görünýän bolsa (käbir telefonlaryň GPU-sy çyzmaýar): Menýu → Sazlamalar → «Ekrany CPU bilen çyz» açyň (hekaýa wideolary şonda görünmän biler — gerek bolsa ýapyň). Premium serwerleriň ms-i öňki ölçeglerden derrew görünýär (öz ölçegine garaşmaýar).
 - 1.47.84: Hususy habar sahypasy käbir telefonlarda bölekleýin çyzylýardy (ady, habarlar, ýazmak setiri ýok) — düzedildi; profillerde wersiýa has ygtybarly görünýär; Global chatda AI garaşman (birnäçe sekuntda) jogap berýär.
 - 1.47.83: Her ulanyjynyň profilinde ulanýan wersiýasy görünýär (hemmeler biri-biriniňkini görýär) — köne wersiýaly bolsa täze wersiýany da.gd/tmvpn2-den guruň.
 - 1.47.82: Premium serwerleriň ortaça ms-i hem görünýär (Premium we 20 minutlyk synag Premium alanlaryň ölçegleri saklanýar). Hususy habar sahypasy käbir telefonlarda bölekleýin çyzylmaýardy (ady, habarlar, ýazmak setiri ýok, fon gara zolak) — düzedildi. Global chat AI «?»-siz soraglary hem tanaýar («nm», «işleýämi», «senmi»).

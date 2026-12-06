@@ -119,6 +119,7 @@
   const LVB = LS.get('lvb', {}) || {};   // 1.30.2: botdan alnan derejeler {telefon: [dereje, wagt]}
   const VERB = LS.get('verb', {}) || {};   // 1.47.83: botdan alnan wersiýalar {telefon: [wersiýa, wagt]} — profilde hemmelere
   let lvAskAt = 0;
+  let GPUI = null;   // 1.47.85: GPU ady (Sazlamalar — «Ekrany CPU bilen çyz»)
   const lvOf = (dev, msgLv) => (LVB[dev] ? LVB[dev][0] : msgLv || 0);
   const ASKD = {};
   const lvAsk = (devs, force) => { const tn = Date.now(), need = devs.filter((d) => d && d !== INFO.dev && (!LVB[d] || !(VERB[d] && VERB[d][0]) || tn - LVB[d][1] > 15 * 60000));
@@ -735,6 +736,15 @@
         if (sn) r.opts.push(Object.assign({}, sn, { i1: 'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z', i2: 'M8.5 7h7M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01',
           t: tx.dg_t, s: dg ? tx.dg_on : tx.dg_off, aria: dg ? 'true' : 'false', swCls: dg ? 'sw-on' : '', d: '0.4',
           on: () => this.confirm(dg ? tx.dg_qOff : tx.dg_qOn, dg ? tx.dg_yOff : tx.dg_yOn, () => { NB.disguise(!dg); this.setState({ disg: !dg }); this.say(dg ? tx.dg_doneOff : tx.dg_doneOn); }) })); }
+      // 1.47.85: ekrany CPU bilen çyzmak — käbir telefonlaryň GPU-sy sahypanyň böleklerini çyzmaýar (gutular, habarlar, ýazmak setiri ýok). Aşagynda GPU we WebView (ýagdaýy bilmek üçin)
+      if (Array.isArray(r.opts) && pg === 'settings') { const sn = r.opts.find((o) => o.t === tx.s_snd), sw = !!(s.swr != null ? s.swr : INFO.swr);
+        if (GPUI == null) { GPUI = ''; try { const cv = document.createElement('canvas'), gl = cv.getContext('webgl'), dx = gl && gl.getExtension('WEBGL_debug_renderer_info');
+          GPUI = (dx ? String(gl.getParameter(dx.UNMASKED_RENDERER_WEBGL) || '') : '').slice(0, 40); const lc = gl && gl.getExtension('WEBGL_lose_context'); if (lc) lc.loseContext(); } catch (e) {} }
+        const wv = (navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1] || '?', W = ({ ru: ['Рисовать экран процессором', 'Вкл — экран рисуется без GPU', 'Выкл · включите, если пропадают рамки / сообщения', '✅ Экран рисуется процессором — проверьте страницы', 'Экран рисуется обычно (GPU)'],
+          tr: ['Ekranı CPU ile çiz', 'Açık — ekran GPU\'suz çiziliyor', 'Kapalı · kutular / mesajlar kayboluyorsa açın', '✅ Ekran CPU ile çiziliyor — sayfaları kontrol edin', 'Ekran normal (GPU) çiziliyor'] })[s.lang]
+          || ['Ekrany CPU bilen çyz', 'Açyk — ekran GPU-syz çyzylýar', 'Ýapyk · gutular / habarlar ýitýän bolsa açyň', '✅ Ekran CPU bilen çyzylýar — sahypalary barlaň', 'Ekran adaty (GPU) çyzylýar'];
+        if (sn) r.opts.push(Object.assign({}, sn, { i1: 'M3 5h18v11H3z', i2: 'M8 20h8M12 16v4', t: W[0], s: (sw ? W[1] : W[2]) + ' · ' + (GPUI || 'GPU ?') + ' · WebView ' + wv,
+          aria: sw ? 'true' : 'false', swCls: sw ? 'sw-on' : '', d: '0.45', on: () => { NB.swr(!sw); this.setState({ swr: !sw }); this.say(sw ? W[4] : W[3]); } })); }
       // 1.20: derejeler — baş sahypadaky düwme, profil kartoçkasy, «Derejeler» sahypasy, nyşany ýakyndan görmek
       { const L = LS.get('lvl', null), t0 = L ? rkT(L.lv) : 1, xp = L ? +L.xp || 0 : 0, nx = t0 < RK_L.length ? (L && L.next) || RK_L[t0] : 0;
         r.rkT = String(t0); r.rkName = tx['rk_n' + t0]; r.rkNcls = rkNc(t0); r.rkAria = tx.p_rank + ': ' + r.rkName + ' · ' + t0;
