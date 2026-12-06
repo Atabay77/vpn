@@ -14,6 +14,11 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**16. «AI de çalışmıyor» bildirimi — inceleme (değişiklik yok)**
+- Bu oturumdaki bot değişiklikleri (`use`, `mt`, `/olcum`, `#tvtop`, `hsrc` sırası, `APP_AI_RULES` satırları) AI çağrı yoluna (`ai_call`, `APP_AI_MODELS`, Global chat AI) dokunmuyor.
+- Kontrol: `subbot.py` yükleniyor, `app_ai_rules_base({})` hatasız (20 126 karakter, 1.47.80 satırı içinde). Sunucu kaydı / anahtar buradan görülemiyor.
+- Kullanıcıdan istenen: hangi AI (Admine ýaz / Global chat / bot 🤖 Yardımcı) + botta `/chatai` çıktısı ve Admin → 🤖 AI Yardımcı panelindeki «⚠️ Son hata».
+
 **15. `/olcum` verisi (14:20–14:42, 10 ölçüm) ve APK 1.47.80**
 - Kullanıcı `/olcum` çıktısı + Premium ekranı gönderdi (kırmızı kutu: «Türkmen VPN · 12, 13, 14, 15, 19, 20, 21, 22 · VLESS» etiketsiz — «abonelikten değil» diyor).
 - Veri: eyesinin telefonu (👑, 1.47.79): Premium+PUBG 40 kod → ortak Xray'de 4 ms / 25 n/a / 11 cevapsız, ilk ms 16 sn, Pinger 51 sn, tekrar +3, bitiş 81 sn.
