@@ -160,6 +160,8 @@ object State {
             val r = pingAll(late, each, maxWaitMs = waitFor(late.size, p), parallel = p, excl = false, again = false, tries = TRIES)
             step?.invoke(); retry(late, r, cbOf(each)); step?.invoke()
         }
+        // 1.47.79: netije gelmedik serwer — sebäbi (diňe adminlere görünýär; pings-e -1 ÝAZYLMAÝAR)
+        (gs.flatten() + late).forEach { if (!pings.containsKey(it.key) && !why.containsKey(it.key)) why[it.key] = "ölçeg: netije gelmedi (wagt ýetmedi)" }
         ctx?.let { mtReport(it, st, late.size, System.currentTimeMillis() - t0) }
     }
     @Volatile private var mtAt = 0L

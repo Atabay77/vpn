@@ -14,6 +14,26 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**14. Kullanıcı bildirimi (13:12–13:52 ekranları) ve APK 1.47.79**
+- Bildirim: «Bazılarında kutu var bazılarında yok; Premium'a abonelikten olmayan sunucular karışmış («sadece abonelikteki kodlar» modunda);
+  Premium kodlar hâlâ ms göstermiyor.» Ekranlar: PUBG'de 2 kod 175 ms, gerisi «…», sonra hepsi n/a «TCP: serwere birikip bolmady»;
+  Premium'da bütün satırlar «…»; bazı Premium satırlarında «👑 Drive …» etiketi var, bazılarında (Türkmen VPN · 1, 2, 6, 7, 97–104) yok.
+- Bulgu (karışma): botta `app_list_keep` zaten listeyi «Free + Premium abonelik (php)» ile sınırlıyor; Premium zarfı (`pcodes`) = php.
+  İlk denediğim `pcodes` değişikliği bu yüzden etkisizdi — geri alındı. Etiketsiz satırların asıl sebebi: admin paneline giden kaynak etiketleri
+  (`out["hsrc"]`) 600'e (snap_fit'te 250'ye) kırpılıyor; «👑» etiketleri sözlüğe sonradan eklendiği için kırpılan onlardı.
+  Düzeltme: `hsrc` sıralı — önce «👑» (Premium abonelik), sonra Free listesindekiler, sonra gerisi. Artık Premium satırı etiketsiz kalırsa gerçekten aboneliğe ait değildir.
+- Bulgu (Premium ms): `Pinger.run` Xray açılamayınca (bir kod bozuk) listeyi ikiye bölüp iki yarıyı AYNI parallel ile çalıştırıyordu; her bölünmede
+  aynı anda ölçüm iki katına çıkıyordu (Termux: 165 birden → 0/33). Düzeltme: her yarı `parallel / 2` (toplam ≤ PAR). Kesin sebep olduğu cihazda doğrulanmadı.
+- Teşhis: ölçümden sonra sonuç gelmeyen sunucuya `why = "ölçeg: netije gelmedi (wagt ýetmedi)"` (pings'e -1 YAZILMAZ); admin satırda «⚠ sebep»
+  artık «…» / «—» iken de görünür (önce sadece n/a iken). Xray / kod hatası («Xray: …», «kod: …») de böyle görünecek.
+- Bulgu (kutular): sayfalardaki kutular opak (`--pnlO`) ama her satırda `backdrop-filter: blur(18px) saturate(1.5)` kalmıştı; ~150 satırda her biri
+  ayrı GPU katmanı → WebView bazılarını çizmiyor (tahmin; başsız Chromium'da sorun çıkmıyor, cihazda doğrulanmadı). Düzeltme: `.pg .glass` için `backdrop-filter: none` (görünüm aynı).
+- Doğrulama: 78 birim test 0 hata; Playwright (gerçek `assets/ui`, sahte NB, ph-m tema): Premium sekmesi 20 satır, hepsinde kutu, `backdrop-filter` none,
+  ms'siz 10 satırda «⚠ ölçeg: netije gelmedi»; gerçek `app.js` ile geri: dms→dm→profil→Ýaz→dm→geri→dms→main (döngü yok); JS hatası yok.
+- APK 1.47.79 (versionCode 182), imza 38:D5:32…AE:26, SHA-256 `349b733589c6773155c7872829ba73b779ee5c75e0e3e0abe9d9dc337615d39f`; `apk` dalı tek commit,
+  iki linkten indirilip SHA karşılaştırıldı — aynı. `APP_AI_RULES`'a 1.47.79 satırı. `subbot.py` gönderildi.
+- Açık: kullanıcı `/olcum` çıktısını henüz göndermedi (1.47.78+ telefon + yeni bot gerekli).
+
 **13. APK 1.47.78 yayını**
 - versionCode 181. Bütün birim testleri: 78 test, 0 hata (yeni `TopTest`: `#tvtop` okuma, sadece Free kodlar, sıra rastgele).
 - İmza sertifikası 38:D5:32…AE:26 (aynı anahtar). Universal APK SHA-256 `0541a0de15be7ce215687b9ef2feacf21ac0aa7cd93ad7856d657de8e401a33d`.

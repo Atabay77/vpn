@@ -4283,6 +4283,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - AÇAR satylmaýar, sowgat bolýar (dost çagyrmak, günlük sowgat, admin): Menýu → «Açar ýaz» → açary ýazyň → «Barla». Açar wagt çägini aýyrýar (Premium däl).
 - «Dostuňy çagyr»: dostuň programmany açyp siziň kodyňyzy (TM-XXXXX) ýazsa — 1 gün wagt çäksiz; her täze dost +1 gün.
 - 1.47.75: dost kody ýazylanda «Barlanýar…» asylyp galmaýar — 45 sekuntda jogap gelmese «Jogap gelmedi» çykýar: interneti barlap täzeden basyň (kod bir gezek kabul edilýär, gaýtadan basmak zyýansyz; dosta baýrak bir gezek).
+- 1.47.79: Serwerler sahypasynda käbir setirleriň kutusy görünmeýärdi — düzedildi; Premium serwerleriň ms ölçegi birbada köp ölçeg sebäpli dykylýardy — çäklendirildi. Premium ms-i ýa-da kutular nädogry görünse — täze wersiýany da.gd/tmvpn2-den guruň.
 - 1.47.78: «Awtomatik» Free-de ulanyjylaryň iň köp hakykatdan ulanýan (internet geçýän) mugt kodlaryna birikýär — birnäçesi saklanýar we tötänleýin biri saýlanýar (hemmeler bir koda dykylmasyn); ol kodlar işlemese öňki ýaly iň çalt kod saýlanýar. Hususy hatda «Yza» düwmesi profil bilen hatyň arasynda aýlanyp galýardy — düzedildi. Premium ms-i gijä galýan bolsa — täze wersiýany da.gd/tmvpn2-den guruň.
 - 1.47.77: Serwerler sahypasynda ms ölçegi düzedildi — Free we Premium aýry-aýry we bir wagtda ölçülýär, her serwer 3 gezege çenli synalýar (Türkmen internetinde ilkinji synanyşyk köplenç boşa gidýär). Öňki wersiýalarda Premium-da «n/a» ýa-da ms gijä galýardy — täze wersiýany da.gd/tmvpn2-den guruň.
 - «Günlük sowgat»: 7 gün yzygiderli — 2 gün wagt çäksiz.
@@ -5982,7 +5983,8 @@ def app_adm_snap(a, e, dev):
                       "ok": app_hm(v.get("ok")) if v.get("ok") else "", "ms": int(v.get("ms") or 0), "bad": int(v.get("bad") or 0), "at": app_hm(v.get("ts"))}
                      for k_, v in sorted((a.get("xcodes") or {}).items(), key=lambda kv: -kv[1].get("ts", 0))[:300]]
         out["tgsrc"] = a.get("tgsrc", APP_TG_DEFAULT)
-        out["hsrc"] = dict(list((RUN.get("hp_src") or {}).items())[:600])   # 1.47.15: serweriň çeşmesi (diňe eýesine)
+        fh_ = set(RUN.get("free_hps") or [])   # 1.47.79: çäk (600 / snap_fit 250) Premium-yň «👑» belliklerini kesýärdi (soňra goşulýardy) — Premium serwer belliksiz görünüp «abunadan däl» ýaly
+        out["hsrc"] = dict(sorted((RUN.get("hp_src") or {}).items(), key=lambda kv: 0 if str(kv[1]).startswith("👑") else 1 if kv[0] in fh_ else 2)[:600])   # 1.47.15: serweriň çeşmesi (diňe eýesine)
         out["qsubs"] = [{"u": u_, "label": src_label(u_), **({"pct": v_["pct"], "t": app_quota_txt(v_), "exp": v_.get("exp", 0)} if (v_ := (a.get("quota") or {}).get(hashlib.md5(u_.encode()).hexdigest()[:8])) else {})} for u_ in a.get("qsubs", [])]
         out["qal"] = [{"id": h, "t": app_quota_txt(v), "at": (a.get("quota_al") or {}).get(h, 0)} for h, v in (a.get("quota") or {}).items() if (a.get("quota_al") or {}).get(h)]
         out["news"] = [{"t": n_["t"], "x": n_["x"], "time": app_hm(n_.get("ts")), "img": n_.get("img", "")} for n_ in (a.get("news") or [])]

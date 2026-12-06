@@ -280,7 +280,8 @@ html .gb-me .gnm,html .gb-me .gnm>span{color:rgba(255,255,255,.82)!important}htm
 .psh{will-change:transform}
 /* 1.47.68: käbir telefonlarda (GPU) sanawdaky gutularyň fony zolak-zolak ýitýär. Sahypalarda (.pg) gutular dury däl (öňki reňk garaňky fonuň üstünde hasaplandy), kölegesiz; fon suraty hereketsiz we gizlin gündiz gatlagy çyzylmaýar */
 html.ph-m{--pnlO:linear-gradient(135deg,#0B3B41,#06252B)}html.ph-s{--pnlO:linear-gradient(135deg,#37240E,#1B1207)}html.ph-n{--pnlO:linear-gradient(135deg,#132048,#080D23)}
-html[class*="ph-"] .pg .glass,html[class*="ph-"] .pg [style*="background:rgba(8,24,17,.93)"]{background:var(--pnlO)!important;box-shadow:none!important}
+html[class*="ph-"] .pg .glass,html[class*="ph-"] .pg [style*="background:rgba(8,24,17,.93)"]{background:var(--pnlO)!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* 1.47.79: sahypalarda kutular opak — bulanyklyk (backdrop-filter) gerek däl; 150 serwer setirinde her biri aýratyn GPU gatlagy bolup WebView käbirini çyzmaýardy (kutu bar / ýok) */
 /* 1.47.71: baş sahypanyň aşaky kartlary (Global chat, Serwer saýla, birikme) — hemişe dury «aýna» (eýesiniň islegi); öň käte gutuly görünýärdi */
 html .ayna,html[class*="ph-"] .ayna{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
 .c-bg,.c-day{animation:none!important}.c-day:not(.day-on){display:none}
@@ -2481,7 +2482,7 @@ class Component extends DCLogic {
     const svIdx = (s.svTab === 'fast' ? byP.slice(0, 3) : s.svTab === 'fav' ? sv.map((v, i) => i).filter((i) => s.favs[sv[i].id]) : sv.map((v, i) => i)).filter((i) => !sv[i].game);
     const mkRow = (i, j) => {
       const v = sv[i], m = pv(i), nb = m == null || m < 0 ? 0 : m < 120 ? 4 : m < 250 ? 3 : m < 600 ? 2 : 1, c = m != null && m < 0 ? '#FF8A78' : m < 300 ? '#6FDB9C' : m < 800 ? '#FFD27A' : '#FF8A78', off = 'rgba(243,231,208,.18)', ld = loads[i % loads.length];
-      return { sid: v.id, f: v.f, name: v.n[s.lang], sub: m != null && m < 0 && v.e ? '⚠ ' + v.e : v.nu ? '🚫 ' + ({ ru: 'UDP нет — в PUBG не пустит', tr: 'UDP yok — PUBG’ye sokmaz' }[s.lang] || 'UDP ýok — PUBG-a goýbermeýär') + ' · ' + v.t : v.t + ' · ' + v.p, nu: !!v.nu, ms: m == null ? (s.testing ? '…' : '—') : m < 0 ? 'n/a' : m + ' ms', msCls: mcls(m), c1: nb >= 1 ? c : off, c2: nb >= 2 ? c : off, c3: nb >= 3 ? c : off, c4: nb >= 4 ? c : off,
+      return { sid: v.id, f: v.f, name: v.n[s.lang], sub: (m == null || m < 0) && v.e ? '⚠ ' + v.e : v.nu ? '🚫 ' + ({ ru: 'UDP нет — в PUBG не пустит', tr: 'UDP yok — PUBG’ye sokmaz' }[s.lang] || 'UDP ýok — PUBG-a goýbermeýär') + ' · ' + v.t : v.t + ' · ' + v.p, nu: !!v.nu, ms: m == null ? (s.testing ? '…' : '—') : m < 0 ? 'n/a' : m + ' ms', msCls: mcls(m), c1: nb >= 1 ? c : off, c2: nb >= 2 ? c : off, c3: nb >= 3 ? c : off, c4: nb >= 4 ? c : off,
         load: tx.sv_load + ' ' + ld + '%', lw: String(ld), lc: ld < 50 ? '#6FDB9C' : ld < 70 ? '#FFD27A' : '#FF8A78', best: i === bestI, game: !!v.game, selCls: s.pick === i ? 'sv-sel' : '', d: (j * 0.04).toFixed(2),
         favP: s.favs[v.id] ? 'true' : 'false', favC: s.favs[v.id] ? '#FFD27A' : 'none', tfav: () => this.setState({ favs: Object.assign({}, this.state.favs, { [v.id]: !this.state.favs[v.id] }) }),
         pick: () => { this.setState({ pick: i, page: 'main' }); if (this.state.st !== 'off') { this.setState({ st: 'off' }); setTimeout(() => this.connect(), 50); } } };
@@ -2495,7 +2496,7 @@ class Component extends DCLogic {
     const rows = [{ head: true, item: false, label: tx.all }, { head: false, item: true, f: '⚡', name: tx.auto, sub: tx.fastest, ms: '', msCls: '', sel: s.pick < 0, selCls: '', d: '0', pick: () => this.setState({ pick: -1, page: 'main' }) }];
     sv.forEach((v, i) => {
       const m = s.pings[v.id];
-      rows.push({ head: false, item: true, f: v.f, name: v.n[s.lang], sub: m != null && m < 0 && v.e ? '⚠ ' + v.e : v.nu ? '🚫 ' + ({ ru: 'UDP нет — в PUBG не пустит', tr: 'UDP yok — PUBG’ye sokmaz' }[s.lang] || 'UDP ýok — PUBG-a goýbermeýär') + ' · ' + v.t : v.t + ' · ' + v.p, nu: !!v.nu, ms: m == null ? (s.testing ? '…' : '—') : m < 0 ? 'n/a' : m + ' ms', msCls: mcls(m), sel: s.pick === i, selCls: '', d: ((i + 1) * 0.04).toFixed(2), pick: () => { this.setState({ pick: i, page: 'main' }); if (this.state.st !== 'off') { this.setState({ st: 'off' }); setTimeout(() => this.connect(), 50); } } });
+      rows.push({ head: false, item: true, f: v.f, name: v.n[s.lang], sub: (m == null || m < 0) && v.e ? '⚠ ' + v.e : v.nu ? '🚫 ' + ({ ru: 'UDP нет — в PUBG не пустит', tr: 'UDP yok — PUBG’ye sokmaz' }[s.lang] || 'UDP ýok — PUBG-a goýbermeýär') + ' · ' + v.t : v.t + ' · ' + v.p, nu: !!v.nu, ms: m == null ? (s.testing ? '…' : '—') : m < 0 ? 'n/a' : m + ' ms', msCls: mcls(m), sel: s.pick === i, selCls: '', d: ((i + 1) * 0.04).toFixed(2), pick: () => { this.setState({ pick: i, page: 'main' }); if (this.state.st !== 'off') { this.setState({ st: 'off' }); setTimeout(() => this.connect(), 50); } } });
     });
     rows.push({ head: true, item: false, label: tx.games });
     rows.push({ head: false, item: true, f: '🇷🇺', name: 'Russia', sub: 'PUBG Gaming Server · Shadowsocks', ms: '—', msCls: 'ms-n', sel: false, selCls: '', d: '0.4', pick: () => this.say('🎮 PUBG') });

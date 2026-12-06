@@ -291,9 +291,10 @@ object Pinger {
             // Sanaw ikä bölünip gaýtadan (parallel): diňe ýaramaz kod(lar) açylmaýar, galanlary Pinger bilen derrew ölçülýär.
             if (!started && list.size > 1 && res.isEmpty() && e !is LinkageError) {
                 runCatching { core?.stopLoop() }; core = null
-                val h = list.size / 2
+                val h = list.size / 2; val p2 = maxOf(1, parallel / 2)   // 1.47.79: ýarymlaryň her biri parallel/2 — öň ikisi hem doly parallel bilen
+                // işleýärdi, her bölünişikde birbada ölçeg iki esse köpelýärdi (Türkmen internetinde hat dykylýar — Premium «…» galýardy)
                 listOf(list.subList(0, h), list.subList(h, list.size)).map { part ->
-                    Thread { run(part, host, path, parallel, maxWaitMs, each, stop, excl = false, tries = tries)?.let { res.putAll(it) } }.apply { start() }
+                    Thread { run(part, host, path, p2, maxWaitMs, each, stop, excl = false, tries = tries)?.let { res.putAll(it) } }.apply { start() }
                 }.forEach { it.join() }
                 return res
             }
