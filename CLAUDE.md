@@ -24,6 +24,8 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
 - Programda / botda / kampaniýada (sowgat, töleg tertibi, ýükleme salgysy, täze düwme…) her üýtgeşmede `subbot.py`-daky `APP_AI_RULES`-y
   hem şol bada täzele (ÝYGY SORAGLAR + FAKTLAR) we `subbot.py`-ny gönder — kullanıcı her gezek skrinşot bilen aýtmaly bolmasyn.
 - Ýükleme salgysy: da.gd/tmvpn2 (turkmenvpn.ru ýapyldy — AI-da ýazylmaly däl). Goldawda töleg kabul edilmeýär (diňe Premium → satyjy).
+- Premium töleg usuly (6 Aralık isteği, AI + Global chat AI Premium soraýanlaryň hemmesine aýdýar): satyjy telefon belgisini berýär →
+  ulanyjy 0804 arkaly telefon şotundan (balansdan) töleýär → satyjy Premium-y açýar. Belli bir belgi / kart AI-da ýazylmaýar.
 
 ## Telegram kanal yazıları
 - Kanal için yenilik metni HER ZAMAN tek bir ```bash kod kutusu içinde verilir (kopyalaması kolay; kullanıcı böyle seviyor).
