@@ -14,6 +14,22 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**15. `/olcum` verisi (14:20–14:42, 10 ölçüm) ve APK 1.47.80**
+- Kullanıcı `/olcum` çıktısı + Premium ekranı gönderdi (kırmızı kutu: «Türkmen VPN · 12, 13, 14, 15, 19, 20, 21, 22 · VLESS» etiketsiz — «abonelikten değil» diyor).
+- Veri: eyesinin telefonu (👑, 1.47.79): Premium+PUBG 40 kod → ortak Xray'de 4 ms / 25 n/a / 11 cevapsız, ilk ms 16 sn, Pinger 51 sn, tekrar +3, bitiş 81 sn.
+  Free 137 → 90 ms. Premium'suz telefonlarda grup 0 = sadece PUBG (12): 0–6 ms. Hatalar (tekrar denemede): «TCP: serwere birikip bolmady» 3–30×,
+  «Get gstatic: EOF», «net/http: TLS handshake timeout», «io: read/write on closed pipe» (10–22× her biri). Termux'ta aynı Premium kodlar TEK BAŞINA:
+  her turda 12–14/33 (README 11). → Free (~140) ve Premium aynı anda ölçülünce (~24 eşzamanlı) hat tıkanıyor; Free'nin çoğu hafif Shadowsocks,
+  Premium TLS'li VLESS / Hysteria — kaybeden Premium.
+- Düzeltme (1.47.80): gruplar ayrı ama SIRAYLA (`State.order`): Premium'lu telefonda önce Premium+PUBG, diğerlerinde önce Free; aynı anda en çok PAR=12, TRIES=3.
+  Test `MeasureOrderTest.sequentialUserFirst`. Bot `/olcum` satırında «yzly-yzyna, ilki Premium/Free» (1.47.80+) ya da «bir wagtda».
+- Kırmızı kutudaki kodlar: Drive Premium aboneliği indirilip (38 kod; link depoya yazılmadı) karşılaştırıldı — abonelikteki ilk 8 VLESS
+  (sıra ve ülkeler aynı: FI, ES, CZ, CH, FI, PL, CZ, DE). Yani abonelikten. 38 kodda bot (`code_hostport`) ve uygulama (`Cfg.link`) host:port'u aynı hesaplıyor (0 fark).
+  38 kodda sadece 21 farklı host:port var (CDN IP'leri: 4 kod bir IP'de, 6 kod bir IP'de …). Kod adı: «her 30minut obnovit edin» — IP'ler sık değişiyor.
+  Etiket uygulamada son admin paneli verisinden (`admA`, localStorage) geliyor → panel yeniden açılmadıkça yeni IP'lerin etiketi yok. Kod değişikliği yapılmadı.
+- APK 1.47.80 (versionCode 183), 79 test 0 hata, imza 38:D5:32…AE:26, SHA-256 `c11500dbe43085b34d5104eb1de4046a19aa379c29d07973a66ca9f226a18e54`;
+  iki linkten indirilip SHA aynı. `APP_AI_RULES` 1.47.80 satırı. `subbot.py` gönderildi.
+
 **14. Kullanıcı bildirimi (13:12–13:52 ekranları) ve APK 1.47.79**
 - Bildirim: «Bazılarında kutu var bazılarında yok; Premium'a abonelikten olmayan sunucular karışmış («sadece abonelikteki kodlar» modunda);
   Premium kodlar hâlâ ms göstermiyor.» Ekranlar: PUBG'de 2 kod 175 ms, gerisi «…», sonra hepsi n/a «TCP: serwere birikip bolmady»;

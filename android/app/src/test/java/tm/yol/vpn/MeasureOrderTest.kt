@@ -38,6 +38,11 @@ class MeasureOrderTest {
         assertFalse(gs.flatten().contains(ph))
     }
 
+    @Test fun sequentialUserFirst() {   // 1.47.80: /olcum — Free we Premium bir wagtda ölçülende Premium 4/40 (Termux-da ýeke özi 12–14/33): yzly-yzyna
+        assertEquals(listOf(0, 1), State.order(true))    // Premium-ly — ilki Premium (+PUBG)
+        assertEquals(listOf(1, 0), State.order(false))   // beýlekiler — ilki Free
+    }
+
     @Test fun limitedParallel() {   // 1.47.77: Termux synagy — hemmesi birden ölçülse Türkmen internetinde hat dykylýar
         for (n in listOf(1, 20, 33, 100)) assertTrue("birbada iň köp ${State.PAR}", State.par(0, n) <= State.PAR && State.par(1, n) <= State.PAR)
         assertEquals(5, State.par(0, 5))

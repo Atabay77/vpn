@@ -132,13 +132,18 @@ object State {
     const val TRIES = 3
     fun par(i: Int, n: Int) = minOf(PAR, maxOf(n, 1))
     fun waitFor(n: Int, par: Int) = 12_000L + 9_000L * ((maxOf(n, 1) - 1) / maxOf(par, 1)) + 9_000L * (TRIES - 1)   // her «tolkun» ~9 sn; gaýtadan synanyşyklar üçin goşmaça
-    /** 1.47.77: Free we Premium (+PUBG) AÝRY ölçeg — iki topar bir wagtda (her biri öz Xray-y), haýsy öň gutarsa şonuň ms-i görünýär;
-     *  her toparyň köne usul bilen gaýtadan barlagy öz akymynda (biri beýlekisine garaşmaýar). */
+    /** 1.47.80: toparlaryň tertibi — Premium-ly telefonda ilki Premium (+PUBG), beýlekilerde ilki Free. */
+    fun order(prem: Boolean): List<Int> = if (prem) listOf(0, 1) else listOf(1, 0)
+    /** 1.47.80: Free we Premium (+PUBG) AÝRY, ýöne YZLY-YZYNA ölçenýär (öň — 1.47.77–79 — bir wagtda). /olcum (14:21–14:42, 10 ölçeg):
+     *  bir wagtda ~24 ölçeg Türkmen hatyny dykýar — eýesiniň telefonynda Premium+PUBG 40 koddan Pinger-de 4 ms (+3 gaýtadan), ilkinji ms 16 sn;
+     *  ýalňyşlar «TLS handshake timeout», «EOF», «closed pipe». Termux-da şol Premium kodlar ýeke özi ölçenende her gezek 12–14/33.
+     *  Free kodlaryň köpüsi ýeňil Shadowsocks, Premium — TLS-li VLESS / Hysteria: hat bölünende Premium utulýar. Birbada iň köp PAR. */
     fun measureAll(ctx: Context?, each: ((Server, Long) -> Unit)?, step: (() -> Unit)? = null) {
         val t0 = System.currentTimeMillis()
         val gs = groups(Sub.list.toList()) { allowed(ctx, it) }
         val st = Array(gs.size) { LongArray(8) }   // 1.47.78: ölçeg wagt çyzgysy (bota «mt» — Premium näme üçin gijä galýar, hakyky telefondan görmek üçin)
-        gs.mapIndexed { i, g -> Thread {
+        val prem = ctx != null && runCatching { Lic.prem(ctx) }.getOrDefault(false)
+        order(prem).forEach { i -> val g = gs[i]
             if (g.isNotEmpty()) runCatching {
                 val p = par(i, g.size); val a = st[i]; a[0] = g.size.toLong()
                 val first = java.util.concurrent.atomic.AtomicLong(0)
@@ -150,7 +155,7 @@ object State {
                 val r2 = retry(g, r, cbOf(each)); step?.invoke()
                 a[6] = (r2.values.count { it > 0 } - a[1]); a[7] = System.currentTimeMillis() - t0
             }
-        }.apply { start() } }.forEach { it.join() }
+        }
         pingAt = System.currentTimeMillis()
         // 1.47.78: ölçeg başlanda sanawda ýok bolan (soň gelen, meselem Premium açylan) serwerler — garaşman derrew ölçülýär
         val seen = gs.flatten().mapTo(HashSet()) { it.key }

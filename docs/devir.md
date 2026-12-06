@@ -1,6 +1,6 @@
 # Türkmen VPN — devir notu (yeni sohbet için)
 
-Son güncelleme: 6 Aralık 2026 (APK 1.47.79). Yeni oturumda önce `CLAUDE.md` (kalıcı kurallar), sonra bu dosya.
+Son güncelleme: 6 Aralık 2026 (APK 1.47.80). Yeni oturumda önce `CLAUDE.md` (kalıcı kurallar), sonra bu dosya.
 **Depo herkese açık:** şifre, imza anahtarı, abonelik linki (API anahtarlı), VPS root şifreleri BURAYA YAZILMAZ.
 
 ## 1. Sunucular
@@ -110,6 +110,8 @@ ile telefondan mesaj gelmiş gibi yap. Uygulama arayüzü: `assets/ui` klasörü
 kullan (`send` / `take` / `state` / `info`). Bot mesajı arayüze `{k:'in', m:{...}}` olayı olarak gelir. `window.C` uygulamanın kendisidir.
 
 ## 5. Açık işler (6 Aralık 2026)
+- 1.47.80: Free / Premium SIRAYLA ölçülüyor (`/olcum` verisi: aynı anda ölçümde Premium 4/40). Onay: kullanıcıdan yeni `/olcum` — 👑 satırında
+  Premium+PUBG «Pinger ms» sayısı Termux'taki gibi ~12+ olmalı (README günlüğü 15).
 - 1.47.79: Premium ölçümünde bölünme paralelliği düzeltildi, admin satırda ms'siz sebep görünür, kutu (backdrop-filter) düzeltmesi,
   Premium etiketleri (`hsrc`) önce — cihazda onay bekleniyor (README günlüğü 14).
 - 1.47.78: Premium ms hâlâ geç (kullanıcı, 12:32). Kesin sebep bilinmiyor → telefon `k:"mt"` ile ölçüm zaman çizelgesini gönderiyor; botta `/olcum`.
