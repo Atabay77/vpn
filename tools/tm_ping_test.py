@@ -10,6 +10,7 @@ Kullanım (Termux):
   python tm_ping_test.py prem.txt            # abonelik dosyası (base64 ya da düz)
   python tm_ping_test.py prem.txt --tek      # her kodu AYRI Xray ile de dene (programın 2. yöntemi)
   python tm_ping_test.py prem.txt --par      # ortak Xray, aynı anda 33 / 8 / 4 ölçüm karşılaştırması
+  python tm_ping_test.py prem.txt --app      # 1.47.77 program yöntemi: aynı anda 12, her koda 3 deneme
 Çıktı ekranda + tm_ping_sonuc.txt (bu dosyayı gönder).
 """
 import base64, json, os, socket, subprocess, sys, time, urllib.parse as U
@@ -141,7 +142,7 @@ def run_cfg(cfg, tag):
     return pr
 
 
-def parlar(codes, say):
+def parlar(codes, say, app=False):
     """Ortak Xray, sadece gstatic, aynı anda N ölçüm (programda Premium hepsi birden = 33)."""
     ins, outs, rules, ok = [], [], [], []
     for i, c in enumerate(codes):
@@ -153,11 +154,17 @@ def parlar(codes, say):
         rules.append({"type": "field", "inboundTag": [f"i{i}"], "outboundTag": f"o{i}"})
     outs.append({"tag": "direct", "protocol": "freedom"})
     cfg = {"log": {"loglevel": "warning"}, "inbounds": ins, "outbounds": outs, "routing": {"domainStrategy": "AsIs", "rules": rules}}
-    NS = [len(ok), 8, 4]; tab = {}; sure = {}
+    NS = [12] if app else [len(ok), 8, 4]; tries = 3 if app else 1; tab = {}; sure = {}
+    def m3(i):   # 1.47.77 programdaki gibi: tries kereye kadar, ilk ms
+        v = "x"
+        for _ in range(tries):
+            v = measure(BASE + i, "www.gstatic.com", "/generate_204")
+            if isinstance(v, int): break
+        return v
     for n in NS:
         pr = run_cfg(cfg, f"par{n}"); t0 = time.time()
         with ThreadPoolExecutor(n) as ex:
-            for i, v in zip(ok, ex.map(lambda i: measure(BASE + i, "www.gstatic.com", "/generate_204"), ok)): tab[(n, i)] = v
+            for i, v in zip(ok, ex.map(m3, ok)): tab[(n, i)] = v
         sure[n] = int(time.time() - t0); pr.terminate(); time.sleep(1)
         say(f"  aynı anda {n}: bitti, {sure[n]} sn, ms alan: {sum(isinstance(tab[(n, i)], int) for i in ok)}/{len(ok)}")
     say("\n== 3) ORTAK Xray, aynı anda N ölçüm (gstatic) ==")
@@ -174,6 +181,11 @@ def main():
         def say(*a):
             s = " ".join(str(x) for x in a); print(s); out.write(s + "\n"); out.flush()
         say("kod:", len(codes), "| saat:", time.strftime("%Y-%m-%d %H:%M:%S")); parlar(codes, say); return
+    if "--app" in sys.argv:   # 1.47.77 program yöntemi: ortak Xray, aynı anda 12, her koda 3 deneme
+        out = open("tm_ping_app.txt", "w")
+        def say(*a):
+            s = " ".join(str(x) for x in a); print(s); out.write(s + "\n"); out.flush()
+        say("1.47.77 yöntemi (aynı anda 12, 3 deneme) | kod:", len(codes), "| saat:", time.strftime("%Y-%m-%d %H:%M:%S")); parlar(codes, say, app=True); return
     out = open("tm_ping_sonuc.txt", "w")
     def say(*a):
         s = " ".join(str(x) for x in a); print(s); out.write(s + "\n"); out.flush()
