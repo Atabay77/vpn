@@ -14,6 +14,25 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**37. Bot: `/synaglar` — 20 dk deneme Premium alanlar + süre bitince modla devam edenlere önlem** (sadece `subbot.py`, APK yok)
+- Kullanıcı: «20 dk alan kişileri listeleyen komut ekle; zamanı dolsa bile mod bir şey yaparak devam ettirmelerinden korkuyorum, güzel bir önlem al.»
+- İnceleme: asıl uygulama anahtar süresini kendisi kontrol ediyor (`Lic.exp`); Premium kodları zarfta (`#tvpk/#tvpb`), sadece canlı Premium anahtarı
+  açabiliyor (`app_prem_creds` → `app_keys_live`). Açıklar: (1) zarf sadece bir sonraki `app_sync`'te yenileniyordu (≤10 dk) — o ana kadar süresi biten
+  anahtar zarfı hâlâ açabiliyordu; (2) mod uygulama süre kontrolünü atlayıp açılmış kodları saklayabilir. Premium kodları sağlayıcı aboneliğinden —
+  sunucu tarafında kişiye özel kapatma yok; bu yüzden önlem = hızlı kapatma + tespit + kilit.
+- Önlemler:
+  1. `app_key_just_expired` (her dakika, `app_tg_loop`): Premium/deneme anahtarı bittiği dakika abonelik yeniden yazılır → eski anahtar zarfı açamaz.
+  2. `app_pleak`: Premium'u olmayan telefon Premium-only sunucunun (`prem_hps` − `free_hps`) ms'ini gönderirse (`pr`) ya da ona bağlanırsa (`cs`, `fr`=false)
+     — asıl uygulama kilitli Premium'u 10.255.255.255 ile gösterir, gerçek adresi bilemez — süre bitiminden 30 dk sonra, ≥1 dk arayla 2 kez → 🚨 işaret.
+     Kurucu / admin / satıcı / Premium'lu telefonlar sayılmaz.
+  3. İşaretlenince otomatik: o telefona ve cihazına (`hw` → `pleak_hw`) deneme (`app_self_trial`), hediye / davet ödülü (`app_reward_block`) kapanır;
+     kuruculara bildirim + «⛔ Engelle» (uygulama içi tam engel: `ubans`/`gbans`, `uban` mesajı) ve «📋 Denemeler».
+  4. `/synaglar`: son 7 gün deneme alanlar (`st_hist`, eskiler `st_log`'dan): nick, ID, ne zaman, kalan süre / bitti, sürüm, 🧩 mod/klon, ⚠️ 1× şüpheli,
+     🚨 süre bitince Premium kullandı (kaç kez, son ne zaman), ⛔ engelli; üstte sayılar; işaretlilere «⛔ Engelle» düğmeleri. `CMD_HELP` + `APP_AI_RULES` güncellendi.
+- Sınır (dürüst not): mod, daha önce açtığı Premium kodlarını raporlamadan kullanırsa bot göremez; o kodlar sağlayıcıda değişene kadar çalışır.
+- Test (sahte saat): 20/20 — ücretsiz/Premium'lu/kurucu sayılmaz, 30 dk hoşgörü, aynı toplum tek, 2× işaret + tek bildirim, aynı cihazdaki 2. hesap da kilitli,
+  temiz telefon deneme alır, bitişte senkron (bir kez), liste < 4096, Engelle çalışır, kurucu engellenmez; önceki testler geçiyor.
+
 **36. Bot: `/tazelenme ac|dur` hemen cevap veriyor** (sadece `subbot.py`)
 - Kullanıcı: «/tazelenme dur, /tazelenme ac çok bekletiyor» (komutları bu sohbete yazdı; bunlar bot komutu, burada bir şey çalıştırılmadı).
 - Sebep: `cmd_tazelenme` cevaptan önce `app_sync(True)`'yu bekliyordu (tüm abonelik kodlarını toplar, `APP_LOCK` bekler) → dakikalarca cevap yok.
