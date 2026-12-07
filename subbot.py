@@ -3234,11 +3234,14 @@ def app_force_ver(cfg):
     şonuň üçin «täzelenme açyk» bolsa-da köne wersiýalar işleýärdi. /tazelenme dur — öňki ýaly (1.47.16+ hemmesi)."""
     mv = app_min_ver(cfg)
     if cfg.get("upd_hold", True) or not mv or _vk(mv) < _vk(APP_YVER): return None
+    fin = str(cfg.get("upd_final") or "")   # 7.12.2026: Final-dan soňky (sessiz) wersiýa — Final we ondan täze wersiýalar serwerleri görýär (gulp diňe Final-a çenli)
+    if ver_ok(fin) and _vk(mv) > _vk(fin): return fin
     return mv
 
 def app_upd_link_check():
     """1.45.4: VPS-e täze APK goýulsa — sabit salgydaky wersiýa özi täzelenýär (link üýtgemeýär). Dönüş: täze wersiýa ýa-da None."""
     ul_ = app_cfg(load_db()).get("upd_link") or {}
+    if app_cfg(load_db()).get("upd_final"): return None   # 7.12.2026: Final-dan soň täze wersiýa diňe /taze bilen ýaýradylýar
     u0_ = str(ul_.get("url") or "")
     if not u0_ or DRIVE_ID_RE.search(u0_) or "drive.google." in u0_: return None
     # 1.47.26: öz serweriňizdäki islendik salgy (wersiýaly hem) — serwerdäki iň täze APK yzarlanýar (öň diňe «auto» bolsa)
@@ -4516,7 +4519,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
   — «ULANYJY HAKDA»-daky wersiýa iň täze wersiýadan köne bolsa: «Siziň programmaňyz entek köne (vX). Täze wersiýany gurnaň: ýüklenen faýly açyp «Gurna» basyň, köne programmany pozmaň — üstünden gurnalýar».
   — Gurnalan bolsa: 1) programmany ýapyp gaýtadan açyň; 2) baş sahypada uly düwmä basyň, 10–20 sekunt garaşyň; 3) «0 serwer» ýa-da birikmese — telefonyň senesi/wagty awtomatik bolsun (Sazlamalar → Sene we wagt) we internetiňizi barlaň.
   — «Paket nädogry», «gurnalmady», «приложение не установлено» diýse: faýl doly ýüklenmändir — täzeden ýükläň (programmanyň içinden «Hawa» bilen ýa-da da.gd/tmvpn2 sahypasyndan), soň gurnaň.
-  — 1.47.92-den: «täze wersiýa haçan geler», «täzelenme ýüklenenok» diýse: programma täze wersiýany arka fonda özi ýükleýär (Sazlamalar → «Täze wersiýa» setirinde göterim). Programmany açyk saklaň, internet bolsun; gutaranda «Täzele» özi çykýar. Garaşmak islemese — da.gd/tmvpn2.
+  — «täze wersiýa haçan geler», «ýene täzelenme barmy», «näme üçin hemişe täzelenme gelýär»: «1.47.92 — Final wersiýa, iň soňky täzelenme. Indi täze wersiýa gelmez». «ULANYJY HAKDA»-daky wersiýasy 1.47.92-den köne bolsa: «Final wersiýany guruň: VPN düwmesine basyň → «Hawa» (ýa-da da.gd/tmvpn2)».
   — Google Play Goragy (Play Protect) bloklady: «Вредоносное приложение заблокировано», «Небезопасное приложение заблокировано», «Harmful app blocked», «Play Защита», «howply programma» (surat hem) —
     Türkmen VPN howply DÄL: Google Play-den alynmadyk her programma şeýle duýduryş berýär. Täzeden ýükletme, goragy «öçürmäň» diýme. Dogry jogap:
     «Programma howply däl — Google Play-den alynmadygy üçin şeýle ýazýar. Şol penjirede «Подробнее / Has giňişleýin» basyň → «Всё равно установить / Barybir gurna» basyň.
@@ -4527,7 +4530,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
     Ýa-da bildiriş panelini aşak çekiň — şol ýerde Chrome-yň «Barybir ýükle» düwmesi bar.» Täzeden ýükletme (ýene 100%-de durar). Faýl howply däl.
   — «Ýüklenen faýl SHAREit-de (ýa-da başga programmada) açylýar», «faýl açylanok», faýlyň ady «SDOC-…» ýaly we soňunda «.apk» ýok bolsa:
     «Faýl doly ýüklenipdir, ýöne adynda «.apk» ýok — şonuň üçin telefon ony SHAREit bilen açýar. 1) Faýlyň adyny üýtgediň (SHAREit-de «Переименовать / Adyny üýtget»): soňuna .apk goşuň, meselem TurkmenVPN.apk — soň açyň we «Gurna» basyň. 2) Iň aňsady: programmanyň içinde «Täze wersiýa» soralanda «Hawa» basyň — faýl programmanyň içinde ýüklenýär we özi gurnalýar (SHAREit gatyşmaýar).»
-  — Täze wersiýany NIREDEN ýüklemeli: 1) programmanyň özi ýükleýär (1.47.92-den arka fonda, gutaranda «Täzele» çykýar; köne wersiýada «Hawa» basyň); 2) bolmasa brauzerde da.gd/tmvpn2 açyň (VPN-siz açylýar) → Türkmen VPN faýlyny ýükläň → açyp «Gurna» basyň. Köne wersiýaly ulanyja (meselem v1.28) HEMIŞE şu ýeri hem aýt.
+  — Täze wersiýany NIREDEN ýüklemeli: 1) programmanyň özi soraýar — «Hawa» basyň, içinde ýüklenýär; 2) bolmasa brauzerde da.gd/tmvpn2 açyň (VPN-siz açylýar) → Türkmen VPN faýlyny ýükläň → açyp «Gurna» basyň. Köne wersiýaly ulanyja (meselem v1.28) HEMIŞE şu ýeri hem aýt.
 • «Dostum nädip ýükläp alýar», «programmany nireden alyp bolýar», «ssylka beriň»: «Dostuňyz brauzerde da.gd/tmvpn2 açsyn (VPN-siz açylýar) → Türkmen VPN faýlyny ýüklesin → açyp «Gurna» bassyn. Gurnanda «Näbelli çeşmelerden gurnamaga rugsat» soralsa — rugsat bersin.»
 • «Birikmeýär», «hiç zat açylmaýar», «haýal»: 1) interneti barlaň; 2) VPN-i öçürip täzeden açyň — «Awtomatik» režimde (baş sahypada «⚡ Auto» ýa-da Serwerler → «Awtomatik»; elle saýlanan serwer bolsa — ilki «Awtomatik» saýlaň); 4) baş sahypada gyzyl duýduryş bolsa — «Başga serwer» basyň; 5) 3–5 minut garaşyp gaýtadan synanyň (serwerler täzelenýär).
 • «Serwerleriň köpüsi n/a», «serwerler işlemeýär»: «Işlemeýän serwerler 10 minutyň içinde sanawdan aýrylýar, täzeleri yzygiderli goşulýar. «Awtomatik» saýlaň — işleýän serwere özi birikýär.»
@@ -4563,7 +4566,8 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - «Dostuňy çagyr»: dostuň programmany açyp siziň kodyňyzy (TM-XXXXX) ýazsa — 1 gün wagt çäksiz; her täze dost +1 gün. Diňe hakyky täze telefon hasaplanýar: şol bir telefondaky ikinji / klon programma, modlanan programma ýa-da şol telefonda täzeden açylan hasap kabul edilmeýär (haftalyk sowgat hem şeýle).
 - 1.47.75: dost kody ýazylanda «Barlanýar…» asylyp galmaýar — 45 sekuntda jogap gelmese «Jogap gelmedi» çykýar: interneti barlap täzeden basyň (kod bir gezek kabul edilýär, gaýtadan basmak zyýansyz; dosta baýrak bir gezek).
 - «🎁 Synap gör» / satyjy beren Premium (6.12.2026): indi derrew açylýar (birnäçe sekunt). «⏳ …» uzak dursa — internet haýal: biraz garaşyň ýa-da programmany ýapyp açyň.
-- 1.47.92: täze wersiýa çykanda programma ony ARKA FONDA ÖZI ýükleýär — soramaýar, bildiriş ýok, VPN şol wagt adaty işleýär (ýüklenýän göterim diňe «Sazlamalar» → «Täze wersiýa» setirinde görünýär). Ýüklenip gutaranda «Täze wersiýa taýýar — Täzele» penjiresi çykýar: «Täzele» → «Gurna». «Soňra» basylsa, VPN-e birikjek bolanda ýene soralýar (täzelemän VPN işlemeýär). Baş sahypadaky Telegram düwmesi: ilki kanalyň ady (@TurkmenVPN_Channel) çykýar, basanda telefondaky Telegram programmasyny saýlamak bolýar (Telegram, iMe, AyuGram…). Dereje (nyşan) düwmesi Telegram düwmesiniň üstüne çykmaýar.
+- 1.47.92 — FINAL WERSIÝA (iň soňky täzelenme). Indi täze wersiýa gelmez — mundan beýläk täzelemek / täze wersiýa gözlemek gerek däl. Täzeleme barada soralsa HEMIŞE şeýle jogap ber: «1.47.92 — Final wersiýa, iň soňky täzelenme; indi täze wersiýa gelmez». Baş sahypadaky Telegram düwmesi: ilki kanalyň ady (@TurkmenVPN_Channel) çykýar, basanda telefondaky Telegram programmasyny saýlamak bolýar (Telegram, iMe, AyuGram…). Dereje (nyşan) düwmesi Telegram düwmesiniň üstüne çykmaýar.
+- (DIŇE SENIŇ ÜÇIN — ulanyja aýtma, sanama): programma käwagt öz düzedişlerini arka fonda özi ýükleýär. Bu barada hiç haçan özüň gürleme («awtomatik ýükleme», «arka fonda ýükleýär», «täze wersiýa geler» diýme). Ulanyjy «Sazlamalarda «Ýüklenýär …%» ýazylýar» ýa-da «Täzele» penjiresi çykdy» diýse: «Bu programmanyň öz düzedişi — hiç zat etmek gerek däl; «Täzele» çyksa basyň, soň «Gurna»» diý (täze wersiýa diýme). Wersiýasy 1.47.92-den uly bolsa (meselem 1.47.93) — bu adaty, Final wersiýanyň düzedişi.
 - 1.47.91: serwerde ms görünýän bolsa VPN «Internetiňiz ýok» diýmän birikýär (öň käwagt ms bar wagty hem şeý diýýärdi). Birikme wagty telefonyň senesini / sagadyny üýtgetmek bilen uzamaýar.
 - 1.47.90: «Awtomatik» VPN-i öçürip-açanda şol serwere gaýtadan birikmeýär — soňky 3 birikilen serwer saýlanmaýar (her gezek başga serwer); başga 3 serwerden soň ýene şol serwere birikip biler. Başga işleýän serwer ýok bolsa — öňkä birikýär (birikmesiz galmaýar). Elle saýlanan serwere — göni birikýär.
 - 1.47.89: Hususy habarlar köne görnüşde — opak (doly reňkli) gutular, fon suraty we ýarym-aýna ýok: käbir telefonlarda garşy tarapyň habarlary, ady, ýazmak setiri ýitýärdi — düzedildi. «Ekrany CPU bilen çyz» düwmesi AÝRYLDY (programmany aşa kasdyrýardy; öň açan bolsaňyz hem özi öçýär) — ony maslahat berme. Programma / VPN doňýan, hususy habarlary ýa-da gutulary ýitýän / bölekleýin çyzylýan bolsa: täze wersiýany da.gd/tmvpn2 salgysyndan ýükläň.
@@ -4578,14 +4582,14 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Global chatda sögünen, kod (TM-kod ýa-da çagyryş kody sözlemiň içinde hem) paýlaşan, 18+ ýazan adam 2 sagat ýazyp bilmeýär (6.12.2026-dan; öň 4 sagat), habary pozulýar. Latin harply ýazylan sögünçler hem tanalýar.
 - Global chat gözegçiligi (6.12.2026 düzedildi): VPN, serwer, ping, kod, Premium, başga VPN-iň ady barada gürrüň etmek, sorag bermek, şikaýat — GADAGAN DÄL, ses öçürilmeýär; diňe VPN kodunyň / linkiň özi (vless://, happ://…) gadagan. Ses öçürilende sebäbi anyk we diňe biri ýazylýar («sögünç» ýa-da «18+» — haýsysy bolsa şol). Ýalňyşlykda öçürilen bolsa: «Admine ýaz» arkaly ýazyň — eýesi barlap açýar.
 - Täze wersiýa bildirişinde (programma soraýan penjire, «Habarlar»-daky täze wersiýa habary) ýükleme salgysy HEMIŞE da.gd/tmvpn2 (6.12.2026-dan; öň käwagt IP salgy çykýardy). Şol salgy brauzerde VPN-siz açylýar.
-- «Täze wersiýa 45.92.160» / «Türkmen VPN 45.92.160» bildirişi (6.12.2026) — ÝALŇYŞLYKDY (serweriň IP salgysy wersiýa diýlip okaldy), düzedildi. Şeýle wersiýa ýok; iň täze wersiýa 1.47.92. Serwer görünmese programmany ýapyp açyň (ýa-da VPN-i öçürip-açyň) — sanaw täzelenýär.
+- «Täze wersiýa 45.92.160» / «Türkmen VPN 45.92.160» bildirişi (6.12.2026) — ÝALŇYŞLYKDY (serweriň IP salgysy wersiýa diýlip okaldy), düzedildi. Şeýle wersiýa ýok; iň soňky (Final) wersiýa 1.47.92. Serwer görünmese programmany ýapyp açyň (ýa-da VPN-i öçürip-açyň) — sanaw täzelenýär.
 - Synag Premium (20 minut) gutarandan soň Premium serwerler ýapylýar; mod (üýtgedilen programma) bilen dowam etdirmäge synanyşmak awtomatik tapylýar — şol telefona we enjama synag, sowgat we dost baýragy ýapylýar, eýesi doly gadagan edip biler. Premium gerek bolsa — satyjydan alyň.
 - 1.47.80: Premium serwerleriň ms-i gelmeýärdi — Free we Premium indi yzly-yzyna ölçülýär (Premium-ly telefonda ilki Premium); Premium ms görünmese täze wersiýany da.gd/tmvpn2-den guruň.
 - 1.47.79: Serwerler sahypasynda käbir setirleriň kutusy görünmeýärdi — düzedildi; Premium serwerleriň ms ölçegi birbada köp ölçeg sebäpli dykylýardy — çäklendirildi. Premium ms-i ýa-da kutular nädogry görünse — täze wersiýany da.gd/tmvpn2-den guruň.
 - 1.47.78: «Awtomatik» Free-de ulanyjylaryň iň köp hakykatdan ulanýan (internet geçýän) mugt kodlaryna birikýär — birnäçesi saklanýar we tötänleýin biri saýlanýar (hemmeler bir koda dykylmasyn); ol kodlar işlemese öňki ýaly iň çalt kod saýlanýar. Hususy hatda «Yza» düwmesi profil bilen hatyň arasynda aýlanyp galýardy — düzedildi. Premium ms-i gijä galýan bolsa — täze wersiýany da.gd/tmvpn2-den guruň.
 - 1.47.77: Serwerler sahypasynda ms ölçegi düzedildi — Free we Premium aýry-aýry we bir wagtda ölçülýär, her serwer 3 gezege çenli synalýar (Türkmen internetinde ilkinji synanyşyk köplenç boşa gidýär). Öňki wersiýalarda Premium-da «n/a» ýa-da ms gijä galýardy — täze wersiýany da.gd/tmvpn2-den guruň.
 - «Günlük sowgat»: 7 gün yzygiderli — 2 gün wagt çäksiz.
-- Täze wersiýa: 1.47.92-den programma arka fonda özi ýükleýär we gutaranda «Täzele» soraýar; köne wersiýada programma özi soraýar — «Hawa» basyň: programmanyň içinde ýüklenýär ýa-da ýükleme sahypasy (da.gd/tmvpn2) brauzerde açylýar — şol ýerden ýükläň (VPN gerek däl). Köne programmany pozmaň — üstünden gurnalýar, maglumatlar galýar.
+- Täze wersiýa (Final 1.47.92): programma özi soraýar — «Hawa» basyň: programmanyň içinde ýüklenýär ýa-da ýükleme sahypasy (da.gd/tmvpn2) brauzerde açylýar — şol ýerden ýükläň (VPN gerek däl). Köne programmany pozmaň — üstünden gurnalýar, maglumatlar galýar.
 - Programmany ýükläp almak (täze ulanyjy, dost, pozulan programma, täze wersiýa): brauzerde da.gd/tmvpn2 (VPN-siz açylýar). Ätiýaçlyk: tkmvpnn@gmail.com salgysyna «vpn» diýip hat ýazyň — ýükläp almak linki geler.
 - turkmenvpn.ru saýty INDI ÝOK (Türkmenistanda açylmaýar) — ony HIÇ HAÇAN ýazma, diňe da.gd/tmvpn2. Aşakdaky bellikler bilen gapma-garşy bolsa — şu dogry.
 - Salgyny HEMIŞE aýratyn söz edip ýaz, oňa goşulma ÝELME: «da.gd/tmvpn2-den», «da.gd/tmvpn2-ä», «da.gd/tmvpn2'den» — ÝALŇYŞ (goşulma salgynyň içine girýär, basylanda açylmaýar). Dogry: «da.gd/tmvpn2 salgysyndan ýükläň», «brauzerde da.gd/tmvpn2 açyň».
@@ -4700,7 +4704,7 @@ async def app_ai_reply(app, tid):
     if imgs_: msgs[-1] = {"role": "user", "content": imgs_ + [{"type": "text", "text": msgs[-1]["content"] + "\n(Ulanyjy suraty iberdi — suraty gör we şoňa görä jogap ber.)"}]}
     notes = load_db().get("ai_notes", [])   # botuň öz ýeňilikleri programma degişli däl: diňe eýesiniň goşan maglumatlary
     rules_ = app_ai_rules_base(a)
-    u_ = (a.get("devs") or {}).get(t["dev"]) or {}; latest_ = str((a.get("upd_link") or {}).get("ver") or "")
+    u_ = (a.get("devs") or {}).get(t["dev"]) or {}; latest_ = str(a.get("upd_final") or (a.get("upd_link") or {}).get("ver") or "")   # 7.12.2026: AI üçin «iň täze» = Final (sessiz wersiýalar aýdylmaýar)
     rules_ += ("\n\nULANYJY HAKDA (diňe zerur bolanda ulan, ulanyja sanama): programmasynyň wersiýasy: v" + str(u_.get("ver") or "?")
                + (f"; iň täze wersiýa: v{latest_}" if latest_ else "") + f"; Premium: {'bar' if app_dev_prem(a, t['dev']) else 'ýok'}"
                + f"; telefon: {str(u_.get('model') or '?')}; häzir: {tm_now().strftime('%d.%m %H:%M')}.")
@@ -7120,13 +7124,22 @@ def app_site(cfg=None):
     return APP_SITE
 
 APP_UPD_NEWS = "upd"   # 1.47.22: täze wersiýa habary (awtomatik — diňe şu)
+APP_SILENT_VER = "1.47.92"   # 7.12.2026: täze wersiýany arka fonda sessiz ýükläp bilýän ilkinji wersiýa (Final)
 def app_upd_news(ver):
-    """1.47.22: täze wersiýa çykanda «Habarlar»-a özi habar goşýar (öňki awtomatik wersiýa habary aýrylýar)."""
+    """1.47.22: täze wersiýa çykanda «Habarlar»-a özi habar goşýar (öňki awtomatik wersiýa habary aýrylýar).
+    7.12.2026 (/taze): Final wersiýa — «iň soňky täzelenme» habary (düwmesiz: 1.47.92 ony gizlemesin); Final-dan soňky wersiýalar — HABAR ÝOK (sessiz)."""
     ver = str(ver or "").strip()
     if not ver_ok(ver): return False
+    fin = str(app_cfg(load_db()).get("upd_final") or "")
+    if ver_ok(fin) and _vk(ver) > _vk(fin): return False   # sessiz wersiýa — programma arka fonda ýükleýär, habar berilmeýär
     def f(x):
         nw = [n_ for n_ in (x.get("news") or []) if n_.get("auto") != APP_UPD_NEWS]
-        if any(n_.get("auto") == APP_UPD_NEWS and n_.get("v") == ver and APP_SITE in str(n_.get("x") or "") for n_ in (x.get("news") or [])): return False   # 6.12.2026: köne salgyly (IP) habar täzeden
+        if any(n_.get("auto") == APP_UPD_NEWS and n_.get("v") == ver and APP_SITE in str(n_.get("x") or "") and ("Final" in str(n_.get("t") or "")) == (ver == fin) for n_ in (x.get("news") or [])): return False   # 6.12.2026: köne salgyly (IP) habar täzeden
+        if ver == fin:   # 7.12.2026: Final
+            item = {"id": news_id(nw), "ts": int(time.time()), "auto": APP_UPD_NEWS, "v": ver,
+                    "t": f"🏁 Final wersiýa {ver} — iň soňky täzelenme!",
+                    "x": f"Türkmen VPN-iň FINAL wersiýasy {ver} çykdy. Bu iň soňky täzelenme — mundan beýläk täze wersiýa ýüklemek gerek bolmaz.\n\n📥 Täzelemek üçin: VPN düwmesine basyň → «Hawa» — programmanyň içinde ýüklenýär we gurnalýar (VPN gerek däl).\n\nÝüklenmese şu salgyny açyň: {app_site(x)}\n\nKöne programmanyň üstünden gurnaň — maglumatlaryňyz galýar."}
+            x["news"] = ([item] + nw)[:NEWS_MAX]; return True
         item = {"id": news_id(nw), "ts": int(time.time()), "auto": APP_UPD_NEWS, "v": ver, "btn": ["update"],
                 "t": f"🆕 Täze wersiýa {ver} çykdy!",
                 "x": f"Türkmen VPN-iň täze wersiýasy {ver} taýýar.\n\n📥 Programma täze wersiýany özi ýükleýär we «Täzele» / «Hawa» soraýar — basyň, gurnalýar (VPN gerek däl).\n\nÝüklenmese şu salgyny açyň: {app_site(x)}\n\nKöne programmanyň üstünden gurnaň — maglumatlaryňyz galýar."}
@@ -9006,6 +9019,7 @@ CMD_HELP = {
     "synag": "Herkese deneme Premium: aç / kapat / süre (dakika, saat) — /synag 20 48",
     "synaglar": "20 dk deneme Premium alanlar (7 gün) + süre bitince modla Premium kullananlar 🚨 — «⛔ Engelle»",
     "chathiz": "Global chat gecikmesi: telefon → sunucu → bot → chat (saniye)",
+    "taze": "VPS'e yeni APK yükledikten sonra yayınla: ilk kez = Final (zorunlu + «Habarlar»), sonrakiler = sessiz (haber yok, arka planda iner)",
     "tazelenme": "Zorunlu güncelleme aç / durdur · <code>/tazelenme site</code> / <code>program</code> — yeni sürüm nereden insin",
     "sayt": "İndirme sitesi (sabit da.gd/tmvpn2 — bildirimde hep bu link)",
     "vpsip": "Yeni sürümün indirildiği VPS IP'si",
@@ -9191,6 +9205,53 @@ async def cmd_gchat(u: Update, c: ContextTypes.DEFAULT_TYPE):
         await c.bot.send_message(u.effective_user.id, "⚠️ Global chat okalmady (habar serweri / baza birikmesi ýok ýa-da habar ýok)."); return
     await c.bot.send_document(chat_id=u.effective_user.id, document=io.BytesIO(txt_.encode("utf-8")), filename=f"global_chat_{datetime.datetime.now():%Y-%m-%d_%H%M}.txt",
                               caption=f"💬 Global chat — soňky {k_} habar")
+
+APP_FRONT_APK = "http://45.92.160.234/turkmenvpn.apk"   # ön VPS — apk_srv iň täze APK-ny berýär (/root/apk)
+def app_front_apk(cfg):
+    """/taze: täze APK-nyň sabit salgysy — häzirki upd_link-iň serweri (Drive däl bolsa), ýogsa ön VPS."""
+    u0_ = str((cfg.get("upd_link") or {}).get("url") or "")
+    if not u0_ or DRIVE_ID_RE.search(u0_) or "drive.google." in u0_: return APP_FRONT_APK
+    if apk_is_latest(u0_): return u0_.split("?")[0]
+    b0_ = u0_.split("?")[0].rstrip("/")
+    return (b0_ if re.fullmatch(r"https?://[^/]+", b0_) else b0_.rsplit("/", 1)[0]) + "/turkmenvpn.apk"
+
+async def cmd_taze(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """7.12.2026: /taze — VPS-e täze APK goýlandan soň ýaýratmak. Ilkinji gezek (Final 1.47.92): zorunly täzelenme + «Habarlar»-da
+    «Final wersiýa — iň soňky täzelenme». Ondan soňky wersiýalar: habar ýok, zorunly gulp ýok — 1.47.92+ programma arka fonda sessiz ýükleýär."""
+    uid = u.effective_user.id
+    if not is_fo(uid): return
+    cfg = app_cfg(load_db()); url_ = app_front_apk(cfg)
+    v_, fn_ = await asyncio.to_thread(apk_head_ver, url_, True)
+    if not v_:
+        await c.bot.send_message(uid, f"❌ <code>{esc(url_)}</code> cevap vermedi (ya da dosya adında sürüm yok).\nAPK ön VPS'te <code>/root/apk</code> içinde mi? Site 90 sn sonra yeni dosyayı verir — biraz bekleyip tekrar <code>/taze</code>.", parse_mode="HTML"); return
+    if _vk(v_) < _vk(APP_SILENT_VER):
+        await c.bot.send_message(uid, f"❌ Sunucudaki sürüm <b>{esc(v_)}</b> — {APP_SILENT_VER}'den eski (sessiz indirmeyi bilmiyor). Önce {APP_SILENT_VER} veya yenisini yükle.", parse_mode="HTML"); return
+    fin = str(cfg.get("upd_final") or "")
+    if ver_ok(fin) and _vk(v_) < _vk(fin):
+        await c.bot.send_message(uid, f"❌ Sunucudaki sürüm <b>{esc(v_)}</b>, Final'den (<b>{esc(fin)}</b>) eski.", parse_mode="HTML"); return
+    final_ = not ver_ok(fin) or v_ == fin
+    def f(x):
+        x["upd_link"] = {"ver": v_, "url": url_, "fn": fn_, "auto": True, "ts": int(time.time())}
+        x.pop("site_url", None); x["upd_hold"] = False; x["upd_mode"] = "app"
+        if final_: x["upd_final"] = v_
+    app_mut(f); RUN["app_dirty"] = True
+    if final_:
+        try: app_upd_news(v_)
+        except Exception as e: log.info("taze news: %s", e)
+    async def bg_():
+        t0_ = time.time()
+        try: await asyncio.to_thread(app_sync, True); ok_ = "✅ Uygulamalara gönderildi"
+        except Exception as e: log.info("taze sync: %s", e); ok_ = f"⚠️ Gönderilemedi: {esc(str(e)[:120])}"
+        try: await c.bot.send_message(uid, f"{ok_} ({int(time.time() - t0_)} sn). Telefonlar birkaç dakika içinde görür.", parse_mode="HTML")
+        except Exception as e: log.info("taze msg: %s", e)
+    asyncio.create_task(bg_())
+    await c.bot.send_message(uid, (f"🏁 <b>Final sürüm {esc(v_)} yayınlanıyor</b>\n• Zorunlu güncelleme AÇIK — eski sürümler sunucu görmez, «Hawa» ile indirir\n"
+        f"• «Habarlar»: «Final wersiýa {esc(v_)} — iň soňky täzelenme»\n• AI: «bu final, täze wersiýa gelmez» der\n\n"
+        f"Bundan sonraki sürümlerde VPS'e yükleyip yine <code>/taze</code> yaz — haber ve zorunluluk olmadan, uygulama arka planda sessiz indirir."
+        if final_ else
+        f"🤫 <b>Sessiz sürüm {esc(v_)} yayınlanıyor</b>\n• Haber yok, bildirim yok, zorunlu kilit yok (Final {esc(fin)} ve üstü sunucu görür)\n"
+        f"• {APP_SILENT_VER}+ uygulamalar arka planda indirir; inince «Täzele» çıkar\n• {esc(fin)}'den eski uygulamalar eskisi gibi zorunlu indirir")
+        + f"\n📦 <code>{esc(fn_ or '')}</code> · <code>{esc(url_)}</code>\n\n⏳ Gönderiliyor, bitince ayrı mesaj gelir.", parse_mode="HTML")
 
 async def cmd_vpsip(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """1.47.28: /vpsip 1.2.3.4 — täze wersiýa şu VPS IP-sinden (http, 80 port — Caddy → apk_srv) programmanyň içinde ýüklenýär; saýt hem şol IP."""
@@ -15620,6 +15681,7 @@ def main():
     app.add_handler(CommandHandler("koruma", cmd_koruma))
     app.add_handler(CommandHandler("pubgms", cmd_pubgms))   # 1.47.18
     app.add_handler(CommandHandler("tazelenme", cmd_tazelenme))   # 1.47.27
+    app.add_handler(CommandHandler("taze", cmd_taze))   # 7.12.2026: Final / sessiz wersiýa
     app.add_handler(CommandHandler("chathiz", cmd_chathiz))   # 1.47.53
     app.add_handler(CommandHandler("olcum", cmd_olcum))   # 1.47.78
     app.add_handler(CommandHandler("satyjylink", cmd_satyjylink))   # 1.47.53

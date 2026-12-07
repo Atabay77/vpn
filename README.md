@@ -14,6 +14,22 @@ En yeni kayıt en üstte.
 
 ### 7 Aralık 2026 — oturum `claude/inceleme-aagn5q`
 
+**54. Bot: `/taze` — Final sürüm yayını; sonraki sürümler sessiz; AI «final, yeni sürüm gelmez» der** (sadece `subbot.py` + belgeler)
+- Kullanıcı: «yeni sürüm Final sürüm diye gelsin, yanında iň soňky täzelenme … AI otomatik indirmeyi saklasın, final desin, indi täze wersiýa
+  gelmez desin … VPS'e yükledikten sonra /taze yazınca zorunlu güncelleme + Habarlar ile yayınlansın; sonraki sürümlerde /taze sadece arka
+  planda sessiz indirsin».
+- `/taze`: ön VPS'teki `turkmenvpn.apk`'nın sürümünü HEAD ile okur (dosya adından). 1.47.92'den eskiyse reddeder.
+  - İlk kez → `upd_final = sürüm`, zorunlu güncelleme açık, uygulama içinden indirme, «Habarlar»: «🏁 Final wersiýa X — iň soňky täzelenme!»
+    (düğmesiz — 1.47.92 «update» düğmeli haberi gizlediği için; eski sürümler zaten «Birik»te «Hawa» ile indirir).
+  - Sonra (sürüm > Final) → sadece `#tvul` güncellenir: haber yok (`app_upd_news` Final'den yeni sürüme haber yazmaz, `/tazelenme ac` dahil),
+    sunucu kilidi Final'de kalır (`app_force_ver` Final'i aşmaz → 1.47.92 kullanıcıları indirme bitene kadar normal bağlanır).
+  - `upd_final` varken VPS izleyicisi (`app_upd_link_check`) yeni APK'yı kendiliğinden yaymaz.
+- AI: 1.47.92 maddesi «FINAL WERSIÝA, indi täze wersiýa gelmez»; arka plan indirmesi «DIŇE SENIŇ ÜÇIN» (ulanyja aýtma; «Ýüklenýär %» /
+  «Täzele» sorulursa «programmanyň öz düzedişi»); «ULANYJY HAKDA»'daki «iň täze wersiýa» artık Final (sessiz sürümler AI'ya görünmez).
+- Test (yerel, sahte VPS + DB, 12/12): Final yayını + haber, ikinci /taze haber çoğaltmaz, izleyici durur, 1.47.93 sessiz (haber yok, kilit 1.47.92,
+  `#tvul 1.47.93`), `/tazelenme ac` haber eklemez, eski APK reddedilir.
+- Not: 1.47.92 uygulamasındaki hazır penceresi «Täze wersiýa 1.47.93 taýýar» yazar (APK'da sabit) — AI'nın «yeni sürüm gelmez» sözüyle çelişebilir.
+
 **53. APK 1.47.92: yeni sürüm arka planda sessiz iner; Telegram kanal penceresi; başlıkta nişan–Telegram çakışması**
 - Kullanıcı: «herkes sürekli güncelleme geliyor diye şikayet ediyor … arka planda telefon kendisi indirsin, bitince güncelle seçeneği gelsin,
   indirme sadece Sazlamalar'da görünsün, bildirim olmasın»; ekran görüntüsündeki Telegram düğmesi ile «Rowaýat 15» nişanının çakışması;
