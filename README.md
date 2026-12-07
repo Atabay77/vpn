@@ -1,0 +1,641 @@
+# Türkmen VPN
+
+Android VPN programı (`android/`), Telegram botu (`subbot.py`), habar serweri ve APK sitesi (`relay/`), VPS betikleri (`tools/`).
+Ayrıntılı devir notu: `docs/devir.md`. Kalıcı kurallar: `CLAUDE.md`.
+
+**Depo herkese açık:** şifre, imza anahtarı, abonelik linki / API anahtarı, tam Drive dosya kimliği buraya yazılmaz.
+
+---
+
+## Çalışma günlüğü
+
+Kullanıcının isteği: her oturumda yapılan her şey (küçük / gereksiz görünse bile) buraya ayrıntılı yazılır.
+En yeni kayıt en üstte.
+
+### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
+
+**49. Bot (7 Aralık): Global chat AI'ı kurucuya, kurucu ona yüzlenmedikçe cevap vermez** (sadece `subbot.py`)
+- Kullanıcı: «AI bana cevap vermesin, ben ona yüzlenmedikçe».
+- `app_gai_pick`: kurucunun telefonlarından (`app_founder_devs`) gelen mesaj AI'a SADECE şu durumda gider: `@AI` / `@TurkmenVPN` (`GAI_TAG`), AI'ın mesajına
+  reply, ya da mesaj «AI …» / «TurkmenVPN …» ile başlıyorsa (`GAI_NAME_START`; «aý» = ay/aylık olduğu için yok). Soru («?», «kim…») ve bekleme kuyruğu
+  kurucuya uygulanmaz. Diğer kullanıcılar eskisi gibi. Kurucunun chatte reply + «küfür etti / sustur» emri ayrı yoldan (`app_gmod_core`) — etkilenmez.
+- Test `t_gp.py` 11/11. Eski: t_own2 14/14, t_own 24/24, t_ow 8/8, t_sk4 19/19, t_ban 15/15.
+
+**48. Bot (7 Aralık): Telegram proxy listesi artık her testte değişmiyor — sadece ms vermeyen çıkıyor, yerine yenisi** (sadece `subbot.py`)
+- Kullanıcı: «Bot bulduğu proxyleri sürekli değiştiriyor; sadece ms vermeyi durduranları çıkarıp yerine başkasını bulsa yeterli».
+- Sebep: `px_tick` telefonun her test sonucunda (5 dk'da bir) listeyi baştan kuruyordu — o turun ms'ine göre sıralayıp ilk 30.
+- Çözüm `px_keep(prev, okk, r, ipl, cands)`: gösterilenler yerinde kalır (ms güncellenir); son testte ms vermeyen (`r[k] <= 0`) çıkar ve AYNI yere
+  yeni (üst üste 3 test geçmiş, en hızlıdan) proxy girer; bu turda test edilmeyen kalır; aynı sunucu:port iki kez olmaz. `px["okk"]` — gösterilen link →
+  test anahtarı (IP değişse de izlenir); eski kayıt (okk yok) da çalışır (bu turun sonuçlarından eşleştirilir). Admin proxy ekranına bir satır not.
+- Test: `t_px.py` 7/7 (yerinde kalma, tek değişiklik, ms güncelleme, test edilmeyen kalır, aday yoksa kısalır), `t_px2.py` 3/3 (gerçek `px_tick`, eski kayıt).
+
+**47. Bot (7 Aralık): AI — «VPN çalışıyor ama hiçbir şey açılmıyor» → önce «kapatıp açın, Awtomatik modda»** (sadece `subbot.py`, `APP_AI_RULES`)
+- Kullanıcı: «AI'a ekle: biri VPN'in çalışıp hiçbir şey açmadığını söylerse kapatıp açsın, awto modda».
+- `APP_AI_RULES` (destek AI'ı + Global chat AI'ı): «Birikmeýär / hiç zat açylmaýar / haýal» maddesinde 2. adım «VPN-i öçürip täzeden açyň — Awtomatik
+  režimde (baş sahypada «⚡ Auto» ýa-da Serwerler → «Awtomatik»; elle saýlanan serwer bolsa — ilki Awtomatik)» (diğer adımlar 3–5'e kaydı);
+  «ms görünýär, birikdi, ýöne hiç zat açylmaýar» maddesinde bu İLK söylenecek şey; sebebi + 1.47.90'da aynı sunucuya tekrar bağlanmaması.
+- Kontrol `t_ac.py` (kural `app_ai_rules_base`'te var). t_ow 8/8, t_own 24/24, t_own2 14/14.
+
+**46. Bot (7 Aralık): «Men @turkmenvpn_owneriň admini» — ek bitişikti, boşluk eklendi** (sadece `subbot.py`)
+- Kullanıcı (ekran: AI «Men @turkmenvpn_owneriň admini» yazdı): «Boşluk bırakmadı».
+- Not: AI kurucunun gerçek @belgisini kullandı (`turkmenvpn_owner` — `app_owner_tag` belgiyi veritabanından alıyor; «founder» sadece belgi yoksa yedek).
+- `app_owner_rule`: `gen = "@belge ek"` (boşluklu: «Men @turkmenvpn_owner iň admini»); kurala «@belgiye eki hiç bitişik yazma — arasına boşluk» eklendi.
+- Test `t_ow.py` 8/8.
+
+**45. Bot (7 Aralık): AI «sahibin kim / bu VPN'i kim yaptı» → @founder; kendini «Men @founderiň admini» diye tanıtır, «AI» / 🤖 yok** (sadece `subbot.py`)
+- Kullanıcı: «Biri beni sorarsa ya da AI'a sahibin kim, bu VPN'i kim yaptı derse @founder olarak nickimi versin; kendisini "men @founderiň admini" diye
+  belirtsin; AI ya da robot emojisi lazım değil».
+- `app_owner_tag(a)`: kurucunun programdaki @belgisi (`devs[..]["tg"]`, «founder» `OWNER_TAGS`'ta kurucuya ayrılmış); yoksa «founder». Belgi değişirse kurala
+  kendiliğinden yansır. `app_owner_rule(a)` → `app_ai_rules_base`'in sonuna (destek AI'ı + Global chat AI'ı ikisi de): sahibi/kurucu = @belgi
+  (TM / RU / TR örnekleri); kendini «Men @founderiň admini» (Türkmence -iň/-yň ekini ünlü uyumuna göre koyar) diye tanıtır; «AI / bot / robot / emeli aň»
+  demez, 🤖 kullanmaz. Dürüstlük sınırı: biri ciddi «sen bot musun / insan mı?» diye sorarsa yalan söylemez — «Men @founderiň admin kömekçisi, awtomatik jogap berýärin».
+- `GAI_RULES` girişi «akylly AI dostusyň 🤖✨» → «akylly adminisiň ✨»; `APP_AI_RULES` «TurkmenVPN (AI kömekçi)» → «(eýesiniň admin kömekçisi)».
+- Kalan (APK, yapılmadı): programda AI'ın profil kartı «🤖 Türkmen VPN-iň AI kömekçisi» yazıyor (`app.js` ~817) — 1.47.91 yapılırsa orası da değişir.
+- Test `t_ow.py` 7/7. Eski: t_fo 4/4, t_sk4 19/19, t_sk2 4/4, t_ban 15/15, t_own 24/24, t_own2 14/14, t_pl 20/20, t_fast 13/13.
+
+**44. Bot (7 Aralık): kurucuyu (eýesi) kimse susturamaz / engelleyemez — kontrol + 3 boşluk kapatıldı** (sadece `subbot.py`)
+- Kullanıcı: «AI beni de banlamaz değil mi; kimse banlayamamalı; satıcıda VPN'den doly gadagan et butonu bende yoktur umarım».
+- Kontrol (zaten korunuyordu): AI / filtre / kurucu chat emri → `app_gm_mute` kurucu ve personeli atlıyor; satıcı «VPN-den doly gadagan et»
+  (`act == "ban"`) → kurucuya «admini gadagan edip bolmaýar»; `/synaglar` «⛔ Engelle» (`plban_cb`), deneme sızıntısı (`app_pleak`),
+  mod listesi (`app_mod_devs`) kurucuyu atlıyor.
+- Kapatılan boşluklar: (1) programdaki chat susturma (`gmute`) sadece kurucunun şu anki telefonuna bakıyordu — eski telefon kimlikleri de
+  (`app_founder_devs`); (2) Telegram panelindeki chat engeli (`agb:`) kurucunun kendi telefonuna basılırsa «👑 Eýesini gadagan edip bolmaýar»;
+  (3) son güvence `app_meta`: kurucunun telefonu `#tvuban` / `#tvban` listelerine HİÇ yazılmaz (bir şekilde listeye girse bile program engellemez).
+- Test `t_fo.py` 4/4. Eski: t_sk4 19/19, t_sk2 4/4, t_ban 15/15, t_own 24/24, t_own2 14/14, t_pl 20/20, t_fast 13/13.
+
+**43. Bot (7 Aralık): «bamy», «Bla» yanlışlıkla susturulmuştu; «ijn» tek başına küfür** (sadece `subbot.py`)
+- Kullanıcı (2 ekran `/aiban`): «Peremium bamy» (kelime «bamy», AI) ve «Bla 🤣🤣🤣🤣» (kelime «Bla», AI) küfür sayılıp susturulmuş — «ikisi de küfür değil;
+  ijn sözü görürsen o küfürdür, ejeň anlamına geliyor».
+- Kontrol: filtre ikisini de yakalamıyor → AI. «ijn» tek başına filtreye takılmıyordu (sadece başka küfürle birlikte).
+- Çözüm: `GCHAT_BAD`'e `\bij[nň]\b` ve `\bsik\b` (tek başına); `GM_AI_SAFE`'e «bamy / barmy», «bla / bla-bla» (`bla(?:[\s-]*bla)*\b` — «blyat» değil);
+  `gmod_ai`: AI'ın bulduğu kelime 4 harften kısaysa ve filtre de küfür demiyorsa sayılmaz (kısa gerçek küfürler — amk, хуй, sik, ijn — filtrede);
+  AI istemi ve `GAI_RULES`: «bamy/barmy = bar mı?», «bla ≠ blyat», «ijn/ijň = ejeň — küfür».
+- Test `t_sk4.py` 19/19 (filtre: ijn/Ijn/IJN/sik → küfür; bijn, ijnä, sikl, bamy, Bla, skacat, sekunt → temiz; AI: bamy/Bla/barmy/bla-bla/Got sayılmaz,
+  sikeýin/skeyin/amk sayılır; GAI yolu). Eski: t_sk2 4/4, t_ban 15/15, t_own 24/24, t_own2 14/14, t_pl 20/20, t_fast 13/13.
+- İki kişinin susturması zaten bitmiş (ekranda «süresi bitti / açıldı»).
+
+**42. Bot: «skacat» (indirmek) küfür sayılıp susturulmuştu — düzeltildi** (sadece `subbot.py`)
+- Kullanıcı: «Bot skacat kelimesini küfür saymış ve sessize almış, indirmek anlamına geliyor».
+- Kontrol: bot filtresi (`GCHAT_BAD` / `gm_hard`) «skacat»ı yakalamıyor (test) → yakalayan AI. 39'da AI'a eklenen Latin harfli küfür örnekleri
+  («ijn skeyin», «sikeýin») AI'ı «skacat»a karıştırmış.
+- Çözüm (iki katman): `gmod_ai` istemine «skacat / skaçat / skachat / скачать / skacaý = indir, küfür değil; emin değilsen işaretleme»;
+  kod koruması `GM_AI_SAFE` — AI'ın bulduğu kelime bu listeye uyuyorsa susturma yok. Global chat AI'ı (GAI) için: `GAI_RULES`'a aynı not;
+  `app_gai_run`'da sebep «sögünç / 18+» ise, filtre bir şey bulmamışsa ve mesajda bu zararsız kelime varsa susturulmaz (log'a yazılır).
+  Kod / link susturması etkilenmez.
+- Test `t_sk2.py` 4/4 (skacat, Skaçat, скачать, skachat, skacaý → susturma yok; «skeyin» → susturulur; GAI yolu: skacat yok, küfür + kod linki var).
+  Eski testler: t_ban 15/15, t_own 24/24, t_own2 14/14, t_pl 20/20, t_fast 13/13.
+- Susturulan kişi: botta `/aiban` → o kişinin düğmesi ile susturma kaldırılır.
+
+**41. İnceleme (kod değişmedi, kullanıcı yarıda kesti): Premium'dan elle sunucu seçince «Birikdirilýär… Iň çalt serwer gözlenýär» sürekli dönüyor** (1.47.89)
+- Bulgu (`Svc.start`): bağlanma `synchronized(lock)` içinde. «Auto» arama (`bestFb` → `best` → `bestIn`: `topFirst` en çok 3 koda,
+  sonra en çok 6 koda 500 KB kontrol — her biri `fullAll` 16 sn bekleme + `runFull` 60 sn) TM internetinde dakikalar sürebilir; 1.47.90'da
+  `best()` son 3 sunucu yüzünden `bestIn`'i iki kez çalıştırabilir. Bu sırada elle sunucu seçilirse (`select` → `startVpn` → yeni `gen`)
+  yeni bağlantı eski aramanın bitmesini bekliyor; eski arama `gen` değiştiğini ancak arama bittikten sonra görüyor. Elle seçilen Premium
+  sunucu tek başına hemen bağlanıyor (`quick`, `freeOk` Premium'da hemen true) — yani sorun büyük ihtimalle bekleyen arama.
+- Önerilen düzeltme (APK, yapılmadı): arama `gen` değişince hemen dursun (`bestIn`/`topFirst` döngülerinde ve `Pinger.runFull` bekleme
+  döngüsünde iptal kontrolü). Kullanıcıya sorulacak: yeni APK (1.47.91) yapılsın mı.
+
+**40. Bot: Premium verme hızlandı — «🎁 Synap gör» artık «⏳ …»da beklemiyor** (sadece `subbot.py`, APK gerekmez)
+- Kullanıcı (ekran: Premium penceresinde deneme düğmesi «⏳ …»): «Bu premium verme çok fazla bekletiyor».
+- Sebep: `trialme` telefona Premium'u göndermeden önce `app_sync_now()` ile abonelik dosyasını BAŞTAN kuruyordu — `APP_LOCK` altında
+  abonelik indirme (`fetch_codes`), Telegram kanal tarama (`app_tg_refresh`), kota kontrolü (`app_quota_check`), Drive'a yazma. Arka plandaki
+  düzenli senkron o an kilidi tutuyorsa deneme onun bitmesini de bekliyordu (testte tek senkron 18 sn; gerçekte ağ yavaşsa dakikalar).
+- Uygulama tarafı kontrol edildi: `Lic.exp` anahtarı abonelik dosyasında (`Sub.keys`) görmeden Premium açmıyor, dosyayı önce VPS'teki
+  `n/sub`'dan okuyor (`Sub.kt`). Yani anahtarı önce göndermek işe yaramaz; doğru çözüm dosyayı hızlı yazmak.
+- Çözüm: `app_sync(force, fast=True)` — internetten hiçbir şey okumaz (son kodlar önbellekten), sadece `n/sub` yazılır, `APP_LOCK`'u beklemez
+  (kendi `APP_FAST_LOCK`'u var). Drive / veritabanı / deneme listesi `app_dirty` ile ≤ 1 dk içinde normal senkronda. VPS (`fs_ok`) yoksa eski yol.
+  Yarış koruması: `RUN["sub_gen"]` — hızlı yazmadan önce başlamış eski senkron `n/sub`'ın üstüne eski listeyi yazmaz, arkasından yenisi gelir.
+- `trialme`: önce hızlı yol (hata olursa eski `app_sync_now`), sonra telefona `prem`. Süre `RUN["trial_sync_s"]`'de.
+  Satıcı / kurucu Premium'u (`act == "prem"`, `ptrial`) da aynı hızlı yazmayı (`app_key_fast`) yapıp sonra gönderiyor — önceden anahtar
+  telefona gidiyor ama dosyaya 1–2 dk sonra giriyordu.
+- `APP_AI_RULES`: «Premium indi derrew açylýar; ⏳ uzak dursa — internet haýal, garaşyň / programmany ýapyp açyň».
+- Test (`t_fast.py`, 13/13): yavaş normal senkron kilidi tutarken hızlı yol 0 sn; ağ çağrısı yok; eski senkron `n/sub`'ı ezmez; arkadaki tam senkron
+  hızlı listeyle aynı içeriği yazar + Drive; VPS yoksa eski yol. Eski testler: t_own 24/24, t_own2 14/14, t_pl 20/20, t_ban 15/15, t_ver 13/13,
+  t_site 5/5, t_taz 4/4.
+
+**39. Bot: Global chat — argo küfür, cümle içindeki kod, kurucunun chat emri; susturma 2 saat** (sadece `subbot.py`)
+- Kullanıcı (2 ekran): «İjn skeyin vpn gou isledayin» (küfür) ve «HUUSC sy kody kim yaza…» (kod) susturulmadı; kurucu chatte «küfür etti» deyince AI
+  yardım etmeye çalıştı. «Susturma 2 saat olsun; anlamını anlayabilmeli, ona göre kısıtlama vermeli.»
+- Sebepler: (1) `GCHAT_BAD` Latin harfli fonetik yazımı bilmiyordu; `gmod_ai` istemi «anlamadığın kelimeyi işaretleme» diyordu; (2) kod sadece «TM-XXXXX»
+  ya da mesajın tamamı kodsa yakalanıyordu; (3) AI bağlam mesajlarını kimliksiz görüyor, kurucunun sözü emir değil soru gibi gidiyordu.
+- Düzeltme:
+  1. `GM_MUTE` 4 → 2 saat (`GAI_RULES`, `APP_AI_RULES` metinleri de).
+  2. `GCHAT_BAD` + `s[iy]?k[eéý][yý]?[iı]n` («skeyin/sikeýin»), `sik[eé]r[iı][mn]`, `naxuy`, `pizd/pyzd`, `blyat/blyad`, `suka`, `gandon`, `jalap`, `mudak`, `pidor`,
+     `eblan`, `ejeni sik…` — «siksen», «ejeni söýýärin», «pizza», «sekiz» dokunulmuyor (test edildi).
+  3. `gmod_ai` istemi: Latin harfli fonetik Türkmence/Rusça küfür örnekleri, cümle içindeki küfür de küfür; «anlamadığın kelime» istisnası kaldırıldı
+     (kelime mesajda geçmeli kuralı duruyor).
+  4. `gm_refin`: mesajdaki 5 karakterlik kelime gerçek bir kullanıcının davet kodu (`app_ref_code`, 10 dk önbellek `gm_refcodes`) ise ve büyük harf / rakam
+     ya da mesajda «kod» geçiyorsa → «code».
+  5. Kurucu emri (`OWN_MUTE_RE`: küfür / sögdi / sustur / sesini öçür / mute / kod paylaştı / 18+ / ahlaksyz / ругал…): kurucu bir mesaja yanıt verirse
+     ya da mesajda kişinin nick'i geçerse (son 30 dk, `RUN["g_recent"]`) → o kişi hemen 2 saat susturulur, mesajı silinir; sebep hedef mesajda bulunan
+     (`gm_hard`), yoksa kurucunun sözünden (kod / 18+ / küfür). AI o emre ayrıca cevap vermez (`gai_skip`). Kurucu/admin hedef olamaz.
+     `GAI_RULES`: kurucunun sözü emirdir; kim olduğu belli değilse «Kim? Habaryna reply edip ýaz» der. `/aiban`'da «👑 Senin emrin (chat'te)».
+- Test: 14/14 (argo küfür, cümle içi kod, küçük harf + «kod», normal cümle değil, yanıtla/nick ile emir, AI cevap vermez, kod sebebi, adi mesaj emir değil,
+  kurucu susturulmaz, AI anlamdan buluyor); önceki testler 20/20, 4/4, 13/13, 5/5, 15/15, 24/24.
+
+**38. APK 1.47.90 — VPN kapatıp açınca aynı sunucuya bağlanmıyor (son 3 sunucu atlanır)**
+- Kullanıcı: «VPN'i kapatıp açınca aynı sunucuya tekrar bağlanmasın; 3 kez başka sunucuya bağlansın, ondan sonra yine aynı sunucuya bağlanabilir.»
+- Varsayım (söylendi): kural sadece otomatik seçimde (Awtomatik / Free / Premium / PUBG otomatik); elle seçilen sunucuya doğrudan bağlanır.
+  Her başarılı bağlantı (elle de) «son bağlanılanlar»a yazılır.
+- `Svc.kt` `State`: `RECENT_N = 3`, `recent()` / `recentAdd()` (SharedPreferences «recent», en yenisi önde, tekrarsız); `avoidRecent(all, rec)`:
+  son 3'ü çıkarır; kalan yoksa son 2'yi, sonra son 1'i (az sunuculu bölümde de bir öncekine hemen dönmesin); hepsi çıkarsa liste aynen.
+  `best()` → `bestIn()` (eski gövde): önce son bağlanılanlar hariç; hiçbiri çalışmazsa (internet varsa) bütün listeyle tekrar — bağlantısız kalmaz.
+  Bağlanınca (`State.set(ON)`) `recentAdd(s.hp)`.
+- Test: `RecentTest` (son 3, sıra, tekrarsız; 6/3/2/1 sunucuda doğru çıkarma); toplam 93/93. APK universal 1.47.90 (versionCode 193),
+  imza sertifikası 38d53222…; SHA-256 `9f967cc520a232786ad9ac5f3c1bfceea6a2330d00c8dc41676729d0c6f1f031` (github.com/raw ve raw.githubusercontent.com aynı).
+- `APP_AI_RULES`: 1.47.90 satırı; «en yeni sürüm» 1.47.89 → 1.47.90. `docs/devir.md`: 1.47.90.
+
+**37. Bot: `/synaglar` — 20 dk deneme Premium alanlar + süre bitince modla devam edenlere önlem** (sadece `subbot.py`, APK yok)
+- Kullanıcı: «20 dk alan kişileri listeleyen komut ekle; zamanı dolsa bile mod bir şey yaparak devam ettirmelerinden korkuyorum, güzel bir önlem al.»
+- İnceleme: asıl uygulama anahtar süresini kendisi kontrol ediyor (`Lic.exp`); Premium kodları zarfta (`#tvpk/#tvpb`), sadece canlı Premium anahtarı
+  açabiliyor (`app_prem_creds` → `app_keys_live`). Açıklar: (1) zarf sadece bir sonraki `app_sync`'te yenileniyordu (≤10 dk) — o ana kadar süresi biten
+  anahtar zarfı hâlâ açabiliyordu; (2) mod uygulama süre kontrolünü atlayıp açılmış kodları saklayabilir. Premium kodları sağlayıcı aboneliğinden —
+  sunucu tarafında kişiye özel kapatma yok; bu yüzden önlem = hızlı kapatma + tespit + kilit.
+- Önlemler:
+  1. `app_key_just_expired` (her dakika, `app_tg_loop`): Premium/deneme anahtarı bittiği dakika abonelik yeniden yazılır → eski anahtar zarfı açamaz.
+  2. `app_pleak`: Premium'u olmayan telefon Premium-only sunucunun (`prem_hps` − `free_hps`) ms'ini gönderirse (`pr`) ya da ona bağlanırsa (`cs`, `fr`=false)
+     — asıl uygulama kilitli Premium'u 10.255.255.255 ile gösterir, gerçek adresi bilemez — süre bitiminden 30 dk sonra, ≥1 dk arayla 2 kez → 🚨 işaret.
+     Kurucu / admin / satıcı / Premium'lu telefonlar sayılmaz.
+  3. İşaretlenince otomatik: o telefona ve cihazına (`hw` → `pleak_hw`) deneme (`app_self_trial`), hediye / davet ödülü (`app_reward_block`) kapanır;
+     kuruculara bildirim + «⛔ Engelle» (uygulama içi tam engel: `ubans`/`gbans`, `uban` mesajı) ve «📋 Denemeler».
+  4. `/synaglar`: son 7 gün deneme alanlar (`st_hist`, eskiler `st_log`'dan): nick, ID, ne zaman, kalan süre / bitti, sürüm, 🧩 mod/klon, ⚠️ 1× şüpheli,
+     🚨 süre bitince Premium kullandı (kaç kez, son ne zaman), ⛔ engelli; üstte sayılar; işaretlilere «⛔ Engelle» düğmeleri. `CMD_HELP` + `APP_AI_RULES` güncellendi.
+- Sınır (dürüst not): mod, daha önce açtığı Premium kodlarını raporlamadan kullanırsa bot göremez; o kodlar sağlayıcıda değişene kadar çalışır.
+- Test (sahte saat): 20/20 — ücretsiz/Premium'lu/kurucu sayılmaz, 30 dk hoşgörü, aynı toplum tek, 2× işaret + tek bildirim, aynı cihazdaki 2. hesap da kilitli,
+  temiz telefon deneme alır, bitişte senkron (bir kez), liste < 4096, Engelle çalışır, kurucu engellenmez; önceki testler geçiyor.
+
+**36. Bot: `/tazelenme ac|dur` hemen cevap veriyor** (sadece `subbot.py`)
+- Kullanıcı: «/tazelenme dur, /tazelenme ac çok bekletiyor» (komutları bu sohbete yazdı; bunlar bot komutu, burada bir şey çalıştırılmadı).
+- Sebep: `cmd_tazelenme` cevaptan önce `app_sync(True)`'yu bekliyordu (tüm abonelik kodlarını toplar, `APP_LOCK` bekler) → dakikalarca cevap yok.
+- Düzeltme: ayar hemen kaydedilir ve durum mesajı hemen gelir («⏳ Kaydedildi — uygulamalara gönderiliyor»); `app_sync` arka planda,
+  bitince ayrı mesaj «✅ Uygulamalara gönderildi (N sn)» ya da «⚠️ Gönderilemedi».
+- Test: sahte 3 sn'lik sync ile cevap 0.00 sn, ikinci mesaj arkadan geliyor, argümansız `/tazelenme` tek mesaj (4/4); önceki testler 13/13, 5/5, 15/15, 24/24.
+
+**35. 45.92.160 sebebi kesinleşti + yolsuz yayın linki düzeltildi** (sadece `subbot.py`)
+- Kullanıcı ön VPS'te (45.92.160.234) kontrol komutunu çalıştırdı: `/root/apk`'ta sadece `TurkmenVPN-1.47.51…1.47.89.apk` var, `/root` ve `/home`'da apk yok;
+  `apk_srv` `Content-Disposition: filename="TurkmenVPN-1.47.89.apk"` veriyor → (b) yolu (IP adlı dosya) değil. Sebep (a): yayın linki yolsuz
+  («http://45.92.160.234») gönderilmiş, `app_publish_link` dosya adı olarak «45.92.160.234»ten sürüm okumuş.
+- Düzeltme: `app_publish_link` yolsuz linke (`http://IP` / `http://IP:port`) kendisi `/turkmenvpn.apk` ekler → sürüm VPS'ten (`Content-Disposition`) okunur.
+- Test: `http://45.92.160.234` → `http://45.92.160.234/turkmenvpn.apk`, sürüm 1.47.89 (13/13).
+
+**34. ACİL: «Täze wersiýa 45.92.160» — VPS IP'si sürüm sanıldı, zorunlu güncelleme herkesi kilitliyordu** (`subbot.py` + `relay/apk_srv.py`, APK yok)
+- Kullanıcı (ekran görüntüsü, 20:34): uygulamada «TÄZE WERSIÝA Türkmen VPN 45.92.160 — Tazele», botta `/tazelenme`: «Sunucu listesi sadece v45.92.160 ve üstünde
+  açılır», «Sunucudaki sürüm: 45.92.160». «Neden VPS'in IP'sini yazdı?»
+- Sebep: sürüm okuyan düzenli ifadeler gevşekti — `(\d+\.\d+(?:\.\d+)?)` IP adresinin ilk üç parçasını («45.92.160.234» → «45.92.160») sürüm sayıyor.
+  Olası iki yol (ikisi de kapatıldı): (a) yayın linki yolsuz gönderildi («http://45.92.160.234») → `app_publish_link` dosya adı yerine IP'den sürüm aldı;
+  (b) VPS'te adı IP içeren bir .apk → `apk_srv` onu «en yeni» seçip `Content-Disposition`'da verdi → `apk_head_ver` IP'yi sürüm okudu.
+  Zorunlu güncelleme açık olduğu için `app_force_ver` = 45.92.160 → 1.47.89 dahil herkes sunucu listesini göremiyordu.
+- Düzeltme: `VER_OK` / `VER_FIND` / `ver_ok()` — sürüm sadece «1.47.90» biçimi (tek haneli ana sürüm, önünde rakam/nokta yok, arkasında «.rakam» yok);
+  `apk_head_ver`, `app_publish_link`, Drive yayını bunu kullanıyor. `app_min_ver` geçersiz sürümü saymıyor (kilit hemen kalkar). `app_upd_news` geçersiz sürüm yazmaz.
+  Bot açılırken (`post_init`): `upd_link`/`upd`'den geçersiz sürüm, «Habarlar»dan o sürümün haberi silinir, uygulamalara hemen gönderilir, kurucuya bildirim.
+  VPS kontrolü: yolsuz link («http://IP») artık «http://IP/turkmenvpn.apk» soruyor (önce «http://turkmenvpn.apk» oluyordu).
+  `relay/apk_srv.py` `vkey`: IP'li dosya adı sürüm sayılmaz (VPS'e ayrıca kurulmalı). `APP_AI_RULES`: «45.92.160 bildirimi yanlıştı, en yeni 1.47.89».
+- Acil önlem (yeni subbot yüklenene kadar): botta `/tazelenme dur`.
+- Test: 13/13 (IP'ler sürüm değil, açılış onarımı, VPS kontrolü, publish_link, apk_srv); önceki testler 5/5, 15/15, 24/24.
+
+**33. Bot: yeni sürüm bildirimindeki link her zaman da.gd/tmvpn2** (sadece `subbot.py`, APK yok)
+- Kullanıcı: «Yeni sürüm geldiğinde herkese uygulama üzerinden bildirim girdiğinde link olarak her zaman da.gd/tmvpn2 sitesini kullansın, mutlaka.»
+- Bulgu: uygulama bildirimdeki linki `#tvsite`'tan (`app_site` → `site_url`) alıyor; `/vpsip` `site_url`'yi `http://<VPS IP>` yapıyordu,
+  `/sayt` ile de değişebiliyordu → bildirimde ve «Habarlar»daki yeni sürüm haberinde IP linki çıkıyordu.
+- Düzeltme: `APP_SITE = "https://da.gd/tmvpn2"`; `app_site()` hep bunu döndürür (`site_url` yok sayılır). `/vpsip` artık `site_url` yazmıyor
+  (eskisini siler); uygulama içi indirme («Hawa») yine VPS IP'sinden (`upd_link`). `/sayt` artık değiştirmiyor, sabit linki gösteriyor (`CMD_HELP` güncellendi).
+  `app_upd_news`: aynı sürümün haberi da.gd içermiyorsa yeniden yazılır; bot açılırken (`post_init`) eski IP linkli haber bir kez düzeltilir.
+  `APP_AI_RULES`'a not eklendi. Uygulama tarafı değişmedi (zaten `#tvsite`'ı kullanıyor; varsayılan da.gd/tmvpn2).
+- Test: `site_url` IP iken `app_site` → da.gd; eski IP'li haber yeniden yazılıyor ve tekrarlanmıyor; `post_init` eski haberi düzeltiyor (5/5); önceki testler 15/15, 24/24.
+
+**32. Bot: Global chat yanlış susturma düzeltildi, sebep tek ve belli, `/aiban` yenilendi** (sadece `subbot.py`, APK yok)
+- Kullanıcı: «AI iyi çalışmıyor. VPN gibi yazı yazanları da susturuyor ve "18+ ya da küfür" diyor — ikisi de değil; biri olsa bile sadece küfür demeli.
+  `/aiban` içeriğini de iyileştir: sebebi ve yazdığı şey olsun.»
+- Bulgu: susturma sebebi «sögünç ýa-da 18+ (AI barlagy)» sabit metni `app_gmod_core`'daki AI kontrolünden (`gmod_ai`) geliyordu. `gmod_ai` modelden
+  sadece mesaj numaraları alıyordu (tür yok, kelime yok) → ucuz model VPN konuşmalarını da işaretleyince kontrol edilmeden susturuluyordu.
+  Kelime listeleri (`GCHAT_BAD`, `GCHAT_VPN`) VPN konuşmasını yakalamıyor (test edildi); `GCHAT_18` «1.47.18+», «18 + 5» gibi metinleri 18+ sayıyordu.
+- Düzeltme:
+  1. `gmod_ai`: model artık her işaret için tür (`bad` = küfür / `18` = 18+) ve mesajdaki kelimeyi vermek zorunda; kelime mesajda yoksa ya da
+     sadece numara döndüyse sayılmaz. İstem: VPN / uygulama adları, kod, sunucu, ping, Premium, şikâyet, küfürsüz kızgınlık, anlamadığı kelime — işaretleme.
+  2. Sebep tek: küfür → «sögünç», 18+ → «18+ (ahlaksyz söz)»; «ýa-da» yok. Bulunan kelime sadece `/aiban`'da görünür (chat notuna / kişiye yazılmaz).
+  3. `GCHAT_18`: «18+» sadece önünde sayı/nokta, arkasında sayı yoksa (sürüm numarası, hesap değil).
+  4. Global chat AI kuralları (`GAI_RULES`): VPN maddesi sadece gerçek kod/link ya da açık reklam; VPN konuşması/sorusu susturulmaz;
+     «why» tek belli sebep, mesajda o şey yoksa susturma.
+  5. `gmlog`: mesaj 80 → 400 karakter, `k` (sebep anahtarı), `m` (bulunan kelime) saklanır.
+  6. `/aiban`: her kayıt — numara, nick, kısa ID, ne zaman; «Sebep» (🤬 Küfür / 🔞 18+ / 🔗 VPN kodu / 🆔 ID / 🎟 TM kod / 📝 AI'nın sebebi) + kelime;
+     «Karar» (⚙️ Bot filtresi / 🤖 AI kontrolü / 🤖 AI chat'i okurken); «Yazdığı» — mesajın tamamı (300 karaktere kadar) alıntı kutusunda; kalan süre.
+     4096 sınırına sığdığı kadar kayıt, «🔊 Kaldır: N. nick».
+  7. `APP_AI_RULES`: VPN konuşmak yasak değil, sebep tek yazılır, yanlış susturmada «Admine ýaz».
+- Test (yerel düzenek, sahte AI cevabı): 15/15 — VPN konuşması silinmiyor, numara-only / uydurma kelime sayılmıyor, küfür ve 18+ ayrı,
+  chat notunda kelime yok, uzun mesaj saklanıyor, `/aiban` < 4096; eski testler 24/24.
+
+**31. APK 1.47.89 — «Ekrany CPU bilen çyz» kaldırıldı, Hususy habarlar eski tarz opak kutulu**
+- Kullanıcı: «CPU modu hâlâ aşırı kasıyor; onu kaldırıp sadece hususy habarlar kısmını eski tarzda kutulu yapalım, geri kalan yerler aynı kalsın,
+  CPU butonunu da kaldır».
+- Varsayım (söylendi): «eski tarz kutulu» = 1.47.59 öncesi opak balonlar (`.gb-o` koyu yeşil + altın kenar, `.gb-me` yeşil degrade; CSS'te
+  duruyordu, 1.47.59 `html .tgc .gb-*` yarı saydamla eziyordu) + mesajların bir kutu içinde olması. Gerekçe: 1.47.85 incelemesinde telefonda
+  yarı saydam dolgular (karşı balonlar, yazma satırı, Premium satırları) çizilmiyor, opaklar çiziliyordu.
+- CPU kaldırma: `Main.kt` (açılışta `LAYER_TYPE_SOFTWARE` satırı, `INFO.swr`, `NB.swr`, kullanılmayan `View` import'u), `app.js` (`swrCls`,
+  `GPUI`, Sazlamalar satırı), `index.html` (`html.swr` kuralları). Önceden açmış olanlarda pref artık okunmaz → GPU ile çizer.
+- DM (sadece bu sayfa, `.tgc.dmpg`): düz `#06100B` zemin, fon fotoğrafı (`.tgbg`) gizli, mesaj listesi `.dmbox` kutusunda (opak `#0B1F16`, altın
+  kenar), balonlar opak (karşı `#14301F` + opak kenar, benim yeşil degrade + koyu saat / ✓), yanıt alıntısı, tepki, `rxbar`, `rpbar`, yazma satırı,
+  gönder düğmesi, üst profil kutusu opak; gölge yok. Global chat ve diğer sayfalar değişmedi.
+- Doğrulama: Playwright (412×915, sahte köprü): DM'de görünen hiçbir öğede yarı saydam arka plan / gölge / opacity<1 yok (önce 3: `.bt`, `.rpq`,
+  gönder gölgesi — düzeltildi); Sazlamalar'da «CPU» satırı yok; JS hatası yok. Ekran görüntüsü kontrol edildi. Telefonda onay bekleniyor.
+- 91 Kotlin testi, 0 hata. APK 1.47.89 (versionCode 192) SHA-256 `79fc9798db6cff8e4a87994ad9fd59ab9d1c09ed502b4680271ffe27facb8c29`
+  (github.com/raw ve raw.githubusercontent.com'dan indirilip doğrulandı, imza 38d53222… aynı). `APP_AI_RULES` 1.47.89 satırı (CPU önerme).
+
+**30. Bot AI — sahibin chat mesajları, günlük «yazış tarzı», insansı davranış, TM HACK şakası (sadece `subbot.py`)**
+- Kullanıcı (iki mesaj): (a) «AI TM HACK kanalı / kullanıcıları / fake fotoğraflar hakkında hiçbir şey yapamadıklarıyla dalga geçsin; VPN /
+  telefon donuyor, hususy habar hatası, hatalı fotoğraf atanlara CPU önersin»; (b) «AI benim chatte yazdıklarımı kaydetsin, kullanıcılara
+  (düzenleyip) anlatsın; eski yazışmalardan ve t.me/fiji_chat1, t.me/turkmen_community'den derinlemesine araştırıp daha insansı yazsın —
+  gerektiğinde sinirlensin, gerektiğinde sadece emoji ile geçiştirsin, soru sorup chati aktif tutsun».
+- Araştırma (dürüst sonuç): iki adres de Telegram GRUBU (10 600 ve 30 359 üye) — `t.me/s/…` 302 → herkese açık önizleme yok; tek mesaj gömme
+  (`?embed=1`) her denenen kimlikte «Post not found» (kanalda aynı betik çalışıyor). tgstat / telemetr dizinleri 403; web aramasında Türkmence
+  sohbet derlemi / argo sözlüğü bulunamadı (sonuçlar Türkiye Türkçesi); ok.ru «Degişme» grubu Rusça; t.me/s/gulki_tm (birkaç gönderi) — işe
+  yarar veri yok. O grupları okumak için gruba üye bir Telegram hesabı ya da sohbet dışa aktarımı (Telegram Desktop → Export chat) gerekir.
+- Bunun yerine «eski yazışmalar» botun kendi verisinden: relay Global chat'te 14 gün / 2000 mesaj tutuyor (`KIND["g"]`). Yeni `app_gstyle`:
+  günde bir (bot açılınca hemen) bütün mesajları okur, isimleri U1/U2… yapar, AI'nın kendi, silinen ve `gm_hard` yasaklı mesajları çıkarır,
+  ≤110 KB'ı `GSTYLE_SYS` ile AI'ya verir: yazım (ä→a, nm, «)))»), sık sözler, selam / gülme, konular, chati canlandıran sorular, ne zaman
+  sinirlenilir, ne zaman sadece emoji, 8–12 öneri. Sonuç `ai_gstyle` → Global chat AI istemine «CHATYŇ ÝAZUW USULY»; sahibe Telegram'da
+  bildirilir; panel «🗣 Yazış tarzı» (🔄 yeniden öğren, 🗑).
+- Sahibin mesajları: `app_gai_own_track` (`app_gmod_after` içinde) — founder cihazının Global chat mesajları (emoji hariç ≥12 harf; yanıt
+  verdiği soru da) `ai_own`'a (son 60); chatta silerse (`dl`) silinir, düzenlerse (`ed`) güncellenir, başkasının `dl`'i etkilemez.
+  `app_gai_own_txt` hem Global chat AI'sına hem «Admine ýaz» AI'sına (tarih + «geçmiş geçici bilgiyi söyleme» kuralıyla). Panel «👑 Chatte yazdıklarım».
+- `GAI_RULES` yeni bölümler: ADAM ÝALY ÝAZ (kısa, resmi/robot cümle yok, her cevaba «Salam» yok, kullanıcının yazışına uy, adı / önceki
+  konuşmayı hatırla, duygu), GAHAR (bilerek kabalık / tekrar hakaret / spam / yalan / mod övme → kısa sert cevap, küfürsüz; normal şikâyete asla),
+  DIŇE EMOJI (ok, sağ ol, haha… → tek emoji; soruya emoji yok), CHATY JANLY SAKLA (sohbet sönerse kişinin konusundan soru, 3–4 cevapta bir,
+  kişisel bilgi sorma), TM HACK / MOD (106751970374 gün ≈ 292 milyon yıl, «Häzirki açar: ýok», Premium gerçek anahtarsız açılmaz; mod linki /
+  yapımı asla), DOŇÝAR / HUSUSY HABAR / BOZUK SURAT → da.gd/tmvpn2'den 1.47.89 (CPU önerisi CPU kaldırıldığı için yeni sürüm önerisine çevrildi).
+  Eski «emojiden duran jogap ýazma» kaldırıldı; «en çok 1 emoji» ve «agam/aga/jigim yok» kuralları aynı. Zorunlu cevap etiketi:
+  «💬 JOGAP BER (gysga; jogap gerek däl bolsa — diňe bir emoji)». `APP_AI_RULES`: TM HACK maddesi, CPU satırları güncellendi.
+- Test (sahte veri, `importlib`): 24/24 — sahip kaydı / tekrar / düzenleme / silme / başkasının silmesi / 60 sınırı, gstyle (since=all,
+  AI'nın kendi + silinen + vless mesajı yok, isimler gizli, «→ AI»), istemde yeni bölümler, sadece-emoji cevap geçer, 1 emoji sınırı,
+  panel düğmeleri + FOUNDER_ONLY; `cb` ile 5 panel düğmesi sahte güncellemeyle çalıştırıldı (HTML kaçışlı).
+
+**29. APK 1.47.88 — «Ekrany CPU bilen çyz» hafif görünüm (kasma) + html sınıfı silinme hatası**
+- Kullanıcı: «CPU ile çiz'de o hata olmuyor ama aşırı kasıyordu» → teşhis kesinleşti: DM / kutu kaybolması telefonun GPU çizim hatası.
+- Kasma nedeni: CPU (LAYER_TYPE_SOFTWARE) çiziminde her sürekli animasyon (arka plan `kb` 40 sn yakınlaşma, `sweep`, `ring` dönüşü, menü nabzı,
+  `ahot`, parıltılar…) ve bulanıklık (`backdrop-filter` blur 6–18px, `.tgbg.bgl::after` blur 7px) her karede ekranı yeniden çizdiriyor.
+- Değişiklik: `index.html` `html.swr` (yüksek özgüllük `:not(.x-a):not(.x-b)` — `!important` animasyonları da ezer): animasyon / geçiş /
+  backdrop-filter yok, `.glass` opak, arka plan bulanıklığı yerine sadece karartma, `.spin` (yükleniyor) kalır. `app.js` `swrCls`: açılışta
+  `INFO.swr`'a göre, anahtar değişince hemen.
+- Bulunan ek hata: `app.js` tema değişiminde `documentElement.className = 'ph-…'` diğer sınıfları siliyordu (swr ve 1.47.31 `lite` de) →
+  artık sadece `ph-*` değişir.
+- Doğrulama (headless Chromium, mock köprü): ana sayfa GPU 5 çalışan animasyon → CPU açıkken 0, kapatınca 5; hata yok; smoke t.js temiz.
+  Telefonda akıcılık onayı bekleniyor. Anahtar metni: «Açyk — GPU-syz, animasiýalar öçük (çalt)». AI kuralı: 1.47.88 satırı.
+- 91 test, 0 hata. APK SHA-256 `db3a5732f87006ea09874e4f731520273da1a158fc0b97a1b37fde9f8178a6dd` (iki linkten doğrulandı, imza aynı).
+
+**28. Çoklu hesap (klon / mod) — bot ödül kapıları kapatıldı (sadece bot, APK yok)**
+- Kullanıcı (`/koruma` ekranı: Modlanan 58, Köne 455, Katı mod AÇIK; liste çoğu v1.47.51 gol a40da80a): «Nasıl çoklu uygulama yapıyor,
+  biz engellemedik mi? Kendin farklı yollarla dene, hepsini blokla».
+- Ortam: emülatör / KVM yok → klon uygulamalar burada çalıştırılamadı; her yol koddan izlendi:
+  1. Veri silme / yeniden kurma: `Msg.dev` = sha(ANDROID_ID) → aynı kimlik. Kapalı.
+  2. Telefonun Dual apps / İkinci alan / İş profili: Android kullanıcısı ≠ 0 → `Dev.multi()` uygulama çalışmaz + bot `mu`. Kapalı.
+  3. Parallel Space vb. sanal ortam: `Dev.virt()` → `cl` sadece işaretti (yanlış pozitif korkusuyla engellenmiyordu).
+  4. App Cloner / mod (yeniden imzalı): imza farklı → `sg` mod, ANDROID_ID de farklı → her kurulum YENİ kimlik. Katı modda liste açılmaz
+     (`N.d` imzaya bağlı), Premium kodlar gerçek anahtarsız açılmaz, Global chat yok, «Synap gör» `app_self_trial` engelliyor.
+  5. Aynı telefonda klon (aynı açılış zamanı) → `app_clone_of` (hw + bt ±10 sn, ana hesap son 3 günde görüldüyse).
+- AÇIK KAPI (bulundu): haftalık hediye (`gift`, 2 gün anahtar) ve dost kodu (`ref`, davet edene +1 gün) hiçbir mod / klon / sanal / aynı
+  telefon kontrolü yapmıyordu → her mod kurulumu / klon yeni hediye + davet günü toplayabiliyordu (sonra `kgift` ile ana hesaba aktarılabilir).
+- Düzeltme (subbot.py): `app_reward_block` (sg yok / <1.47.57 / mod / klon / taşınmış / ban / `cl` / `mu` → red; davette davet edenle aynı hw →
+  «own», aynı davet edene aynı hw'den ikinci davet → «used») + `app_hw_twin` (aynı hw'de 6.5 gün içinde hediye alan hesap: aynı açılış ya da
+  eski hesap kaybolup yenisi çıktı = kimlik değiştirme). `ref` → refbad, `gift` → sessiz; vlog «🧬». `/koruma`: modların kaç FARKLI telefon
+  (hw) olduğu ve imza dağılımı. Python fixture testi: 16/16. AI kuralı: «Dostuňy çagyr» satırına ek.
+- Kalan sınır (dürüst): tamamen yamalanmış bir istemci sg / hw / cl alanlarını sahte gönderebilir — istemci tarafı her işaret taklit edilebilir.
+  Gerekirse sonraki adım: davet edene günlük davet sınırı.
+
+**27. Mod uygulama ekranları (TM HACK kanalı) — inceleme, kod değişikliği yok**
+- Kullanıcı: kanalda «MOD» rozetli uygulamada uydurma anahtarlar (BBDJ-DJSJ-EIEI, 1010-2838-DU38, TMHA-CKKI-NGOF…) «Açar kabul edildi ·
+  106751970374 gün galdy» gösteriyor; gerçek mi, sadece görüntü mü?
+- Bulgu: 106751970374 gün ≈ Long.MAX_VALUE ms − şimdi → mod bitiş süresini sabit en büyük sayıya yamamış. Bizim metin «… · N gün galdy» gerçek
+  bitişten hesaplanır; aynı ekranda «Häzirki açar: ýok» yazıyor (uygulama anahtarı tanımıyor). «MOD» rozeti bizim değil (bizde sadece «HIZLI MOD»).
+  Premium kodlar `#tvpb` içinde şifreli, sadece gerçek anahtarın HMAC'i ile açılıyor (`Sub.openPrem`) → uydurma anahtarla Premium sunucu
+  açılmaz (kilitli yer tutucu 10.255.255.255). Liste de imza sertifikasına bağlı (`N.d`, native). Mod en fazla ekranda Premium gösterebilir /
+  zaman sınırını kaldırabilir (liste açılabiliyorsa). Takip: botta `/koruma` (modlu telefon sayısı, kodu, nik, imza); gerekirse `/koruma kati`.
+- Hususy habarlar «hala aynı»: 1.47.85 «Ekrany CPU bilen çyz» denendi mi bilinmiyor — kullanıcıdan anahtar satırının (GPU adı / WebView) ve
+  açıkken DM ekranının görüntüsü istendi.
+
+**26. APK 1.47.87 — Free Awtomatik: testsiz bağlanma deliği kapatıldı + /olcum'da bağlanma kaydı**
+- Kullanıcı: «En çok kullanılan sunuculara bağlanmıyor mu? Free'de bağlandığı awto sunucu hiçbir şey açmadı».
+- Kök neden (kod okuması): program açılınca ilk ölçümden sonra `Main.autoPing` 23 sunucunun tam kontrolünü (`State.fullAll` → `Pinger.runFull`,
+  `busy`, ~1 dk) başlatıyor. Bu sırada bağlan'a basılınca `topFirst`'teki 500 KB/5 sn testi `runFull` → null («meşgul») → top kodların HEPSİ
+  atlanıyordu; `best()` 2. adımda `f == null` geçiliyor, eski arka plan sonucu ya da hiç sonuç yokken (-1) ping'i hızlı sunucuya TESTSİZ
+  bağlanılıyordu. Ayrıca bağlanma testinde cevap hiç gelmezse -1 («belli değil») sayılıp geçiyordu.
+- Değişiklikler (versionCode 190):
+  1. `Pinger.urgentOn/Off` (`Svc.start` seçim sırasında): arka plandaki `runFull` 100 ms içinde bırakır, yeni başlamaz; kesilen kontrolün
+     sonuçları yazılmaz (`over`) — sunucular haksız n/a olmasın.
+  2. `State.fullAll(big)`: başka ölçüm (Avrupa pingi ≤15 sn) sürüyorsa 16 sn'ye kadar bekler (önce hemen null).
+  3. `best()` 2. adım ve `freeOk`: test yapılamazsa (null) o sunucu atlanır / eski arka plan sonucuna güvenilmez.
+  4. `dlKbps(winMs)`: bağlanma testinde cevap hiç gelmez / bağlantı kapanırsa 0 (geçmez); site 404 → -1 aynı. `DL_HEAD` 5 → 6 sn.
+  5. `State.how` + telefon → bot `cs` olayı (sunucu, nasıl seçildi: top / ping / slow / sel / prem, seçim süresi, test KB/s, top listesi);
+     bot `RUN["cs"]` (son 40), `/olcum` altında «🔌 Birikmeler» (CMD_HELP güncellendi).
+- Top listesi bot `app_use_top`: son 3 saatte en çok farklı telefonun gerçekten kullandığı en çok 3 Free kod (`APP_USE_TOP`=3).
+- Testler: `winNoAnswerBad`, `winClosedBad`, `win404Unknown`; 91 test, 0 hata. AI kuralı: 1.47.87 satırı.
+- APK SHA-256 `141d12fe339dc86d89068664cff37f060dae194d31a5870aadf5d5bf915a011a` (iki linkten doğrulandı, imza aynı).
+
+**25. APK 1.47.86 — Free bağlanma ~10–15 sn (test kalıyor, 500 KB beklenmiyor)**
+- Kullanıcı: «Free kodların bağlanması fazla uzun sürüyor… direkt değil ama 10-15 saniye falan bekletsin test etsin».
+- İnceleme (eski akış, Awtomatik Free): `Svc.start` abonelik için ≤5 sn bekliyordu (Premium beklemiyordu) → `State.topFirst` top kodlara
+  ping: 8 sn + cevapsızlara `retry` (30 sn'ye kadar) → seçilen koda `fullAll(big)`: Xray + ping + DNS + ülke SIRAYLA + 500 KB indirme
+  (`deadlineMs` 20 sn; TM'de ~17–20 sn). Tipik 30 sn, kod geçemezse her yeni aday +20 sn (6 adaya kadar) → dakikalar.
+- Değişiklikler (1.47.86, versionCode 189):
+  1. `Pinger.dlKbps(winMs)`: bağlanma testi 500 KB'ı beklemiyor — cevap başlığı en çok `DL_HEAD`=5 sn, sonra `DL_WIN`=5 sn okunur, hız bu
+     pencereden (başlık geldikten sonra) hesaplanır; pencere içinde `DL_STALL`=3 sn veri gelmezse donma → 0 (geçmez). Hızlı sunucuda 500 KB
+     pencereden önce biter → hemen. `GOOD_KBPS`=20 / `MIN_KBPS`=3 aynı. Arka plandaki 100 KB testi (winMs=0) değişmedi.
+  2. `Pinger.fullCheck(big)`: UDP / DNS / ülke kontrolü indirme ile AYNI ANDA (ayrı thread + join); arka plan kontrolü eskisi gibi sırayla.
+  3. `State.topFirst`: 3 kod ms verince (en çok 5 sn) ping durur, `retry` yok (rastgele seçim bu 3'ün arasından).
+  4. `Svc.start`: liste son 10 dk'da yenilendiyse Free de abonelik için beklemez (açılışta yenileniyor; bot 30 dk'da bir yazıyor). Premium kuralı aynı (30 dk).
+- Kural korunuyor (1.47.60): testten geçmeyen Free koda bağlanılmaz; geçmezse sıradaki aday denenir (o zaman ~+8 sn).
+- Bilinen ödünleşim: 5 sn pencere TM'de ~100–250 KB okur; 300 KB'tan sonra donan sunucuyu bağlanmadan önce göremeyebilir —
+  bağlandıktan ~20 sn sonra çalışan DNS / indirme sağlık kontrolü (`dnsAt` / `dlAt`) yakalar.
+- Dokunulmadı: açılıştaki ilk ölçüm sürerken (≤30 sn, `State.warming()`) Premium'suz kullanıcıya «Birneme garaşyň» uyarısı (`Main.connect`) —
+  istenmedi; bant genişliği çakışmasını önlüyor. Kullanıcı isterse ayrı ele alınır.
+- Tahmini süre: liste taze + ilk aday geçerse ≈ ping ~2 sn + Xray/ping ~1.5 sn + indirme ~6 sn + bağlanma ~1 sn ≈ 10–11 sn; liste eskiyse +≤5 sn.
+- Testler: yeni `PingerDlTest` win* (6: pencerede hız, donma 0.7 sn'de, yavaş=yavaş, hızlı=hemen, cevap yok=-1, pencere başlıktan sonra) +
+  `connectTestBudget`, `FullTest.bigCheckParallel` (1.5 + 1.5 sn'lik ülke + indirme 1.8 sn'de); toplam 89 test, 0 hata.
+- `subbot.py` `APP_AI_RULES`: 1.47.86 satırı + «hiç zat açylmaýar» maddesindeki «10–30 sekunt (500 KB)» → «1.47.86-dan 10–15 sekunt».
+- APK: `apk` dalı (tek commit), SHA-256 `9411a28ecef194d823090838715a88a7819a920ee1c50418c2cb6bad89c0ca3c`; github.com/raw ve
+  raw.githubusercontent.com'dan indirilip doğrulandı; imza sertifikası 1.47.85 ile aynı.
+
+**24. APK 1.47.85 — «Ekrany CPU bilen çyz» (GPU çizim hatası) + Premium ortalama ms yedeği**
+- Kullanıcı (16:36–16:38 ekranları): DM'de profilden girince başlık / karşı balonlar / yazma satırı yok; «ms neden yok, çok sonra geliyor»;
+  Free'deki PUBG satırlarının bazısında kutu var bazısında yok; Premium sekmesinde hiçbir satırda kutu yok, hepsi «···».
+- Ölçümler / bulgular:
+  - Kutusuz PUBG satırları tam 3 satırda bir (≈669 cihaz px ≈ GPU raster karo yüksekliği 672 = 2688/4) — karo sınırını kesen kutu iki karoda da
+    çizilmiyor, metni (tek karoda) çiziliyor. DM ekranında da kesik çizgiler karo sınırlarında (ör. «Naçe wagtlyk gerek» balonu ortadan kesik).
+  - Premium sekmesinde tüm kutular yok (yarı saydam altın gradyan). DM'de karşı balonlar (rgba .97) ve yazma satırı yok, benim balonlarım (opak) var.
+  - Telefon taklidi (405×896, DPR 3): DM sayfası tek katman, 1.47.84'le hiç animasyon / Paint yok; masaüstü Chromium'da GPU raster zorlanınca
+    (SwiftShader, `--force-gpu-rasterization`) Free/Premium listesi kusursuz → hata Chromium mantığında değil, telefonun GPU sürücüsü / WebView'inde.
+    (Önceki «kutular zolak-zolak ýitýär» 1.47.68, 1.47.79 ve DM 1.47.82/84 CSS düzeltmeleri de bu yüzden tutmadı.)
+- Düzeltme (uygulama): Sazlamalar → «Ekrany CPU bilen çyz» (tk/ru/tr). Açıkken WebView `LAYER_TYPE_SOFTWARE` (GPU'suz; açılışta da uygulanır,
+  pref `swr`). Alt yazıda GPU adı (WebGL `UNMASKED_RENDERER`) + WebView sürümü — teşhis için. Açıkken hikâye videoları görünmeyebilir, biraz daha yavaş.
+  Varsayılan kapalı. Tarayıcı testi: anahtar `NB.swr(true)` çağırıyor, yazı «Açyk» oluyor.
+- Düzeltme (bot): Premium ortalama ms sadece 1.47.82'den sonraki ölçümlerden (`cm`, `cm_keep`) geliyordu → ölçen yoksa boş, telefon kendi ölçümünü
+  bekliyordu. Artık yedek: `hp_ms`'teki son başarılı ölçüm (son sonucu n/a değilse, 3 gün). Test: yeni 200 / kayıtlı 210 / hp_ms 180 geliyor; n/a ve 5 günlük gelmiyor.
+- `APP_AI_RULES` 1.47.85 satırı. 81 Kotlin testi geçti; arayüz testleri hatasız. APK 1.47.85 (versionCode 188) SHA-256
+  `946558948abd103dbf7f84c90fdd92ad91c98d3a0349e71dce7f3c13ec0d33c9` (iki link doğrulandı).
+
+**23. Global chat otomatik susturma 1 saat → 4 saat (sadece bot)**
+- Kullanıcı: «AI 1 saat susturmasını 4 saat yap».
+- `subbot.py`: `GM_MUTE = 4 * 3600`. Bu süre bot kuralının (VPN kodu/link, ID/telefon, TM-kod, küfür, 18+) ve AI'nın susturmalarının ikisinde de kullanılıyor
+  (tek değişken; kullanıcı ikisini de «AI susturması» olarak görüyor). Elle admin susturması (kendi süresi) değişmedi.
+- Metinler: chat duyurusu «… Global chatda 4 sagat ýazyp bilmez», `/aiban` başlığı/notu «4 saat», `GAI_RULES` «4 sagat», `APP_AI_RULES` 1.47.81 satırına not.
+  Önceden susturulanların bitiş zamanı değişmez (yeni susturmalar 4 saat).
+- Uygulama değişmedi: kalan süreyi `until`'dan dakika olarak hesaplıyor → «240 minut ýazyp bilmersiňiz». `ast` kontrolü ve f-string çıktıları denendi.
+
+**22. APK 1.47.84 — DM sayfası çizimi, profil sürümü önbelleği, AI beklemesiz**
+- Kullanıcı (16:19 ekran kaydı, 19 sn): «Hâlâ hususy habarlarda sorun var; profillerde sürümler yazılı değil; AI daha hızlı cevap versin, 3 dakika beklemeyi kaldır».
+- Video (1 kare/sn + 10 kare/sn): DM listesinden sohbete geçince başlıkta isim ve geri düğmesi, profil satırı, ilk «Salam» balonu (saati görünüyor),
+  yazma satırı birkaç saniye çizilmiyor; arada keskin Derweze fotoğrafı (alttaki ana sayfa fonu) görünüyor; ~8 sn sonra düzeliyor, çekip yenileyince yine bozuluyor.
+  1.47.82'deki fon değişikliği (filter blur kaldırma) yetmedi.
+- Bulgu: DM sayfasında çalışan tek sürekli animasyon ana sayfanın `.sweep` ışık geçişi (390×600, `background-position`, 9 sn, sonsuz).
+  Ölçüm (Chromium, CDP Tracing): DM açıkken 2 sn'de **184 Paint**. Sayfa ayrı GPU katmanı olmadığı için (1.47.68/79/82'de katmanlar kaldırıldı)
+  DM içeriği her karede yeniden boyanıyordu → zayıf telefonda boyama yetişmiyor, parçalar çizilmeden kalıyor (hipotez; telefonda onay bekliyor).
+- Düzeltme: `.sweep` sadece ana sayfada (`sweepCls`; diğer sayfalarda `.sweep.sw-off{animation:none;display:none}`). Sonra DM'de 2 sn'de **0 Paint**,
+  `getAnimations()` boş; ana sayfaya dönünce sweep yine çalışıyor. Görünür fark: diğer sayfalarda arka plandaki hafif ışık geçişi yok.
+- Profil sürümü: bot eski sürümdeyken `lvs` cevabında `v` yoktu → uygulama `VERB[d] = ['']` yazıp 15 dk tekrar sormuyordu (bot güncellense de).
+  Artık boş sürüm kaydedilmez ve sürümü olmayan kişi için profil açılınca yine sorulur (kişi başı 20 sn). Görünmesi için botta 1.47.83+ `subbot.py` gerekli.
+- AI: `GAI_WAIT` 180 → 0. Soru/etiket olmayan mesajlar da hemen AI'ya «💬 HÖKMAN JOGAP BER» ile gider (bot 10 sn'de bir okur). Aynı okumada başka biri
+  yazdıysa öncekine cevap verilmez (eski «insanlar birbiriyle yazışsın» kuralı). `GAI_RULES` ve `APP_AI_RULES` metinleri güncellendi (3 dakika yazısı yok).
+  Simülasyon: tek «salam» → hemen `wait` (zorunlu); 3 kişilik toplu okumada sadece son kişinin (soru) mesajı.
+- Testler: 81 Kotlin testi geçti; arayüz testi (`t.js`, `ver.js`) hatasız. APK 1.47.84 (versionCode 187) SHA-256
+  `9ec771048c19ba944609cfccfa76d8617b01f6225828d483b13096834d61f51c` (iki link doğrulandı).
+
+**21. Kanal yazısı: 1.47.51 → 1.47.83 kullanıcıya görünen yenilikler**
+- Kullanıcı: 1.47.51'den bu sürüme geçenler için sadece onları ilgilendiren yenilikler (kanal metni).
+- Kaynak: `git log` (1.47.52–1.47.83 commit başlıkları) + `subbot.py` `APP_AI_RULES` sürüm satırları. Admin/bot içi işler, ara sürümlerde
+  çıkıp sonra düzelen hatalar (1.47.63–71 kutu/fon denemeleri, 1.47.72–76 ölçüm denemeleri) yazılmadı; sadece 1.47.51'e göre net fark.
+- Kod değişikliği yok.
+
+**20. APK 1.47.83 — her kullanıcının profilinde sürümü (herkes görür)**
+- Kullanıcı: «Bütün kullanıcıların profilinde kullandığı sürüm yazılı olmalıydı ve herkes birbirininkini görebilmeliydi».
+- Bulgu: profil satırı «Türkmen VPN v…» 1.47.55'ten beri var, ama sürüm sadece o kişinin Global chat'te yüklü son mesajından (`q.v`) okunuyordu →
+  chat'e yazmamış / mesajı listede olmayan kişide boş. Profil kaydı (`p/<dev>`) sadece profil değişince yazılıyor, sürüm için uygun değil.
+- Düzeltme: bot her mesajda `devs[dev].ver`'i zaten güncelliyor; seviye sorgusunun (`lvof`) cevabı `lvs` artık `v: {telefon: sürüm}` da taşıyor
+  (eski sürümler `v`'yi görmezden gelir). Uygulama `VERB`'e kaydeder (localStorage), profilde önce bunu, yoksa chat mesajındakini gösterir.
+  Profil açılınca sorgu hemen gider (Global chat'in 60 sn sınırı yok; aynı kişi için 20 sn'de bir). Kendi profilinde kendi sürümü (eskisi gibi).
+- Test (Playwright, sahte bot cevabı): chat'e yazmamış kişinin profili açıldı → `{"k":"lvof","d":["bbbbbbbbbbbb"]}` gönderildi; cevaptan önce
+  satır yok, sonra «Türkmen VPN v1.47.80»; kendi profili «v1.47.83». 81 Kotlin testi geçti, arayüz testi hatasız.
+- APK 1.47.83 (versionCode 186) SHA-256 `18b3a26b5997a3516dd6ffef699e1007b7e6b7a2b2e91af18bb0153e75d24adc` (iki link doğrulandı). `APP_AI_RULES` 1.47.83 satırı.
+
+**19. APK 1.47.82 — Premium ortalama ms, DM sayfası çizim hatası, AI gündelik soruları tanıyor**
+- Kullanıcı (1.47.81 sonrası): «Free güzel olmuş, Premium'da ortalama ms yok; 20 dk deneme alanların verileri de kaydedilip kalsın»; «Hususy habarlarda
+  hâlâ sorun var» (3 ekran: başlıkta isim / geri düğmesi yok, gelen mesajın sadece saati, kişi kartı ve yazma satırı yok, fon ~500 px bantlar halinde
+  siyah); «AI kimseye cevap vermiyor ama birini susturmuş» (Global chat ekranları: «Pubg işleyami şul vpnda», «Nazara nm boly», «Seyidow senmi» — cevapsız;
+  TurkmenVPN notu «Nazar_15 — 60 minut ýazyp bilmez. Sebäbi: çagyryş kody» görünüyor → susturma çalışıyor).
+- Premium neden yoktu: Premium kodları sadece Premium'lu telefonlar ölçüyor (az, TM'de çoğu n/a) → «telefonların yarısı ms vermeli» kuralı eliyordu;
+  ayrıca pakette az telefonun ölçtüğü en sona kalıp kesilebiliyordu. Düzeltme: `RUN["prem_hps"]`; Premium'da tek ms yeter; son ortalama bazada
+  `cm_keep` (bot yeniden başlasa da, 3 gün) — yeni ölçüm yoksa o gösterilir (deneme Premium alanların raporları da buraya düşer); pakette önce Premium,
+  sonra güncel Free. Test (sahte veri): sahip 250 ms + 2 n/a → 250; 1 saat sonra yeni veri yok → 250 kaldı; 400 sunucu arasında Premium kesilmedi.
+- AI neden cevap vermiyordu: soru tanıma (`GAI_Q`) sadece «?» ve resmi yazım («nädip», «işlänok») — kullanıcılar «?»'siz, gündelik yazıyor.
+  Eklendi: nm, name, nadip, nace, nire, hany, kim, hacan, islanok…, -my/-mi/-mı/-mu/-mü ile biten kelime (kimi, jemi hariç) ve ayrı «mi/mu».
+  Test: ekrandaki 3 soru + «Bu çalışıyor mu», «vpn islanok» → soru; Salam, Howa, Bolya, Ok, «ol kimi gowy», «jemi 5» → değil.
+- DM: Chromium'da (Playwright, sahte DM verisi) sayfa tam çiziliyor → yapı doğru, telefonda WebView GPU kareleri çizilmiyor (1.47.68 / 1.47.79'daki
+  kutu sorunu gibi). Sayfadaki en ağır katman: tam ekran fonun üstünde canlı `filter: blur(7px) brightness(.42) saturate(1.2)` (`.tgbg.bgl::after`,
+  ekrandan 24 px büyük). Değiştirildi: aynı işlem önceden uygulanmış küçük resimler `img/bg3_{d,s,n}_c.jpg` (540 px, 9–12 KB), `filter:none`.
+  Global chat de aynı fonu kullanıyor (o da hafifledi). Görünüm aynı (ekran görüntüsü karşılaştırıldı). Telefonda onay bekleniyor.
+- 81 Kotlin testi geçti, arayüz testi hatasız. APK 1.47.82 (versionCode 185) SHA-256
+  `e713b2b02a2a662c1ea20d36d91e843d8fca38f9a3e85e209bdce28422a4fccc` (iki link doğrulandı). `APP_AI_RULES` 1.47.82 satırı.
+
+**18. APK 1.47.81 — ortalama ms (herkesin ölçümü), Premium'a hemen bağlanma, Global chat AI + susturma (`/aiban`)**
+- Kullanıcı: `/olcum` ekranı (7e52aeac5684 v1.47.79, sadece Free: 123 → 48 ms / 70 n/a / 5 cevapsız, ilk ms 8 sn, bitiş 151 sn; hatalar gstatic EOF 18×,
+  TCP 12×, TLS 10×, closed pipe 10×) + «Premium'daki free kodlar gitti ama aynı ms sorunu — başka türlü çözelim»: VPN'e girmeden, online olan ve VPN'i
+  açmamış herkesin ölçtüğü ortalama ms yazsın, sürekli güncellensin; Premium'a direkt bağlanmıyor, bekletiyor; AI eskisi gibi sık cevap versin;
+  happ / vless kodu, chat'e ID, küfür, 18+ gönderenleri sebebini yazarak sustursun ve mesajı silsin, `/aiban` ile görüp kaldırayım.
+- Ortalama ms: telefonlar zaten 10 dk'da bir ms raporu (`pr`) gönderiyor (VPN açık/kapalı, ölçüm tünel dışından). Bot (`app_cm_add` / `app_cm`) her
+  sunucu için son 20 dk'da her telefonun SON sonucunu tutar; ms verenlerin ortalaması (telefonların en az yarısı ms verdiyse). `app_online_loop`
+  her dakika (değiştiyse; 5 dk'da bir mutlaka) relay `…cm` konusuna yayınlar: `{"m": {hp: ms}}`, en çok telefonun ölçtükleri önce, JSON ≤ 5800 B
+  (relay bu konuda 8192 B sınırı; 231 sunucu sığıyor — test). Uygulama (`Msg.crowdNow`, açılır açılmaz ve her dakika, sadece yeni mesaj) →
+  `State.crowd`; `Main.servers()` ortalama varsa onu gösterir (yoksa kendi ölçümü; 500 KB kontrolünden geçmeyen yine n/a). Kendi ölçümü sürüyor (raporlar için).
+- Premium bekletme — bulunan 3 neden: (a) açılıştaki ölçüm sürerken (30 sn) «Birneme garaşyň» kilidi → Premium'a uygulanmıyor; (b) elle seçilen
+  Premium sunucuda abonelik yenilemesi 5 sn bekleniyordu (sadece Auto Premium hızlıydı) → elle Premium da hemen; (c) `premFirst` kendi ms yoksa
+  8 sn ping bekliyordu → ortalama ms'i en iyi Premium'a hemen. Test `CrowdTest` (freshOnly, premiumWithoutOwnPing).
+- Global chat AI: soru içeren mesajlar (`GAI_Q`: ?, nädip, näme üçin, işlänok, как, nasıl…) `tag="q"` ile hemen AI'ya (3 dk bekleme yok);
+  AI kuralı «❓ SORAG — HÖKMAN JOGAP BER». Diğer mesajlar eskisi gibi (`@AI` hemen, 3 dk kimse yazmazsa).
+- Susturma (`gm_hard`): VPN kodu / linki (`vless://`, `happ://`, `ss://`…), ID / telefon (ID+4 rakam, 8+ rakam, +numara, TM mobil 6x xx xx xx,
+  12 haneli telefon ID'si), TM-kod, 31/69, 18+ kelimeler, küfür (`GCHAT_BAD`) + AI moderasyonu (küfür / 18+) → mesaj silinir (bot yolu: hiç
+  konmaz), 1 saat (`GM_MUTE`) yazamaz, sebep kişiye (`{"k":"mute","why"}` — uygulama «sebep — N dakika yazamazsınız» gösterir) ve chat'e
+  TurkmenVPN notu («🔇 Ad — 60 minut ýazyp bilmez. Sebäbi: …», 10 sn'de en çok 1). Önce küfür 3 seferde 10 dk idi. AI'nın kendi susturması da 1 saat.
+  Kayıt `gmlog` (son 100) → botta `/aiban`: kim, sebep, mesaj, kalan süre, «🔊 Kaldır» düğmesi (`aiun:`). Sahip / admin / satıcı susturulmaz.
+  Linkler (http, t.me, alan adı) eskisi gibi sadece silinir (google.com sorusu yüzünden susturmamak için).
+- Kontrol: regex testi 15/15 (sürüm 1.47.80, 31 ms, 69 TMT, 15:31, 2026-12-06, 100 200 300 → susturma yok); sahte DB ile `app_gmod_core`: vless yazan
+  silindi + susturuldu + not + `/aiban` satırı, aynı kişinin sonraki mesajı silindi, sahibin vless'i kaldı. 81 Kotlin testi geçti, arayüz testi hatasız.
+- `APP_AI_RULES` 1.47.81 satırı, `CMD_HELP` `aiban`, `/chatai` metni. APK 1.47.81 (versionCode 184) SHA-256
+  `bed732ab2fc91e3092889d95bb1c2b7a2641187a47a3c8f900722732db483edb` (iki link de doğrulandı).
+
+**17. Global chat AI («TurkmenVPN») cevap vermiyor — teşhis (değişiklik yok, karar kullanıcıda)**
+- Kullanıcı `/chatai` ekranı: AÇIK, anahtar ✅, okunan mesaj 95, «AI'ya soruldu: 0», hata yok. «Admine ýaz düğmesi yok» — sorun Global chat AI'sı.
+- Kod (`app_gai_pick` / `app_gai_queue`, 1.47.60 + 1.47.71 eyesinin isteği «adamlar biri-biri bilen ýazyşsyn»): AI hemen cevaplar SADECE
+  `@AI` / `@TurkmenVPN` etiketine ya da AI'nın mesajına alıntıyla cevaba. Diğer mesajlar 3 dk (`GAI_WAIT=180`) bekler; bu sürede başka biri
+  yazarsa bekleyenler silinir (cevap verilmiş sayılır). Kalabalık chatta 3 dk sessizlik olmadığı için etiketsiz soru hiç AI'ya gitmez → 95/0.
+- Doğrulama: yerel simülasyon — `@AI` etiketli → hemen; etiketsiz + 3 dk kimse yazmadı → «wait» ile AI'ya; başka biri yazdıysa → ilk mesaj düşer.
+  Mesaj saati sorunu yok: 1.47.31+ telefon `ts` koymuyor, bot ntfy `time` kullanıyor. `GAI_Q` / `GAI_TOPIC` (VPN sorusu tanıma) tanımlı ama 1.47.60'tan beri kullanılmıyor.
+- Açık soru (kullanıcıya): VPN hakkındaki soruları (soru + VPN/Premium/serwer/kod… kelimesi) etiketsiz de hemen cevaplasın mı, yoksa böyle mi kalsın.
+
+**16. «AI de çalışmıyor» bildirimi — inceleme (değişiklik yok)**
+- Bu oturumdaki bot değişiklikleri (`use`, `mt`, `/olcum`, `#tvtop`, `hsrc` sırası, `APP_AI_RULES` satırları) AI çağrı yoluna (`ai_call`, `APP_AI_MODELS`, Global chat AI) dokunmuyor.
+- Kontrol: `subbot.py` yükleniyor, `app_ai_rules_base({})` hatasız (20 126 karakter, 1.47.80 satırı içinde). Sunucu kaydı / anahtar buradan görülemiyor.
+- Kullanıcıdan istenen: hangi AI (Admine ýaz / Global chat / bot 🤖 Yardımcı) + botta `/chatai` çıktısı ve Admin → 🤖 AI Yardımcı panelindeki «⚠️ Son hata».
+
+**15. `/olcum` verisi (14:20–14:42, 10 ölçüm) ve APK 1.47.80**
+- Kullanıcı `/olcum` çıktısı + Premium ekranı gönderdi (kırmızı kutu: «Türkmen VPN · 12, 13, 14, 15, 19, 20, 21, 22 · VLESS» etiketsiz — «abonelikten değil» diyor).
+- Veri: eyesinin telefonu (👑, 1.47.79): Premium+PUBG 40 kod → ortak Xray'de 4 ms / 25 n/a / 11 cevapsız, ilk ms 16 sn, Pinger 51 sn, tekrar +3, bitiş 81 sn.
+  Free 137 → 90 ms. Premium'suz telefonlarda grup 0 = sadece PUBG (12): 0–6 ms. Hatalar (tekrar denemede): «TCP: serwere birikip bolmady» 3–30×,
+  «Get gstatic: EOF», «net/http: TLS handshake timeout», «io: read/write on closed pipe» (10–22× her biri). Termux'ta aynı Premium kodlar TEK BAŞINA:
+  her turda 12–14/33 (README 11). → Free (~140) ve Premium aynı anda ölçülünce (~24 eşzamanlı) hat tıkanıyor; Free'nin çoğu hafif Shadowsocks,
+  Premium TLS'li VLESS / Hysteria — kaybeden Premium.
+- Düzeltme (1.47.80): gruplar ayrı ama SIRAYLA (`State.order`): Premium'lu telefonda önce Premium+PUBG, diğerlerinde önce Free; aynı anda en çok PAR=12, TRIES=3.
+  Test `MeasureOrderTest.sequentialUserFirst`. Bot `/olcum` satırında «yzly-yzyna, ilki Premium/Free» (1.47.80+) ya da «bir wagtda».
+- Kırmızı kutudaki kodlar: Drive Premium aboneliği indirilip (38 kod; link depoya yazılmadı) karşılaştırıldı — abonelikteki ilk 8 VLESS
+  (sıra ve ülkeler aynı: FI, ES, CZ, CH, FI, PL, CZ, DE). Yani abonelikten. 38 kodda bot (`code_hostport`) ve uygulama (`Cfg.link`) host:port'u aynı hesaplıyor (0 fark).
+  38 kodda sadece 21 farklı host:port var (CDN IP'leri: 4 kod bir IP'de, 6 kod bir IP'de …). Kod adı: «her 30minut obnovit edin» — IP'ler sık değişiyor.
+  Etiket uygulamada son admin paneli verisinden (`admA`, localStorage) geliyor → panel yeniden açılmadıkça yeni IP'lerin etiketi yok. Kod değişikliği yapılmadı.
+- APK 1.47.80 (versionCode 183), 79 test 0 hata, imza 38:D5:32…AE:26, SHA-256 `c11500dbe43085b34d5104eb1de4046a19aa379c29d07973a66ca9f226a18e54`;
+  iki linkten indirilip SHA aynı. `APP_AI_RULES` 1.47.80 satırı. `subbot.py` gönderildi.
+
+**14. Kullanıcı bildirimi (13:12–13:52 ekranları) ve APK 1.47.79**
+- Bildirim: «Bazılarında kutu var bazılarında yok; Premium'a abonelikten olmayan sunucular karışmış («sadece abonelikteki kodlar» modunda);
+  Premium kodlar hâlâ ms göstermiyor.» Ekranlar: PUBG'de 2 kod 175 ms, gerisi «…», sonra hepsi n/a «TCP: serwere birikip bolmady»;
+  Premium'da bütün satırlar «…»; bazı Premium satırlarında «👑 Drive …» etiketi var, bazılarında (Türkmen VPN · 1, 2, 6, 7, 97–104) yok.
+- Bulgu (karışma): botta `app_list_keep` zaten listeyi «Free + Premium abonelik (php)» ile sınırlıyor; Premium zarfı (`pcodes`) = php.
+  İlk denediğim `pcodes` değişikliği bu yüzden etkisizdi — geri alındı. Etiketsiz satırların asıl sebebi: admin paneline giden kaynak etiketleri
+  (`out["hsrc"]`) 600'e (snap_fit'te 250'ye) kırpılıyor; «👑» etiketleri sözlüğe sonradan eklendiği için kırpılan onlardı.
+  Düzeltme: `hsrc` sıralı — önce «👑» (Premium abonelik), sonra Free listesindekiler, sonra gerisi. Artık Premium satırı etiketsiz kalırsa gerçekten aboneliğe ait değildir.
+- Bulgu (Premium ms): `Pinger.run` Xray açılamayınca (bir kod bozuk) listeyi ikiye bölüp iki yarıyı AYNI parallel ile çalıştırıyordu; her bölünmede
+  aynı anda ölçüm iki katına çıkıyordu (Termux: 165 birden → 0/33). Düzeltme: her yarı `parallel / 2` (toplam ≤ PAR). Kesin sebep olduğu cihazda doğrulanmadı.
+- Teşhis: ölçümden sonra sonuç gelmeyen sunucuya `why = "ölçeg: netije gelmedi (wagt ýetmedi)"` (pings'e -1 YAZILMAZ); admin satırda «⚠ sebep»
+  artık «…» / «—» iken de görünür (önce sadece n/a iken). Xray / kod hatası («Xray: …», «kod: …») de böyle görünecek.
+- Bulgu (kutular): sayfalardaki kutular opak (`--pnlO`) ama her satırda `backdrop-filter: blur(18px) saturate(1.5)` kalmıştı; ~150 satırda her biri
+  ayrı GPU katmanı → WebView bazılarını çizmiyor (tahmin; başsız Chromium'da sorun çıkmıyor, cihazda doğrulanmadı). Düzeltme: `.pg .glass` için `backdrop-filter: none` (görünüm aynı).
+- Doğrulama: 78 birim test 0 hata; Playwright (gerçek `assets/ui`, sahte NB, ph-m tema): Premium sekmesi 20 satır, hepsinde kutu, `backdrop-filter` none,
+  ms'siz 10 satırda «⚠ ölçeg: netije gelmedi»; gerçek `app.js` ile geri: dms→dm→profil→Ýaz→dm→geri→dms→main (döngü yok); JS hatası yok.
+- APK 1.47.79 (versionCode 182), imza 38:D5:32…AE:26, SHA-256 `349b733589c6773155c7872829ba73b779ee5c75e0e3e0abe9d9dc337615d39f`; `apk` dalı tek commit,
+  iki linkten indirilip SHA karşılaştırıldı — aynı. `APP_AI_RULES`'a 1.47.79 satırı. `subbot.py` gönderildi.
+- Açık: kullanıcı `/olcum` çıktısını henüz göndermedi (1.47.78+ telefon + yeni bot gerekli).
+
+**13. APK 1.47.78 yayını**
+- versionCode 181. Bütün birim testleri: 78 test, 0 hata (yeni `TopTest`: `#tvtop` okuma, sadece Free kodlar, sıra rastgele).
+- İmza sertifikası 38:D5:32…AE:26 (aynı anahtar). Universal APK SHA-256 `0541a0de15be7ce215687b9ef2feacf21ac0aa7cd93ad7856d657de8e401a33d`.
+- `apk` dalı tek commit'e indirildi; iki link (github.com/raw ve raw.githubusercontent.com) indirilip SHA karşılaştırıldı — aynı.
+- `APP_AI_RULES`'a 1.47.78 satırı eklendi (Awtomatik en çok kullanılan Free kodlar, «Yza» döngüsü düzeltildi). `subbot.py` kullanıcıya gönderildi.
+
+**12. Kullanıcı bildirimi (12:32 ekranları) ve 1.47.78 değişiklikleri**
+- İstek: «Free'de kullanıcıların en çok aktif çalıştırdığı kodları kaydet, Awtomatik onlara bağlansın; 1'den fazla kaydet, hepsi bir koda yüklenmesin.»
+  - Uygulama (`Svc.useReport`): bağlı Free kodda (Sub.free) 5 dakikada ≥ 2 MB (`USE_MB`) veri geçerse bota `{"k":"use","hp","mb"}`
+    (uygulamanın kendi trafiği `TrafficStats.getUidRxBytes`; kod değişince sayaç sıfırlanır).
+  - Bot (`app_use_report`, `app_use_top`): `db.app.fuse = {hp: {telefon: [zaman, MB]}}` (6 saatten eski silinir), son 3 saatte (`APP_USE_WIN`)
+    en çok FARKLI telefonun kullandığı (eşitlikte MB) ve hâlâ Free listesinde olan en çok 3 kod (`APP_USE_TOP`) → abonelikte `#tvtop:` (hem dışta hem `#tvy` içinde).
+    Liste değişince `RUN["app_dirty"]` (abonelik yeniden). Yazma `app_mut_later` ile (2 sn toplu).
+  - Uygulama (`Sub.top`, `State.topFirst`): Awtomatik (PUBG değil) önce bu kodları RASTGELE sırayla dener: ms veriyor (2 deneme) ve 500 KB kontrolünden
+    geçiyorsa bağlanır; hiçbiri olmazsa eski yol (en hızlı kod). Premium Awtomatik değişmedi (`premFirst` önce).
+  - Varsayılanlar (değiştirilebilir): en çok 3 kod, 3 saat penceresi, 5 dk'da ≥ 2 MB = aktif kullanım.
+- Bildirim: «Hususy chat'te profilde geri → yazışma, yazışmada geri → profil, döngü; VPN'den çıkmadan çıkılamıyor.»
+  - Sebep (`assets/ui/app.js`): yazışmadan ada basınca profil «geri = dm» (`C._back`), profilden «Ýaz» → yazışma «geri = uprof» (`C._dmBack`); birbirini gösteriyordu.
+  - Düzeltme: profil yazışmadan açıldıysa «Ýaz» `_dmBack`'i ezmez (ve tersi). Node ile 4 senaryo simüle edildi: dms→dm→profil→dm→geri→dms→main; global→profil→dm→profil→geri→global — döngü yok.
+  - Not: ekranlardaki yazışma sayfasında başlık boş / siyah alan görünüyor — ayrı çizim sorunu, bu sürümde dokunulmadı (açık iş).
+- Bildirim: «Premium ms hâlâ geç; önce PUBG, sonra Free, sonra Premium; Free'nin hepsi ms verse bile Premium başlamıyor.» (Hangi sürümde olduğu sorulmadı — 1.47.77 varsayıldı.)
+  - Kodda kesin sebep bulunamadı (konteynerden TM interneti test edilemiyor). Tahmin: Premium kodlar ölçüm başladığında listede yoktu ya da Premium grubunun ortak Xray'i
+    sonuç vermedi; yeni ölçüm önceki ölçümün (Free grubu ~150 kod, 2 dk'ya kadar) bitmesini bekliyor.
+  - 1.47.78: (a) ölçüm başladığında listede olmayan (sonradan gelen, ör. Premium açılan) kodlar ölçüm bitince hemen ölçülür;
+    (b) ölçüm zaman çizelgesi bota gider (`k: "mt"`, 10 dk'da bir): her grup için sayı, Pinger ms / n/a / cevapsız, ilk ms zamanı, Pinger bitiş, tekrar denemede +ms, bitiş,
+    sonradan gelen sayısı, Xray hataları. Botta `/olcum` (CMD_HELP'e eklendi). Kör değişiklik yerine gerçek telefondan veri.
+
+**11. `--par` sonucu (telefon, VPN kapalı) ve APK 1.47.77**
+- Ortak Xray, gstatic: aynı anda 33 → 7 sn, 12/33 ms; aynı anda 8 → 19 sn, 14/33; aynı anda 4 → 32 sn, 14/33.
+  Hangi kodun ms aldığı turdan tura değişiyor («x400» / «x» olan kod başka turda ms); üç tur birleşince 16 kod = `--tek`'teki 16 kodun aynısı.
+- Sonuç: tek deneme yetmiyor + hepsi birden ölçüm tıkıyor. 1.47.76'nın «Premium önce / hepsi birden» yaklaşımı yanlıştı.
+- 1.47.77 (versionCode 180):
+  - `Pinger.run(..., tries)`: her kod `tries` kereye kadar (yeni bağlantı), ilk ms alınır.
+  - `State.measureAll`: [Premium + PUBG] ve [Free] AYRI iş parçacıklarında aynı anda; her biri `pingAll(par = min(12, n), tries = 3)`
+    + kendi eski yöntem `retry`'ı. `State.PAR = 12`, `State.TRIES = 3`, `waitFor` deneme sayısını hesaba katıyor.
+  - 1.47.76'daki «Xray açılmazsa ikiye böl» korunuyor (zararsız).
+  - `MeasureOrderTest.premiumNeverQueued` → `limitedParallel` (aynı anda en çok PAR, TRIES ≥ 2).
+  - Testler 76/76, imza `38:D5:32:…:AE:26`. APK SHA-256 `95be4deeb75495b3a18a1e71748e980f8b0c336870f86802bd465b9261b1c248`, iki link doğrulandı.
+  - `APP_AI_RULES`: 1.47.76 satırı → 1.47.77 (ayrı ve aynı anda ölçüm, 3 deneme). CLAUDE.md ping kuralı güncellendi.
+- `tools/tm_ping_test.py --app`: 1.47.77 yöntemini Termux'ta taklit eder (aynı anda 12, 3 deneme).
+- Bekleyen: kullanıcı 1.47.77'yi cihazda dener; isterse önce `--app` ile Termux'ta doğrular.
+
+
+**10. Termux test sonucu (telefon, VPN kapalı, Xray 26.11.9 android/arm64, 33 Premium kod)** — ASIL BULGU
+- 1) Ortak Xray, kod × 5 adres = 165 bağlantı aynı anda: neredeyse hepsi «zaman» (7 sn'de cevap yok), hiçbir adreste ms yok.
+- 2) Her kod ayrı Xray (tek tek, gstatic): 8 VLESS'in 8'i ms (156–423), hysteria2 8/10/12/14/16 ms (159–299), ss 22/24 ms (192, 212);
+  diğer hysteria2 / ss «x» (TM'den çalışmıyor olabilir, Happ ekranında da sadece VLESS görünüyordu).
+- Sonuç: kodlar ve test adresi (gstatic) sorun değil. Sorun AYNI ANDA ÇOK ölçüm: TM interneti ~30 KB/s, 1.47.74'ten beri Premium
+  «hepsi birden» (`State.par(0, n) = n`) ölçülüyor → hat tıkanıyor, hepsi zaman aşımı. Happ birkaç tane birden ölçüyor.
+- Sonraki ölçüm: `--par` modu eklendi (ortak Xray, gstatic, aynı anda 33 / 8 / 4) → programdaki paralellik sayısı buna göre seçilecek.
+
+
+**9. Termux testi için dosya taşıma denemeleri**
+- Termux'ta github.com / raw.githubusercontent.com açılmadı (VPN kapalı da, Happ açık da: «Could not resolve / connect»).
+- Ön VPS 45.92.160.234'te geçici `python3 -m http.server 8099` (`/root/tmt`): Termux'tan erişiliyor ama hız ~33 KB/s,
+  15 MB x.zip `curl -m 120` ile kesildi. Çözüm: xray gzip + 1 MB parçalar (`split`), Termux'ta parça parça `curl --retry`.
+- Ön VPS'te `unzip` yok → `python3 -c "import zipfile..."`.
+- Kullanıcı isteği: VPS komutlarında hangi IP'ye yazılacağı mutlaka yazılsın (CLAUDE.md'ye eklendi).
+
+
+**8. Kullanıcı: 1.47.76'da Premium artık hemen «n/a» veriyor; Happ aynı kodlarda ms gösteriyor** (Happ ayarı: via Proxy GET,
+KeepAlive, timeout ~7 sn, URL `http://api.browser.yandex.ru/generate_204`). Yani 1.47.76 düzeltmesi işe yaramadı.
+- Kontrol: botun Premium işleme zinciri (`hunt_parse` → `app_brand_names`) gerçek Premium dosyasıyla çalıştırıldı:
+  33 kodun 33'ü orijinaliyle birebir aynı (sadece ad değişiyor). Bot kodları bozmuyor → sorun telefondaki ölçümde.
+- Körlemesine değişiklik yerine ölçüm: `tools/tm_ping_test.py` yazıldı (Termux, VPN kapalı). Programın yöntemini birebir
+  taklit eder (tek Xray, kod × adres başına dokodemo-door portu, aynı bağlantıda 2 GET) ve 5 test adresini yan yana
+  dener (gstatic, yandex, cloudflare, connectivitycheck, google); `--tek` her kodu ayrı Xray ile de dener.
+  Çıktı `tm_ping_sonuc.txt`. Burada mekanik olarak denendi (ayar OK, tablo çıkıyor; dış ağ kapalı olduğu için hepsi x).
+- Bekleyen: kullanıcının Termux sonucu → hangi adres / yöntem çalışıyorsa program ona göre değiştirilecek
+  (Free ve Premium ayrı ölçüm, test adresi seçimi).
+
+
+**1. Soru: Free kodlar Drive'dan mı geliyor, ön VPS'ten mi?** (kod incelendi, değişiklik yok)
+- Telefon listeyi (Free + Premium birlikte, tek dosya) önce ön VPS'ten alır: `http://45.92.160.234:8090` → `n/sub`
+  (`Sub.kt` → `refresh` → `fromVps`). VPS cevap vermezse ya da oradaki liste 3 saatten eskiyse Google Drive'dan alır.
+  İkisi de olmazsa telefondaki şifreli önbellek, o da yoksa `SEEDS` (baza 23.95.197.251, 81.26.177.63).
+- Bot aynı içeriği iki yere yazar: ön VPS / relay `n/sub` (`subbot.py` ~2990, her değişiklikte ya da 30 dk'da bir) ve Drive (`sync_file`).
+- Premium kodlar `#tvpk`/`#tvpb` şifreli zarfının içinde, aynı dosyada. Premium için ayrı bir Drive isteği YOK.
+- Admin ekranındaki «🔎 kod awy», «👑 Drive …1QzrBNF1IA» yazıları telefonun listeyi nereden indirdiğini değil,
+  botun o kodu nereden bulduğunu gösterir (`subbot.py` `RUN["hp_src"]` → `hsrc`, sadece sahibine gider; `app.js` 947).
+  - «👑 Drive …»: botta eklenen «👑 Premium aboneliği» linki bir Google Drive dosyası (bot `fetch_codes` ile indirir).
+  - «🔎 kod awy»: bot kod avında bulup test ettiği kodlar (Telegram kanalları + GitHub).
+
+**2. Kanal kodlarının etiketi «tm» oldu** (commit `70dcc80`)
+- `subbot.py`: kanal kodlarının kaynak etiketi «📡 @grand_servers» gibi kanal adı yerine sadece «tm».
+- «🔎 kod awy», «✍️ elle», «👑 …», «🔗 …» etiketleri değişmedi. Sadece admin panelinde görünür; APK gerekmez, bot dosyası yeter.
+- Kontrol: `python3 -m py_compile subbot.py` geçti. Bot testi çalıştırılmadı.
+
+**3. Kullanıcının gönderdiği `subbot_30.py`**
+- Depodaki `subbot.py` (değişiklik öncesi) ile satır satır aynı (14850 satır). Yani sunucudaki bot = depodaki sürüm.
+
+**4. Premium abonelik dosyası incelendi** (kullanıcının verdiği Drive linki, sadece okundu)
+- İçerik: base64, üçüncü taraf bir aboneliğin kopyası (profil «frost – Slmdr7vip», `#fallback-url` togrulbeg.online).
+- 35 kod: 8 VLESS (172.67.222.21, 82.119.199.39), 17 hysteria2 (159.173.150.81, 159.173.147.214, 2.56.174.162, 136.234.178.133),
+  10 Shadowsocks. Ekranda ms çıkmayan Premium sunucular (Şwesiýa, Britaniýa, Latwiýa, Polşa…) hysteria2 olanlar.
+- Program hysteria2'yi destekliyor (`Cfg.kt` 39); Premium'da «…» görünmesinin sebebi henüz bulunmadı — kullanıcıya soruldu.
+
+**5. Kullanıcı: «Free kodlar ön VPS'e yazılıp oradan abonelik olarak veriliyor; Premium da Drive'dan alınıp ön VPS'e taşınsın»** (kod incelendi, değişiklik yok)
+- Kontrol: Premium kodlar zaten aynı yoldan gidiyor. `subbot.py` ~2955–2990: `pcodes` (Premium) → `app_prem_env` (#tvpv/#tvpk/#tvpb)
+  → `inner` → `app_y_line` (#tvy) → `meta` → `fs_write(..., "n/sub", ...)` = ön VPS / relay. Free kodlar (`fcodes`) aynı #tvy satırında.
+- Ön VPS'te ayrı bir «abonelik URL'si» yok (`relay.py`, `apk_srv.py` içinde `/sub` yok); telefon relay'den `n/sub` belgesini okur.
+- Drive'ın Premium'daki tek rolü: botun Premium kodlarını okuduğu kaynak (Free için kaynak Telegram kanalları / kod avı ne ise o).
+- Kullanıcıya kanıtla açıklandı; APK 1.47.75 linki verildi (kullanıcı «son sürüm 1.47.45» yazdı — muhtemelen 1.47.75, soruldu).
+
+**6. Kullanıcının asıl sorunu netleşti: Premium'da ms geç geliyor** (Free 10–15 sn'de ms veriyor, Premium «…» kalıp sonra geliyor)
+- «…» = `pings` içinde değer YOK (n/a bile değil; `main.dc.html` 2484: `m == null ? (testing ? '…' : '—')`).
+- 1.47.75 akışı (`State.measureAll`): grup 0 (Premium + PUBG) ortak tek Xray ile (`Pinger.run`), sonra grup 1 (Free),
+  EN SONDA ms alamayanlar eski yöntemle (`retry`: her sunucu ayrı Xray, 8 iş parçacığı). Premium ilk turda sonuç
+  yazmazsa ms'i Free'den sonra geliyordu.
+- Premium'un hiç sonuç yazmaması en çok ortak Xray'in o grupta açılamamasıyla açıklanıyor (`Pinger.run` catch →
+  boş sonuç → `pingAll` bütün grubu yavaş eski yönteme atıyor; kodda 1.47.72 notu: «bir kod ýaramaz bolsa hemmesi»).
+- Test denemesi: Linux'ta programdakiyle aynı xray-core (`v1.260327.1-0.20261109052709-676eaf66f8f0`) derlendi,
+  Premium dosyasındaki 33 kodla `Pinger.config` benzeri ayar `xray run -test` → «Configuration OK». Gerçek ölçüm
+  bu container'dan yapılamadı (dış TLS araya giriliyor: «certificate signed by unknown authority»). Yani kesin kök neden
+  telefonda doğrulanmadı; PUBG kodları (grup 0'da) elde yoktu.
+
+**7. Düzeltme — APK 1.47.76** (versionCode 179)
+- `Svc.kt` `measureAll`: grup 0'ın (Premium + PUBG) yeniden ölçümü (`retry`) hemen kendi turundan sonra, Free'den ÖNCE;
+  16 iş parçacığıyla (`retry(..., threads = 16)`). Free'nin yeniden ölçümü eskisi gibi en sonda.
+- `Pinger.kt` `run`: Xray açılamazsa (`startLoop` hatası, `started == false`) liste ikiye bölünüp iki parça paralel tekrar
+  denenir (özyinelemeli). Böylece tek bozuk kod bütün grubu yavaş yönteme atmaz; sadece bozuk kod `retry`'a kalır.
+  `LinkageError` (native kütüphane yok — birim testleri) bölünmez.
+- Testler: `testReleaseUnitTest` 76 test, 0 hata. İmza sertifikası SHA-256 `38:D5:32:…:AE:26` (doğru).
+- APK: `apk` dalı `cb42a4f`, `TurkmenVPN-1.47.76.apk`, SHA-256 `f7e10a9b2e9a20072cc171d5e8304d7321f581fe3c16f86a67f97d15e4ea7532`;
+  iki link (github.com/raw ve raw.githubusercontent.com) indirilip aynı hash doğrulandı.
+- `subbot.py` `APP_AI_RULES`: 1.47.76 satırı eklendi (Premium ms önce ve hızlı ölçülür).
+- Derleme notu: `tools/android_ortam.sh` ~5 dk sürdü; gradle ilk derlemede CMake 3.22.1'i kendisi kurdu.
+- Bekleyen: kullanıcı cihazda doğrulamadı. Hâlâ geç gelirse: admin ekranında «…» durumunda sebep (`why`) görünmüyor —
+  sonraki adım sebebin «…» iken de gösterilmesi olabilir.
+

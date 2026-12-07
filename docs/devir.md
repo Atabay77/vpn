@@ -1,6 +1,6 @@
 # Türkmen VPN — devir notu (yeni sohbet için)
 
-Son güncelleme: 6 Aralık 2026 (APK 1.47.75). Yeni oturumda önce `CLAUDE.md` (kalıcı kurallar), sonra bu dosya.
+Son güncelleme: 6 Aralık 2026 (APK 1.47.90). Yeni oturumda önce `CLAUDE.md` (kalıcı kurallar), sonra bu dosya.
 **Depo herkese açık:** şifre, imza anahtarı, abonelik linki (API anahtarlı), VPS root şifreleri BURAYA YAZILMAZ.
 
 ## 1. Sunucular
@@ -110,6 +110,61 @@ ile telefondan mesaj gelmiş gibi yap. Uygulama arayüzü: `assets/ui` klasörü
 kullan (`send` / `take` / `state` / `info`). Bot mesajı arayüze `{k:'in', m:{...}}` olayı olarak gelir. `window.C` uygulamanın kendisidir.
 
 ## 5. Açık işler (6 Aralık 2026)
+- 1.47.89: «Ekrany CPU bilen çyz» KALDIRILDI (kullanıcı: hafif görünümde bile aşırı kasıyordu) — `NB.swr`, pref `swr` okunmaz, `html.swr` CSS yok.
+  Yerine sadece Hususy habarlar (DM) sayfası eski tarz opak: `.tgc.dmpg` düz `#06100B` zemin (fon fotoğrafı `.tgbg` gizli), mesajlar `.dmbox`
+  kutusunda, balonlar opak (karşı `#14301F`, benim yeşil degrade), gölge / yarı saydam / backdrop-filter yok (Playwright: DM'de yarı saydam
+  öğe 0). Diğer sayfalar aynı. Telefonda onay bekleniyor; DM yine bozulursa sıradaki şüpheli: `.pg` giriş animasyonu (opacity/transform).
+- Bot AI (1.47.89 ile): (1) `ai_own` — sahibin (founder cihazı) Global chat mesajları (12+ harf, son 60; chatta silerse silinir, düzenlerse
+  güncellenir) Global chat AI'sına ve «Admine ýaz» AI'sına «EÝESINIŇ GLOBAL CHATDA ÝAZANLARY» olarak gider; panel «👑 Chatte yazdıklarım».
+  (2) `ai_gstyle` — günde bir relay'deki son 2000 mesaj (14 gün, isimler U1/U2…, AI'nın kendi / silinen / yasak mesajlar hariç) AI'ya
+  «yazış tarzı» çıkarttırılır, Global chat AI istemine eklenir; panel «🗣 Yazış tarzı» (🔄 yeniden öğren). (3) `GAI_RULES`: ADAM ÝALY ÝAZ,
+  GAHAR, DIŇE EMOJI, CHATY JANLY SAKLA, TM HACK / MOD şakası, DOŇÝAR → yeni sürüm. İstenen Telegram grupları (fiji_chat1, turkmen_community)
+  web'den okunamadı (grup, herkese açık önizleme yok); okumak için o gruplara üye bir Telegram hesabı / dışa aktarma gerekir.
+- Bot `app_reward_block` / `app_hw_twin` (6 Aralık): hediye ve dost kodu mod / klon / sanal / aynı telefon hesaplarına verilmez. `/koruma` modların
+  kaç farklı telefon olduğunu gösterir. İstemci işaretleri taklit edilebilir — kötüye kullanım sürerse davet edene günlük sınır düşün.
+- 1.47.87: bağlanma seçimi sırasında arka plan tam kontrolü yol verir (`Pinger.urgentOn/Off`); test yapılamayan Free'ye bağlanılmaz; bağlanma
+  testinde cevap yok = 0. Her bağlanma bota `cs` → `/olcum` «🔌 Birikmeler» (top koda mı, kaç sn, KB/s). Telefonda onay bekleniyor.
+- Mod uygulama (TM HACK kanalı): uydurma anahtar «106751970374 gün» = görüntü yaması; Premium kodlar gerçek anahtarsız açılmaz. `/koruma` ile izle.
+- 1.47.86 Free bağlanma ~10–15 sn: bağlanma testi `Pinger.dlKbps(winMs)` — başlık ≤`DL_HEAD` 5 sn, sonra `DL_WIN` 5 sn okuma (500 KB beklenmez),
+  pencerede `DL_STALL` 3 sn veri yoksa donma (0); `fullCheck(big)` DNS/ülke/UDP indirme ile aynı anda; `topFirst` 3 kod ms verince durur (≤5 sn,
+  retry yok); `Svc.start` liste <10 dk ise Free de abonelik beklemez. Testten geçmeyen Free'ye yine bağlanılmaz. Telefonda süre onayı bekleniyor.
+  Açılıştaki ilk ölçüm (≤30 sn) sırasında Premium'suz «Birneme garaşyň» uyarısı (`Main.connect`, `State.warming()`) bilerek bırakıldı.
+- (1.47.89'da kaldırıldı) 1.47.85 «Ekrany CPU bilen çyz» (Sazlamalar; pref `p/swr`, `NB.swr`, `web.setLayerType(LAYER_TYPE_SOFTWARE)`): kullanıcının telefonunda GPU
+  çizimi bozuk — yarı saydam dolgulu kutular (Premium satırları, karşı balonlar, yazma satırı) ve GPU karo sınırını (672 px) kesen kutular çizilmiyor.
+  Masaüstü Chromium'da (GPU raster zorlanmış, SwiftShader) aynı sayfa kusursuz → Chromium mantığı değil, cihaz GPU sürücüsü/WebView. Anahtarın
+  altında GPU adı + WebView sürümü yazar (teşhis için ekran görüntüsü iste). Açıkken hikâye videoları görünmeyebilir. Kullanıcı onayı bekleniyor;
+  işe yararsa aynı GPU'lu telefonlarda otomatik açmayı düşün (önce GPU adını öğren).
+- 1.47.85 bot: Premium ortalama ms — yeni ölçüm / `cm_keep` yoksa `hp_ms`'teki son başarılı ölçüm (son sonucu n/a değilse, 3 gün).
+- 1.47.84: DM sayfası parça parça çizilmiyordu (1.47.82'deki fon düzeltmesi yetmedi). Ölçüm: DM'de 2 sn'de 184 Paint — sebep ana sayfanın `.sweep`
+  ışık animasyonu (background-position, sonsuz) her sayfada sayfayla aynı katmanı her karede yeniden boyatıyordu. Artık sadece `page === 'main'`'de
+  (`sweepCls`, `.sweep.sw-off`) → DM'de 0 Paint. Telefonda onay bekliyor. Bir daha «sayfa parça parça çizilmiyor» olursa önce sürekli animasyonları
+  (`document.getAnimations()`) ve Paint sayısını ölç (scratchpad `paint.js` yöntemi: CDP Tracing `devtools.timeline`, `Paint` olayları).
+- 1.47.84: Global chat AI `GAI_WAIT = 0` — non-soru mesajlar da hemen (zorunlu cevap, «💬 HÖKMAN JOGAP BER»); aynı 10 sn'lik okumada başka biri
+  yazdıysa öncekilere cevap yok (eski kural). Spam olursa `GAI_WAIT`'i küçük bir değere (ör. 20) çek.
+- 1.47.83: profilde herkesin sürümü — bot `lvof` cevabı (`lvs`) `v: {dev: devs[dev].ver}`; uygulama `VERB` (localStorage `verb`), profil açılınca
+  `lvAsk([d], true)` (60 sn genel sınırı yok, kişi başı 20 sn). Önceden sadece Global chat'teki son mesajın `v`'si kullanılıyordu (README 20).
+- 1.47.82: Premium ortalama ms (`app_cm(prem=)` çoğunluk kuralı yok, `app_cm_keep` → bazada `cm_keep` 3 gün, pakette önce), Global chat AI gündelik
+  sorular (`GAI_Q`: nm, -my/-mi, mu…), DM sayfası bölük çizilmiyordu → chat fonu önceden bulanık resim (`img/bg3_*_c.jpg`, CSS `filter` yok).
+  Cihazda onay bekleniyor (README 19).
+- 1.47.81: (1) Ortalama ms: bot telefonların `pr` raporlarından (`app_cm_add`, `RUN["cm"]`, son 20 dk, her telefonun son sonucu) ortalamayı
+  her dakika relay `…cm` konusuna yayınlar (`app_cm_pack`, ≤5800 B — relay sınırı 8192); uygulama `Msg.crowdNow` → `State.crowd`,
+  `Main.servers()` listede kendi ölçümü yerine gösterir (`State.crowdOf`, 12 dk geçerli). Telefonların yarısından fazlası n/a ise ortalama yok.
+  (2) Premium hemen: açılış kilidi (`warming`) Premium'a uygulanmaz, elle seçilen Premium abonelik yenilemesini beklemez (`quick`),
+  `premFirst` kendi ms yoksa ortalama ms'e göre seçer. (3) Global chat: `gm_hard` (VPN kodu/linki, ID/telefon, TM-kod, 31/69, 18+, küfür) +
+  AI moderasyonu → mesaj silinir, `GM_MUTE`=1 saat, sebep kişiye (`mute.why`) ve chat'e (TurkmenVPN notu), kayıt `gmlog` → botta `/aiban`
+  («🔊 Kaldır»). AI soru içeren mesajlara (`GAI_Q`, tag "q") hemen cevap verir. Linkler eskisi gibi sadece silinir. Cihazda onay bekleniyor (README 18).
+- 1.47.80: Free / Premium SIRAYLA ölçülüyor (`/olcum` verisi: aynı anda ölçümde Premium 4/40). Onay: kullanıcıdan yeni `/olcum` — 👑 satırında
+  Premium+PUBG «Pinger ms» sayısı Termux'taki gibi ~12+ olmalı (README günlüğü 15).
+- 1.47.79: Premium ölçümünde bölünme paralelliği düzeltildi, admin satırda ms'siz sebep görünür, kutu (backdrop-filter) düzeltmesi,
+  Premium etiketleri (`hsrc`) önce — cihazda onay bekleniyor (README günlüğü 14).
+- 1.47.78: Premium ms hâlâ geç (kullanıcı, 12:32). Kesin sebep bilinmiyor → telefon `k:"mt"` ile ölçüm zaman çizelgesini gönderiyor; botta `/olcum`.
+  Sonraki adım: kullanıcıdan Serwerler sayfasını açıp 2–3 dk beklemesini iste, `/olcum` çıktısına göre düzelt (README günlüğü 12).
+- 1.47.78: «en çok kullanılan Free kodlar» (`#tvtop`, bot `app_use_top`, uygulama `State.topFirst`) — cihazda onay bekleniyor.
+- Hususy yazışma sayfasında başlık boş / siyah alan (kullanıcı ekranı 09:21) — çizim sorunu, bakılmadı.
+- 1.47.77: Premium n/a / geç ms → Termux testiyle sebep bulundu (hepsi birden ölçüm hattı tıkıyor + tek deneme yetmiyor).
+  Free ve Premium ayrı ve aynı anda, aynı anda 12, her koda 3 deneme. Cihazda onay bekleniyor. Ayrıntı: `README.md` günlüğü 8–11.
+- Termux ping testi: `tools/tm_ping_test.py` (`--app`, `--par`, `--tek`). Telefona dosya ön VPS 45.92.160.234'ten:
+  `/root/tmt` + `python3 -m http.server 8099` (nohup), xray 1 MB parçalar halinde (TM'de github açılmıyor, hız ~30 KB/s).
 - 1.47.74 (Premium önce ölçülür, ölçülmeyene -1 yazılmaz): kullanıcı cihazda henüz onaylamadı.
 - Davet kodu yazınca bazen «Barlanýar…»da takılı kalıyordu: 1.47.75 + bot düzeltmesi (cihazda onay bekleniyor).
   - Muhtemel sebep (sunucu kaydıyla doğrulanmadı): botta `ref` mesajı, yüzlerce telefonun ping raporlarıyla aynı sıradaydı (`app_relay_loop` → tek işçi); cevap dakikalarca gecikebiliyordu.

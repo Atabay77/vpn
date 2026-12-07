@@ -72,6 +72,62 @@ class PingerDlTest {
         val k = Pinger.dlKbps(ss.localPort, path = Pinger.DL_BIG_PATH, max = Pinger.DL_BIG, stallMs = 1500, deadlineMs = 5000); ss.close()
         assertEquals("500 KB barlag — doňdy", 0, k)
     }
+    /** 1.47.86: birikmezden öňki barlag wagt bilen çäkli (winMs) — 500 KB-a garaşylmaýar: penjire dolanda tizlik; doňsa 0; jogap ýok — belli däl. */
+    @Test fun winSteadyReturnsSpeedInTime() {
+        val ss = server { head(it); val o = it.getOutputStream(); repeat(100) { o.write(ByteArray(4096)); o.flush(); Thread.sleep(100) } }   // ~40 KB/s, 400 KB
+        val t0 = System.currentTimeMillis()
+        val k = Pinger.dlKbps(ss.localPort, path = Pinger.DL_BIG_PATH, max = Pinger.DL_BIG, stallMs = 700, deadlineMs = 2000, winMs = 1500)
+        val dt = System.currentTimeMillis() - t0; ss.close()
+        assertTrue("penjireden soň gutarýar (500 KB-a garaşmaýar): $dt ms", dt < 2500)
+        assertTrue("tizlik ~40 KB/s: $k", k >= State.GOOD_KBPS && k < 80)
+    }
+    @Test fun winFreezeBad() {
+        val ss = server { head(it); it.getOutputStream().apply { write(ByteArray(16000)); flush() }; Thread.sleep(4000) }
+        val t0 = System.currentTimeMillis()
+        val k = Pinger.dlKbps(ss.localPort, path = Pinger.DL_BIG_PATH, max = Pinger.DL_BIG, stallMs = 700, deadlineMs = 2000, winMs = 1500)
+        val dt = System.currentTimeMillis() - t0; ss.close()
+        assertEquals("doňdy", 0, k)
+        assertTrue("doňmagy penjiräniň içinde görýär: $dt ms", dt < 1400)
+    }
+    @Test fun winSlowIsSlow() {
+        val ss = server { head(it); val o = it.getOutputStream(); repeat(40) { o.write(ByteArray(2048)); o.flush(); Thread.sleep(200) } }   // ~10 KB/s
+        val k = Pinger.dlKbps(ss.localPort, path = Pinger.DL_BIG_PATH, max = Pinger.DL_BIG, stallMs = 700, deadlineMs = 2000, winMs = 1500); ss.close()
+        assertTrue("haýal, ýöne gelýär: $k", k >= Pinger.MIN_KBPS && k < State.GOOD_KBPS)
+    }
+    @Test fun winFastEarly() {
+        val ss = server { head(it); it.getOutputStream().apply { write(ByteArray(Pinger.DL_BIG)); flush() } }
+        val t0 = System.currentTimeMillis()
+        val k = Pinger.dlKbps(ss.localPort, path = Pinger.DL_BIG_PATH, max = Pinger.DL_BIG, stallMs = 700, deadlineMs = 2000, winMs = 1500)
+        val dt = System.currentTimeMillis() - t0; ss.close()
+        assertTrue("500 KB derrew: $k, $dt ms", k >= State.GOOD_KBPS && dt < 1000)
+    }
+    /** 1.47.87: birikmezden öň jogap asla gelmese / birikme ýapylsa — 0 (geçmeýär; öň -1 «belli däl» bolup geçýärdi). Saýt 404 berse — -1 (serwer günäkär däl). */
+    @Test fun winNoAnswerBad() {
+        val ss = server { Thread.sleep(3000) }
+        val t0 = System.currentTimeMillis()
+        val k = Pinger.dlKbps(ss.localPort, path = Pinger.DL_BIG_PATH, max = Pinger.DL_BIG, stallMs = 700, deadlineMs = 1000, winMs = 1500)
+        assertEquals(0, k); assertFalse(Pinger.Full(100, true, "", k).ok)
+        assertTrue(System.currentTimeMillis() - t0 < 1800); ss.close()
+    }
+    @Test fun winClosedBad() {
+        val ss = server { }   // soragy okap ýapýar
+        assertEquals(0, Pinger.dlKbps(ss.localPort, path = Pinger.DL_BIG_PATH, max = Pinger.DL_BIG, stallMs = 700, deadlineMs = 1000, winMs = 1500)); ss.close()
+    }
+    @Test fun win404Unknown() {
+        val ss = server { head(it, 404) }
+        assertEquals(-1, Pinger.dlKbps(ss.localPort, path = Pinger.DL_BIG_PATH, max = Pinger.DL_BIG, stallMs = 700, deadlineMs = 1000, winMs = 1500)); ss.close()
+    }
+    /** Penjire jogap gelenden soň başlaýar — haýal başlaýan (1 sn) serwer hem ölçülýär. */
+    @Test fun winStartsAfterHeader() {
+        val ss = server { Thread.sleep(1000); head(it); val o = it.getOutputStream(); repeat(100) { o.write(ByteArray(4096)); o.flush(); Thread.sleep(100) } }
+        val k = Pinger.dlKbps(ss.localPort, path = Pinger.DL_BIG_PATH, max = Pinger.DL_BIG, stallMs = 700, deadlineMs = 2000, winMs = 1500); ss.close()
+        assertTrue("~40 KB/s: $k", k >= State.GOOD_KBPS)
+    }
+    /** Hakyky bahalar: 10–15 sn-lyk birikme — barlag iň köp DL_HEAD + DL_WIN. */
+    @Test fun connectTestBudget() {
+        assertTrue(Pinger.DL_HEAD + Pinger.DL_WIN <= 12_000L)
+        assertTrue(Pinger.DL_STALL < Pinger.DL_WIN)
+    }
     @Test fun deadUrlGone() {
         assertFalse(Pinger.DL_HOST == "cachefly.cachefly.net" || "100kb.test" in Pinger.DL_PATH)
     }

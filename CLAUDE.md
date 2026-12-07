@@ -4,6 +4,16 @@
 VPS komutları, derleme ortamı (`tools/android_ortam.sh`), imza anahtarı + SUB_URL'nin yeri (Drive gizli klasörü; depoda yok),
 yayın adımları, kod haritası ve açık işler var. Altyapı değişince o dosyayı da güncelle.
 
+## Çalışma günlüğü (6 Aralık 2026 isteği)
+- Her oturumda yapılan HER ŞEY (küçük / gereksiz görünse bile: inceleme, bulgu, değişiklik, commit, açık soru) `README.md` → «Çalışma günlüğü»
+  bölümüne ayrıntılı yazılır (en yeni en üstte) ve commit + push edilir. Gizli bilgi (API anahtarı, tam Drive kimliği, şifre) yazılmaz.
+
+## VPS komutları (6 Aralık 2026 isteği)
+- Kullanıcıya VPS komutu verirken HER ZAMAN başına hangi sunucuya yazılacağını IP ile yaz: «🖥 VPS 45.92.160.234 (ön VPS)» /
+  «🖥 VPS 23.95.197.251 (baza)»; telefon komutları «📱 Termux (VPN kapalı/açık)». Ön VPS'te `unzip` yok (python3 zipfile kullan).
+- Termux'ta github.com / raw.githubusercontent.com açılmıyor (Happ açıkken de olmadı); dosyayı ön VPS'ten ver. TM'de indirme ~30 KB/s:
+  büyük dosyayı 1 MB parçalara böl (`split`), `curl --retry` ile parça parça indir; `curl -m` sınırı koyma.
+
 ## Dosya teslimi
 - **APK her zaman GitHub `apk` dalından link olarak verilir** (sohbete dosya olarak GÖNDERME — Claude uygulaması
   dosyayı kendi içinde indiriyor, ilerleme görünmüyor):
@@ -55,8 +65,15 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
   Teşhis: botta `/chathiz`, VPS'te `tools/diag_chat.sh`. «Kutular eski haline dönüyor» ayrı bir çizim sorunudur, yavaşlık değil.
 - **Ping kuralları (1.47.74):** ölçülmeyen sunucuya ASLA -1 («n/a») yazma — `State.pings` bota gider (`report` → `pr`), bot -1'e göre
   kod siler (yeni kod avı kodu tek telefonun -1'iyle hemen silinir). 1.47.72–73 bunu yapıyordu; bot bu sürümlerin -1'ini saymaz
-  (`app_fail_ok`). Açılan Premium kodlar `Sub.list`'in EN SONUNA eklenir (`Sub.expandPrem`) — ölçüm sırası `State.groups`
-  (Premium → PUBG → Free) ile kurulur, Premium hepsi birden ölçülür (`State.par`); `MeasureOrderTest` korur.
+  (`app_fail_ok`). Açılan Premium kodlar `Sub.list`'in EN SONUNA eklenir (`Sub.expandPrem`) — gruplar `State.groups`
+  ([Premium + PUBG], [Free]).
+- **Ping ölçümü (1.47.77, Termux testiyle kanıtlandı — `tools/tm_ping_test.py`, README günlüğü 10–11):** HEPSİNİ BİRDEN ölçme —
+  TM interneti (~30 KB/s) tıkanır (33 birden: 12/33, 165 birden: 0/33). Bir deneme yetmez: aynı kod bir turda x/400, diğerinde ms.
+  Kural: Free ve Premium AYRI ve SIRAYLA (`State.measureAll`, `State.order`: Premium'lu telefonda önce Premium+PUBG, diğerlerinde önce Free) —
+  1.47.77–79'daki «aynı anda» `/olcum` ile çürütüldü (24 eşzamanlı ölçüm: Premium 4/40, Termux'ta tek başına 12–14/33; README günlüğü 15). Aynı anda en çok `State.PAR`=12,
+  her koda `State.TRIES`=3 deneme (`Pinger.run(tries)`). «Premium hepsi birden, sınırsız» (1.47.74–76) geri getirme; `MeasureOrderTest.limitedParallel` / `sequentialUserFirst` korur.
+  Ölçüm sorunu çıkınca önce telefonda Termux testi (`--app`, `--par`, `--tek`) — dosyalar ön VPS'ten (CLAUDE.md «VPS komutları»).
+  1.47.78+: telefon ölçüm zaman çizelgesini bota gönderir — önce botta `/olcum` çıktısına bak (Premium / Free ayrı, Xray hataları).
 
 ## Türkmenistan'da VPN'siz açılan siteler
 - Liste ve test yöntemi: `docs/tm_acik_siteler.md` (kullanıcının telefonundan test). Dosya / site / sunucu seçerken önce ona bak.

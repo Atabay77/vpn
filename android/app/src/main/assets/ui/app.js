@@ -117,10 +117,12 @@
         a2: 'Ücretsiz bağlantı ' + H + ' sürer (profilde takma adınızı değiştirirseniz ' + B + '), sonra yeniden bağlanabilirsiniz. Premium ile sınır yok.', k_text: 'Satıcıdan aldığınız Premium anahtarını buraya girin. Premium satın almak — ana sayfadaki «👑 Premium».' } })[l] || {}; };
   let SESS = 60;
   const LVB = LS.get('lvb', {}) || {};   // 1.30.2: botdan alnan derejeler {telefon: [dereje, wagt]}
+  const VERB = LS.get('verb', {}) || {};   // 1.47.83: botdan alnan wersiýalar {telefon: [wersiýa, wagt]} — profilde hemmelere
   let lvAskAt = 0;
   const lvOf = (dev, msgLv) => (LVB[dev] ? LVB[dev][0] : msgLv || 0);
-  const lvAsk = (devs) => { const tn = Date.now(), need = devs.filter((d) => d && d !== INFO.dev && (!LVB[d] || tn - LVB[d][1] > 15 * 60000));
-    if (!need.length || tn - lvAskAt < 60000) return; lvAskAt = tn; NB.send(JSON.stringify({ k: 'lvof', d: need.filter((d, i) => need.indexOf(d) === i).slice(0, 60) })); };
+  const ASKD = {};
+  const lvAsk = (devs, force) => { const tn = Date.now(), need = devs.filter((d) => d && d !== INFO.dev && (!LVB[d] || !(VERB[d] && VERB[d][0]) || tn - LVB[d][1] > 15 * 60000));
+    if (!need.length || (tn - lvAskAt < 60000 && !(force && need.every((d) => tn - (ASKD[d] || 0) > 20000)))) return; lvAskAt = tn; need.forEach((d) => { ASKD[d] = tn; }); NB.send(JSON.stringify({ k: 'lvof', d: need.filter((d, i) => need.indexOf(d) === i).slice(0, 60) })); };   // 1.47.83: profil (force) — 60 sn garaşmaýar, şol adam üçin 20 sn-da bir; 1.47.84: wersiýasy gelmedik (köne bot boş jogap berdi) bolsa 15 minut garaşman gaýtadan soralýar
   const UPX = {};         // 1.21: eýesiniň beren bal/derejesiniň netijesi
   // 1.22: tegelek baýdaklar (img/flags/xx.svg) — emoji baýdagyndan ýurt kody
   const FLAGS = new Set('ac,ad,ae,af,ag,ai,al,am,an,ao,aq,ar,as,at,au,aw,ax,az,ba,bb,bd,be,bf,bg,bh,bi,bj,bl,bm,bn,bo,bq,br,bs,bt,bv,bw,by,bz,ca,cc,cd,cf,cg,ch,ci,ck,cl,cm,cn,co,cp,cq,cr,cu,cv,cw,cx,cy,cz,de,dg,dj,dk,dm,do,dz,ea,ec,ee,eg,eh,er,es,et,eu,fi,fj,fk,fm,fo,fr,fx,ga,gb,gd,ge,gf,gg,gh,gi,gl,gm,gn,gp,gq,gr,gs,gt,gu,gw,gy,hk,hm,hn,hr,ht,hu,ic,id,ie,il,im,in,io,iq,ir,is,it,je,jm,jo,jp,ke,kg,kh,ki,km,kn,kp,kr,kw,ky,kz,la,lb,lc,li,lk,lr,ls,lt,lu,lv,ly,ma,mc,md,me,mf,mg,mh,mk,ml,mm,mn,mo,mp,mq,mr,ms,mt,mu,mv,mw,mx,my,mz,na,nc,ne,nf,ng,ni,nl,no,np,nr,nu,nz,om,pa,pe,pf,pg,ph,pk,pl,pm,pn,pr,ps,pt,pw,py,qa,re,ro,rs,ru,rw,sa,sb,sc,sd,se,sg,sh,si,sj,sk,sl,sm,sn,so,sr,ss,st,su,sv,sx,sy,sz,ta,tc,td,tf,tg,th,tj,tk,tl,tm,tn,to,tr,tt,tv,tw,tz,ua,ug,uk,um,un,us,uy,uz,va,vc,ve,vg,vi,vn,vu,wf,ws,xk,xx,ye,yt,yu,za,zm,zw'.split(','));
@@ -274,6 +276,8 @@
   }
   const rpOf = (m, nm) => ({ i: m.id || m.gk || '', n: nm || '', t: (m.st || (m.pi || m.ph ? '📷' : '') || m.x || m.t || '').slice(0, 90) });
 
+  const muteTxt = (tx) => tx.g_muteOn.replace('{m}', String(Math.max(1, Math.ceil(((+LS.get('muteUntil', 0) || 0) - Date.now()) / 60000))));   // 1.47.81: galan minut
+
   function loadServers() {
     const r = J(NB.servers(), { list: [], pings: {} });
     SV = r.list.map((s) => {
@@ -355,7 +359,7 @@
     P.renderVals = function () {
       const r = rv0.call(this), s = this.state, tx = r.tx, on = s.st === 'on', now = Date.now();
       Object.assign(tx, RKX[s.lang] || RKX.tk);
-      if (r.phase && document.documentElement.className !== 'ph-' + r.phase) document.documentElement.className = 'ph-' + r.phase;   // wagta görä tema
+      if (r.phase && !document.documentElement.classList.contains('ph-' + r.phase)) { const de = document.documentElement; [...de.classList].filter((c) => c.indexOf('ph-') === 0).forEach((c) => de.classList.remove(c)); de.classList.add('ph-' + r.phase); }   // wagta görä tema (1.47.88: beýleki synplar — mysal lite — pozulmaýar)
       if (INFO.ver) ['s_updS', 'i_ver'].forEach((k) => { tx[k] = String(tx[k]).replace(/1\.\d+(\.\d+)?/, INFO.ver); });
       const kexp = s.kexp; // -1 ýok, 0 çäksiz, >0 möhlet (sn)
       const keyLeft = kexp > 0 ? Math.max(0, kexp - now / 1000) : 0;
@@ -815,8 +819,9 @@
           write: () => this.openDm(d), zoom: () => this.setState({ zoom: (p && p.ph) || a.photo || '' }),
           blockT: st === 'blk' ? '✅ ' + tx.dm_unblk : '🚫 ' + tx.dm_blk, block: () => this.blockDm(d) });
         let ul = mine ? (LS.get('lvl', {}) || {}).lv || 0 : 0;   // derejesi: Global chatdaky iň soňky habaryndan
-        if (!mine) { G.forEach((q) => { if (q.i === d && q.lv) ul = q.lv; }); ul = lvOf(d, ul); lvAsk([d]); }
+        if (!mine) { G.forEach((q) => { if (q.i === d && q.lv) ul = q.lv; }); ul = lvOf(d, ul); lvAsk([d], true); }
         { let v_ = mine ? INFO.ver || '' : ''; if (!mine) G.forEach((q) => { if (q.i === d && q.v) v_ = String(q.v).slice(0, 12); });   // 1.47.55: ulanýan wersiýasy (Global chatdaky soňky habaryndan)
+          if (!mine && VERB[d] && VERB[d][0]) v_ = VERB[d][0];   // 1.47.83: botdan (soňky işledeni) — chatda ýazmadyk adamyňky hem görünýär
           r.up.verOn = !!v_ && !isAI; r.up.verT = 'Türkmen VPN v' + v_; r.up.verOld = mine && !!s.upd; }
         Object.assign(r.up, { hasRk: (ul >= 1 || roleOf(d) === 'o') && !a.isO, rkT: String(rkT(ul)), frCls: rkT(ul) >= 10 ? 'frx' : '', rkName: tx['rk_n' + rkT(ul)], rkNcls: rkNc(rkT(ul)) });
         // 1.21: sessiz; eýesine — ID we bal/dereje bermek
@@ -1325,13 +1330,13 @@
     C.openProf = (dev) => {
       if (!dev) return;
       if (dev === INFO.dev) { C.setState({ page: 'profile', menu: false }); return; }
-      if (C.state.page !== 'uprof') C._back = C.state.page;
+      if (C.state.page !== 'uprof' && !(C.state.page === 'dm' && C._dmBack === 'uprof')) C._back = C.state.page;   // 1.47.78: profil → Ýaz → ady → profil: «yza» aýlawy bolmasyn
       C.setState({ page: 'uprof', upDev: dev, menu: false }); NB.prof(dev);
     };
     C.openDm = (dev) => {
       if (!dev || dev === INFO.dev) return;
       const x = DMS[dev] || (DMS[dev] = { msgs: [], un: 0, st: '' }); x.un = 0; x.seen = true; saveMeta();
-      if (C.state.page !== 'dm') C._dmBack = C.state.page;
+      if (C.state.page !== 'dm' && !(C.state.page === 'uprof' && C._back === 'dm')) C._dmBack = C.state.page;   // 1.47.78: hat → ady → profil → Ýaz: «yza» aýlawy bolmasyn
       C.setState({ page: 'dm', dmPeer: dev, dmIn: '', menu: false }); NB.dmOpen(dev); if (!P2[dev]) NB.prof(dev);
     };
     C.muteDm = (dev) => { const tx = C.T()[C.state.lang]; if (MUTE[dev]) delete MUTE[dev]; else MUTE[dev] = 1; LS.set('dmMute', MUTE); C.say(MUTE[dev] ? '🔇 ' + tx.dm_mutedOk : '🔔 ' + tx.dm_unmutedOk); tick(); };
@@ -1715,7 +1720,7 @@
     } else if (e.k === 'ad') {
       showAd(e.link);
     } else if (e.k === 'gfail') {
-      const gw = { ban: '⛔ ' + tx.ub_msg, mute: '🔇 ' + tx.g_muteOn, rate: '⏳ ' + tx.g_rate, link: '🚫 ' + tx.g_link, bad: '⚠️ ' + tx.g_bad, own: '⚠️ ' + tx.g_fail, code: '🗑 ' + tx.g_code }[e.why];   // 1.47.41: TM-kod — pozuldy   // 1.47.31: bot kabul etmedi
+      const gw = { ban: '⛔ ' + tx.ub_msg, mute: '🔇 ' + muteTxt(tx), rate: '⏳ ' + tx.g_rate, link: '🚫 ' + tx.g_link, bad: '⚠️ ' + tx.g_bad, own: '⚠️ ' + tx.g_fail, code: '🗑 ' + tx.g_code }[e.why];   // 1.47.41: TM-kod — pozuldy   // 1.47.31: bot kabul etmedi
       if (gw && LGM.length) { LGM = LGM.slice(0, -1); up.gTick = (s.gTick || 0) + 1; }   // ugradylan (görkezilýän) soňky habar aýrylýar
       C.say(gw || (e.why === 'net' ? '📵 ' + tx.g_net : e.why === 'srv' ? '⚠️ ' + tx.g_srv : tx.g_fail));
     } else if (e.k === 'phfail') {
@@ -1906,7 +1911,7 @@
       } else if (m.k === 'tagset') { if (m.ok) { tagPut(INFO.dev, m.t); up.tgSt = 'ok'; up.tgIn = null; up.tagTick = t; } else if (m.why === 'wait') { up.tgSt = 'lock'; up.tgLeft = +m.s || 0; } else up.tgSt = m.why === 'taken' ? 'taken' : 'bad';   // 1.47.22: öz @belgisi
       } else if (m.k === 'utag') { tagPut(m.d, m.t); up.tagTick = t;   // 1.47.4: @belgi
       } else if (m.k === 'top') { LS.set('top', m.l || []); up.payTick = t; }
-      else if (m.k === 'lvs') { const tn = Date.now(); Object.keys(m.m || {}).forEach((d) => { LVB[d] = [+m.m[d] || 0, tn]; }); LS.set('lvb', LVB); up.gTick = (s.gTick || 0) + 1; }
+      else if (m.k === 'lvs') { const tn = Date.now(); Object.keys(m.m || {}).forEach((d) => { LVB[d] = [+m.m[d] || 0, tn]; if ((m.v || {})[d]) VERB[d] = [String(m.v[d]).slice(0, 12), tn]; }); LS.set('lvb', LVB); LS.set('verb', VERB); up.gTick = (s.gTick || 0) + 1; }   // 1.47.83: «v» — wersiýalar
       else if (m.k === 'kgift') { if (m.ok) { C.say(tx.gf_ok.replace('{n}', m.to || '?').replace('{d}', String(m.d || 1))); up.gfTo = ''; try { NB.refresh(); } catch (e2) {} } else C.say('⚠️ ' + (tx['gf_e_' + m.why] || tx.gf_e_notfound)); }
       else if (m.k === 'pay') { LS.set('payInfo', { p: m.p, i: m.i, pi: m.pi || '', at: Date.now() }); up.payTick = t; }
       else if (m.k === 'prem') {   // 1.43: Premium berildi
@@ -1943,7 +1948,7 @@
       else if (m.k === 'clone') { INFO.uban = true; INFO.clone = true; up.banTick = Date.now(); }   // 1.47.31: şol telefonda esasy programma bar   // 1.47.21: tutuş ekran gadagan ýazgysy (ýazyp / basyp bolmaýar)
       else if (m.k === 'quota') { qAdd(m.id, m.t, m.at); up.qTick = (s.qTick || 0) + 1; }
       else if (m.k === 'atk') { if (INFO.adm) { C.say((m.new ? tx.atk_new : '🎫') + ' #' + m.tid + (m.n ? ' · ' + m.n : '') + ': ' + String(m.t || '').slice(0, 70)); admAt = 0; } }
-      else if (m.k === 'mute') { LS.set('muteUntil', (m.until || 0) * 1000); C.say('🔇 ' + tx.g_muteOn); }
+      else if (m.k === 'mute') { LS.set('muteUntil', (m.until || 0) * 1000); if ((m.until || 0) * 1000 > Date.now()) C.say('🔇 ' + (m.why ? m.why + ' — ' : '') + muteTxt(tx)); }   // 1.47.81: sebäbi we näçe minut; until=0 — eýesi aýyrdy
       else if (m.k === 'gwarn') { C.say('⚠️ ' + tx.g_warn.replace('{n}', String(m.n || 1))); }
     }
   }

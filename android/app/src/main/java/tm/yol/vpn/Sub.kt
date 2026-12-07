@@ -69,6 +69,7 @@ object Sub {
     @Volatile var fsProj = ""; @Volatile var fsKey = ""; @Volatile var fsDb = "(default)"                 // Google Firestore (VPN-siz açylýar)
     @Volatile var fsBase = ""                                           // 1.41: Firestore ýerine öz VPS (#tvdb) — Google ulanylmaýar
     @Volatile var free: Set<String> = emptySet()
+    @Volatile var top: List<String> = emptyList()                       // 1.47.78: iň köp ulanylýan mugt kodlar (#tvtop, host:port) — «Awtomatik» şolaryň birine birikýär
     @Volatile var both: Set<String> = emptySet()                        // 1.47.2: kanal kodlary (#tvboth) — mugt hem bolsa Premium-da hem görünýär
     @Volatile var pkeys: Set<String>? = null                            // 1.43.4: Premium açarlar (#tvkp); null — köne bot (hemme açar Premium)                        // 1.43: mugt serwerler (host:port); boş bolsa — hemmesi mugt (köne bot)
 
@@ -81,7 +82,7 @@ object Sub {
     /** Botun yazdığı gizli satırlar: «#tvk: özet bitiş» ve «#tvu64: sürüm dosya». */
     fun meta(text: String) {
         val k = HashMap<String, Long>(); val u = HashMap<String, Pair<String, String>>(); var a: Pair<String, String>? = null
-        val kd = HashMap<String, String>(); val kn2 = HashMap<String, Int>(); val rl = HashMap<String, Pair<String, String>>(); val sc = HashMap<String, String>(); val ub = HashSet<String>(); val nw = ArrayList<Triple<String, Long, String>>(); var on = 0; var se = 60; var fa = false; var fc = ""; var aiOn = false; val bn = HashSet<String>(); var rel = ""; var fp = ""; var fk = ""; var fd = "(default)"; var fb = ""; val fr = HashSet<String>(); val bo = HashSet<String>(); var pk: HashSet<String>? = null; var pn = ""
+        val kd = HashMap<String, String>(); val kn2 = HashMap<String, Int>(); val rl = HashMap<String, Pair<String, String>>(); val sc = HashMap<String, String>(); val ub = HashSet<String>(); val nw = ArrayList<Triple<String, Long, String>>(); var on = 0; var se = 60; var fa = false; var fc = ""; var aiOn = false; val bn = HashSet<String>(); var rel = ""; var fp = ""; var fk = ""; var fd = "(default)"; var fb = ""; val fr = HashSet<String>(); val bo = HashSet<String>(); val tp = ArrayList<String>(); var pk: HashSet<String>? = null; var pn = ""
         var os2 = false; var gp2 = false; var rt2 = ""; var pb2 = ""; var um2 = false; var as2 = false; var tr2 = Triple(false, 20, 48); val tu2 = HashMap<String, Long>()
         for (l in body(text).lineSequence()) {
             val p = l.trim().split(Regex("\\s+"))
@@ -100,6 +101,7 @@ object Sub {
             if (p.size >= 2 && p[0] == "#tvupm:") um2 = p[1] == "site"
             if (p.size >= 2 && p[0] == "#tvasw:") as2 = p[1] == "1"
             if (p.size >= 2 && p[0] == "#tvsite:" && Regex("^https?://[\\w.\\-]+(:\\d+)?(/[\\w./\\-]*)?$").matches(p[1])) site = p[1]   // 1.47.27: ýükleme sahypasy (botdan)
+            if (p.size >= 2 && p[0] == "#tvtop:") p[1].split(',').map { it.trim() }.filter { it.contains(':') && it !in tp }.let { tp.addAll(it) }
             if (p.size >= 2 && p[0] == "#tvboth:") bo.addAll(p[1].split(',').map { it.trim() }.filter { it.contains(':') })
             if (p.size >= 2 && p[0] == "#tvfree:") fr.addAll(p[1].split(',').map { it.trim() }.filter { it.contains(':') })
             if (p.size >= 3 && p[0] == "#tvrole:" && Regex("^[0-9a-f]{12}$").matches(p[1]) && p[2] in setOf("o", "a", "s"))   // 1.43: s — Premium satyjy
@@ -122,7 +124,7 @@ object Sub {
         }
         trOn = tr2.first; trMin = tr2.second; trH = tr2.third; trUsed = tu2
         osel = os2; gp = gp2; rt = rt2; pbuy = pb2; updSite = um2; autoSw = as2
-        keys = k; upd = u; ad = a; kdev = kd; kn = kn2; roles = rl; sct = sc; ubans = ub; news = newsFs ?: nw; online = on; sess = se; fast = fa; fcmApp = fc; ai = aiOn; bans = bn; relay = rel; fsProj = fp; fsKey = fk; fsDb = fd; fsBase = fb; free = fr; both = bo; pkeys = pk; pin = pn
+        keys = k; upd = u; ad = a; kdev = kd; kn = kn2; roles = rl; sct = sc; ubans = ub; news = newsFs ?: nw; online = on; sess = se; fast = fa; fcmApp = fc; ai = aiOn; bans = bn; relay = rel; fsProj = fp; fsKey = fk; fsDb = fd; fsBase = fb; free = fr; top = tp; both = bo; pkeys = pk; pin = pn
     }
 
     /** Abonelik metnini sunucu listesine çevirir (desteklenmeyen satırlar atlanır). */

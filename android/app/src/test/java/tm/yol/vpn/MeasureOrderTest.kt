@@ -38,10 +38,15 @@ class MeasureOrderTest {
         assertFalse(gs.flatten().contains(ph))
     }
 
-    @Test fun premiumNeverQueued() {
-        for (n in listOf(1, 20, 32, 45, 100, 128)) assertTrue("Premium $n — hemmesi birden", State.par(0, n) >= n)
-        assertEquals(32, State.par(1, 160))   // Free öňküsi ýaly 32-den
-        assertEquals(12_000L, State.waitFor(100, State.par(0, 100)))
-        assertEquals(48_000L, State.waitFor(160, 32))   // 5 tolkun — soňkular hem başlaýar
+    @Test fun sequentialUserFirst() {   // 1.47.80: /olcum — Free we Premium bir wagtda ölçülende Premium 4/40 (Termux-da ýeke özi 12–14/33): yzly-yzyna
+        assertEquals(listOf(0, 1), State.order(true))    // Premium-ly — ilki Premium (+PUBG)
+        assertEquals(listOf(1, 0), State.order(false))   // beýlekiler — ilki Free
+    }
+
+    @Test fun limitedParallel() {   // 1.47.77: Termux synagy — hemmesi birden ölçülse Türkmen internetinde hat dykylýar
+        for (n in listOf(1, 20, 33, 100)) assertTrue("birbada iň köp ${State.PAR}", State.par(0, n) <= State.PAR && State.par(1, n) <= State.PAR)
+        assertEquals(5, State.par(0, 5))
+        assertTrue("bir synanyşyk ýeterlik däl", State.TRIES >= 2)
+        assertTrue("gaýtadan synanyşyklara wagt", State.waitFor(12, 12) >= 12_000L + 9_000L * (State.TRIES - 1))
     }
 }
