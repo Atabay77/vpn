@@ -14,6 +14,15 @@ En yeni kayıt en üstte.
 
 ### 7 Aralık 2026 — oturum `claude/inceleme-aagn5q`
 
+**57. Global chat: «pizdes» (öwgi) artık küfür sayılmıyor** (sadece `subbot.py`)
+- Sorun (kullanıcı ekran görüntüsü, `/aiban`): «Pizdes pubg MS gowy berýä ýaman gowy vpn», «Agam pizdes gowow vpnin…» — iltifat eden 2 kişi
+  bot filtresiyle (`GCHAT_BAD`, kelime «pizd») 1–2 saat susturulmuştu. Türkmen argosunda «pizdes» = «çok / müthiş».
+- `GCHAT_BAD`: `пизд(?!ец)`, `\bp[iy][sz]d(?!e[cçszt])` — pizdes / pizdec / pizdets / pyzdes / пиздец geçer; pizda, пизда, pizdyuk vb. hâlâ küfür.
+- AI moderatör: «pizdes» küfür örneklerinden çıkarıldı, «öwgi argosu, küfür değil» diye eklendi; `GM_AI_SAFE`'e de eklendi (AI işaretlese de susturulmaz).
+- Varsayım: «pizdes» olumsuz anlamda da kullanılsa artık susturulmaz (öfke, küfürsüz şikâyet zaten serbest). Yanında başka küfür varsa yine susturulur.
+- Test: iki ekran mesajı + 4 varyant geçti; pizda/пизда/pizdyuk/naxuy/blyat/ijn skeyin/«pizdes amyňa» hâlâ yakalanıyor.
+- Şu an susturulmuş 2 kişi: `/aiban` → «🔊 Kaldır» (ya da süre bitince kendiliğinden açılır).
+
 **56. Bot: kurucunun «/» menüsüne önemli komutlar** (sadece `subbot.py`)
 - Kullanıcı (ekran görüntüsü: «/» yazınca sadece /start, /id çıkıyor): «önemli komutları hızlı yazmak için buraya ekle».
 - `FO_CMDS` + `fo_cmds()`: bot açılınca her kurucuya (asıl + Owner 2) kendi sohbetine özel liste (`BotCommandScopeChat`):

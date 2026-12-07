@@ -5391,10 +5391,10 @@ APP_NICK_RESERVED = ("owner", "admin", "kurucu", "türkmen vpn", "turkmen vpn", 
 GP_CODE_RE = re.compile(r"\b[Tt][Mm]\s*[-‐–—_.]\s*[A-Za-z0-9]{5}\b|\bTM[A-Z0-9]{5}\b")   # 1.47.41: «TM-DHZWJ» ýaly çagyryş kodlary — Global chatda pozulýar (eýesiniň islegi)
 GCHAT_LINK = re.compile(r"(https?://|www\.|t\.me/|\b[\w-]{2,}\.(com|net|org|ru|tm|me|io|xyz|info|top|site|online|link|app|dev|tk|ly|gg|uz|kz|tr|de|co|su|pro|club|shop|store|live|tv|cc|biz|ua|by)\b)", re.I)
 # aýdyň kemsidiji sözler (galanyny AI tapýar)
-GCHAT_BAD = re.compile(r"(хуй|хуе|хуё|хуя|пизд|п[иі]здец|еба[нлт]|ебу|выеб|бля[дт]?|сука|суки|мудак|пидор|пидар|гандон|залуп|шлюх|\bamk\b|amına|amina koy|orospu|siktir|sikerim|sikeyim|yarrak|yarak|pezevenk|\bpi[cç]\b|ananı|amyňa|amyna|sikdir|sikim|jelep|gotuňa|gotuna|\bij[nň]\b|\bsik\b|\bs[iy]?k[eéý][yý]?[iı]n\b|\bsik[eé]r[iı][mn]\b|\bna[xh]u[yi]\b|\bpi[sz]d|\bpyzd|\bbly[ae][dt]|\bsuka\b|\bgandon|\bjalap|\bmudak|\bpidor|\bebl[ae]n|ejeni\s*sik|ejeňi\s*sik)", re.I)   # 6.12.2026: latin harply («ijn skeyin», «naxuy», «blyat»…)
+GCHAT_BAD = re.compile(r"(хуй|хуе|хуё|хуя|пизд(?!ец)|еба[нлт]|ебу|выеб|бля[дт]?|сука|суки|мудак|пидор|пидар|гандон|залуп|шлюх|\bamk\b|amına|amina koy|orospu|siktir|sikerim|sikeyim|yarrak|yarak|pezevenk|\bpi[cç]\b|ananı|amyňa|amyna|sikdir|sikim|jelep|gotuňa|gotuna|\bij[nň]\b|\bsik\b|\bs[iy]?k[eéý][yý]?[iı]n\b|\bsik[eé]r[iı][mn]\b|\bna[xh]u[yi]\b|\bp[iy][sz]d(?!e[cçszt])|\bbly[ae][dt]|\bsuka\b|\bgandon|\bjalap|\bmudak|\bpidor|\bebl[ae]n|ejeni\s*sik|ejeňi\s*sik)", re.I)   # 7.12.2026: «pizdes / пиздец» (= «örän», öwgi: «pizdes gowy») sögünç däl — öwenleriň sesi öçürilipdi; 6.12.2026: latin harply («ijn skeyin», «naxuy», «blyat»…)
 GMOD_AI = ["google/gemini-3.8-flash", "qwen/qwen3.8-omni-flash:free", "mistralai/mistral-large-2512"]
 
-GM_AI_SAFE = re.compile(r"(?i)(?:^|\b)(?:s?ka[cç]h?a[tdýy]|ska[cç]|скача|скачи|сека|sekun|bar?my\b|bla(?:[\s-]*bla)*\b|bol[yý]a(?:r|my|mi)?\b|боля\b)")   # 7.12.2026: «bolya» / «bolýa» (= tamam) — AI sögünç diýip 2 sagat ses öçüripdi; 6.12.2026: sögünje meňzeýän adaty sözler (AI ýalňyşy) — ses öçürilmez
+GM_AI_SAFE = re.compile(r"(?i)(?:^|\b)(?:s?ka[cç]h?a[tdýy]|ska[cç]|скача|скачи|сека|sekun|bar?my\b|bla(?:[\s-]*bla)*\b|bol[yý]a(?:r|my|mi)?\b|боля\b|p[iy][sz]de[cçszt]|пиздец)")   # 7.12.2026: «pizdes» (= örän, öwgi); 7.12.2026: «bolya» / «bolýa» (= tamam) — AI sögünç diýip 2 sagat ses öçüripdi; 6.12.2026: sögünje meňzeýän adaty sözler (AI ýalňyşy) — ses öçürilmez
 
 def gmod_ai(texts):
     """[(i, tekst)] → {i: (açar, söz)} — açar «bad» (sögünç) ýa-da «18» (18+), söz — habardaky tapylan söz (AI). Ýalňyşlykda boş.
@@ -5404,12 +5404,12 @@ def gmod_ai(texts):
     sys_ = ("You are a chat moderator for a Turkmen VPN app's group chat. Each line is «number: message» (Turkmen, Russian, Turkish or English). "
             "Flag ONLY two things: \"bad\" = a real swear word / obscene insult (also with swapped letters, e.g. «s*ka», «amk»); "
             "\"18\" = sexual / porn content or sexual words. Users write Turkmen and Russian swears phonetically in Latin letters with typos — understand the MEANING: "
-            "e.g. «ijn skeyin», «ejeňi sikeýin», «eneňi», «amyňa», «gotuňa», «sikdir», «jalap», «naxuy», «blyat», «pizdes», «suka», «gandon», «mudak» are swears (\"bad\"). "
+            "e.g. «ijn skeyin», «ejeňi sikeýin», «eneňi», «amyňa», «gotuňa», «sikdir», «jalap», «naxuy», «blyat», «suka», «gandon», «mudak» are swears (\"bad\"). "
             "A swear inside a normal sentence (e.g. «ijn skeyin vpn gowy işleýär») is still \"bad\". "
             "NOT a violation (never flag): talk about VPN, VPN apps or names (Happ, Hiddify, v2ray, Outline…), codes, servers, ping, Premium, prices, bugs, "
             "the app not working, questions, complaints, anger WITHOUT swear words, arguing, jokes, numbers. "
             "Ordinary words that only LOOK like swears are NOT swears: «skacat», «skaçat», «skachat», «скачать», «skacaý» (= download), «sekunt», «sanaw», "
-            "«bamy», «barmy» (= «is there?»), «bla», «bla-bla» (filler, NOT «blyat»), «bolya», «bolýa», «bolýar», «AY BOLYA» (= «ok / fine» in Turkmen, NOT «blya»). «ijn» / «ijň» (= «your mother» in a swear) IS a swear. "
+            "«bamy», «barmy» (= «is there?»), «bla», «bla-bla» (filler, NOT «blyat»), «bolya», «bolýa», «bolýar», «AY BOLYA» (= «ok / fine» in Turkmen, NOT «blya»). «pizdes», «pizdec», «пиздец» used as «very / awesome» (e.g. «pizdes gowy», «pizdes pubg MS gowy») is praise slang, NOT a swear. «ijn» / «ijň» (= «your mother» in a swear) IS a swear. "
             "If you are not sure a word is a swear — do NOT flag it. "
             "For every flagged message copy the offending word(s) EXACTLY as written in the message into \"w\". "
             "Answer ONLY JSON: {\"bad\": [{\"i\": number, \"k\": \"bad\" or \"18\", \"w\": \"word from the message\"}]} (empty list if none).")
