@@ -47,9 +47,10 @@ class PremTest {
         Sub.meta("#tvsess: 120\n#tvfree: 1.1.1.1:443")
         assertEquals(120, Sub.sess); assertEquals(120 * 60_000L, Lic.session(c)); assertEquals(120 * 60_000L, Lic.left(c))
         Lic.setBonus(c); assertEquals(150 * 60_000L, Lic.left(c))
-        Lic.setStart(c, System.currentTimeMillis() - 60 * 60_000L)
+        Lic.setStart(c, System.currentTimeMillis())   // 1.47.91: geçen wagt telefon açylandan bäri işleýän sagat bilen (sene yza alnanda uzamaýar)
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMinutes(60))
         val l = Lic.left(c)!!; assertTrue(l in 89 * 60_000L..90 * 60_000L)                       // 1 sagat geçdi — 1,5 sagat galdy
-        Lic.setStart(c, System.currentTimeMillis() - 200 * 60_000L); assertEquals(0L, Lic.left(c))   // gutardy
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMinutes(140)); assertEquals(0L, Lic.left(c))   // gutardy
         Sub.meta("#tvsess: 0\n#tvfree: 1.1.1.1:443"); assertEquals(null, Lic.left(c))             // wagtsyz
         Sub.meta("#tvsess: 5\n#tvfree: 1.1.1.1:443"); assertEquals(60, Sub.sess)                   // nädogry baha kabul edilmeýär
         Sub.meta("#tvsess: 60\n#tvfree: 1.1.1.1:443\n#tvrole: 0123456789ab o"); assertEquals(null, Lic.left(c))   // eýesi — çäksiz

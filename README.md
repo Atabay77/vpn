@@ -14,6 +14,18 @@ En yeni kayıt en üstte.
 
 ### 7 Aralık 2026 — oturum `claude/inceleme-aagn5q`
 
+**51. APK 1.47.91 (7 Aralık): «Internetiňiz ýok» ms varken çıkmaz; süre tarih geri alınarak uzatılamaz** (`Svc.kt`, `Lic.kt`, `subbot.py`)
+- Kullanıcı (ekran görüntüsü, 1.47.90): sunucular ms gösteriyor (Awtomatik 188 ms) ama bağlanınca «Internetiňiz ýok» → «ms verene bağlansın».
+  Sebep: `State.online()` Google'a (googleapis generate_204) gidiyor; TM'de takılınca false. İki yerde: seçili sunucu (`Svc` bağlanma)
+  ve Awtomatik'te 8 sn ölçüm cevapsızsa (`bestIn`, `got.isEmpty()`).
+- Çözüm: `State.shownMs(s)` = kendi ölçümü ya da bütün telefonların ortalaması (`crowdOf`). Seçili sunucuda ms varsa internet kontrolü yok;
+  Awtomatik'te ölçüm cevapsızsa listede ms görünen en hızlı uygun sunucuya (bad / RU / PUBG-UDP filtresi aynı) bağlanır (`how = "cache"`).
+- Kullanıcı: bağlandıktan sonra tarih 1 gün geri alınınca süre uzuyor. Sebep: `Lic.left` = `start + süre − currentTimeMillis`.
+  Çözüm: `setStart` `SystemClock.elapsedRealtime()`'ı da saklar (`startEr`); `Lic.used` aynı açılışta iç saati, yeniden açılışta duvar saatini kullanır.
+  Test: yeni `ClockTest` (3), `PremTest.sessionTime` iç saati ilerletecek şekilde güncellendi (eskisi duvar saatini geriye kaydırıyordu).
+  `testReleaseUnitTest` 96/96. Açık kalan: Premium / süreli anahtar bitişi (`Lic.exp`) hâlâ telefon saatine bakıyor — sunucu zamanı gerekir.
+- APK `apk` dalında (SHA-256 707bd5ce…, linkten indirilip doğrulandı). `APP_AI_RULES`'a 1.47.91 maddesi; «iň täze wersiýa» 1.47.91.
+
 **50. Bot (7 Aralık): Global chat'te yanlış susturma — «bolya» ve «—»** (sadece `subbot.py`)
 - Kullanıcı (/aiban ekranı): «AY BOLYA» → «Küfür · kelime BOLYA · AI kontrolü», 2 saat susturuldu. «Bolya» = «tamam» (bolýar), küfür değil.
   Ayrıca «Telegram_kanal_32»nin mesajı «—» görünüyor, «VPN kody / linki · AI (chat'i okurken)» ile susturulmuş.
