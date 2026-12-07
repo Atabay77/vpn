@@ -14,6 +14,13 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**49. Bot (7 Aralık): Global chat AI'ı kurucuya, kurucu ona yüzlenmedikçe cevap vermez** (sadece `subbot.py`)
+- Kullanıcı: «AI bana cevap vermesin, ben ona yüzlenmedikçe».
+- `app_gai_pick`: kurucunun telefonlarından (`app_founder_devs`) gelen mesaj AI'a SADECE şu durumda gider: `@AI` / `@TurkmenVPN` (`GAI_TAG`), AI'ın mesajına
+  reply, ya da mesaj «AI …» / «TurkmenVPN …» ile başlıyorsa (`GAI_NAME_START`; «aý» = ay/aylık olduğu için yok). Soru («?», «kim…») ve bekleme kuyruğu
+  kurucuya uygulanmaz. Diğer kullanıcılar eskisi gibi. Kurucunun chatte reply + «küfür etti / sustur» emri ayrı yoldan (`app_gmod_core`) — etkilenmez.
+- Test `t_gp.py` 11/11. Eski: t_own2 14/14, t_own 24/24, t_ow 8/8, t_sk4 19/19, t_ban 15/15.
+
 **48. Bot (7 Aralık): Telegram proxy listesi artık her testte değişmiyor — sadece ms vermeyen çıkıyor, yerine yenisi** (sadece `subbot.py`)
 - Kullanıcı: «Bot bulduğu proxyleri sürekli değiştiriyor; sadece ms vermeyi durduranları çıkarıp yerine başkasını bulsa yeterli».
 - Sebep: `px_tick` telefonun her test sonucunda (5 dk'da bir) listeyi baştan kuruyordu — o turun ms'ine göre sıralayıp ilk 30.

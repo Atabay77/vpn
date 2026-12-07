@@ -5438,6 +5438,7 @@ def app_gai_guide_pi(a):
         log.info("gai guide: %s", e); return None
 
 GAI_TAG = re.compile(r"@\s?(?:ai|turkmen\s?vpn)\b", re.I)
+GAI_NAME_START = re.compile(r"\s*(?:ai|turkmen\s?vpn)\b", re.I)   # 7.12.2026: eýesi «AI, …» / «TurkmenVPN …» diýip başlasa — ýüzlendi
 GAI_Q = re.compile(r"\?|(?:^|\W)(?:nädip|nadip|nedip|näme üçin|name ucin|nämüçin|namucin|näme|name|nm|nirede|nirde|nireden|nirden|nire|nähili|nahili|näçe|nace|nache|haçan|hacan|hany|kim|näme boldy|barmy|bolýarmy|bolyarmy|bolarmy|işlänok|islanok|işlemeýär|islemeyar|işläňok|açylanok|acylanok|açylmaýar|birikenok|birikmeýär|как|почему|зачем|где|сколько|когда|кто|что|ли|не работает|nasıl|neden|nerede|ne zaman|kaç|hangi|mi|my|mı|mu|mü|çalışmıyor|olmuyor)(?:\W|$)"
                    r"|\b\w{2,}(?<!\bki)(?<!\bje)(?:my|mi|mı|mu|mü)\b", re.I)   # 1.47.82: gündelik ýazuw («nm», «işleyami», «senmi» — «?»-siz soraglar)
 GAI_TOPIC = re.compile(r"vpn|premi|serwer|server|сервер|\bkod|код|açar|ключ|birik|подключ|bağlan|pubg|ping|\bms\b|n/a|wersi|верси|sürüm|ýükle|скач|indir|satyjy|продав|satıcı|töleg|\btmt\b|sowgat|dereje|hekaýa|programma|програм|uygulama|haýal|tormoz|медлен|yavaş|açylmaýar|açylanok", re.I)
@@ -5461,7 +5462,7 @@ def app_gai_pick(rows, a, now):
     """1.47.46: gmod-dan geçen täze adam habarlary [(o, wagt)] → AI-a [(o, çagyryldymy)]. Çäk ýok (eýesiniň islegi) — AI özi saýlaýar."""
     if a.get("gai_off") or not ai_key(): return []
     st = RUN.setdefault("gai", {"at": [], "ids": []}); st.setdefault("ids", [])
-    ids_db = set(a.get("gai_ids") or []); out = []
+    ids_db = set(a.get("gai_ids") or []); out = []; fo_ = set(app_founder_devs(a))
     for o, ts_ in rows:
         dv = str(o.get("i") or ""); txt = str(o.get("t") or "").strip()
         if not (txt or o.get("pi")) or dv == GAI_DEV or now - ts_ > 300 or any(o.get(f_) for f_ in ("re", "dl", "ed", "sty")): continue   # 1.47.46: surat hem
@@ -5469,6 +5470,9 @@ def app_gai_pick(rows, a, now):
         to_ai = bool(rp.get("i")) and (rp.get("i") in st["ids"] or rp.get("i") in ids_db)   # ady däl (eýesiniň ady hem «TurkmenVPN») — AI habarynyň belgisi
         tag = bool(GAI_TAG.search(txt)) or to_ai
         if rp.get("i") and not tag: continue   # 1.47.46: başga adama alynty bilen jogap — AI gatyşmaýar (eýesiniň islegi)
+        if dv in fo_:
+            if not tag and GAI_NAME_START.match(txt): tag = True
+            if not tag: continue   # 7.12.2026: eýesine diňe özüne ýüzlenende (@AI / @TurkmenVPN, AI-nyň habaryna jogap, «AI …» bilen başlasa)
         if not tag and GAI_Q.search(txt): tag = "q"   # 1.47.81: sorag (?, nädip, näme üçin, işlänok…) — derrew jogap (eýesiniň islegi: «eskisi gibi sık sık»)
         o["_rep"] = gai_repeat(o, now)   # 1.47.50: öňki şikaýatlarynyň sany
         out.append((o, tag))
