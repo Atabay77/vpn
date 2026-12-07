@@ -810,12 +810,11 @@
       r.isUprof = pg === 'uprof' && !!s.upDev;
       if (r.isUprof) {
         const d = s.upDev, p = P2[d], st = (DMS[d] || {}).st || '', a = ava(d), mine = d === me1;
-        const isAI = d === '0000000000a1';   // 1.47.47: Global chat AI («TurkmenVPN») — telefon däl
-        const canDm = !mine && !isAI && (st !== 'blk' || roleOf(d) === 'o') && ((p && p.dm) || !!DMS[d]);
+        const isAI = d === '0000000000a1';   // 1.47.47: Global chat AI («TurkmenVPN») — telefon däl; 7.12.2026: hususy habar ýazyp bolýar (eýesine Telegramda gelýär), profilde «AI» ýazylmaýar
+        const canDm = !mine && (st !== 'blk' || roleOf(d) === 'o') && ((p && p.dm) || !!DMS[d]);
         r.up = Object.assign(a, { ownCls: isOwnShown(d) ? 'own-prof' : '', ownNm: isOwnShown(d) ? 'own-name' : '', otOn: isOwnShown(d), otags: isOwnShown(d) ? otChips(this) : [], tag: tagOf(d) ? '@' + tagOf(d) : '', cpTag: () => { const t_ = tagOf(d); if (!t_) return; NB.copy('@' + t_); this.say('✓ @' + t_); }, photo: (p && p.ph) || a.photo, hasPh: !!((p && p.ph) || a.photo), noPh: !((p && p.ph) || a.photo), bgImg: bgUrl(p && p.bg),
           sub: a.isO ? tx.vip_o : a.isA ? tx.vip_a : '', canDm, noDm: !canDm, notMe: !mine && !isAI, canBlk: !mine && !isAI && roleOf(d) !== 'o',
-          why: isAI ? ({ ru: '🤖 AI-помощник Türkmen VPN — напишите @AI в общем чате, он ответит', tr: '🤖 Türkmen VPN AI asistanı — Global chat\'te @AI yazın, cevap verir' }[s.lang] || '🤖 Türkmen VPN-iň AI kömekçisi — Global chatda @AI ýazyň, jogap berer')
-            : mine ? tx.dm_me : st === 'blk' ? tx.dm_blocked : !p ? tx.nk_wait : tx.dm_noKey,
+          why: mine ? tx.dm_me : st === 'blk' ? tx.dm_blocked : !p ? tx.nk_wait : tx.dm_noKey,
           write: () => this.openDm(d), zoom: () => this.setState({ zoom: (p && p.ph) || a.photo || '' }),
           blockT: st === 'blk' ? '✅ ' + tx.dm_unblk : '🚫 ' + tx.dm_blk, block: () => this.blockDm(d) });
         let ul = mine ? (LS.get('lvl', {}) || {}).lv || 0 : 0;   // derejesi: Global chatdaky iň soňky habaryndan

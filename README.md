@@ -14,6 +14,24 @@ En yeni kayıt en üstte.
 
 ### 7 Aralık 2026 — oturum `claude/inceleme-aagn5q`
 
+**58. AI hesabına («TurkmenVPN») özel mesaj → kurucuya Telegram'da, cevap AI hesabından** (`subbot.py` + APK 1.47.93)
+- İstek: kullanıcılar AI'ye özel mesaj atabilsin, profilinde AI olduğu yazmasın, yazılanlar «AI'ye yazdı» diye kurucuya gelsin,
+  kurucunun cevabı AI hesabından gitsin.
+- Uygulama (`app.js`): AI profilinde «✉️ Ýaz» açık (`canDm`'den `!isAI` kaldırıldı), «🤖 AI kömekçisi…» yazısı silindi (ADMIN rozeti kalır).
+  Engelle düğmesi / sürüm etiketi AI'de yine yok. Eski APK'larda düğme çıkmaz.
+- Bot: DM'ler uçtan uca şifreli (P-256 ECDH, `Chat.kt`), bu yüzden bot AI hesabı için kendi anahtarını tutar:
+  `aidm_k` (rastgele, sadece bot veritabanında; depoda yok), saf Python P-256 (yeni bağımlılık yok). `p/<AI>` profiline `k` (açar) yazılır
+  (`create=False` — eski profil belgesi vardı; eski satır `create=True` olduğu için hiç güncellenmiyordu).
+- Gelen: telefon `dmp` (to=AI) → hemen; `r/<AI>` (ilk yazanlar) dakikada bir; son 30 dk yazışanlar 15 sn'de bir okunur. Yazıyor / okundu /
+  tepki / silme kayıtları iletilmez. İlk mesajda AI `{sys:"acc"}` gönderir (3 mesaj bekleme sınırı kalkar). Engellenenler (`ubans/gbans`) iletilmez.
+- Telegram: `ORIG_ADMINS | OWN2`'ye «💬 AI'ye yazdı · nik · dev» + metin (fotoğraf ayrıca). Bu mesaja **yanıt (reply)** →
+  `support_router` yakalar → `aidm_send` AI hesabından yazar + FCM + `dmn` bildirimi. Şimdilik sadece yazı cevap gider.
+- Test: Java (`X509EncodedKeySpec` + `KeyAgreement`) ↔ Python ECDH 5/5 aynı sır, oda adı Kotlin formülüyle aynı; sahte Firestore + sahte
+  bot ile uçtan uca 9/9 (profil anahtarı, iletme, hizmet kayıtlarının elenmesi, tekrar iletmeme, dmp'siz alım + fotoğraf, reply yakalama,
+  telefonun çözebildiği cevap, bildirim). Playwright: AI profili tk/tr — Ýaz var, AI yazısı yok, DM sayfası açılıyor. Gerçek Firestore/Telegram'da denenmedi.
+- `APP_AI_RULES`: 1.47.93 maddesi + «TurkmenVPN'e özel mesaj yazılabilir, admin cevap verir»; «iň täze wersiýa» 1.47.93.
+- İndirme hızı (önceki soru): kullanıcı «VPN üzerinden indirme» düzeltmesini İSTEMEDİ — eklenmedi.
+
 **57. Global chat: «pizdes» (öwgi) artık küfür sayılmıyor** (sadece `subbot.py`)
 - Sorun (kullanıcı ekran görüntüsü, `/aiban`): «Pizdes pubg MS gowy berýä ýaman gowy vpn», «Agam pizdes gowow vpnin…» — iltifat eden 2 kişi
   bot filtresiyle (`GCHAT_BAD`, kelime «pizd») 1–2 saat susturulmuştu. Türkmen argosunda «pizdes» = «çok / müthiş».

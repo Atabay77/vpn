@@ -4566,6 +4566,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - «Dostuňy çagyr»: dostuň programmany açyp siziň kodyňyzy (TM-XXXXX) ýazsa — 1 gün wagt çäksiz; her täze dost +1 gün. Diňe hakyky täze telefon hasaplanýar: şol bir telefondaky ikinji / klon programma, modlanan programma ýa-da şol telefonda täzeden açylan hasap kabul edilmeýär (haftalyk sowgat hem şeýle).
 - 1.47.75: dost kody ýazylanda «Barlanýar…» asylyp galmaýar — 45 sekuntda jogap gelmese «Jogap gelmedi» çykýar: interneti barlap täzeden basyň (kod bir gezek kabul edilýär, gaýtadan basmak zyýansyz; dosta baýrak bir gezek).
 - «🎁 Synap gör» / satyjy beren Premium (6.12.2026): indi derrew açylýar (birnäçe sekunt). «⏳ …» uzak dursa — internet haýal: biraz garaşyň ýa-da programmany ýapyp açyň.
+- 1.47.93: Global chatdaky «TurkmenVPN»-a hususy habar ýazyp bolýar (profili → «✉️ Ýaz»); habary admin okap jogap berýär. Täze wersiýa arka fonda özi ýüklenýär.
 - 1.47.92 — FINAL wersiýa («iň soňky täzelenme» diýlip yglan edildi; 1.47.92 hakda soralsa «Final wersiýa» diý). Mundan soňky täze wersiýalary programma ARKA FONDA ÖZI ýükleýär — soramaýar, bildiriş ýok, VPN şol wagt adaty işleýär (ýüklenýän göterim diňe «Sazlamalar» → «Täze wersiýa» setirinde). Ýüklenip gutaranda «Täze wersiýa taýýar — Täzele» penjiresi çykýar: «Täzele» → «Gurna». «Soňra» basylsa, VPN-e birikjek bolanda ýene soralýar. Baş sahypadaky Telegram düwmesi: ilki kanalyň ady (@TurkmenVPN_Channel) çykýar, basanda telefondaky Telegram programmasyny saýlamak bolýar (Telegram, iMe, AyuGram…). Dereje (nyşan) düwmesi Telegram düwmesiniň üstüne çykmaýar.
 - 1.47.91: serwerde ms görünýän bolsa VPN «Internetiňiz ýok» diýmän birikýär (öň käwagt ms bar wagty hem şeý diýýärdi). Birikme wagty telefonyň senesini / sagadyny üýtgetmek bilen uzamaýar.
 - 1.47.90: «Awtomatik» VPN-i öçürip-açanda şol serwere gaýtadan birikmeýär — soňky 3 birikilen serwer saýlanmaýar (her gezek başga serwer); başga 3 serwerden soň ýene şol serwere birikip biler. Başga işleýän serwer ýok bolsa — öňkä birikýär (birikmesiz galmaýar). Elle saýlanan serwere — göni birikýär.
@@ -4581,7 +4582,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Global chatda sögünen, kod (TM-kod ýa-da çagyryş kody sözlemiň içinde hem) paýlaşan, 18+ ýazan adam 2 sagat ýazyp bilmeýär (6.12.2026-dan; öň 4 sagat), habary pozulýar. Latin harply ýazylan sögünçler hem tanalýar.
 - Global chat gözegçiligi (6.12.2026 düzedildi): VPN, serwer, ping, kod, Premium, başga VPN-iň ady barada gürrüň etmek, sorag bermek, şikaýat — GADAGAN DÄL, ses öçürilmeýär; diňe VPN kodunyň / linkiň özi (vless://, happ://…) gadagan. Ses öçürilende sebäbi anyk we diňe biri ýazylýar («sögünç» ýa-da «18+» — haýsysy bolsa şol). Ýalňyşlykda öçürilen bolsa: «Admine ýaz» arkaly ýazyň — eýesi barlap açýar.
 - Täze wersiýa bildirişinde (programma soraýan penjire, «Habarlar»-daky täze wersiýa habary) ýükleme salgysy HEMIŞE da.gd/tmvpn2 (6.12.2026-dan; öň käwagt IP salgy çykýardy). Şol salgy brauzerde VPN-siz açylýar.
-- «Täze wersiýa 45.92.160» / «Türkmen VPN 45.92.160» bildirişi (6.12.2026) — ÝALŇYŞLYKDY (serweriň IP salgysy wersiýa diýlip okaldy), düzedildi. Şeýle wersiýa ýok; iň täze wersiýa 1.47.92 (Final). Serwer görünmese programmany ýapyp açyň (ýa-da VPN-i öçürip-açyň) — sanaw täzelenýär.
+- «Täze wersiýa 45.92.160» / «Türkmen VPN 45.92.160» bildirişi (6.12.2026) — ÝALŇYŞLYKDY (serweriň IP salgysy wersiýa diýlip okaldy), düzedildi. Şeýle wersiýa ýok; iň täze wersiýa 1.47.93. Serwer görünmese programmany ýapyp açyň (ýa-da VPN-i öçürip-açyň) — sanaw täzelenýär.
 - Synag Premium (20 minut) gutarandan soň Premium serwerler ýapylýar; mod (üýtgedilen programma) bilen dowam etdirmäge synanyşmak awtomatik tapylýar — şol telefona we enjama synag, sowgat we dost baýragy ýapylýar, eýesi doly gadagan edip biler. Premium gerek bolsa — satyjydan alyň.
 - 1.47.80: Premium serwerleriň ms-i gelmeýärdi — Free we Premium indi yzly-yzyna ölçülýär (Premium-ly telefonda ilki Premium); Premium ms görünmese täze wersiýany da.gd/tmvpn2-den guruň.
 - 1.47.79: Serwerler sahypasynda käbir setirleriň kutusy görünmeýärdi — düzedildi; Premium serwerleriň ms ölçegi birbada köp ölçeg sebäpli dykylýardy — çäklendirildi. Premium ms-i ýa-da kutular nädogry görünse — täze wersiýany da.gd/tmvpn2-den guruň.
@@ -4599,6 +4600,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Global chat — ähli ulanyjylaryň umumy çaty. Hususy habarlar — iki adamyň arasynda.
 - Bildiriş paneli düwmesi: Menýu → Sazlamalar → «Bildiriş paneline goş» — panelden bir basyp birigýär / öçýär. 1.47.73-den düwmä basyp saklasaň programma açylýar (öň telefonyň sazlamalary açylýardy).
 - Global chatda «TurkmenVPN» (eýesiniň admin kömekçisi) bar: chatyň gürrüňine goşulýar, degişýär, soraglara jogap berýär; habaryňyzda @AI ýa-da @TurkmenVPN ýazsaňyz hökman (derrew) jogap berýär. 1.47.84-den beýleki habarlara hem garaşman (birnäçe sekuntda) jogap berýär.
+- 1.47.93-den «TurkmenVPN»-a hususy habar hem ýazyp bolýar: Global chatda onuň adyna / suratyna basyň → profil → «✉️ Ýaz». Hususy habary admin özi okap jogap berýär (derrew bolmasa-da jogap gelýär).
 - Global chat: habara basyň — emoji tepki (➕ — ähli emojiler); iki gezek basylsa ❤️. Ýokary çykanyňyzda aşakda «Aşak» düwmesi (täze habarlaryň sany bilen) çykýar.
 - Hekaýa: jogap ýazyp başlasaňyz hekaýa saklanýar, iberenden soň dowam edýär.
 - 1.47.54-den «Admine ýaz» (biletler) ýok — soraglar Global chatda (adminler we AI şol ýerde jogap berýär). Köne wersiýalarda «Admine ýaz» entek bar.
@@ -5259,7 +5261,8 @@ async def app_on_msg(app, fid, o):
         app_mut(lambda a__: a__.__setitem__("fcm_perr", ([x for x in a__.get("fcm_perr", []) if x.get("dev") != dev] + [{"dev": dev, "e": e_, "gms": g_, "ver": str(o.get("ver") or "")[:12], "t": int(time.time())}])[-20:]))
     elif k == "dmp":   # 1.38: hususy habar iberildi — garşydaşa bildiriş
         to_ = str(o.get("to") or "")
-        if DEV_RE.match(to_) and to_ != dev and time.time() - RUN.setdefault("dmp_at", {}).get(dev + to_, 0) > 15:
+        if to_ == GAI_DEV: RUN.setdefault("aidm_q", set()).add(dev)   # 7.12.2026: AI-a ýazdy — eýesine Telegramda
+        elif DEV_RE.match(to_) and to_ != dev and time.time() - RUN.setdefault("dmp_at", {}).get(dev + to_, 0) > 15:
             RUN["dmp_at"][dev + to_] = time.time(); fcm_bg(to_, {"k": "dm"})
             try: await asyncio.to_thread(app_send, to_, {"k": "dmn"})   # 1.47.38: habar serweri arkaly hem (Google bildirişi Türkmenistanda ygtybarly däl) — programma söhbetleri derrew barlaýar
             except Exception as e: log.info("dmn %s: %s", to_, e)
@@ -5779,7 +5782,7 @@ def app_gai_post(a, text, o, pi=None):
         try: fs_write(a["fs_proj"], f"g/{gid}", app_enc(fid, json.dumps(dict(m, rl=1) if ok_ else m, ensure_ascii=False))); ok_ = True
         except Exception as e: log.info("gai fs: %s", e)
         if not RUN.get("gai_ph"):   # AI-nyň suraty (programmanyň nyşany) — bir gezek
-            try: fs_write(a["fs_proj"], f"p/{GAI_DEV}", app_enc(fid, json.dumps({"ph": GAI_LOGO, "v": now}))); RUN["gai_ph"] = 1
+            try: aidm_profile(a); RUN["gai_ph"] = 1   # 7.12.2026: hususy habar açary bilen
             except Exception as e: log.info("gai ph: %s", e)
     if ok_:
         GAUTH[gid] = GAI_DEV
@@ -5787,6 +5790,186 @@ def app_gai_post(a, text, o, pi=None):
         app_mut(lambda x: x.__setitem__("gai_ids", ((x.get("gai_ids") or []) + [gid])[-300:]))   # bot täzeden açylsa hem AI-a jogap tanalsyn
         st["at"] = [x for x in st.get("at", []) if now - x[0] < 600] + [(now, "r")]
     return ok_
+
+# ---- 7.12.2026: AI hasabyna (TurkmenVPN) hususy habar — eýesine Telegramda gelýär, eýesiniň jogaby AI hasabyndan gidýär ----
+# Hususy habarlar Chat.kt ýaly: P-256 ECDH umumy syr → app_enc("dm|"+syr). AI-nyň açary diňe botuň bazasynda (depoda däl).
+_EP = 2**256 - 2**224 + 2**192 + 2**96 - 1; _EB = 0x5AC635D8AA3A93E7B3EBBD55769886BC651D06B0CC53B0F63BCE3C3E27D2604B
+_EN = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551
+_EG = (0x6B17D1F2E12C4247F8BCE6E563A440F277037D812DEB33A0F4A13945D898C296, 0x4FE342E2FE1A7F9B8EE7EB4A7C0F9E162BCE33576B315ECECBB6406837BF51F5)
+_SPKI = bytes.fromhex("3059301306072a8648ce3d020106082a8648ce3d030107034200")   # X.509 (Java X509EncodedKeySpec) P-256 başy
+
+def _ec_add(p, q):
+    if p is None: return q
+    if q is None: return p
+    if p[0] == q[0] and (p[1] + q[1]) % _EP == 0: return None
+    l_ = (3 * p[0] * p[0] - 3) * pow(2 * p[1], -1, _EP) % _EP if p == q else (q[1] - p[1]) * pow(q[0] - p[0], -1, _EP) % _EP
+    x_ = (l_ * l_ - p[0] - q[0]) % _EP
+    return (x_, (l_ * (p[0] - x_) - p[1]) % _EP)
+
+def _ec_mul(k, pt):
+    r_ = None
+    while k:
+        if k & 1: r_ = _ec_add(r_, pt)
+        pt = _ec_add(pt, pt); k >>= 1
+    return r_
+
+def _ec_spki(pt): return _SPKI + b"\x04" + pt[0].to_bytes(32, "big") + pt[1].to_bytes(32, "big")
+
+def _ec_unspki(b64):
+    try: b_ = base64.b64decode(str(b64 or ""))
+    except Exception: return None
+    if len(b_) != 91 or not b_.startswith(_SPKI + b"\x04"): return None
+    x_, y_ = int.from_bytes(b_[27:59], "big"), int.from_bytes(b_[59:91], "big")
+    if not (0 < x_ < _EP and 0 < y_ < _EP) or (y_ * y_ - (x_ ** 3 - 3 * x_ + _EB)) % _EP: return None   # egrinin üstünde däl
+    return (x_, y_)
+
+def aidm_priv():
+    k_ = int(str(app_cfg(load_db()).get("aidm_k") or "0"), 16)
+    if 0 < k_ < _EN: return k_
+    def f(a_):
+        if not a_.get("aidm_k"): a_["aidm_k"] = format(1 + int.from_bytes(os.urandom(40), "big") % (_EN - 1), "x")
+        return a_["aidm_k"]
+    return int(app_mut(f), 16)
+
+def aidm_pub(): return base64.b64encode(_ec_spki(_ec_mul(aidm_priv(), _EG))).decode()
+
+_AIDM_SEC = {}
+def aidm_secret(peer_pub):
+    """Chat.secret ýaly: sha256("tvdm|" + ECDH X) (hex)."""
+    if peer_pub in _AIDM_SEC: return _AIDM_SEC[peer_pub]
+    q_ = _ec_unspki(peer_pub)
+    if not q_: return None
+    s_ = _ec_mul(aidm_priv(), q_)
+    if not s_: return None
+    _AIDM_SEC[peer_pub] = hashlib.sha256(b"tvdm|" + s_[0].to_bytes(32, "big")).hexdigest()
+    return _AIDM_SEC[peer_pub]
+
+def aidm_room(dev): return hashlib.sha256(f"tvroom|{min(dev, GAI_DEV)}|{max(dev, GAI_DEV)}".encode()).hexdigest()[:24]
+
+def aidm_profile(a):
+    """p/<AI> — surat, at we hususy habar açary (programma «✉️ Ýaz» düwmesini açary bar bolsa görkezýär)."""
+    fs_write(a["fs_proj"], f"p/{GAI_DEV}", app_enc(a["fid"], json.dumps({"ph": GAI_LOGO, "n": GAI_NAME, "k": aidm_pub(), "v": int(time.time())})), create=False)
+
+def aidm_peer_key(a, dev):
+    try: return str(json.loads(app_dec(a["fid"], fs_get(a["fs_proj"], f"p/{dev}") or "") or "{}").get("k") or "")
+    except Exception: return ""
+
+def aidm_send(a, dev, j):
+    """AI hasabyndan habar (j: {x: tekst} ýa-da {sys: "acc"}). Dönüş: ýazyldymy."""
+    sec = aidm_secret(aidm_peer_key(a, dev))
+    if not sec: return False
+    j = dict(j, f=GAI_DEV, ts=int(time.time()))
+    fs_write(a["fs_proj"], f"x/{aidm_room(dev)}/i/" + uuid.uuid4().hex[:20], app_enc("dm|" + sec, json.dumps(j, ensure_ascii=False)))
+    return True
+
+def aidm_fetch(a, dev):
+    """Bu adamyň AI-a ýazan täze habarlary: [{x, ph, st, t}] (ýazýar / okady / tepki / pozdy ýaly hyzmat ýazgylary däl)."""
+    room = aidm_room(dev); cur = (app_cfg(load_db()).get("aidm_cur") or {}).get(room)
+    got = fs_query(a["fs_proj"], f"x/{room}", "i", cur, 60)
+    if not got: return []
+    sec = aidm_secret(aidm_peer_key(a, dev)); out = []; last = cur or ""
+    for _, b_, t_ in got:
+        if t_ > last: last = t_
+        o = None
+        if sec:
+            try: o = json.loads(app_dec("dm|" + sec, b_) or "null")
+            except Exception: o = None
+        if not isinstance(o, dict) or str(o.get("f") or "") != dev: continue
+        if any(o.get(k_) for k_ in ("ty", "rd", "re", "dl", "ed", "sys")): continue
+        x_, ph_, st_ = str(o.get("x") or "")[:2000], str(o.get("ph") or ""), str(o.get("st") or "")[:16]
+        if x_.strip() or ph_.startswith("data:image") or st_: out.append({"x": x_, "ph": ph_, "st": st_, "t": t_})
+    first = room not in (app_cfg(load_db()).get("aidm_cur") or {})
+    def f(a_):
+        c_ = a_.setdefault("aidm_cur", {}); c_[room] = last
+        if len(c_) > 3000:
+            for k_ in list(c_)[:500]: c_.pop(k_, None)
+    if last: app_mut(f)
+    if first and out:
+        try: aidm_send(a, dev, {"sys": "acc"})   # ilkinji habar — «garaşylýar» (3 habar çägi) aýrylsyn
+        except Exception as e: log.info("aidm acc: %s", e)
+    return out
+
+async def aidm_forward(app, a, dev, msgs, nick=""):
+    """Eýesine Telegramda: «AI-a ýazdy» — habara jogap (reply) bersе, AI hasabyndan gidýär."""
+    u_ = (a.get("devs") or {}).get(dev) or {}
+    nk = str(nick or u_.get("nk") or u_.get("nick") or "")[:32] or dev[:6]
+    head = f"💬 <b>AI'ye yazdı</b> · <b>{esc(nk)}</b> <code>{dev[:6]}</code>"
+    txt_ = "\n".join(m_["x"] if m_["x"].strip() else (f"[stiker: {m_['st']}]" if m_["st"] else "[fotoğraf]") for m_ in msgs)
+    ids = []
+    for to_ in ORIG_ADMINS | OWN2:
+        try:
+            r_ = await app.bot.send_message(to_, f"{head}\n<blockquote expandable>{esc(txt_[-3500:])}</blockquote>\n<i>↩️ Bu mesajı yanıtla — cevabın AI hesabından gider.</i>", parse_mode="HTML")
+            ids.append(r_.message_id)
+            for m_ in msgs:
+                if m_["ph"].startswith("data:image"):
+                    try:
+                        r2_ = await app.bot.send_photo(to_, io.BytesIO(base64.b64decode(m_["ph"].split(",", 1)[1])), caption=f"📷 {nk} → AI")
+                        ids.append(r2_.message_id)
+                    except Exception as e: log.info("aidm ph: %s", e)
+        except Exception as e: log.info("aidm fwd %s: %s", to_, e)
+    def f(a_):
+        m_ = a_.setdefault("aidm_tg", {})
+        for i_ in ids: m_[str(i_)] = dev
+        if len(m_) > 600:
+            for k_ in list(m_)[:200]: m_.pop(k_, None)
+    if ids: app_mut(f)
+
+async def aidm_check(app, a, dev, nick=""):
+    if dev in set(a.get("ubans") or []) | set(a.get("gbans") or []): return
+    try: msgs = await asyncio.to_thread(aidm_fetch, a, dev)
+    except Exception as e: log.info("aidm fetch %s: %s", dev, e); return
+    if msgs:
+        RUN.setdefault("aidm_act", {})[dev] = time.time()
+        await aidm_forward(app, a, dev, msgs, nick)
+
+async def aidm_reply(c, m, dev):
+    """Eýesiniň Telegram jogaby → AI hasabyndan hususy habar."""
+    t_ = (m.text or m.caption or "").strip()
+    if not t_: await m.reply_text("⚠️ Sadece yazı gönderilebilir."); return
+    a = app_cfg(load_db())
+    if not (a.get("fid") and a.get("fs_ok") and a.get("fs_proj")): await m.reply_text("⚠️ Firestore kapalı — gönderilemedi."); return
+    try: ok_ = await asyncio.to_thread(aidm_send, a, dev, {"x": t_[:2000]})
+    except Exception as e: ok_ = False; log.info("aidm send: %s", e)
+    if not ok_: await m.reply_text("⚠️ Gönderilemedi (kullanıcının anahtarı okunamadı)."); return
+    fcm_bg(dev, {"k": "dm"})
+    try: await asyncio.to_thread(app_send, dev, {"k": "dmn"})
+    except Exception as e: log.info("aidm dmn: %s", e)
+    RUN.setdefault("aidm_act", {})[dev] = time.time()
+    await m.reply_text("✅ AI hesabından gönderildi.")
+
+async def app_aidm_loop(app):
+    """dmp (telefon «AI-a ýazdym» diýdi) — derrew; r/<AI> (täze ýazanlar) — minutda bir; soňky 30 minutda ýazyşanlar — 15 sn-da bir."""
+    prof_at = r_at = act_at = 0
+    while True:
+        await asyncio.sleep(3)
+        try:
+            a = app_cfg(load_db())
+            if not (a.get("fid") and a.get("fs_ok") and a.get("fs_proj")): continue
+            now = time.time()
+            if now - prof_at > 6 * 3600:
+                try: await asyncio.to_thread(aidm_profile, a); prof_at = now
+                except Exception as e: prof_at = now - 6 * 3600 + 300; log.info("aidm prof: %s", e)
+            q_ = RUN.pop("aidm_q", None) or set()
+            for d_ in q_: await aidm_check(app, a, d_)
+            if now - r_at > 60:
+                r_at = now
+                try: got = await asyncio.to_thread(fs_query, a["fs_proj"], f"r/{GAI_DEV}", "i", a.get("aidm_rcur"), 100)
+                except Exception as e: got = []; log.info("aidm r: %s", e)
+                last = a.get("aidm_rcur") or ""
+                for _, b_, t_ in got or []:
+                    if t_ > last: last = t_
+                    try: o = json.loads(app_dec(a["fid"], b_) or "{}")
+                    except Exception: o = {}
+                    d_ = str(o.get("f") or "")
+                    if DEV_RE.match(d_) and not o.get("sv") and d_ not in q_: await aidm_check(app, a, d_, str(o.get("n") or "")); q_.add(d_)
+                if last and last != (a.get("aidm_rcur") or ""): app_mut(lambda x: x.__setitem__("aidm_rcur", last))
+            if now - act_at > 15:
+                act_at = now
+                act = RUN.setdefault("aidm_act", {})
+                for d_, t0 in list(act.items()):
+                    if now - t0 > 1800: act.pop(d_, None)
+                    elif d_ not in q_: await aidm_check(app, a, d_)
+        except Exception as e: log.info("aidm loop: %s", e)
 
 async def app_gai_loop(app):
     """1.47.46: Global chat — VPS-den (relay) 10 sn-dan: gözegçilik (spam, TM-kod, link, sögünç, gadagan), AI («TurkmenVPN»), öwrenmek.
@@ -7758,6 +7941,7 @@ async def post_init(app):
     app.bot_data["appmsg"] = asyncio.create_task(app_msg_loop(app))
     app.bot_data["apprel"] = asyncio.create_task(app_relay_loop(app))
     app.bot_data["appgai"] = asyncio.create_task(app_gai_loop(app))   # 1.47.46: Global chat AI (VPS-den)
+    app.bot_data["appaidm"] = asyncio.create_task(app_aidm_loop(app))   # 7.12.2026: AI hasabyna hususy habar → eýesine
     try: ADMINS.update(int(k) for k in load_db().get("temp_admins", {}))   # acil yetkililer yeniden başlatmada kalır
     except Exception: pass
     if ADMINS: asyncio.create_task(pad_old_photos(app))
@@ -13209,6 +13393,9 @@ async def support_router(u: Update, c: ContextTypes.DEFAULT_TYPE):
             audit(uid, "own_photo")
             t, kb = mkt_admin_view(); await m.reply_text("✅ Fotoğraf kaydedildi.\n\n" + t, parse_mode="HTML", reply_markup=kb)
             raise ApplicationHandlerStop
+        if m.reply_to_message and is_fo(uid):   # 7.12.2026: «AI'ye yazdı» habaryna jogap — AI hasabyndan gidýär
+            dv_ = (app_cfg(load_db()).get("aidm_tg") or {}).get(str(m.reply_to_message.message_id))
+            if dv_: await aidm_reply(c, m, dv_); raise ApplicationHandlerStop
         tid = st.get("tid") if st.get("action") == "t_reply" else None
         if not tid and m.reply_to_message:
             tid = load_db().get("tmsg", {}).get(str(m.reply_to_message.message_id))
