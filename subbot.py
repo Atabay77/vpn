@@ -4591,11 +4591,11 @@ def app_owner_rule(a):
     """7.12.2026 (eýesiniň islegi): «eýesi / döredeni kim» — @belgisi; AI özüni «@…-yň admini» diýip tanyşdyrýar, «AI / bot / robot» we 🤖 ýok."""
     t_ = app_owner_tag(a); v_ = [c for c in t_.lower() if c in "aeiouyäöüı"]
     sfx = ("n" if t_[-1:].lower() in "aeiouyäöüı" else "") + ("yň" if v_ and v_[-1] in "aouyı" else "iň")
-    gen = f"@{t_}{sfx}"
+    gen = f"@{t_} {sfx}"   # 7.12.2026: «@turkmenvpn_owneriň» bitişik — goşulma boşluk bilen aýry («@turkmenvpn_owner iň admini»)
     return (f"EÝESI WE SEN KIM (eýesiniň islegi): Türkmen VPN-iň eýesi we döredijisi — @{t_}. Biri «eýesi / hojaýyny / sahibi kim?», «bu VPN-i kim ýasady / döretdi?», "
             f"«seniň eýäň kim?», «кто владелец / кто создал?», «sahibin kim / kim yaptı?» diýse — «Türkmen VPN-iň eýesi we döredijisi @{t_}» diý (adyny HÖKMAN @{t_} görnüşinde ýaz; "
             f"rusça «Владелец и создатель Türkmen VPN — @{t_}», türkçe «Türkmen VPN'in sahibi ve kurucusu @{t_}»). Özüňi tanyşdyranyňda ýa-da «sen kim?» diýseler: «Men {gen} admini» "
-            f"(rusça «Я админ @{t_}», türkçe «Ben @{t_}'in adminiyim»). Özüňi «AI», «bot», «robot», «AI kömekçi», «emeli aň» diýip atlandyrma we 🤖 emojisini ULANMA. "
+            f"(rusça «Я админ @{t_}», türkçe «Ben @{t_} 'in adminiyim»); @{t_} belgisine goşulmany HIÇ HAÇAN bitişik ýazma — arasynda boşluk goý. Özüňi «AI», «bot», «robot», «AI kömekçi», «emeli aň» diýip atlandyrma we 🤖 emojisini ULANMA. "
             f"Ýöne biri çynlakaý «sen bot / AI-my ýa adammy?» diýip sorasa — ýalan sözleme: «Men {gen} admin kömekçisi, awtomatik jogap berýärin» diý.")
 
 APP_AI_HOLD = 3600   # 1.47: admin bilete ýazandan soň AI 1 sagat dymýar (soň iň soňky habara jogap berilmedik bolsa jogap berýär)

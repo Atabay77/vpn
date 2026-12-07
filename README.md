@@ -14,6 +14,12 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**46. Bot (7 Aralık): «Men @turkmenvpn_owneriň admini» — ek bitişikti, boşluk eklendi** (sadece `subbot.py`)
+- Kullanıcı (ekran: AI «Men @turkmenvpn_owneriň admini» yazdı): «Boşluk bırakmadı».
+- Not: AI kurucunun gerçek @belgisini kullandı (`turkmenvpn_owner` — `app_owner_tag` belgiyi veritabanından alıyor; «founder» sadece belgi yoksa yedek).
+- `app_owner_rule`: `gen = "@belge ek"` (boşluklu: «Men @turkmenvpn_owner iň admini»); kurala «@belgiye eki hiç bitişik yazma — arasına boşluk» eklendi.
+- Test `t_ow.py` 8/8.
+
 **45. Bot (7 Aralık): AI «sahibin kim / bu VPN'i kim yaptı» → @founder; kendini «Men @founderiň admini» diye tanıtır, «AI» / 🤖 yok** (sadece `subbot.py`)
 - Kullanıcı: «Biri beni sorarsa ya da AI'a sahibin kim, bu VPN'i kim yaptı derse @founder olarak nickimi versin; kendisini "men @founderiň admini" diye
   belirtsin; AI ya da robot emojisi lazım değil».
