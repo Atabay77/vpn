@@ -14,6 +14,13 @@ En yeni kayıt en üstte.
 
 ### 7 Aralık 2026 — oturum `claude/inceleme-aagn5q`
 
+**56. Bot: kurucunun «/» menüsüne önemli komutlar** (sadece `subbot.py`)
+- Kullanıcı (ekran görüntüsü: «/» yazınca sadece /start, /id çıkıyor): «önemli komutları hızlı yazmak için buraya ekle».
+- `FO_CMDS` + `fo_cmds()`: bot açılınca her kurucuya (asıl + Owner 2) kendi sohbetine özel liste (`BotCommandScopeChat`):
+  /taze, /vpn, /olcum, /aiban, /chathiz, /synaglar, /tazelenme, /start, /id. Diğer kullanıcılar eskisi gibi sadece /start, /id görür.
+  `/owner2` ile eklenen / kaldırılan kişinin menüsü de hemen güncellenir.
+- Kontrol: sahte bot ile çağrılar doğru (set / delete), bütün komutlar kayıtlı, adlar Telegram kuralına uygun.
+
 **55. AI düzeltmesi: «Final» sadece 1.47.92 için** (sadece `subbot.py` + CLAUDE.md)
 - Kullanıcı: «AI'ın sadece 1.47.92'ye final demesi yeterli, ondan sonra yine aynı şekilde yeni sürümler hakkında konuşabilir; final yazısı
   sadece kullanıcıları sinirlendirmemek için (günde 3 güncelleme gelince uygulamayı siliyorlar)».

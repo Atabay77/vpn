@@ -7768,6 +7768,18 @@ async def post_init(app):
         from telegram import BotCommand
         await app.bot.set_my_commands([BotCommand("start", "Ana menü"), BotCommand("id", "Telegram ID'n")])
     except Exception as e: log.warning("commands: %s", e)
+    for fo_ in ORIG_ADMINS | OWN2: await fo_cmds(app.bot, fo_)
+
+# 7.12.2026: kurucunun Telegram'daki «/» menüsü (komut yazarken çıkan liste) — önemli komutlar hızlı yazılsın; sadece kurucular görür
+FO_CMDS = [("taze", "Yeni sürümü yayınla (VPS'teki APK)"), ("vpn", "Bütün komutlar"), ("olcum", "Telefonların ms ölçümü"),
+           ("aiban", "AI'nın susturdukları"), ("chathiz", "Global chat gecikmesi"), ("synaglar", "Deneme Premium alanlar"),
+           ("tazelenme", "Zorunlu güncelleme durumu"), ("start", "Ana menü"), ("id", "Telegram ID'n")]
+async def fo_cmds(bot, uid, on=True):
+    try:
+        from telegram import BotCommand, BotCommandScopeChat
+        if on: await bot.set_my_commands([BotCommand(k, d) for k, d in FO_CMDS], scope=BotCommandScopeChat(uid))
+        else: await bot.delete_my_commands(scope=BotCommandScopeChat(uid))
+    except Exception as e: log.info("fo cmds %s: %s", uid, e)   # kurucu botu hiç açmadıysa «chat not found» — sorun değil
 
 
 # ───────── MENÜLER ─────────
@@ -9331,6 +9343,7 @@ async def cmd_owner2(u: Update, c: ContextTypes.DEFAULT_TYPE):
         await asyncio.to_thread(mutate, f)
         if on_: OWN2.add(t_); ADMINS.add(t_)
         else: OWN2.discard(t_); ADMINS.discard(t_)
+        await fo_cmds(c.bot, t_, on_)   # 7.12.2026: «/» menüsü
         audit(uid, f"owner2 {'+' if on_ else '-'}{t_}")
         await c.bot.send_message(uid, f"✅ Owner 2 {'eklendi' if on_ else 'kaldırıldı'}: <code>{t_}</code>", parse_mode="HTML"); return
     await c.bot.send_message(uid, "👑 <b>Owner 2</b> (Telegram)\n<blockquote>" + ("\n".join(f"<code>{x}</code>" for x in sorted(OWN2)) or "— yok") +
