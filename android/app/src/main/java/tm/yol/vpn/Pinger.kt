@@ -22,6 +22,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 object Pinger {
     const val HOST = "www.gstatic.com"; const val PATH = "/generate_204"
     private val busy = AtomicBoolean(false)
+    /** 1.47.92: häzir näçe ölçeg barýar — fondaky täzelenme ýüklemesi şol wagt saklanýar (Türkmen haty dykylmasyn, ms ýoýulmasyn). */
+    val act = java.util.concurrent.atomic.AtomicInteger(0)
     /** 1.47.87: birikme üçin serwer saýlanýar — fondaky doly barlag (runFull, ~1 minut, 23 serwer) ýol berýär. Öň şol wagt birikmezden öňki
      *  barlag «meşgul» bolup geçilýärdi: köp ulanylýan kodlar synanylmaýardy, ping-i çalt serwere BARLAGSYZ birikilýärdi («hiç zat açylmady»). */
     private val urgentN = java.util.concurrent.atomic.AtomicInteger(0); private val mine = ThreadLocal<Boolean>()
@@ -231,6 +233,7 @@ object Pinger {
         if (list.isEmpty()) return emptyMap()
         if (yieldNow() || !busy.compareAndSet(false, true)) return null
         val res = ConcurrentHashMap<String, Full>(); var core: libv2ray.CoreController? = null; val over = AtomicBoolean(false)
+        act.incrementAndGet()
         try {
             val ports = freePorts(list.size * STRIDE)
             val (cfg, used) = config(list, ports, full = true)
@@ -256,7 +259,7 @@ object Pinger {
             over.set(true); pool.shutdownNow()
             return res
         } catch (e: Throwable) { return if (res.isEmpty()) null else res
-        } finally { runCatching { core?.stopLoop() }; busy.set(false) }
+        } finally { runCatching { core?.stopLoop() }; busy.set(false); act.decrementAndGet() }
     }
 
     private fun freePorts(n: Int): IntArray {
@@ -276,6 +279,7 @@ object Pinger {
         val res = ConcurrentHashMap<String, Long>()
         var core: libv2ray.CoreController? = null
         var started = false
+        act.incrementAndGet()
         try {
             val ports = freePorts(list.size)
             val (cfg, used) = config(list, ports, host)
@@ -333,6 +337,7 @@ object Pinger {
         } finally {
             runCatching { core?.stopLoop() }
             if (excl) busy.set(false)
+            act.decrementAndGet()
         }
     }
 }

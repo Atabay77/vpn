@@ -639,7 +639,6 @@ class Svc : VpnService() {
         if (intent?.action == STOP) { stop(); return START_NOT_STICKY }
         if (Lic.banned(this)) { stop(); return START_NOT_STICKY }   // 1.47.21: gadagan — VPN asla açylmaýar (Tile / awtomatik hem)
         foreground()
-        if (Upd.busy(this)) { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); return START_NOT_STICKY }   // güncelleme bitene kadar VPN açılmaz
         val reconnect = State.now == State.ON && Lic.start(this) > 0   // sunucu değiştirmek süreyi sıfırlamaz
         if (!reconnect) Lic.setStart(this, 0)
         want = true

@@ -15,6 +15,11 @@
         <package android:name="com.google.android.gms" />
         <!-- 1.47: köne programma (göçmek üçin) -->
         <package android:name="tm.yol.vpn" />
+        <!-- 1.47.92: Telegram programmalary (Telegram, iMe, AyuGram…) — kanal saýlawy -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="tg" />
+        </intent>
     </queries>
 
     <application

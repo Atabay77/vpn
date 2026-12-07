@@ -14,6 +14,32 @@ En yeni kayıt en üstte.
 
 ### 7 Aralık 2026 — oturum `claude/inceleme-aagn5q`
 
+**53. APK 1.47.92: yeni sürüm arka planda sessiz iner; Telegram kanal penceresi; başlıkta nişan–Telegram çakışması**
+- Kullanıcı: «herkes sürekli güncelleme geliyor diye şikayet ediyor … arka planda telefon kendisi indirsin, bitince güncelle seçeneği gelsin,
+  indirme sadece Sazlamalar'da görünsün, bildirim olmasın»; ekran görüntüsündeki Telegram düğmesi ile «Rowaýat 15» nişanının çakışması;
+  «telegram butonuna basınca kanal ismi çıksın, ona basınca Telegram / iMe / AyuGram — ne kullanıyorsa — seçip girsin».
+- Eski akış: «Birik»e basınca «VPN için yeni sürümü indirmelisiniz — indireyim mi?»; ~36 MB, TM'de ~30 KB/s → 15–20 dk ve bu sürede VPN AÇILMIYORDU
+  (`Upd.busy` hem `Main.connect` hem `Svc.onStartCommand`'da engelliyordu); bitince / hata olunca bildirim + mesaj; UpdJob 3 saatte bir bildirim.
+- Yeni (`Upd.auto`): yeni sürüm görülünce (açılışta, 2 dakikada bir, UpdJob 3 saatte bir) sormadan iner; bildirim yok (`notify` / `notifyNew` silindi),
+  hata / yavaş internet mesajı yok — sonra kaldığı yerden devam eder (Range). İndirme sırasında VPN normal çalışır (engeller kaldırıldı, VPN durdurulmaz).
+  Ping ölçümü / bağlanma sürerken indirme bekler (`Pinger.act` sayacı, en çok 3 dk) — CLAUDE.md'deki «TM hattı tıkanır» kuralı yüzünden.
+  İlerleme sadece Sazlamalar → «Täze wersiýa» satırında («Ýüklenýär… 45%»). Ana sayfa bandı, profil uyarısı, «Habarlar»'daki otomatik
+  «täze wersiýa» haberi indirme BİTİNCE görünür (`state().upd` artık sadece hazır sürüm).
+- İnince bir kez «Täze wersiýa X taýýar. Täzeläýinmi?» (Täzele / Soňra). Zorunluluk korundu ama artık bekleme yok: dosya hazırsa «Birik»e basınca
+  «Täzele» sorulur (eskisi gibi güncellemeden VPN yok); dosya henüz inmiyorsa normal bağlanır. `/tazelenme site` modu eskisi gibi (uygulama içinde inmez).
+  Güvenlik: «Täzele»ye 3 kez basılıp hâlâ kurulmadıysa (dosya bozuk olabilir) dosya silinir, yeniden iner ve bu arada VPN'e izin verilir
+  (`Upd.tries` / `Upd.drop`) — bozuk dosya kullanıcıyı VPN'siz bırakmasın.
+- Telegram: düğme artık önce pencere açar (kanal adı `@TurkmenVPN_Channel`, botun `#tvtg` linkinden); basınca `NB.openTg` → `tg://resolve?domain=…`
+  ile sistem seçicisi (birden fazla Telegram programı varsa seçim, bir taneyse direkt, hiç yoksa tarayıcı). `https://t.me` seçicide Android 12+'da
+  sadece doğrulanmış programı gösterdiği için `tg://` kullanıldı; manifest `<queries>`'e `tg` şeması eklendi.
+- Çakışma: Playwright ile ölçüldü — Telegram düğmesinin sağ kenarı gizleme modunda 240, nişan kutusu 239'dan başlıyordu (çakışıyor). Ana sayfa
+  nişan kutusuna `max-width: calc(246px - dgW)` → her dilde/modda arada ≥ 6 px; uzun adlar («Beýik ussat», «Грандмастер») «…» ile kısalır.
+- Küçük: Sazlamalar'daki «Häzirki wersiýa 1.14» sabit yazısı gerçek sürümü gösteriyor; SSS a5 (güncelleme nasıl) 3 dilde yeni akışa göre.
+- Test: `UpdNotifyTest.autoSilent` (yerel HTTP sunucudan iner, bildirim 0, site modunda / ölçüm sırasında başlamaz, inen tekrar inmez).
+- Bot `APP_AI_RULES`: 1.47.92 maddesi, «iň täze wersiýa 1.47.92», SSS'ye «täzelenme haçan / ýüklenenok» cevabı; otomatik haber metni yeni akışa uygun.
+- Not: 1.47.92'nin kendisi eski yolla gelir (1.47.91 kullanıcıları «Hawa» ile indirir); sessiz indirme 1.47.93'ten itibaren işler.
+  Sessiz indirme mobil veriyi de sormadan kullanır (~36 MB).
+
 **52. Bot (7 Aralık): «Premium'u yok ama Premium sunucu kullanıyor» spamı — yanlış alarm** (sadece `subbot.py`)
 - Kullanıcı: 19:25–19:31 arası ~15 uyarı, hepsi aynı sunucu `199.232.175.52:443 👑 Drive …`, farklı telefonlar ve sürümler (1.47.51 … 1.47.91),
   çoğu «ms ölçtü». Yeni çıkan 1.47.91 bile var → mod değil. Her birine otomatik olarak deneme / hediye / davet ödülü kapatılmıştı.

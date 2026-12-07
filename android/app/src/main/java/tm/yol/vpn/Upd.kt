@@ -1,24 +1,18 @@
 package tm.yol.vpn
 
 import android.app.DownloadManager
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import java.io.File
 
 /**
- * Yeni sürüm: Android'in indirme yöneticisiyle arka planda iner (uygulama kapansa da sürer),
- * inen dosya saklanır (tekrar indirilmez), sistemin kendi yükleyicisiyle kurulur.
- * İndirme sürerken VPN açılamaz.
+ * Yeni sürüm: programmanyň özi arka fonda iner, inen dosya saklanır (tekrar indirilmez), sistemin kendi yükleyicisiyle kurulur.
+ * 1.47.92: sessiz — kullanıcı sormadan, bildirimsiz iner (ilerleme yalnız Sazlamalar'da); VPN'i engellemez; ölçüm sırasında durur.
+ * İnince programda «Täzele» çıkar.
  */
 object Upd {
     private fun abi() = if (Build.SUPPORTED_ABIS.any { it == "arm64-v8a" }) "64" else "32"
@@ -32,8 +26,6 @@ object Upd {
 
     /** 1.44.3: täze wersiýa göni salgydan (meselem öz VPS) — «#tvul: wersiýa http://…»; Drive gerek däl. */
     fun isLink(f: String) = f.startsWith("http://") || f.startsWith("https://")
-    /** 1.44.3: salgydan ýükläp bolmady (salgy işlemeýär) — bu wersiýa üçin VPN-e birikmek gadagan edilmeýär. */
-    @Volatile var linkFail: String? = null
 
     fun newer(a: String, b: String): Boolean {
         val x = a.split('.').map { it.toIntOrNull() ?: 0 }; val y = b.split('.').map { it.toIntOrNull() ?: 0 }
@@ -52,7 +44,7 @@ object Upd {
     @Volatile private var th: Thread? = null
     @Volatile private var st = Info(DownloadManager.STATUS_PENDING, 0, 0, 0)
 
-    /** Ýükleme dowam edýärmi (VPN bu sırada açılmaz). */
+    /** Ýükleme dowam edýärmi. */
     fun busy(ctx: Context): Boolean = th?.isAlive == true
 
     class Info(val status: Int, val reason: Int, val done: Long, val total: Long) {
@@ -97,11 +89,45 @@ object Upd {
         return false
     }
 
+    /** 1.47.92: serwer ölçegi / birikme barýarka ýükleme garaşýar (30 KB/s hat dykylmasyn, ms ýoýulmasyn; iň köp 3 minut). */
+    private fun pause() {
+        val t0 = System.currentTimeMillis()
+        while ((Pinger.act.get() > 0 || State.now == State.WAIT) && System.currentTimeMillis() - t0 < 180_000L) Thread.sleep(500)
+    }
+
+    /**
+     * 1.47.92: täze wersiýa sessiz ýüklenýär — soralmaýar, bildiriş ýok, VPN işläp dur. Programma açylanda / UpdJob (3 sagatda bir) çagyrýar;
+     * kesilse indiki gezek galan ýerinden dowam edýär. «/tazelenme site» bolsa programmanyň içinde ýüklenmeýär.
+     */
+    fun auto(ctx: Context): Boolean {
+        if (Sub.updSite || busy(ctx)) return false
+        val cur = Msg.ver(ctx)
+        val u = available(cur) ?: return false
+        if (ready(ctx, u.first)) return false
+        if (Pinger.act.get() > 0 || State.warming()) return false   // açylyşdaky ölçeg gutarsyn
+        clean(ctx, cur, u.first)
+        start(ctx, u.first, u.second)
+        return true
+    }
+
+    /** 1.47.92: «Täzele» basylan sany (wersiýa üçin) — 3 gezek gurnalmasa faýl zaýa diýip pozulýar (zorunly täzelenme VPN-i hemişelik ýapmasyn). */
+    fun tries(ctx: Context, ver: String) = if (p(ctx).getString("insV", "") == ver) p(ctx).getInt("insN", 0) else 0
+    fun tried(ctx: Context, ver: String) { p(ctx).edit().putString("insV", ver).putInt("insN", tries(ctx, ver) + 1).apply() }
+    fun drop(ctx: Context) {
+        val v = p(ctx).getString("dlv", null) ?: return
+        file(ctx, v).delete(); part(ctx, v).delete()
+        p(ctx).edit().remove("dlv").remove("dlok").remove("insV").remove("insN").apply()
+    }
+
+    /** UpdJob: ýükleme gutarýança garaşýar (iş öňünden gutarsa proses ýapylyp ýükleme ölýär). */
+    fun join() { runCatching { th?.join() } }
+
     private fun download(ctx: Context, ver: String, fid: String) {
         val tmp = part(ctx, ver); val out = file(ctx, ver)
         var lastErr = 0
         for (attempt in 0 until 6) {
             val r = runCatching {
+                pause()
                 val have = if (tmp.exists()) tmp.length() else 0L
                 val c = java.net.URL(if (isLink(fid)) fid else Sub.fileUrl(fid)).openConnection() as java.net.HttpURLConnection
                 c.instanceFollowRedirects = true
@@ -115,7 +141,7 @@ object Upd {
                 st = Info(DownloadManager.STATUS_RUNNING, 0, done, total)
                 c.inputStream.use { i -> java.io.FileOutputStream(tmp, append).use { o ->
                     val buf = ByteArray(64 * 1024)
-                    while (true) { val n = i.read(buf); if (n < 0) break; o.write(buf, 0, n); done += n; st = Info(DownloadManager.STATUS_RUNNING, 0, done, total) }
+                    while (true) { pause(); val n = i.read(buf); if (n < 0) break; o.write(buf, 0, n); done += n; st = Info(DownloadManager.STATUS_RUNNING, 0, done, total) }
                 } }
                 c.disconnect()
                 if (total > 0 && done < total) return@runCatching false
@@ -124,14 +150,12 @@ object Upd {
                 true
             }.getOrDefault(false)
             if (r) {
-                st = Info(DownloadManager.STATUS_SUCCESSFUL, 0, out.length(), out.length())
-                notify(ctx, t("Täze wersiýa ýüklendi. Gurnamak üçin basyň", "Новая версия загружена. Нажмите, чтобы установить", "Yeni sürüm indirildi. Kurmak için dokunun"), true)
+                st = Info(DownloadManager.STATUS_SUCCESSFUL, 0, out.length(), out.length())   // 1.47.92: bildiriş ýok — programmada «Täzele» çykýar
                 return
             }
             if (lastErr == 403 || lastErr == 404) break
             runCatching { Thread.sleep(3000L * (attempt + 1)) }
         }
-        if (isLink(fid)) linkFail = ver
         st = Info(DownloadManager.STATUS_FAILED, lastErr, st.done, st.total)
     }
 
@@ -146,56 +170,6 @@ object Upd {
         val i = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { ctx.startActivity(i) }
-    }
-
-    fun onWifi(ctx: Context): Boolean = runCatching {
-        val cm = ctx.getSystemService(ConnectivityManager::class.java)
-        cm.getNetworkCapabilities(cm.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
-    }.getOrDefault(false)
-
-    /** Hata durumuna göre kullanıcıya gösterilecek yazı. */
-    fun errText(ctx: Context, reason: Int): String = when {
-        reason == 403 -> t("2-3 minutdan soň täzeden barlaň ýa-da başga VPN işledip täzeden barlaň",
-            "Повторите через 2-3 минуты или включите другой VPN и попробуйте снова",
-            "2-3 dakika sonra tekrar deneyin ya da başka bir VPN açıp tekrar deneyin")
-        onWifi(ctx) -> t("Internetiňiz ýuwaş işleýär. Mobil internetiňizi açyp täzelemäge synanyşyň",
-            "Интернет работает медленно. Включите мобильный интернет и попробуйте обновить",
-            "İnternetiniz yavaş. Mobil veriyi açıp güncellemeyi deneyin")
-        else -> t("Internetiňiz pes işleýär. Wi-Fi açyp ýa-da soňrak barlaň",
-            "Интернет слабый. Включите Wi-Fi или попробуйте позже",
-            "İnternetiniz zayıf. Wi-Fi açın ya da daha sonra deneyin")
-    }
-
-    fun notify(ctx: Context, text: String, tapInstall: Boolean) {
-        val nm = ctx.getSystemService(NotificationManager::class.java)
-        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel("u", "Täzelenme", NotificationManager.IMPORTANCE_DEFAULT))
-        val open = Intent(ctx, MainActivity::class.java).setAction(if (tapInstall) Main.INSTALL else Intent.ACTION_MAIN)
-        val pi = PendingIntent.getActivity(ctx, 9, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(ctx, "u") else Notification.Builder(ctx)
-        nm.notify(2, b.setSmallIcon(R.drawable.ic_notif).setContentTitle(ctx.getString(R.string.app_name))
-            .setContentText(text).setStyle(Notification.BigTextStyle().bigText(text)).setContentIntent(pi).setAutoCancel(true).build())
-    }
-
-    /**
-     * 1.47.21: täze wersiýa çykanda telefona bildiriş — programma ýapyk bolsa-da (UpdJob her 3 sagatda abunany barlaýar).
-     * Bir wersiýa üçin iň köp 3 gezek, 24 sagatda bir. Basanda turkmenvpn.ru açylýar.
-     */
-    fun notifyNew(ctx: Context) {
-        val u = available(Msg.ver(ctx)) ?: return
-        val p = p(ctx); val now = System.currentTimeMillis()
-        val n = if (p.getString("updNv", "") == u.first) p.getInt("updNn", 0) else 0
-        if (n >= 3 || (n > 0 && now - p.getLong("updNat", 0) < 24 * 3600_000L)) return
-        p.edit().putString("updNv", u.first).putInt("updNn", n + 1).putLong("updNat", now).apply()
-        val text = t("Täze wersiýa ${u.first} çykdy! Basyň — programmanyň içinde ýüklenýär.",   // 1.47.28: programmanyň içinde (VPS IP-sinden)
-            "Вышла новая версия ${u.first}! Нажмите — загрузится в приложении.",
-            "Yeni sürüm ${u.first} çıktı! Dokunun — uygulamanın içinde indirilir.")
-        val nm = ctx.getSystemService(NotificationManager::class.java)
-        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel("u", "Täzelenme", NotificationManager.IMPORTANCE_DEFAULT))
-        val pi = PendingIntent.getActivity(ctx, 10, Intent(ctx, MainActivity::class.java).setAction(Main.UPD).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(ctx, "u") else Notification.Builder(ctx)
-        runCatching { nm.notify(3, b.setSmallIcon(R.drawable.ic_notif).setContentTitle(ctx.getString(R.string.app_name))
-            .setContentText(text).setStyle(Notification.BigTextStyle().bigText(text)).setContentIntent(pi).setAutoCancel(true).build()) }
     }
 
     /** 1.47.21: 3 sagatda bir fon barlagy (telefon täzeden açylsa hem dowam edýär). */
@@ -213,11 +187,11 @@ object Upd {
     }
 }
 
-/** 1.47.21: fon barlagy — abuna faýlyny okaýar, täze wersiýa bar bolsa bildiriş. */
+/** 1.47.21: fon barlagy — abuna faýlyny okaýar; 1.47.92: täze wersiýa bar bolsa sessiz ýükleýär (bildiriş ýok). */
 class UpdJob : android.app.job.JobService() {
     override fun onStartJob(params: android.app.job.JobParameters): Boolean {
         Thread {
-            runCatching { State.app = applicationContext; Lang.init(this); Sub.load(this); Sub.refresh(this, 15_000); Upd.notifyNew(this) }
+            runCatching { State.app = applicationContext; Lang.init(this); Sub.load(this); Sub.refresh(this, 15_000); Upd.auto(this); Upd.join() }
             jobFinished(params, false)
         }.start()
         return true

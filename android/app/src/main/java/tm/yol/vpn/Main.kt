@@ -49,7 +49,6 @@ open class Main : Activity() {
     private var fromApp = false
     private var lastState = -1
     private var testing = false
-    private var slowShown = false
     private var fileCb: ValueCallback<Array<Uri>>? = null
     private val listener: () -> Unit = { onState() }
     // tizlik
@@ -104,7 +103,7 @@ open class Main : Activity() {
         }
         Sub.load(this)
         runCatching { Upd.clean(this, Msg.ver(this)) }   // gurnalan wersiýanyň (ýa-da könäniň) ýüklemesi galmasyn
-        Upd.schedule(this)   // 1.47.21: täze wersiýa bildirişi (programma ýapyk bolsa-da)
+        Upd.schedule(this)   // 1.47.21 / 1.47.92: fon barlagy — täze wersiýa sessiz ýüklenýär (programma ýapyk bolsa-da)
         if (b == null && State.now != State.ON && State.now != State.WAIT) State.selectSameAuto(this)
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 2)
         web.loadUrl("https://$HOST/index.html" + (if (intent?.action == CHAT) "#chat" else ""))
@@ -152,7 +151,7 @@ open class Main : Activity() {
     private fun handle(i: Intent?) {
         when (i?.action) {
             INSTALL -> Upd.install(this)
-            UPD -> askUpdate(false)   // 1.47.28: täze wersiýa bildirişi basyldy — programmanyň içinde ýüklemek
+            UPD -> askUpdate(false)   // 1.47.28: köne bildiriş (1.47.92-den bildiriş ýok)
             GO -> if (State.now != State.ON && State.now != State.WAIT) connect()
             CHAT -> push(JSONObject().put("k", "go").put("page", "chat"))
             GLOB -> push(JSONObject().put("k", "go").put("page", "global"))   // 1.47: @agzamak bildirişi
@@ -220,6 +219,7 @@ open class Main : Activity() {
                 measureLive()
             }
             autoPing()   // 1.47.31
+            if (android.os.SystemClock.elapsedRealtime() - updTry > 120_000L) { updTry = android.os.SystemClock.elapsedRealtime(); runCatching { Upd.auto(this@Main) } }   // 1.47.92: sessiz ýükleme (kesilse 2 minutdan dowam)
             watchDownload()
             h.postDelayed(this, 1000)
         }
@@ -256,7 +256,7 @@ open class Main : Activity() {
                 .put("ms", State.ms).put("left", if (left == null) -1 else left / 1000).put("kexp", if (exp == null) -1 else exp / 1000)
                 .put("nolim", exp == null && Lic.unlim(c)).put("sess", Sub.sess)
                 .put("dn", dRate).put("up", uRate).put("rxT", rxSum).put("txT", txSum).put("onAt", State.onAt)
-                .put("testing", testing).put("upd", upd?.first ?: "")
+                .put("testing", testing).put("upd", upd?.first?.takeIf { Sub.updSite || Upd.ready(c, it) } ?: "")   // 1.47.92: «täze wersiýa» diňe ýüklenip taýýar bolanda görünýär
                 .put("dl", if (q != null && q.status != DownloadManager.STATUS_SUCCESSFUL && q.status != DownloadManager.STATUS_FAILED) q.pct else -1)
                 .toString()
         }
@@ -414,6 +414,16 @@ open class Main : Activity() {
         @JavascriptInterface fun copy(t: String) = ui { runCatching { getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Türkmen VPN", t)) } }
         @JavascriptInterface fun share(t: String) = ui { runCatching { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), null)) } }
         @JavascriptInterface fun open(url: String) = ui { if (url.startsWith("https://") || url.startsWith("http://")) runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
+        /** 1.47.92: Telegram kanaly — telefondaky Telegram programmalaryndan saýlanýar (Telegram, iMe, AyuGram, Nekogram…). «tg://» salgysy:
+         *  Android 12+ «https://t.me» salgysyny diňe tassyklanan programma berýär (beýleki Telegram-lar saýlawda çykmaýar). Hiç biri ýok bolsa brauzerde. */
+        @JavascriptInterface fun openTg(url: String) = ui {
+            val m = Regex("^https://(?:t|telegram)\\.me/(?:(\\+|joinchat/)([A-Za-z0-9_\\-]+)|([A-Za-z0-9_]{3,64}))$").find(url) ?: run { openWeb(url); return@ui }
+            val tg = Uri.parse(if (m.groupValues[2].isNotEmpty()) "tg://join?invite=${m.groupValues[2]}" else "tg://resolve?domain=${m.groupValues[3]}")
+            val i = Intent(Intent.ACTION_VIEW, tg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val n = runCatching { packageManager.queryIntentActivities(i, 0).size }.getOrDefault(0)
+            val ok = runCatching { startActivity(if (n > 1) Intent.createChooser(i, t("Haýsy programmada açmaly?", "Открыть в приложении", "Hangi uygulamada açılsın?")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) else i); true }.getOrDefault(false)
+            if (!ok) openWeb(url)
+        }
         @JavascriptInterface fun mail(to: String) = ui { runCatching { startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$to"))) } }
         @JavascriptInterface fun toast(t: String) = ui { Toast.makeText(this@Main, t, Toast.LENGTH_SHORT).show() }
     }
@@ -438,10 +448,10 @@ open class Main : Activity() {
     private fun connect() {
         if (Msg.migNeed(this)) { push(JSONObject().put("k", "mig")); return }   // 1.47: ilki köne programmadan göçmek (hökmany)
         if (Lic.banned(this)) { push(JSONObject().put("k", "in").put("m", JSONObject().put("k", "uban").put("on", true))); return }   // 1.47.21: gadagan — VPN ýok
-        if (Upd.busy(this)) { toast(t("Täze wersiýa ýüklenýär, gutarýança garaşyň", "Идёт загрузка новой версии, подождите", "Yeni sürüm iniyor, bitene kadar bekleyin")); return }
-        Upd.available(Msg.ver(this))?.let { u ->   // 1.47.28: zorunlu täzelenme (öňki ýaly) — programmanyň içinde VPS IP-sinden ýüklenýär; salgy işlemese birikmäge rugsat
-            if (!(Upd.isLink(u.second) && Upd.linkFail == u.first) && siteShown != u.first) { askUpdate(true); return }   // 1.47.43: saýt açylandan soň birikmäge rugsat
-            toast(t("Täze wersiýany ýükläp bolmady — häzirki wersiýa bilen birigýär", "Не удалось загрузить новую версию — подключаемся текущей", "Yeni sürüm indirilemedi — mevcut sürümle bağlanılıyor"))
+        // 1.47.92: täze wersiýa arka fonda sessiz ýüklenýär — şol wagt VPN adaty işleýär; ýüklenip taýýar bolanda zorunly täzelenme (bir basyş, garaşmak ýok)
+        Upd.available(Msg.ver(this))?.let { u ->
+            if (!Sub.updSite && Upd.ready(this, u.first) && Upd.tries(this, u.first) >= 3) Upd.drop(this)   // 3 gezek gurnalmady (faýl zaýa?) — täzeden ýüklensin, VPN-e rugsat
+            if (if (Sub.updSite) siteShown != u.first else Upd.ready(this, u.first)) { askUpdate(true); return }   // 1.47.43: saýt açylandan soň birikmäge rugsat
         }
         if (State.now == State.OFF && State.warming() && !Lic.prem(this)) { toast(t("Birneme garaşyň — 1 minutdan täzeden synanyşyň", "Подождите немного — попробуйте через минуту", "Biraz bekleyin — 1 dakika sonra tekrar deneyin")); return }   // 1.47.9: açylyşdaky barlag gutarýança (1.47.81: Premium — garaşdyrylmaýar, ortaça ms bilen derrew)
         if (otherVpn()) toast(t("Telefonda başga VPN açyk — Türkmen VPN birikende ol öçýär", "В телефоне включён другой VPN — при подключении он отключится", "Telefonda başka VPN açık — bağlanınca o kapanır"))   // 1.47
@@ -500,23 +510,24 @@ open class Main : Activity() {
     }
 
     // ---------- täzelenme ----------
+    /** 1.47.92: täze wersiýa sessiz ýüklenýär (Upd.auto); bu ýerde diňe ýüklenip taýýar bolsa «Täzele» soralýar. vpn — «Birik» basylanda (zorunly). */
     private fun askUpdate(vpn: Boolean) {
         val u = Upd.available(Msg.ver(this)) ?: return
-        Upd.clean(this, Msg.ver(this), u.first)
-        // 1.47.17: täze wersiýa programmanyň içinden däl — turkmenvpn.ru saýtyndan ýüklenýär (VPN-siz açylýar)
-        // 1.47.28: öňki ýaly — programmanyň içinde ýüklenýär (VPS IP-sinden, VPN-siz); ýüklenmese saýt brauzerde açylýar
-        if (Upd.ready(this, u.first)) { installHint(); Upd.install(this, u.first); return }
         if (Sub.updSite) {   // 1.47.43: bot «/tazelenme site» — täze wersiýa saýtdan (brauzerde, Chrome ileri); programmanyň içinde ýüklenmeýär
             ask(t("Täze wersiýa ${u.first} bar. Ýükleme sahypasyny açaýynmy? (${Sub.site.removePrefix("https://")})", "Доступна версия ${u.first}. Открыть страницу загрузки? (${Sub.site.removePrefix("https://")})",
                 "Yeni sürüm ${u.first} var. İndirme sayfası açılsın mı? (${Sub.site.removePrefix("https://")})"), t("Hawa", "Да", "Evet"), t("Ýok", "Нет", "Hayır")) { siteShown = u.first; openWeb(Sub.site) }
             return
         }
-        if (Upd.busy(this)) { toast(t("Täze wersiýa ýüklenýär, garaşyň", "Новая версия загружается, подождите", "Yeni sürüm iniyor, bekleyin")); return }
-        val msg = if (vpn) t("VPN-i işletmek üçin VPN-iň täze wersiýasyny ýüklemeli! Size täze wersiýany ýükläýinmi?",
-            "Чтобы пользоваться VPN, нужно загрузить новую версию! Загрузить новую версию?",
-            "VPN'i kullanmak için yeni sürümü indirmelisiniz! Yeni sürüm indirilsin mi?")
-        else t("Täze wersiýa ${u.first} bar. Ýükläýinmi?", "Доступна версия ${u.first}. Загрузить?", "Yeni sürüm ${u.first} var. İndirilsin mi?")
-        ask(msg, t("Hawa", "Да", "Evet"), t("Ýok", "Нет", "Hayır")) { startUpdate(u) }
+        if (!Upd.ready(this, u.first)) {   // heniz ýüklenýär — Sazlamalarda göterim görünýär
+            if (!Upd.busy(this)) { Upd.clean(this, Msg.ver(this), u.first); Upd.start(this, u.first, u.second) }
+            val p = Upd.query(this)?.pct ?: 0
+            toast(t("Täze wersiýa ýüklenýär… $p%", "Новая версия загружается… $p%", "Yeni sürüm iniyor… %$p"))
+            return
+        }
+        val msg = if (vpn) t("Täze wersiýa ${u.first} ýüklendi. VPN-i ulanmak üçin «Täzele» basyň.", "Новая версия ${u.first} загружена. Чтобы пользоваться VPN, нажмите «Обновить».",
+            "Yeni sürüm ${u.first} indirildi. VPN'i kullanmak için «Güncelle»ye basın.")
+        else t("Täze wersiýa ${u.first} taýýar. Täzeläýinmi?", "Новая версия ${u.first} готова. Обновить?", "Yeni sürüm ${u.first} hazır. Güncellensin mi?")
+        ask(msg, t("Täzele", "Обновить", "Güncelle"), t("Soňra", "Позже", "Sonra")) { Upd.tried(this, u.first); installHint(); Upd.install(this, u.first) }
     }
 
     @Volatile private var siteShown: String? = null
@@ -529,31 +540,18 @@ open class Main : Activity() {
         runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 
-    private fun startUpdate(u: Pair<String, String>) {
-        if (State.now == State.ON || State.now == State.WAIT) startService(Intent(this, Svc::class.java).setAction(Svc.STOP))
-        slowShown = false
-        if (!Upd.start(this, u.first, u.second))
-            toast(t("Ýüklenýär. Programmadan çyksaňyz hem dowam eder", "Загрузка продолжится даже если закрыть программу", "İndiriliyor. Uygulamadan çıksanız da devam eder"))
-    }
-
-    private var lastDl = -1
+    private var updTry = 0L
+    private var rdyAsked: String? = null
+    /** 1.47.92: ýükleme sessiz (ýalňyşlyk / haýal internet hem aýdylmaýar — soňra galan ýerinden dowam edýär).
+     *  Ýüklenip taýýar bolanda (ýa-da programma açylanda öň ýüklenen bolsa) bir gezek «Täzele» soralýar. */
     private fun watchDownload() {
-        val q = Upd.query(this) ?: return
-        if (q.status != lastDl) {
-            val was = lastDl; lastDl = q.status
-            if (was != -1 && q.status == DownloadManager.STATUS_SUCCESSFUL) { installHint(); Upd.install(this) }
-            push(JSONObject().put("k", "dl").put("st", q.status))
-            if (q.status == DownloadManager.STATUS_FAILED) {
-                getSharedPreferences("p", 0).edit().remove("dl").apply(); info(Upd.errText(this, q.reason))
-                // 1.44.3: salgydan ýüklenmedi — salgyny brauzerde açýarys (ulanyjy özi ýükläp biler)
-                // 1.47.43: APK salgysy däl — ýükleme sahypasy, Chrome-da (öň telefonyň adaty programmasy, käbirinde SHAREit, faýly «.apk»-syz ýazýardy)
-                openWeb(Sub.site)
-            }
-        }
-        if (q.status == DownloadManager.STATUS_PAUSED && !slowShown && System.currentTimeMillis() - getSharedPreferences("p", 0).getLong("dlAt", 0) > 40_000) {
-            slowShown = true; info(Upd.errText(this, 0))
-        }
+        val st = Upd.query(this)?.status ?: -1
+        if (st != lastDl) { lastDl = st; push(JSONObject().put("k", "dl").put("st", st)) }
+        if (Sub.updSite || State.now == State.WAIT) return
+        val u = Upd.available(Msg.ver(this)) ?: return
+        if (rdyAsked != u.first && Upd.ready(this, u.first)) { rdyAsked = u.first; askUpdate(false) }
     }
+    private var lastDl = -1
 
     private fun installHint() {
         if (Build.VERSION.SDK_INT >= 29) toast(t("Gurnalmasa: faýl dolandyryjyda «Download» bukjasyndaky TurkmenVPN faýlyny açyň",

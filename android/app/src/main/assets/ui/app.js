@@ -526,7 +526,7 @@
       r.opts = r.opts.map((o) => {
         if (o.t === tx.s_snd) return Object.assign({}, o, { on: () => { const v = !this.state.snd; NB.snd(v); this.setState({ snd: v }); } });
         if (o.t === tx.s_ref) return Object.assign({}, o, { on: () => { if (this.state.refreshing) return; this.setState({ refreshing: true }); NB.refresh(); } });
-        if (o.t === tx.s_upd) return Object.assign({}, o, { s: s.upd ? tx.s_updN.replace('{v}', s.upd) : tx.s_updS, on: () => NB.update() });
+        if (o.t === tx.s_upd) return Object.assign({}, o, { s: s.dl >= 0 ? tx.u_dl.replace('{p}', String(s.dl)) : s.upd ? tx.s_updN.replace('{v}', s.upd) : tx.s_updS.replace(/[\d.]+$/, INFO.ver || ''), on: () => NB.update() });   // 1.47.92: sessiz ýükleme diňe şu ýerde görünýär
         if (o.t === tx.s_tile) return Object.assign({}, o, { on: () => NB.tile() });
         if (o.t === tx.s_key) return Object.assign({}, o, { s: s.hasKey ? r.keyCur : tx.s_keyS });
         return o;
@@ -1700,7 +1700,8 @@
   function news(C, up) {
     INFO = J(NB.info(), INFO);
     const list = (INFO.news || []).map((n) => { const j = J(n.j, {}); return { id: n.id, t: j.t || '', x: j.x || '', img: j.img || '', btn: Array.isArray(j.btn) ? j.btn : [], poll: j.poll && Array.isArray(j.poll.o) ? j.poll : null, time: newsTime(n.ts, C.state.lang) }; })
-      .filter((n) => !NDEL[n.id]).sort((a, b) => (a.id < b.id ? 1 : -1));
+      .filter((n) => !NDEL[n.id]).sort((a, b) => (a.id < b.id ? 1 : -1))
+      .filter((n) => n.btn.indexOf('update') < 0 || (up.upd != null ? up.upd : C.state.upd));   // 1.47.92: «täze wersiýa» habary diňe sessiz ýükleme gutarandan soň görünýär
     up.bcast = list;
     const seen = C.state.seenNews || [], fresh = list.filter((n) => seen.indexOf(n.id) < 0);
     if (fresh.length) { up.newsBan = true; up.banHidden = false; up.seenNews = seen.concat(fresh.map((n) => n.id)).slice(-50); }
