@@ -14,6 +14,14 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**48. Bot (7 Aralık): Telegram proxy listesi artık her testte değişmiyor — sadece ms vermeyen çıkıyor, yerine yenisi** (sadece `subbot.py`)
+- Kullanıcı: «Bot bulduğu proxyleri sürekli değiştiriyor; sadece ms vermeyi durduranları çıkarıp yerine başkasını bulsa yeterli».
+- Sebep: `px_tick` telefonun her test sonucunda (5 dk'da bir) listeyi baştan kuruyordu — o turun ms'ine göre sıralayıp ilk 30.
+- Çözüm `px_keep(prev, okk, r, ipl, cands)`: gösterilenler yerinde kalır (ms güncellenir); son testte ms vermeyen (`r[k] <= 0`) çıkar ve AYNI yere
+  yeni (üst üste 3 test geçmiş, en hızlıdan) proxy girer; bu turda test edilmeyen kalır; aynı sunucu:port iki kez olmaz. `px["okk"]` — gösterilen link →
+  test anahtarı (IP değişse de izlenir); eski kayıt (okk yok) da çalışır (bu turun sonuçlarından eşleştirilir). Admin proxy ekranına bir satır not.
+- Test: `t_px.py` 7/7 (yerinde kalma, tek değişiklik, ms güncelleme, test edilmeyen kalır, aday yoksa kısalır), `t_px2.py` 3/3 (gerçek `px_tick`, eski kayıt).
+
 **47. Bot (7 Aralık): AI — «VPN çalışıyor ama hiçbir şey açılmıyor» → önce «kapatıp açın, Awtomatik modda»** (sadece `subbot.py`, `APP_AI_RULES`)
 - Kullanıcı: «AI'a ekle: biri VPN'in çalışıp hiçbir şey açmadığını söylerse kapatıp açsın, awto modda».
 - `APP_AI_RULES` (destek AI'ı + Global chat AI'ı): «Birikmeýär / hiç zat açylmaýar / haýal» maddesinde 2. adım «VPN-i öçürip täzeden açyň — Awtomatik

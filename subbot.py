@@ -15126,8 +15126,39 @@ def px_tick():
                 if hp_ not in seen_: seen_.add(hp_); order.append(l)
             good = [[ipl(l), r[l]] for l in order]   # kullanıcıya IP'li link (Türkmenistan DNS'iyle çözüldü)
             stable = [[ipl(l), r[l]] for l in order if st[l] >= PX_STABLE]   # en az PX_STABLE test üst üste: anlık açılıp kapananlar gösterilmez
-            px.update(ok=(stable or good)[:30], ok_ts=ts, tested=len(r), good=len(good), stable=len(stable), st=st)
+            ok_, okk_ = px_keep(px.get("ok") or [], px.get("okk") or {}, r, ipl, [l for l in order if st[l] >= PX_STABLE] or order)
+            px.update(ok=ok_, okk=okk_, ok_ts=ts, tested=len(r), good=len(good), stable=len(stable), st=st)
         mutate(f)
+
+def px_keep(prev, okk, r, ipl, cands, n=30):
+    """7.12.2026 (eýesiniň islegi): görkezilýän proksiler her barlagda çalşylmaýar — öňküler ýerinde galýar (ms täzelenýär);
+    diňe soňky barlagda ms bermedikler aýrylýar we şolaryň ÝERINE täze (PX_STABLE gezek geçen) proksi goýulýar.
+    prev — öňki [[link, ms]], okk — görkezilýän link → barlag açary, r — barlag netijesi {açar: ms}, cands — täze dalaşgärler (iň çaltdan).
+    Dönüş: (täze sanaw, täze okk)."""
+    def hp_(link):
+        m_ = re.search(r"server=([^&]+)&port=(\d+)", link)
+        return m_.groups() if m_ else (link,)
+    rev = {}
+    for k_ in r: rev.setdefault(ipl(k_), k_)
+    slots, used = [], set()
+    for x in prev:
+        s_ = x[0]; k_ = okk.get(s_) or rev.get(s_)
+        if k_ is not None and k_ in r:
+            if isinstance(r[k_], int) and r[k_] > 0:
+                s2 = ipl(k_)
+                if hp_(s2) not in used: slots.append([s2, r[k_], k_]); used.add(hp_(s2)); continue
+            slots.append(None); continue   # ms bermedi — aýrylýar, ýerine täzesi
+        if hp_(s_) not in used: slots.append([s_, x[1], k_]); used.add(hp_(s_))   # bu gezek barlanmady — galýar
+    new_ = []
+    for k_ in cands:
+        s2 = ipl(k_)
+        if hp_(s2) in used: continue
+        used.add(hp_(s2)); new_.append([s2, r[k_], k_])
+    it = iter(new_); out = []
+    for x in slots: out.append(x if x is not None else next(it, None))
+    out = [x for x in out if x is not None] + list(it)
+    out = out[:n]
+    return [[x[0], x[1]] for x in out], {x[0]: x[2] for x in out if x[2] is not None}
 
 async def proxy_loop(app):
     await asyncio.sleep(20)
@@ -15163,7 +15194,7 @@ def px_admin_view():
          f"📱 TM testi: <b>{px.get('good', 0)}</b>/{px.get('tested', 0)} çalışıyor, <b>{px.get('stable', 0)}</b> kararlı (üst üste 3 test) · {ago(px.get('ok_ts'))}\n📢 Kanal: {len(chs)}</blockquote>\n"
          f"<blockquote expandable>{body}</blockquote>\n"
          "<i>Kanallar 15 dk'da bir taranır, portu kapalı olanlar VPS'te elenir; proxy kanallarında anılan yeni kanallar kendiliğinden eklenir, 3 saat boş kalan çıkarılır. "
-         "Telefon 5 dk'da bir hepsine gerçekten bağlanmayı dener; bütün Telegram sunucularına (DC 1-5) ulaşan ve üst üste 3 testi geçenler gösterilir.</i>")
+         "Telefon 5 dk'da bir hepsine gerçekten bağlanmayı dener; bütün Telegram sunucularına (DC 1-5) ulaşan ve üst üste 3 testi geçenler gösterilir. Gösterilenler değişmez — sadece testte ms vermeyen çıkar, yerine yenisi girer.</i>")
     return t, KB([[B("🔄 Şimdi topla", "px_now", "primary")], [B("◀️ Admin", "admin")]])
 
 async def market_loop(app):
