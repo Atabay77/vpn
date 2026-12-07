@@ -89,13 +89,21 @@ object Lic {
 
     // ---- oturum ----
     fun start(ctx: Context): Long = p(ctx).getLong("start", 0)
-    fun setStart(ctx: Context, t: Long) = p(ctx).edit().putLong("start", t).apply()
+    fun setStart(ctx: Context, t: Long) = p(ctx).edit().putLong("start", t)
+        .putLong("startEr", if (t > 0) android.os.SystemClock.elapsedRealtime() else 0L).apply()
+    /** 1.47.91: birikmäniň geçen wagty — telefon açylandan bäri işleýän sagat bilen (sene / sagat yza alnanda wagt uzamaýar);
+     *  telefon täzeden açylan bolsa — adaty sagat. */
+    fun used(ctx: Context): Long {
+        val s = start(ctx).takeIf { it > 0 } ?: return 0L
+        val er = p(ctx).getLong("startEr", 0L); val nowEr = android.os.SystemClock.elapsedRealtime()
+        return if (er > 0 && nowEr >= er) nowEr - er else (System.currentTimeMillis() - s).coerceAtLeast(0)
+    }
 
     /** Kalan süre (ms) ya da null = sınırsız (key). */
     fun left(ctx: Context): Long? {
         if (exp(ctx) != null || prem(ctx)) return null   // 1.44: Premium (eýesi açarsyz hem) — wagt çägi ýok
         val ses = session(ctx) ?: return null
-        val s = start(ctx).takeIf { it > 0 } ?: return ses
-        return (s + ses - System.currentTimeMillis()).coerceAtLeast(0)
+        if (start(ctx) <= 0) return ses
+        return (ses - used(ctx)).coerceAtLeast(0)
     }
 }

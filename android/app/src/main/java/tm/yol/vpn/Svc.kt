@@ -74,6 +74,8 @@ object State {
      *  Programma açylan badyna görkezilýär (öz ölçegine garaşylmaýar); 12 minutdan köne bolsa ulanylmaýar. */
     @Volatile var crowd: Map<String, Long> = emptyMap()
     @Volatile var crowdAt = 0L
+    /** 1.47.91: sanawda görünýän ms — öz ölçegi ýa-da ähli telefonlaryň ortaçasy; ýok bolsa null. */
+    fun shownMs(s: Server): Long? = (pings[s.key] ?: -1L).takeIf { it > 0 } ?: crowdOf(s)
     fun crowdOf(s: Server, now: Long = System.currentTimeMillis()): Long? = if (now - crowdAt < 12 * 60_000L) crowd[s.hp]?.takeIf { it > 0 } else null
     /** 1.43: Premium bolmasa diňe mugt serwerler (#tvfree); sanaw ýok bolsa (köne bot) — hemmesi. */
     fun allowed(ctx: Context?, s: Server): Boolean = ctx == null || (Sub.free.isEmpty() && Sub.pkeys == null) || Lic.prem(ctx) || s.hp in Sub.free   // 1.47: täze bot (#tvkp bar) — mugt sanaw boş bolsa hem Premium serwerler açylmaýar
@@ -378,7 +380,13 @@ object State {
         // 2) ölçeg: 200 ms-den çalt ilkinji serwer tapylan badyna — şoňa
         val got = ConcurrentHashMap<Server, Long>()
         pingAll(c, each = { s, v -> if (v > 0) got[s] = v }, stop = { _, v -> v in 1..FAST_MS }, maxWaitMs = 8000)
-        if (got.isEmpty()) { if (online(ctx)) noPing = true else noNet = true; return null }
+        if (got.isEmpty()) {
+            // 1.47.91: şu gezekki ölçeg 8 sn-da jogap bermedi, ýöne sanawda ms görünýän serwer bar — «Internetiňiz ýok» diýmän şoňa birikilýär (eýesiniň islegi)
+            val pg0 = pubg(ctx)
+            c.filter { !bad(it) && (if (pg0) !noUdp(it) else !ruOf(it)) }.mapNotNull { s -> shownMs(s)?.let { s to it } }
+                .minByOrNull { it.second }?.let { (s, v) -> ms = v; how = "cache"; return s }
+            if (online(ctx)) noPing = true else noNet = true; return null
+        }
         // 1.47.32: saýlanan serwer täze barlanmadyk bolsa — birikmezden öň doly barlag (DNS, ýükleme, PUBG-da ýurt); geçmese indiki
         val order = got.entries.sortedBy { it.value }.map { it.key }
         val pg = pubg(ctx); val good = { s: Server -> !bad(s) && (if (pg) !noUdp(s) else !ruOf(s)) }   // 1.47.42: «Awtomatik» — barlagda çykyşy Russiýa çykan serwere hem birikmeýär
@@ -666,7 +674,8 @@ class Svc : VpnService() {
             var sel: Server? = null
             val s = try {
                 sel = State.selected(this)   // 1.35: saýlanan serwer — abuna gijä galsa-da başga serwere geçilmeýär
-                if (sel != null && !State.online(this)) { State.noNet = true; throw IllegalStateException("internet yok") }
+                // 1.47.91: ms görünýän serwere internet barlagy (Google) bolmazdan birikilýär — Google TM-de ýapyk / haýal bolsa ýalňyş «Internetiňiz ýok» çykýardy
+                if (sel != null && State.shownMs(sel) == null && !State.online(this)) { State.noNet = true; throw IllegalStateException("internet yok") }
                 if (sel != null && !State.freeOk(this, sel)) {   // 1.47.60: mugt serwer barlagdan geçmedi — awtomatik (şol bölüm)
                     if (!want || g != gen) return
                     State.selectSameAuto(this); sel = null
