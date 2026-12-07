@@ -12,6 +12,20 @@ Ayrıntılı devir notu: `docs/devir.md`. Kalıcı kurallar: `CLAUDE.md`.
 Kullanıcının isteği: her oturumda yapılan her şey (küçük / gereksiz görünse bile) buraya ayrıntılı yazılır.
 En yeni kayıt en üstte.
 
+### 7 Aralık 2026 — oturum `claude/inceleme-aagn5q`
+
+**50. Bot (7 Aralık): Global chat'te yanlış susturma — «bolya» ve «—»** (sadece `subbot.py`)
+- Kullanıcı (/aiban ekranı): «AY BOLYA» → «Küfür · kelime BOLYA · AI kontrolü», 2 saat susturuldu. «Bolya» = «tamam» (bolýar), küfür değil.
+  Ayrıca «Telegram_kanal_32»nin mesajı «—» görünüyor, «VPN kody / linki · AI (chat'i okurken)» ile susturulmuş.
+- Önce `claude/naber-zhgbq5` dalı (canlı bot, 44 commit önde) bu dala birleştirildi — düzeltme onun üzerine.
+- `GM_AI_SAFE`'e `bol[yý]a(r|my|mi)` ve «боля» eklendi → `gmod_ai` bu kelimeyi saymaz, chat AI'ı «sögünç» diye susturamaz.
+  `gmod_ai` (İngilizce) ve `GAI_RULES` (Türkmence) talimatlarına «bolya / bolýa / bolýar = tamam, küfür değil» eklendi. «blyat» / «blya» hâlâ yakalanır.
+- /aiban'da «—» = mesaj metni BOŞ (`x` yoksa yer tutucu) ya da gerçekten «—». Hangisi olduğu bilinmiyor. İkisi için de:
+  `app_gai_run`: harf / rakam içermeyen ve fotoğrafsız mesajı AI susturamaz (log «harpsyz habar»). `app_gai_mute`: fotoğraflı mesaj
+  kayda «📷 [surat] …» diye yazılır — bundan sonra /aiban'da fotoğraf mı boş mu ayırt edilir.
+- Test (sahte AI cevabıyla gerçek fonksiyonlar): BOLYA atlanır, blyat sayılır; «—», «--», «AY BOLYA» susturulmaz; fotoğraf ve vless:// susturulur.
+  `tools/test_davet_bot.py` değişiklikten önce de `KeyError: 'keys'` veriyor (ilgisiz, dokunulmadı).
+
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
 **49. Bot (7 Aralık): Global chat AI'ı kurucuya, kurucu ona yüzlenmedikçe cevap vermez** (sadece `subbot.py`)
