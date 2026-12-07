@@ -14,6 +14,17 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**43. Bot (7 Aralık): «bamy», «Bla» yanlışlıkla susturulmuştu; «ijn» tek başına küfür** (sadece `subbot.py`)
+- Kullanıcı (2 ekran `/aiban`): «Peremium bamy» (kelime «bamy», AI) ve «Bla 🤣🤣🤣🤣» (kelime «Bla», AI) küfür sayılıp susturulmuş — «ikisi de küfür değil;
+  ijn sözü görürsen o küfürdür, ejeň anlamına geliyor».
+- Kontrol: filtre ikisini de yakalamıyor → AI. «ijn» tek başına filtreye takılmıyordu (sadece başka küfürle birlikte).
+- Çözüm: `GCHAT_BAD`'e `\bij[nň]\b` ve `\bsik\b` (tek başına); `GM_AI_SAFE`'e «bamy / barmy», «bla / bla-bla» (`bla(?:[\s-]*bla)*\b` — «blyat» değil);
+  `gmod_ai`: AI'ın bulduğu kelime 4 harften kısaysa ve filtre de küfür demiyorsa sayılmaz (kısa gerçek küfürler — amk, хуй, sik, ijn — filtrede);
+  AI istemi ve `GAI_RULES`: «bamy/barmy = bar mı?», «bla ≠ blyat», «ijn/ijň = ejeň — küfür».
+- Test `t_sk4.py` 19/19 (filtre: ijn/Ijn/IJN/sik → küfür; bijn, ijnä, sikl, bamy, Bla, skacat, sekunt → temiz; AI: bamy/Bla/barmy/bla-bla/Got sayılmaz,
+  sikeýin/skeyin/amk sayılır; GAI yolu). Eski: t_sk2 4/4, t_ban 15/15, t_own 24/24, t_own2 14/14, t_pl 20/20, t_fast 13/13.
+- İki kişinin susturması zaten bitmiş (ekranda «süresi bitti / açıldı»).
+
 **42. Bot: «skacat» (indirmek) küfür sayılıp susturulmuştu — düzeltildi** (sadece `subbot.py`)
 - Kullanıcı: «Bot skacat kelimesini küfür saymış ve sessize almış, indirmek anlamına geliyor».
 - Kontrol: bot filtresi (`GCHAT_BAD` / `gm_hard`) «skacat»ı yakalamıyor (test) → yakalayan AI. 39'da AI'a eklenen Latin harfli küfür örnekleri
