@@ -14,6 +14,13 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**47. Bot (7 Aralık): AI — «VPN çalışıyor ama hiçbir şey açılmıyor» → önce «kapatıp açın, Awtomatik modda»** (sadece `subbot.py`, `APP_AI_RULES`)
+- Kullanıcı: «AI'a ekle: biri VPN'in çalışıp hiçbir şey açmadığını söylerse kapatıp açsın, awto modda».
+- `APP_AI_RULES` (destek AI'ı + Global chat AI'ı): «Birikmeýär / hiç zat açylmaýar / haýal» maddesinde 2. adım «VPN-i öçürip täzeden açyň — Awtomatik
+  režimde (baş sahypada «⚡ Auto» ýa-da Serwerler → «Awtomatik»; elle saýlanan serwer bolsa — ilki Awtomatik)» (diğer adımlar 3–5'e kaydı);
+  «ms görünýär, birikdi, ýöne hiç zat açylmaýar» maddesinde bu İLK söylenecek şey; sebebi + 1.47.90'da aynı sunucuya tekrar bağlanmaması.
+- Kontrol `t_ac.py` (kural `app_ai_rules_base`'te var). t_ow 8/8, t_own 24/24, t_own2 14/14.
+
 **46. Bot (7 Aralık): «Men @turkmenvpn_owneriň admini» — ek bitişikti, boşluk eklendi** (sadece `subbot.py`)
 - Kullanıcı (ekran: AI «Men @turkmenvpn_owneriň admini» yazdı): «Boşluk bırakmadı».
 - Not: AI kurucunun gerçek @belgisini kullandı (`turkmenvpn_owner` — `app_owner_tag` belgiyi veritabanından alıyor; «founder» sadece belgi yoksa yedek).
