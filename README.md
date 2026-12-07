@@ -14,6 +14,16 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**44. Bot (7 Aralık): kurucuyu (eýesi) kimse susturamaz / engelleyemez — kontrol + 3 boşluk kapatıldı** (sadece `subbot.py`)
+- Kullanıcı: «AI beni de banlamaz değil mi; kimse banlayamamalı; satıcıda VPN'den doly gadagan et butonu bende yoktur umarım».
+- Kontrol (zaten korunuyordu): AI / filtre / kurucu chat emri → `app_gm_mute` kurucu ve personeli atlıyor; satıcı «VPN-den doly gadagan et»
+  (`act == "ban"`) → kurucuya «admini gadagan edip bolmaýar»; `/synaglar` «⛔ Engelle» (`plban_cb`), deneme sızıntısı (`app_pleak`),
+  mod listesi (`app_mod_devs`) kurucuyu atlıyor.
+- Kapatılan boşluklar: (1) programdaki chat susturma (`gmute`) sadece kurucunun şu anki telefonuna bakıyordu — eski telefon kimlikleri de
+  (`app_founder_devs`); (2) Telegram panelindeki chat engeli (`agb:`) kurucunun kendi telefonuna basılırsa «👑 Eýesini gadagan edip bolmaýar»;
+  (3) son güvence `app_meta`: kurucunun telefonu `#tvuban` / `#tvban` listelerine HİÇ yazılmaz (bir şekilde listeye girse bile program engellemez).
+- Test `t_fo.py` 4/4. Eski: t_sk4 19/19, t_sk2 4/4, t_ban 15/15, t_own 24/24, t_own2 14/14, t_pl 20/20, t_fast 13/13.
+
 **43. Bot (7 Aralık): «bamy», «Bla» yanlışlıkla susturulmuştu; «ijn» tek başına küfür** (sadece `subbot.py`)
 - Kullanıcı (2 ekran `/aiban`): «Peremium bamy» (kelime «bamy», AI) ve «Bla 🤣🤣🤣🤣» (kelime «Bla», AI) küfür sayılıp susturulmuş — «ikisi de küfür değil;
   ijn sözü görürsen o küfürdür, ejeň anlamına geliyor».

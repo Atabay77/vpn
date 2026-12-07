@@ -973,11 +973,12 @@ def app_meta(cfg):
     except Exception: ai_on = False
     if ai_on: out.append("#tvai: 1")
     mv_ = [d_ for d_, u_ in (cfg.get("devs") or {}).items() if u_.get("mvto")][-1500:]   # 1.47: täze programma geçirilen köne telefonlar — Global chatda görünmeýär
+    fo_ = set(app_founder_devs(cfg))   # 7.12.2026: eýesi hiç haçan gadagan sanawyna düşmeýär (ýalňyşlyk bolsa-da)
     ub_ = set(cfg.get("ubans") or [])
-    gb_ = [d_ for d_ in (cfg.get("gbans") or []) if d_ not in ub_]   # 1.47.41: doly gadaganlaryň öňki habarlary Global chatda galýar (adynyň ýanynda «BAN») — diňe ýazyp bilmeýär
-    md_ = [d_ for d_ in app_mod_devs(cfg) if d_ not in ub_ and d_ not in set(gb_)][-500:]   # 1.47.48: modly telefonlarda Global chat ýok
+    gb_ = [d_ for d_ in (cfg.get("gbans") or []) if d_ not in ub_ and d_ not in fo_]   # 1.47.41: doly gadaganlaryň öňki habarlary Global chatda galýar (adynyň ýanynda «BAN») — diňe ýazyp bilmeýär
+    md_ = [d_ for d_ in app_mod_devs(cfg) if d_ not in ub_ and d_ not in set(gb_) and d_ not in fo_][-500:]   # 1.47.48: modly telefonlarda Global chat ýok
     if gb_ or mv_ or md_: out.append("#tvban: " + ",".join(gb_[-200:] + md_ + mv_))
-    if cfg.get("ubans"): out.append("#tvuban: " + ",".join(cfg["ubans"][-1000:]))   # 1.47.21: möhletsiz gadaganlyk — sanaw uly bolup biler
+    if [d_ for d_ in (cfg.get("ubans") or []) if d_ not in fo_]: out.append("#tvuban: " + ",".join([d_ for d_ in cfg["ubans"] if d_ not in fo_][-1000:]))   # 1.47.21: möhletsiz gadaganlyk — sanaw uly bolup biler
     seen_, devs_ = set(), cfg.get("devs") or {}
     for x in sorted((cfg.get("apw") or {}).values(), key=lambda x: x.get("role") != "f"):   # 1.16: 👑 Owner / 🛡 Admin
         if not apw_valid(x): continue
@@ -6774,7 +6775,7 @@ async def app_adm(app, dev, o):
             dv = str(r.get("dev") or "")
             try: m_ = max(0, min(10080, int(r.get("m") or 0)))
             except Exception: m_ = 0
-            if not DEV_RE.match(dv) or dv in {x.get("dev") for x in (a.get("apw") or {}).values()}: err = "bolmaýar"
+            if not DEV_RE.match(dv) or dv in {x.get("dev") for x in (a.get("apw") or {}).values()} or (m_ and dv in fdevs_): err = "bolmaýar"   # 7.12.2026: eýesiniň köne telefony hem
             else:
                 until_ = int(now + m_ * 60) if m_ else 0
                 app_mut(lambda x: (x.setdefault("gmutes", {}).__setitem__(dv, until_) if m_ else (x.get("gmutes") or {}).pop(dv, None)))
@@ -10635,6 +10636,8 @@ async def cb(u: Update, c: ContextTypes.DEFAULT_TYPE):
                 mid_ = a.split(":", 1)[1]
                 if mid_.startswith("fs:"): await asyncio.to_thread(fs_delete, a_["fs_proj"], ["g/" + mid_[3:]])
                 else: await asyncio.to_thread(ntfy_pub, app_topic(fid) + "g", app_enc(fid, json.dumps({"del": mid_})))
+            if a.startswith("agb:") and a.split(":", 1)[1] in set(app_founder_devs(a_)):   # 7.12.2026: eýesini gadagan edip bolmaýar
+                await q.answer("👑 Eýesini gadagan edip bolmaýar", show_alert=True); return
             if a.startswith("agb:"):
                 dv = a.split(":", 1)[1]
                 app_mut(lambda x: x.__setitem__("gbans", list(dict.fromkeys((x.get("gbans") or []) + [dv]))))
