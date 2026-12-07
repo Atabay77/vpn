@@ -14,6 +14,17 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**45. Bot (7 Aralık): AI «sahibin kim / bu VPN'i kim yaptı» → @founder; kendini «Men @founderiň admini» diye tanıtır, «AI» / 🤖 yok** (sadece `subbot.py`)
+- Kullanıcı: «Biri beni sorarsa ya da AI'a sahibin kim, bu VPN'i kim yaptı derse @founder olarak nickimi versin; kendisini "men @founderiň admini" diye
+  belirtsin; AI ya da robot emojisi lazım değil».
+- `app_owner_tag(a)`: kurucunun programdaki @belgisi (`devs[..]["tg"]`, «founder» `OWNER_TAGS`'ta kurucuya ayrılmış); yoksa «founder». Belgi değişirse kurala
+  kendiliğinden yansır. `app_owner_rule(a)` → `app_ai_rules_base`'in sonuna (destek AI'ı + Global chat AI'ı ikisi de): sahibi/kurucu = @belgi
+  (TM / RU / TR örnekleri); kendini «Men @founderiň admini» (Türkmence -iň/-yň ekini ünlü uyumuna göre koyar) diye tanıtır; «AI / bot / robot / emeli aň»
+  demez, 🤖 kullanmaz. Dürüstlük sınırı: biri ciddi «sen bot musun / insan mı?» diye sorarsa yalan söylemez — «Men @founderiň admin kömekçisi, awtomatik jogap berýärin».
+- `GAI_RULES` girişi «akylly AI dostusyň 🤖✨» → «akylly adminisiň ✨»; `APP_AI_RULES` «TurkmenVPN (AI kömekçi)» → «(eýesiniň admin kömekçisi)».
+- Kalan (APK, yapılmadı): programda AI'ın profil kartı «🤖 Türkmen VPN-iň AI kömekçisi» yazıyor (`app.js` ~817) — 1.47.91 yapılırsa orası da değişir.
+- Test `t_ow.py` 7/7. Eski: t_fo 4/4, t_sk4 19/19, t_sk2 4/4, t_ban 15/15, t_own 24/24, t_own2 14/14, t_pl 20/20, t_fast 13/13.
+
 **44. Bot (7 Aralık): kurucuyu (eýesi) kimse susturamaz / engelleyemez — kontrol + 3 boşluk kapatıldı** (sadece `subbot.py`)
 - Kullanıcı: «AI beni de banlamaz değil mi; kimse banlayamamalı; satıcıda VPN'den doly gadagan et butonu bende yoktur umarım».
 - Kontrol (zaten korunuyordu): AI / filtre / kurucu chat emri → `app_gm_mute` kurucu ve personeli atlıyor; satıcı «VPN-den doly gadagan et»
