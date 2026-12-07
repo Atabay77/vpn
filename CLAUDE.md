@@ -61,3 +61,8 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
 ## Türkmenistan'da VPN'siz açılan siteler
 - Liste ve test yöntemi: `docs/tm_acik_siteler.md` (kullanıcının telefonundan test). Dosya / site / sunucu seçerken önce ona bak.
 - Önemli: github.com ve raw.githubusercontent.com TM'de VPN'siz AÇILMIYOR; turkmenvpn.ru alan adı engelli. İndirme: VPS IP'si (http) ya da `da.gd/tmvpn2` → sites.google.com.
+
+## Meýilnama (ders planı) / slaýt işleri — VPN dışı
+- Kurallar ve araçlar depoda DEĞİL, Google Drive'da gizli klasörde: «… düzgünler we gurallar (gizli)».
+  Bu tür iş gelince ÖNCE oradaki «Düzgünler — meýilnama, raspisanie, slaýt» belgesini oku (araçlar: `araclar.zip`).
+  Bu işin isim / birlik bilgilerini bu depoya yazma (depo açık).
