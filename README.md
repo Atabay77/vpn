@@ -14,6 +14,18 @@ En yeni kayıt en üstte.
 
 ### 7 Aralık 2026 — oturum `claude/inceleme-aagn5q`
 
+**52. Bot (7 Aralık): «Premium'u yok ama Premium sunucu kullanıyor» spamı — yanlış alarm** (sadece `subbot.py`)
+- Kullanıcı: 19:25–19:31 arası ~15 uyarı, hepsi aynı sunucu `199.232.175.52:443 👑 Drive …`, farklı telefonlar ve sürümler (1.47.51 … 1.47.91),
+  çoğu «ms ölçtü». Yeni çıkan 1.47.91 bile var → mod değil. Her birine otomatik olarak deneme / hediye / davet ödülü kapatılmıştı.
+- Sebep: `app_pleak` telefonun ms bildirdiği `IP:port`'u `prem_hps − free_hps` ile karşılaştırıyordu. 199.232.x.x Fastly CDN — aynı IP:443'ü
+  kod avı / kanal / Free kodları da kullanır (farklı SNI). Ayrıca liste değişince eski listeli telefonlar da «Premium» sanılıyordu.
+- Çözüm: `app_pleak_only` → `RUN["prem_only_hps"]`: Premium'dan başka HİÇBİR kodda (subs, kanal, elle, kod avı) olmayan ve en az 3 saattir
+  (`PLEAK_STABLE`) böyle olan adresler; `app_pleak` sadece bunlara bakar. Güvenlik ağı `app_pleak_mass`: bir adreste 1 saatte ≥5 telefon
+  (`PLEAK_MASS`) işaretlenirse işaretler kaldırılır (`fl` silinir, `pleak_hw`'den donanım çıkarılır → deneme / hediye / davet tekrar açılır),
+  adres `pleak_skip`'e girer, bildirim gitmez. Bot açılışında bir kez çalışır → bugünkü yanlış işaretler kendiliğinden düzelir.
+  «⛔ Engelle»ye basılmışsa (uygulama içi ban) o ayrı — elle kaldırılmalı.
+- Test (sahte DB, gerçek fonksiyonlar): CDN adresi sayılmaz; tek telefonun gerçek ihlali işaretlenir; 5. işarette hepsi kaldırılır; açılışta 12 eski işaret temizlenir.
+
 **51. APK 1.47.91 (7 Aralık): «Internetiňiz ýok» ms varken çıkmaz; süre tarih geri alınarak uzatılamaz** (`Svc.kt`, `Lic.kt`, `subbot.py`)
 - Kullanıcı (ekran görüntüsü, 1.47.90): sunucular ms gösteriyor (Awtomatik 188 ms) ama bağlanınca «Internetiňiz ýok» → «ms verene bağlansın».
   Sebep: `State.online()` Google'a (googleapis generate_204) gidiyor; TM'de takılınca false. İki yerde: seçili sunucu (`Svc` bağlanma)

@@ -3005,6 +3005,7 @@ def app_sync(force=False, fast=False):
         except Exception as e: log.info("hunt codes: %s", e)
         # 1.44.3: Premium — abunalardaky ähli hakyky kodlar (bir baýdakdan bir serwer çägi aýryldy)
         # 1.46.5: Premium abunasy — Premium-da diňe şonuň kodlary; kod awy, kanal, elle goşulan we adaty abunalar — mugt
+        nonprem_ = {app_x_hp(c) for c in codes}   # 7.12.2026: Premium-dan başga kodlaryň salgylary (app_pleak — paýlaşylýan CDN salgysy subutnama däl)
         psubs = list(cfg.get("psubs", [])); plast = dict(cfg.get("plast", {})); php = set()
         for u in psubs:
             h = hashlib.md5(u.encode()).hexdigest()[:8]
@@ -3046,7 +3047,9 @@ def app_sync(force=False, fast=False):
         # 1.47.41: Premium-da DIŇE Premium (VIP) abunasynyň kodlary (eýesiniň islegi) — mugt kodlar bilen Premium-y doldurmak (app_prem_fill)
         # we kanal kodlaryny Premium-da hem görkezmek (#tvboth) aýryldy (öňki «Premium diňe öz abunasyndan» düwmesi indi hemişe şeýle)
         free_ = app_free_pubg(codes, free_)   # 1.47: mugt adaty serwerlerde PUBG ýok
-        fb_ = None; RUN["free_hps"] = list(free_); RUN["prem_hps"] = list(php)   # 1.47.82: ortaça ms — Premium ilki we saklanýar   # 1.47.15: Premium-dan mugta wagtlaýyn serwer berilmeýär (eýesiniň islegi) — diňe PUBG/Russiýa düzgüni (aşakda) galýar
+        fb_ = None; RUN["free_hps"] = list(free_); RUN["prem_hps"] = list(php)
+        try: app_pleak_only(php, nonprem_, free_)   # 7.12.2026
+        except Exception as e: log.info("pleak only: %s", e)   # 1.47.82: ortaça ms — Premium ilki we saklanýar   # 1.47.15: Premium-dan mugta wagtlaýyn serwer berilmeýär (eýesiniň islegi) — diňe PUBG/Russiýa düzgüni (aşakda) galýar
         free_ = app_free_pubg(codes, free_, cfg.get("hp_ms"), add=False)   # 1.47.17: Premium-yň Russiýa/PUBG serweri diňe Premium-da galýar   # 1.47: Premium-da 2+ PUBG bolsa biri mugta (eýesi öçürip bilýär — trafik köp bolanda)
         codes = app_list_keep(codes, free_, php)   # 1.47.41: mugtdan çykarylan (n/a, PUBG däl…) kodlar Premium-a düşmesin — sanawdan aýrylýar
         if (fb_ or {}).get("hp") != (cfg.get("fborrow") or {}).get("hp"): vlog(f"🔁 Mugt serwer: {'Premium-dan wagtlaýyn ' + fb_['hp'] if fb_ else 'wagtlaýyn Premium serwer yzyna alyndy'}")   # 1.43.2: mugt — her ýurtdan iň gowy işleýän bir kod + kanal + 2 PUBG
@@ -4152,6 +4155,47 @@ def app_pleak_bad(x, dev, hw=None):
     hw = hw or ((x.get("devs") or {}).get(dev) or {}).get("hw")
     return bool(hw and hw in (x.get("pleak_hw") or []))
 
+PLEAK_STABLE = 3 * 3600   # 7.12.2026: salgy iň az 3 sagat diňe Premium-da bolmaly (köne sanawly telefonlar ýalňyş bellenmesin)
+PLEAK_MASS = 5            # 7.12.2026: bir salgyda 1 sagatda ≥5 telefon bellense — mod däl, sanaw / CDN meselesi
+def app_pleak_only(php, nonprem, free_):
+    """7.12.2026: subutnama bolup bilýän Premium salgylar — diňe Premium kodlarynda bar (Free / kod awy / kanal / elle kodlarda ýok;
+    mysal 199.232.175.52:443 — Fastly CDN, köp kod şol bir IP:443-i ulanýar) we 3 sagatdan bäri şeýle. RUN["prem_only_hps"]."""
+    now = time.time(); po = RUN.setdefault("ponly_since", {})
+    only_ = set(php) - set(nonprem) - set(free_)
+    for h_ in list(po):
+        if h_ not in only_: po.pop(h_, None)
+    for h_ in only_: po.setdefault(h_, now)
+    RUN["prem_only_hps"] = [h_ for h_, t_ in po.items() if now - t_ >= PLEAK_STABLE]
+    if not RUN.get("pleak_mass_chk"):   # bot açylanda bir gezek — öňki köpçülikleýin ýalňyş bellikler aýrylýar
+        RUN["pleak_mass_chk"] = 1
+        if any(len(v) >= PLEAK_MASS for v in app_pleak_groups(app_cfg(load_db_ro())).values()): app_mut(app_pleak_mass)
+
+def app_pleak_groups(x):
+    """{salgy: [bellenen wagtlary]} — x: db["app"] (app_cfg / app_mut)."""
+    by = {}
+    for e in (x.get("pleak") or {}).values():
+        if e.get("fl") and e.get("hp"): by.setdefault(e["hp"], []).append(int(e["fl"]))
+    return by
+
+def app_pleak_mass(x):
+    """7.12.2026: bir salgyda 1 sagatda ≥ PLEAK_MASS telefon bellendi — ýalňyş: şol salgydaky bellikler aýrylýar (synag / sowgat / dost
+    baýragy gaýtadan açylýar), salgy «pleak_skip»-e goşulýar (indi hasaplanmaýar). Dönüş: aýrylan salgylar."""
+    pl = x.get("pleak") or {}; out = []
+    for hp_, ts in app_pleak_groups(x).items():
+        ts = sorted(ts)
+        if not any(ts[i + PLEAK_MASS - 1] - ts[i] <= 3600 for i in range(len(ts) - PLEAK_MASS + 1)): continue
+        out.append(hp_); hws = set()
+        for d_, e in pl.items():
+            if e.get("hp") != hp_: continue
+            if e.get("fl"):
+                hw = ((x.get("devs") or {}).get(d_) or {}).get("hw")
+                if hw: hws.add(hw)
+            e.pop("fl", None); e["n"] = 0; e["fp"] = int(time.time())   # fp — ýalňyş bellik aýryldy
+        if hws: x["pleak_hw"] = [h_ for h_ in (x.get("pleak_hw") or []) if h_ not in hws]
+        x["pleak_skip"] = list(dict.fromkeys(list(x.get("pleak_skip") or []) + [hp_]))[-200:]
+    if out: log.info("pleak: köpçülikleýin ýalňyş bellik aýryldy: %s", out)
+    return out
+
 def app_key_just_expired():
     """6.12.2026: soňky barlagdan bäri Premium açar gutardymy — gutaran bolsa abuna derrew täzeden (zarf gutaran açar bilen açylmasyn)."""
     now = time.time(); t0 = RUN.get("kexp_chk") or now - 120; RUN["kexp_chk"] = now
@@ -4160,10 +4204,12 @@ def app_key_just_expired():
 def app_pleak(dev, hps, src):
     """6.12.2026: Premium-y ýok telefon Premium serweri ulanýar / ölçeýär. Dönüş: täze bellenen bolsa ýazgy (bildiriş üçin), ýogsa None."""
     dev = str(dev or "")
-    prem_ = set(RUN.get("prem_hps") or []) - set(RUN.get("free_hps") or [])
+    prem_ = set(RUN.get("prem_only_hps") or [])   # 7.12.2026: öň prem_hps − free_hps — paýlaşylýan CDN salgysy (199.232.175.52) 15+ telefony ýalňyş belledi
     hit = [str(h)[:80] for h in (hps or []) if str(h) in prem_]
     if not hit or not DEV_RE.match(dev): return None
     a0 = app_cfg(load_db_ro())
+    hit = [h for h in hit if h not in set(a0.get("pleak_skip") or [])]
+    if not hit: return None
     if app_dev_prem(a0, dev) or dev in set(app_founder_devs(a0)) or dev in gm_staff(a0) or dev in set(app_seller_devs(a0)): return None
     now = time.time(); res = {}
     def f(x):
@@ -4178,6 +4224,7 @@ def app_pleak(dev, hps, src):
             if hw: x["pleak_hw"] = list(dict.fromkeys(list(x.get("pleak_hw") or []) + [hw]))[-500:]
             res["new"] = dict(e)
         pl[dev] = e
+        if res.get("new") and e["hp"] in app_pleak_mass(x): res.pop("new", None)   # 7.12.2026: köpçülikleýin — ýalňyş, bildiriş ýok
         if len(pl) > 1000:
             for d_ in sorted(pl, key=lambda k_: pl[k_].get("t") or 0)[:len(pl) - 1000]: pl.pop(d_, None)
     app_mut(f)
