@@ -14,6 +14,13 @@ En yeni kayıt en üstte.
 
 ### 7 Aralık 2026 — oturum `claude/inceleme-aagn5q`
 
+**55. AI düzeltmesi: «Final» sadece 1.47.92 için** (sadece `subbot.py` + CLAUDE.md)
+- Kullanıcı: «AI'ın sadece 1.47.92'ye final demesi yeterli, ondan sonra yine aynı şekilde yeni sürümler hakkında konuşabilir; final yazısı
+  sadece kullanıcıları sinirlendirmemek için (günde 3 güncelleme gelince uygulamayı siliyorlar)».
+- Geri alındı: «indi täze wersiýa gelmez» zorunlu cevabı, «DIŇE SENIŇ ÜÇIN» (otomatik indirmeyi gizle) maddesi, AI'daki «iň täze wersiýa = Final».
+- Şimdi: 1.47.92 maddesi «FINAL wersiýa» + sonraki sürümlerin arka planda indiği (eski 1.47.92 açıklaması); SSS «täzelenme haçan / ýüklenenok» normal.
+- Değişmeyen: `/taze` (ilk = Final duyurusu + zorunlu; sonrakiler sessiz, haber yok). Yerel test yine 12/12.
+
 **54. Bot: `/taze` — Final sürüm yayını; sonraki sürümler sessiz; AI «final, yeni sürüm gelmez» der** (sadece `subbot.py` + belgeler)
 - Kullanıcı: «yeni sürüm Final sürüm diye gelsin, yanında iň soňky täzelenme … AI otomatik indirmeyi saklasın, final desin, indi täze wersiýa
   gelmez desin … VPS'e yükledikten sonra /taze yazınca zorunlu güncelleme + Habarlar ile yayınlansın; sonraki sürümlerde /taze sadece arka

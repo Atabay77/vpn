@@ -34,9 +34,9 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
 - Programda / botda / kampaniýada (sowgat, töleg tertibi, ýükleme salgysy, täze düwme…) her üýtgeşmede `subbot.py`-daky `APP_AI_RULES`-y
   hem şol bada täzele (ÝYGY SORAGLAR + FAKTLAR) we `subbot.py`-ny gönder — kullanıcı her gezek skrinşot bilen aýtmaly bolmasyn.
 - Ýükleme salgysy: da.gd/tmvpn2 (turkmenvpn.ru ýapyldy — AI-da ýazylmaly däl). Goldawda töleg kabul edilmeýär (diňe Premium → satyjy).
-- **Final söylemi (7 Aralık isteği):** AI'ya «1.47.92 — Final wersiýa, iň soňky täzelenme; indi täze wersiýa gelmez» dedirilir; arka planda
-  otomatik indirme ulanyja AÝDYLMAÝAR (AI kurallarında «DIŇE SENIŇ ÜÇIN» maddesi). Sonraki sürümlerde (1.47.93+) APP_AI_RULES'a yeni sürüm
-  numarası / «täze wersiýa» yazma — değişiklikler «Final wersiýanyň düzedişi» olarak anlatılır. Yayın: VPS'e APK → botta `/taze` (docs/devir.md §3).
+- **Final (7 Aralık isteği, düzeltilmiş):** AI sadece 1.47.92'ye «Final wersiýa» der. Sonraki sürümler hakkında AI eskisi gibi normal konuşur
+  (yeni sürüm maddeleri APP_AI_RULES'a her zamanki gibi eklenir, arka plan indirmesi anlatılabilir). «Final» yazısı sadece kullanıcıları günde
+  birkaç güncellemeyle kızdırmamak için (Habarlar duyurusu). Yayın: VPS'e APK → botta `/taze` (docs/devir.md §3).
 - Premium töleg usuly (6 Aralık isteği, AI + Global chat AI Premium soraýanlaryň hemmesine aýdýar): satyjy telefon belgisini berýär →
   ulanyjy 0804 arkaly telefon şotundan (balansdan) töleýär → satyjy Premium-y açýar. Belli bir belgi / kart AI-da ýazylmaýar.
 
