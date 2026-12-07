@@ -11596,8 +11596,34 @@ def ai_call(system, msgs, key=None, max_tokens=4000, timeout=120, model=None):
     if not txt: raise RuntimeError("boş cevap")
     return ai_link_fix(txt)
 
+AI_FREE_TXT = ["qwen/qwen3.8-max:free", "qwen/qwen3.7-max:free"]   # 7.12.2026: tölegli kwota (7 gün / 5 sagat) dolsa — mugt modeller
+AI_FREE_IMG = "qwen/qwen3.8-omni-flash:free"   # surat görýär
+AI_PAID_OFF = {"until": 0.0, "why": ""}
+_AI_LIMIT_RE = re.compile(r"HTTP 429|usage limit|limit has been reached|allowance", re.I)
+
+def _ai_has_img(msgs):
+    return any(isinstance(m_.get("content"), list) and any(isinstance(b_, dict) and b_.get("type") == "image" for b_ in m_["content"]) for m_ in msgs or [] if isinstance(m_, dict))
+
 def ai_req(system, msgs, key=None, max_tokens=4000, timeout=120, model=None, tools=None):
-    """Ham /v1/messages cevabı (içerik blokları: text / tool_use)."""
+    """Ham /v1/messages cevabı. 7.12.2026: tölegli modeliň kwotasy dolsa (429) — mugt Qwen modellerine geçýär (sagatda bir gezek tölegli synanyşylýar)."""
+    m0 = model or ai_model()
+    free_ = [AI_FREE_IMG] if _ai_has_img(msgs) else list(AI_FREE_TXT) + [AI_FREE_IMG]
+    if ":free" in m0: return _ai_req1(system, msgs, key, max_tokens, timeout, m0, tools)
+    if time.time() < AI_PAID_OFF["until"]: return _ai_free(system, msgs, key, max_tokens, timeout, free_, tools)
+    try: return _ai_req1(system, msgs, key, max_tokens, timeout, m0, tools)
+    except RuntimeError as e:
+        if not _AI_LIMIT_RE.search(str(e)): raise
+        AI_PAID_OFF.update(until=time.time() + 3600, why=str(e)[:120]); log.info("AI kwota doldy (%s) — mugt modeller 1 sagat", m0)
+        return _ai_free(system, msgs, key, max_tokens, timeout, free_, tools)
+
+def _ai_free(system, msgs, key, max_tokens, timeout, models, tools):
+    last = None
+    for m_ in models:
+        try: return _ai_req1(system, msgs, key, max_tokens, timeout, m_, tools)
+        except RuntimeError as e: last = e
+    raise last or RuntimeError("mugt model ýok")
+
+def _ai_req1(system, msgs, key=None, max_tokens=4000, timeout=120, model=None, tools=None):
     body = {"model": model or ai_model(), "max_tokens": max_tokens, "system": system, "messages": msgs}
     if tools: body["tools"] = tools
     req = urllib.request.Request(ai_base() + "/v1/messages", data=json.dumps(body).encode("utf-8"),

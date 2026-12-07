@@ -14,6 +14,14 @@ En yeni kayıt en üstte.
 
 ### 7 Aralık 2026 — oturum `claude/inceleme-aagn5q`
 
+**59. AI: ücretli kota (7 gün / 5 saat) dolunca ücretsiz Qwen modellerine geçiş** (sadece `subbot.py`)
+- Sorun (ekran): xkiro 7 günlük kota doldu → gpt-6.1-terra/sol, grok-4.7 hepsi HTTP 429; bilet AI'si, Global chat AI, moderasyon durdu.
+  Ücretsiz modellerin ayrı kotası var (8M token / 5 sa, ekranda %0.7 kullanılmış).
+- `ai_req`: ücretli model 429 / «usage limit» dönerse 1 saat boyunca bütün AI istekleri ücretsiz modellerle gider:
+  yazı → `qwen/qwen3.8-max:free`, yedek `qwen3.7-max:free`, `qwen3.8-omni-flash:free`; fotoğraflı istek → `qwen3.8-omni-flash:free`.
+  Saatte bir ücretli model tekrar denenir (kota açılınca kendiliğinden döner). Başka hatalar (500 vb.) eskisi gibi.
+- Test (sahte istek): 429 → Qwen cevabı; sonraki istek ücretliye hiç gitmedi; fotoğraflı → omni-flash; 500 hatası geçişi tetiklemedi.
+
 **58. AI hesabına («TurkmenVPN») özel mesaj → kurucuya Telegram'da, cevap AI hesabından** (`subbot.py` + APK 1.47.93)
 - İstek: kullanıcılar AI'ye özel mesaj atabilsin, profilinde AI olduğu yazmasın, yazılanlar «AI'ye yazdı» diye kurucuya gelsin,
   kurucunun cevabı AI hesabından gitsin.
