@@ -1015,6 +1015,7 @@ def app_meta(cfg):
         if pb_: out.append("#tvpq: " + base64.urlsafe_b64encode(json.dumps(pb_, ensure_ascii=False).encode()).decode().rstrip("="))   # 1.47.41: «#tvpb» däl — Premium zarpy hem «#tvpb» (programma soňkusyny okap sanawy boş görýärdi)
     except Exception as e: log.info("meta rt/pb: %s", e)
     out.append(f"#tvtg: {cfg.get('tg_url') or APP_TG_URL}")
+    out.append("#tvny: " + ("0" if cfg.get("ny_off") else "1"))   # 12.12.2026: /yeniyil — Ýeni ýyl tertibi (1.47.94+; adaty açyk)
     ds_ = app_disc(cfg)   # 12.12.2026: /indirim — «#tvpp: täze(hepde aý ýyl) köne(hepde aý ýyl)» (1.47.94+: köne baha üsti çyzylan)
     out.append("#tvpp: " + " ".join(str(ds_.get(dd, pp)) for dd, pp in APP_PLANS) + " " + " ".join(str(pp) for _, pp in APP_PLANS))
     out.append("#tvgp: 1")   # 1.47.31: Global chat habarlary bot arkaly (app_gpost)
@@ -4670,7 +4671,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - 1.47.79: Serwerler sahypasynda käbir setirleriň kutusy görünmeýärdi — düzedildi; Premium serwerleriň ms ölçegi birbada köp ölçeg sebäpli dykylýardy — çäklendirildi. Premium ms-i ýa-da kutular nädogry görünse — täze wersiýany da.gd/tmvpn2-den guruň.
 - 1.47.78: «Awtomatik» Free-de ulanyjylaryň iň köp hakykatdan ulanýan (internet geçýän) mugt kodlaryna birikýär — birnäçesi saklanýar we tötänleýin biri saýlanýar (hemmeler bir koda dykylmasyn); ol kodlar işlemese öňki ýaly iň çalt kod saýlanýar. Hususy hatda «Yza» düwmesi profil bilen hatyň arasynda aýlanyp galýardy — düzedildi. Premium ms-i gijä galýan bolsa — täze wersiýany da.gd/tmvpn2-den guruň.
 - 1.47.77: Serwerler sahypasynda ms ölçegi düzedildi — Free we Premium aýry-aýry we bir wagtda ölçülýär, her serwer 3 gezege çenli synalýar (Türkmen internetinde ilkinji synanyşyk köplenç boşa gidýär). Öňki wersiýalarda Premium-da «n/a» ýa-da ms gijä galýardy — täze wersiýany da.gd/tmvpn2-den guruň.
-- «Günlük sowgat»: 7 gün yzygiderli — 2 gün wagt çäksiz.
+- «Günlük sowgat»: 7 gün yzygiderli — 2 gün wagt çäksiz. Telefonda öňden möhletli açar bar bolsa täze açar berilmeýär — şol açaryň möhleti +2 gün uzalýar (Sazlamalar → açaryň galan güni). «7 gün doldy, açar gelmedi» diýse: interneti barlap programmany açyk saklasyn; iki sowgadyň arasy iň az 6 gün; ýene gelmese — şu ýerde adminlere ID-sini ýazsyn (eýesi /sowgatlar bilen barlaýar).
 - Täze wersiýa: köne wersiýada programma özi soraýar — «Hawa» basyň: programmanyň içinde ýüklenýär ýa-da ýükleme sahypasy (da.gd/tmvpn2) brauzerde açylýar — şol ýerden ýükläň (VPN gerek däl). Köne programmany pozmaň — üstünden gurnalýar, maglumatlar galýar.
 - Programmany ýükläp almak (täze ulanyjy, dost, pozulan programma, täze wersiýa): brauzerde da.gd/tmvpn2 (VPN-siz açylýar). Ätiýaçlyk: tkmvpnn@gmail.com salgysyna «vpn» diýip hat ýazyň — ýükläp almak linki geler.
 - turkmenvpn.ru saýty INDI ÝOK (Türkmenistanda açylmaýar) — ony HIÇ HAÇAN ýazma, diňe da.gd/tmvpn2. Aşakdaky bellikler bilen gapma-garşy bolsa — şu dogry.
@@ -9400,6 +9401,7 @@ CMD_HELP = {
     "sowgatlar": "7 günlük sowgat açarları: kime verildi / neden verilmedi (/sowgatlar ID ile tek kişi)",
     "synaglar": "20 dk deneme Premium alanlar (7 gün) + süre bitince modla Premium kullananlar 🚨 — «⛔ Engelle»",
     "chathiz": "Global chat gecikmesi: telefon → sunucu → bot → chat (saniye)",
+    "yeniyil": "Uygulamada Yeni yıl modu (arka plan, kar, şapka, müzik) — <code>/yeniyil ac</code> / <code>kapat</code> (rütbeler kalır)",
     "kanalkod": "@happvpn ve @supervpntm kodları her zaman Premium + Free'de (silinmez) — <code>/kanalkod ac</code> / <code>kapat</code>",
     "indirim": "Yeni yıl indirimi: haftalık / aylık / yıllık yeni Premium fiyatı (0 = değiştirme) → uygulamada eski fiyat üstü çizili + «Habarlar» duyurusu + AI",
     "gonder": "VPS'teki en yeni APK'yı Telegram kanala gönderir (altında «Türkmen VPN - 1.47.xx 🎉»); aynı sürüm tekrar: <code>/gonder tekrar</code>",
@@ -9783,6 +9785,19 @@ async def cmd_kanalkod(u: Update, c: ContextTypes.DEFAULT_TYPE):
            "KAPALI: eski düzen — kanal kodları sadece Free'de, çalışmayanlar telefon raporuyla silinir.")
         + "\n\n<code>/kanalkod ac</code> · <code>/kanalkod kapat</code>", parse_mode="HTML",
         reply_markup=KB([[B("🟢 Aç", "kk:1", "success"), B("⚪️ Kapat", "kk:0", "danger")]]))
+
+async def cmd_yeniyil(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """12.12.2026: /yeniyil [ac|kapat] — programmada Ýeni ýyl tertibi (arka fon suratlary, gar, şlýapalar, aýdym). Derejeler galýar."""
+    uid = u.effective_user.id
+    if not is_fo(uid): return
+    a_ = (c.args or [""])[0].lower()
+    if a_ in ("ac", "aç", "on", "1"): app_mut(lambda x: x.pop("ny_off", None)); RUN["app_dirty"] = True
+    elif a_ in ("kapat", "off", "0", "dur"): app_mut(lambda x: x.__setitem__("ny_off", True)); RUN["app_dirty"] = True
+    on_ = not app_cfg(load_db_ro()).get("ny_off")
+    await c.bot.send_message(uid, f"🎄 <b>Yeni yıl modu</b>: {'🟢 AÇIK' if on_ else '⚪️ KAPALI'} <i>(1.47.94+)</i>\n"
+        "Açık: yılbaşı arka planları (sabah / akşam / gece), kar, profillerde şapka, yılbaşı müziği. Kullanıcı kendi telefonunda da kapatabilir.\n"
+        "Kapalı: hepsi kalkar, eski görünüm döner (yeni yıl rütbeleri kalır).\n\n<code>/yeniyil ac</code> · <code>/yeniyil kapat</code>",
+        parse_mode="HTML", reply_markup=KB([[B("🟢 Aç", "ny:1", "success"), B("⚪️ Kapat", "ny:0", "danger")]]))
 
 GONDER_CHAN = -1003652109682   # 12.12.2026: eýesiniň Telegram kanaly (ID 3652109682) — /gonder
 
@@ -10770,6 +10785,10 @@ async def cb(u: Update, c: ContextTypes.DEFAULT_TYPE):
         t_ = cmd_help_text(c.application, a.split(":", 1)[1])
         if not t_: await q.answer("Komut bulunamadı", show_alert=True); return
         await q.answer(); await c.bot.send_message(uid, t_, parse_mode="HTML", disable_web_page_preview=True)
+
+    elif a.startswith("ny:") and is_fo(uid):   # 12.12.2026: /yeniyil düwmeleri
+        on_ = a.endswith("1"); app_mut(lambda x: x.pop("ny_off", None) if on_ else x.__setitem__("ny_off", True)); RUN["app_dirty"] = True
+        await q.answer("🟢 Yeni yıl modu açık" if on_ else "⚪️ Yeni yıl modu kapalı", show_alert=True)
 
     elif a.startswith("kk:") and is_fo(uid):   # 12.12.2026: /kanalkod düwmeleri
         on_ = a.endswith("1"); app_mut(lambda x: x.__setitem__("ch_keep", on_)); RUN["app_dirty"] = True
@@ -16316,6 +16335,7 @@ def main():
     app.add_handler(CommandHandler("gonder", cmd_gonder))   # 12.12.2026
     app.add_handler(CommandHandler("indirim", cmd_indirim))   # 12.12.2026
     app.add_handler(CommandHandler("kanalkod", cmd_kanalkod))   # 12.12.2026
+    app.add_handler(CommandHandler("yeniyil", cmd_yeniyil))   # 12.12.2026
     app.add_handler(CommandHandler("aimodel", cmd_aimodel))   # 12.12.2026   # 7.12.2026: Final / sessiz wersiýa
     app.add_handler(CommandHandler("chathiz", cmd_chathiz))   # 1.47.53
     app.add_handler(CommandHandler("olcum", cmd_olcum))   # 1.47.78
