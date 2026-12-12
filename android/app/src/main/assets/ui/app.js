@@ -1,3 +1,6 @@
+// 1.47.95: \p{…} (ES2018) Chrome 64-den köne WebView-de tutuş faýly ýykýardy — RegExp konstruktory + ätiýaçlyk
+var RX_LN = (function () { try { return new RegExp('^[\\p{L}\\p{N}]', 'u'); } catch (e) { return /^[0-9A-Za-z\u00C0-\u024F\u0400-\u04FF]/; } })();
+var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20}$', 'u'); } catch (e) { return /^[0-9A-Za-z\u00C0-\u024F\u0400-\u04FF_ .\-]{3,20}$/; } })();
 /* Tasarym bilen hakyky programmanyň arasyndaky köpri.
    Tasarymyň görkeziş maglumatlary (ýasama serwerler, tizlik, habarlar) şu ýerde hakykylary bilen çalşylýar.
    NB = Kotlin köprüsi (Main.kt → Bridge). */
@@ -787,7 +790,7 @@
         const pollOpts = pl ? pl.o.map((t2, i) => { const pct = ptot ? Math.round(pc[i] * 100 / ptot) : 0;
           return { t: t2, pct, pctT: (mv >= 0 ? pct + '%' : ''), cls: i === mv ? 'pon' : '', go: () => { if (i === mv) return; const v2 = LS.get('votes', {}); v2[b.id] = { i, prev: mv, base: pl.c || [] }; LS.set('votes', v2);
             NB.send(JSON.stringify({ k: 'vote', n: b.id, o: i })); this.say('📊 ' + tx.pl_ok); this.setState({ gTick: (this.state.gTick || 0) + 1 }); } }; }) : [];
-        return Object.assign({}, n, { hasPoll: !!pl, pollQ: pl ? pl.q : '', pollOpts, pollTot: tx.pl_tot.replace('{n}', String(ptot)), canDel, del: () => this.confirm(tx.cf_ndel, '🗑 ' + tx.cf_yes, () => { act('ndel', { id: b.id }); NDEL[b.id] = true; this.setState({ bcast: (this.state.bcast || []).filter((x) => x.id !== b.id) }); }), hasBtn: btns.length > 0, btns, isO: true, tcls: 'goldtxt', date: b.time || '', title: /^[\p{L}\p{N}]/u.test(b.t || '') ? '📢 ' + b.t : (b.t || n.title), hasImg: !!(b.img && NI[b.img]), img: (b.img && NI[b.img]) || '', zoom: () => this.setState({ zoom: NI[b.img] || '' }) });
+        return Object.assign({}, n, { hasPoll: !!pl, pollQ: pl ? pl.q : '', pollOpts, pollTot: tx.pl_tot.replace('{n}', String(ptot)), canDel, del: () => this.confirm(tx.cf_ndel, '🗑 ' + tx.cf_yes, () => { act('ndel', { id: b.id }); NDEL[b.id] = true; this.setState({ bcast: (this.state.bcast || []).filter((x) => x.id !== b.id) }); }), hasBtn: btns.length > 0, btns, isO: true, tcls: 'goldtxt', date: b.time || '', title: RX_LN.test(b.t || '') ? '📢 ' + b.t : (b.t || n.title), hasImg: !!(b.img && NI[b.img]), img: (b.img && NI[b.img]) || '', zoom: () => this.setState({ zoom: NI[b.img] || '' }) });
       });
       r.news = r.news.map((n) => Object.assign({}, n, { parts: withMent(withKeys(n.parts, this), this) }));
       r.msgs = r.msgs.map((m) => { const q = /^» [^\n]*\n/.exec(m.t || ''), body = q ? (m.t || '').slice(q[0].length) : m.t || '';   // 1.47: jogap (sitata)
@@ -1315,7 +1318,7 @@
       C.setState({ tgSt: 'wait' }); try { NB.send(JSON.stringify({ k: 'tagset', t: v })); } catch (e) {} };
     C.saveNk = (n0) => {
       const n = String(typeof n0 === 'string' ? n0 : (C.state.nkIn == null ? C.meName : C.state.nkIn)).replace(/\s+/g, ' ').trim();
-      if (!/^[\p{L}\p{N}_ .\-]{3,20}$/u.test(n)) { C.setState({ nkSt: 'bad' }); return; }
+      if (!RX_NICK.test(n)) { C.setState({ nkSt: 'bad' }); return; }
       if (C._isBan && C._isBan()) return;
       C._nkCustom = typeof n0 !== 'string';   // 1.24: diňe özi ýazan nik (tötänleýin däl) — mugt wagt 1,5 sagat
       C.setState({ nkSt: 'wait', nkIn: n }); NB.send(JSON.stringify({ k: 'nick', n }));
@@ -1748,7 +1751,7 @@
       LS.set('ph', PH); up.gTick = (s.gTick || 0) + 1;
     } else if (e.k === 'diag') {
       const r = e.r || {}; up.diag = r.fs !== undefined ? (r.fs === 200 || r.fs === 404 ? 'dg_fs' : 'dg_bad') : r.tun === 200 ? 'dg_tun' : r.direct === 200 ? 'dg_dir' : 'dg_bad';
-      if (r.tm) { try { const d = new Date(r.tm * 1000), p2 = (x) => (x < 10 ? '0' : '') + x; NB.toast('🕒 ' + p2(d.getDate()) + '.' + p2(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ' · ' + (r.n || 0) + ' srv · ' + (r.src || '-') + (r.fsb ? ' · ' + String(r.fsb).replace(/^https?:\/\//, '') : '')); } catch (e2) {} }   // 1.47.94: S9+ derňewi
+      if (r.tm) { try { const d = new Date(r.tm * 1000), p2 = (x) => (x < 10 ? '0' : '') + x; NB.toast('🕒 ' + p2(d.getDate()) + '.' + p2(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ' · ' + (r.n || 0) + ' srv · ' + (r.src || '-') + (r.fsb ? ' · ' + String(r.fsb).replace(/^https?:\/\//, '') : '') + ' · WV ' + ((navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1] || '?') + ' · A' + ((navigator.userAgent.match(/Android ([\d.]+)/) || [])[1] || '?')); } catch (e2) {} }   // 1.47.94: S9+ derňewi; 1.47.95: WebView + Android wersiýasy
     } else if (e.k === 'g') {
       G = (e.list || []).sort((a, b) => a.time - b.time).slice(-400);
       LRX = LRX.filter((l) => Date.now() / 1000 - l.time < 90 && !G.some((g) => g.re === l.re && g.i === l.i && g.e === l.e && !!g.off === !!l.off));

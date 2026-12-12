@@ -19,6 +19,20 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**66. Eski telefonlar, Mergen fotoğrafı, Firebase / Telegram grupları cevabı** (`app.js`, `subbot.py`)
+- Eski telefon taraması: `app.js` acorn ile ES2017'ye göre ayrıştırıldı — tek engel 2 adet `/\p{L}…/u` regex'iydi (ES2018, Chrome 64+).
+  Chrome 64'ten eski WebView'de (Android 7, güncellenmemiş WebView) bütün `app.js` SyntaxError ile çöküyor → arayüz boş kalırdı.
+  Düzeltme: `RX_LN` / `RX_NICK` — `new RegExp(…, 'u')` try/catch, eski WebView'de Latin+Kiril yedek sınıf. Artık dosya ES2017'de temiz
+  (`dc.js`, `main.dc.html` içi script de temiz). CSS flex `gap` Chrome 84 altında yok sayılır (boşluklar daralır, çalışır). Sonraki APK'ya girer.
+- Diag (Sazlamalar → diag) bildirimine WebView ana sürümü ve Android sürümü eklendi (`WV 74 · A10`) — S9+ teşhisi için.
+- Mergen fotoğrafı: kullanıcının gönderdiği gerçek kişi fotoğrafı KULLANILMADI; karakter tarifinden (21 yaş, atletik, kısa siyah saç, sarı camlı metal gözlük,
+  beyaz tişört) ElevenLabs seedream-5-pro ile kurgusal kişi üretildi, 256×256 JPEG → `GAI_LOGO`. Bot yeniden başlayınca AI profiline yazılır.
+- Firebase: uygulama + botta Google Firestore yolu zaten var (`Fs.kt`, `#tvfs`, bot Admin → Programma → 🔥 Firestore → «Google Firestore-a geç»;
+  başka hesaptaki proje: «taslama-id AIza…» + botun hizmet hesabına o projede «Cloud Datastore User»). Ücretsiz plan günde 50 000 okuma —
+  chat sorgusu yüzünden 1.41'de VPS'e geçilmişti. 8 hesap arasında kota dolunca geçiş (rotasyon) YAPILMADI: Google koşulları kotayı aşmak için çok proje
+  kullanmayı açıkça yasaklıyor. Tek proje kurulumu anlatıldı; geçişten önce VPS'teki veriler (DM, foto, profil) Google'a taşınmıyor — ayrı iş.
+- Telegram grupları (fiji vb.): web.telegram.org'dan okunamıyor (giriş gerekli); kullanıcıya bilgisayarda Telegram Desktop → Export chat history (JSON) yolu anlatıldı.
+
 **65. APK 1.47.94 — deneme kesme, S9+ «0 serwer», donma, admin panelinden atma, Yeni yıl modu, müzik, 20 rütbe, free 3–5 sn**
 - **Deneme süresi (madde 2):** `Lic.setTrial` deneme kodunu + bitişi hem `elapsedRealtime` hem duvar saatiyle kaydeder; `Lic.trialOver`
   yeniden başlatma yoksa elapsedRealtime'a bakar (telefon saatini geri almak işe yaramaz). `Svc` tick'i: bağlıyken deneme bittiyse kodu siler,
