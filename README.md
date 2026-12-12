@@ -19,6 +19,19 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**74. Ön VPS sadece APK/site — telefonlar doğrudan bazaya** (`subbot.py`, `tools/on_vps_kur.sh`, CLAUDE.md, devir.md)
+- Kullanıcı: «Ön VPS artık sadece VPN'siz APK indirme (site / uygulama içi güncelleme) için; sunucular, kodlar, başka hiçbir şey geçmeyecek;
+  Global chat ön VPS'ten çalışmayacak — sadece Firebase, o durursa baza VPS».
+- `app_relay_pub` artık hep bazayı verir (`relay_pub` yok sayılır) → abonelik dosyasında `#tvrel:`/`#tvdb:` = `http://23.95.197.251:8090`
+  (baza TM'den VPN'siz açılıyor; uygulamada SEEDS'te zaten var). APK gerekmez: telefonlar abonelik dosyasını yenileyince geçer.
+- 📡 Habar serweri: «🌐 Öňdäki VPS-i çalyş» düğmesi ve metni kaldırıldı.
+- `on_vps_kur.sh` yeniden yazıldı: 1) eski `tvfwd` DNAT / `tvrelay` geçiriciyi kaldırır (bot olan VPS'te — baza — hiçbir şey yapmadan durur),
+  2) en yeni APK, 3) apk_srv 8091 + 80, 4) kontrol (APK 8091/80, site). Sonra botta `/vpsip IP`.
+- Sıra: önce yeni `subbot.py` (telefonlar bazaya geçer), eski ön VPS 45.92'de betiği bir gün sonra çalıştır (eski adresi önbellekte tutan telefonlar için).
+- Kontrol: `py_compile`, `sh -n`, `test_gchat_bot.py` 35/35, `app_relay_pub({relay: baza, relay_pub: ön})` → baza.
+- Aynı mesajda: uygulamada Global chat mesajı «⏳ ✓✓» bekliyor (gq/'ye yazıldı, bot işlemedi) ve Telegram botu `/gfire`'a cevap vermiyor,
+  düğmeler kayboldu → bot çalışmıyor / takılmış görünüyor. Kullanıcıdan `systemctl status` + günlük istendi (sebep henüz bilinmiyor).
+
 **73. APK 1.47.95 (versionCode 198) — `apk` dalında, henüz yayınlanmadı (önce tek telefonda deneme)**
 - İçinde: Firebase Global chat (`#tvgc`, Gc.kt), eski WebView `\p{}` düzeltmesi, diag'a WebView sürümü, şapka sadece Global chat
   avatarlarında, müzik düğmesi açma-kapama (switch), Premium PUBG listesinde sadece abonelik kodları.

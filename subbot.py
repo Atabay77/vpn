@@ -3642,7 +3642,7 @@ def app_relay_pub(cfg=None):
     cfg = cfg if cfg is not None else app_cfg(load_db())
     base_ = (os.environ.get("RELAY_URL") or cfg.get("relay") or "").strip().rstrip("/")
     pub_ = (cfg.get("relay_pub") or "").strip().rstrip("/")
-    return pub_ or base_   # 1.47.31: öňdäki VPS öçende baza awtomatik geçmek aýryldy (eýesiniň islegi) — telefonlar hemişe öňdäki VPS-de
+    return base_   # 13.12.2026 (eýesiniň islegi): öňdäki VPS diňe APK / saýt üçin — telefonlar kodlary, chaty (Google dursa), DM-i göni bazadan alýar (relay_pub ulanylmaýar)
 
 APP_FO_EVERY = 60; APP_FO_FAILS = 3   # 1.47.17: öňdäki VPS her minut barlanýar; 3 gezek yzly-yzyna jogap bermese — baza
 def app_relay_fo_check():
@@ -3704,12 +3704,10 @@ def app_relay_view(a):
     up_ = re.sub(r"^https?://", "", st_) or "BAZA_IP:8090"
     t = ("📡 <b>Habar serweri</b>\n<blockquote>"
          f"🗄 <b>Baza</b> (hemme zat şu ýerde saklanýar): <code>{esc(st_ or '—')}</code>\n"
-         f"🌐 <b>Öňdäki VPS</b> (telefonlar şuňa birikýär): <code>{esc(pub_ or ('— (göni baza)' if st_ else '—'))}</code>"
+         "📱 Telefonlar göni baza birikýär (kodlar, DM, Global chat — Google dursa)."
          + "</blockquote>\n"
-         "<b>Öňdäki VPS-i çalyşmak</b> (her gün bolsa-da — maglumat bazada galýar):\n"
-         f"1) Täze VPS-de: <code>{RELAY_KUR} | UPSTREAM={esc(up_)} sh</code>\n"
-         "2) «🌐 Öňdäki VPS-i çalyş» → täze salgy (ýa-da diňe IP).")
-    rows = [[B("🌐 Öňdäki VPS-i çalyş", "arelay_pub", "primary")], [B("🗄 Baza (botuň VPS-i)", "arelay_st")]]
+         "<i>Öňdäki VPS diňe APK ýüklemek we saýt üçin (13.12.2026): täze VPS-de <code>on_vps_kur.sh</code> → <code>/vpsip IP</code>.</i>")
+    rows = [[B("🗄 Baza (botuň VPS-i)", "arelay_st")]]
     if st_: rows.append([B("↩️ ntfy.sh-a gaýt", "arelay_off", "danger")])
     rows.append([B("◀️ Programma", "app_v")])
     return t, KB(rows)

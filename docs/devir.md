@@ -8,17 +8,18 @@ Son güncelleme: 6 Aralık 2026 (APK 1.47.90). Yeni oturumda önce `CLAUDE.md` (
 | IP | Rol | Üzerinde çalışan | Not |
 |---|---|---|---|
 | **23.95.197.251** | **Baza** (ana VPS) | Telegram bot: systemd `subbot` → `/root/subbot.py`, veri `/root/subbot.json`; habar serweri (relay): systemd `tvrelay` → `/opt/tvrelay/relay.py`, port **8090**, veri `/var/lib/tvrelay` | Bütün veri burada. TM'den VPN'siz açılıyor. `/root/env.txt` (bot gizli ayarları) ve `/root/drive-sa.json` (Drive servis hesabı) gizli: okuma, paylaşma. |
-| **45.92.160.234** | **Ön VPS** (2 Aralık 2026'dan beri) | `tvfwd`: çekirdek iptables DNAT :8090 → 23.95.197.251:8090; `tvapk` :8091 ve `tvapk80` :80 (APK + web sitesi, `/opt/tvapk`); APK'lar `/root/apk` | Veri tutmaz, istenince değiştirilir. Python yönlendirici (tvrelay UPSTREAM) geri konmaz. |
+| **45.92.160.234** | **Ön VPS** (2 Aralık 2026'dan beri) | 13.12.2026'dan SADECE APK + site (relay geçirmez; `on_vps_kur.sh` eski `tvfwd` DNAT'ını kaldırır). `tvapk` :8091 ve `tvapk80` :80 (APK + web sitesi, `/opt/tvapk`); APK'lar `/root/apk` | Veri tutmaz, istenince değiştirilir. Python yönlendirici (tvrelay UPSTREAM) geri konmaz. |
 | 81.26.177.63 | Eski ön VPS | turkmenvpn.ru (Caddy → 8091) | turkmenvpn.ru TM'de engelli, kullanılmıyor. Uygulamada hâlâ yedek adres (SEEDS). |
 | 51.250.91.150 | Daha eski APK/site sunucusu | apk_srv :8091 | Kullanılmıyor. |
 | 144.31.5.17:5051 | happvpn paneli (üçüncü taraf) | Kod kaynağı (abonelik) | Bizim sunucumuz değil. |
 | 23.26.0.128, 85.198.90.231 | Eski VPS'ler | — | Kullanıcı sohbette root şifrelerini yazmıştı: o şifreleri ASLA kullanma / tekrarlama. |
 
 ### Akış
-- Telefon → `http://45.92.160.234:8090` (ön VPS, çekirdek DNAT) → `23.95.197.251:8090` (relay) ↔ bot (aynı VPS).
+- Telefon → `http://23.95.197.251:8090` (relay, doğrudan baza) ↔ bot (aynı VPS). 13.12.2026'ya kadar ön VPS DNAT ile geçiriyordu; artık `app_relay_pub`
+  her zaman bazayı verir (`relay_pub` yok sayılır), ön VPS sadece APK/site. Global chat: önce Firebase (`#tvgc`), o durursa baza relay.
 - Relay adresi uygulamaya abonelik dosyasındaki `#tvrel:` satırıyla gelir. Bot yazar, botta ayarı: 📡 Habar serweri →
   🌐 Öňdäki VPS-i çalyş → `http://IP:8090` (ya da 🗄 Baza). Otomatik geçiş KAPALI: `app_relay_fo_loop` (1.47.17) kodda duruyor ama başlatılmıyor.
-  Ön VPS düşerse botta 📡 Habar serweri'nden yeni ön VPS ya da 🗄 Baza elle seçilir.
+  (📡 Habar serweri'nde «Öňdäki VPS-i çalyş» düğmesi kaldırıldı.)
 - Uygulamadaki sabit yedek adresler (`Sub.kt` SEEDS): `http://23.95.197.251:8090`, `http://81.26.177.63:8090`.
 - Abonelik dosyası (kodlar + `#tv…` meta satırları) Google Drive'da. Bot servis hesabıyla yazar, uygulama `SUB_URL`
   ile okur (googleapis + API anahtarı, derlemede koda gömülür).
@@ -26,12 +27,12 @@ Son güncelleme: 6 Aralık 2026 (APK 1.47.90). Yeni oturumda önce `CLAUDE.md` (
 - **Global chat Google'da (13.12.2026, kod hazır, kurulum bekliyor):** botta `/gfire` (`/gchat` başka: chat kaydı dosyası) (ayrı Firebase projesi; `#tvgc: proje anahtar appid`).
   Telefon mesajı Firestore `gq/` koleksiyonuna yazar → bot dinler (`google-cloud-firestore` paketi, yoksa yoklama), kontrol eder (`app_gpost`), siler →
   relay `…g` konusuna koyar + FCM topic (`…g`) ile açık uygulamalara dağıtır + `gs/last` (son 80 satır + sq + silinenler, ≤10 sn'de bir). Uygulama: `Gc.kt`,
-  `Msg.gcPush/gcRead/gcLive`. FCM gelmezse / Google 429 verirse telefon eski yola (ön VPS relay) döner. Sadece chat taşındı:
+  `Msg.gcPush/gcRead/gcLive`. FCM gelmezse / Google 429 verirse telefon eski yola (baza relay) döner. Sadece chat taşındı:
   fotoğraf (`gi/`), DM, profil, liste VPS'te. Test: `python3 tools/test_gchat_bot.py /tmp/w_gc`, `GcTest`. Gerçek projede henüz denenmedi.
 - İndirme adresi (kullanıcıya / AI'ya): `da.gd/tmvpn2` → sites.google.com. github.com ve raw.githubusercontent.com TM'de VPN'siz açılmıyor.
 
 ## 2. VPS komutları (Termius, `sudo -i`)
-- **Yeni ön VPS** (her şey tek komutla: DNAT, APK, site, kontrol):
+- **Yeni ön VPS** (sadece APK + site; eski DNAT varsa kaldırır; bazada çalıştırılırsa durur) → sonra botta `/vpsip IP`:
   `curl -fsSL https://raw.githubusercontent.com/Atabay77/vpn/claude/inceleme-aagn5q/tools/on_vps_kur.sh | sh`.
   Sonra botta 📡 Habar serweri → 🌐 Öňdäki VPS-i çalyş → `http://IP:8090`. Kontrol (Termux, VPN kapalı): `curl -m 10 http://IP:8090/health`.
 - Çekirdek yönlendirme ayrıca: `tools/on_nat.sh` (geri almak: `| sh -s geri`).
