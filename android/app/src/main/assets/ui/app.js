@@ -1604,8 +1604,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
     poll(C, true);
     setInterval(() => poll(C, false), 1000);
     // 1.47.94: fondan gaýdyp gelende ýygnanan köp «srv» wakasy her gezek ähli serwerleri okaýardy (5–10 sn doňma) — bir partiýada bir gezek
-    let srvAt = 0, srvPend = false;   // 13.12.2026: fon ölçeginde sanaw 350 ms-da däl, 1.2 sn-da bir çyzylýar (150 setir — bagalanyşda kasýardy); soňky täzelenme hökman görkezilýär
-    setInterval(() => { const evs = J(NB.take(), []); if (srvPend && Date.now() - srvAt >= 1200) evs.push({ k: 'srv' }); if (!evs.length) return; const kc = {}; for (const e of evs) kc[e.k] = (kc[e.k] || 0) + 1; window.__evs = (C.state.page || '') + ' ev' + evs.length + ' ' + Object.keys(kc).map((k) => k + kc[k]).join(',').slice(0, 60);   /* 13.12.2026: /donma — soňky waka partiýasy */ const up = {}; let sv = false; for (const e of evs) { if (e.k === 'srv' && !e.manual) { if (sv) continue; sv = true; if (Date.now() - srvAt < 1200) { srvPend = true; continue; } srvAt = Date.now(); srvPend = false; } handle(C, e, up); } C.setState(up); }, 350);
+    setInterval(() => { const evs = J(NB.take(), []); if (srvPend && Date.now() - srvAt >= 1200) evs.push({ k: 'srv' }); if (!evs.length) return; const kc = {}; for (const e of evs) kc[e.k] = (kc[e.k] || 0) + 1; window.__evs = (C.state.page || '') + ' ev' + evs.length + ' ' + Object.keys(kc).map((k) => k + kc[k]).join(',').slice(0, 60);   /* 13.12.2026: /donma — soňky waka partiýasy */ const up = {}; let sv = false; for (const e of evs) { if (e.k === 'srv' && !e.manual) { if (sv) continue; sv = true; if (!srvOk()) continue; } handle(C, e, up); } C.setState(up); }, 350);
   };
 
   /** Günlük sowgat: her gün bir gezek; 7-nji gün bot 2 günlük açar berýär. */
@@ -1622,6 +1621,10 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
     else C.say('🎁 ' + tx.g_ok.replace('{n}', String(7 - streak)));
   }
 
+  // 13.12.2026: fon ölçeginiň «srv» wakalary 1.2 sn-da bir gezek işlenýär (öň 350 ms-da — 150 setir täzeden çyzylyp bagalanyşda kasýardy);
+  // soňky garaşýan täzelenme hökman görkezilýär (srvPend), el bilen täzelemek (manual) derrew. Iki ýol hem (take aralygy, poll) şu ýerden geçýär.
+  let srvAt = 0, srvPend = false;
+  function srvOk() { if (Date.now() - srvAt < 1200) { srvPend = true; return false; } srvAt = Date.now(); srvPend = false; return true; }
   let saveAt = 0, lastPick = null, lastLang = null, lastPage = null, lastDmW = null, lastAutoP = null, lastAutoB = null;
   function poll(C, first) {
     const s = C.state, now = Date.now(), up = {};
@@ -1654,7 +1657,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       lastSt = st;
     }
     const evs = J(NB.take(), []);
-    for (const e of evs) handle(C, e, up);
+    let sv1 = false; for (const e of evs) { if (e.k === 'srv' && !e.manual) { if (sv1) continue; sv1 = true; if (!srvOk()) continue; } handle(C, e, up); }
     const chg = Object.keys(up).some((k) => { const a = up[k], b = s[k]; return a !== b && !(Array.isArray(a) && Array.isArray(b) && !a.length && !b.length); });
     if (chg || now - (C._rAt || 0) > 5000) { C._rAt = now; C.setState(up); }
     // UI → Kotlin

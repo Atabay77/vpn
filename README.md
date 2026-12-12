@@ -20,23 +20,29 @@ free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Fir
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
 **81. APK 1.47.98 — akıcılık («yağ gibi»; bağlan basınca / bağlanırken kasma)**
-- Kullanıcı: «bağlan butonuna basınca, bağlanırken kasıyor — her yeri kontrol et». Ölçüm: Playwright + sahte `NB` (150 sunucu), CPU 15× yavaş
-  (`tools/perf_ui.js` fps/uzun görev, `tools/perf_trace.js` Chrome izi: stil/düzen/boyama, `tools/perf_prof.js` JS profili).
+- Kullanıcı: «bağlan butonuna basınca, bağlanırken kasıyor — her yeri kontrol et». Ölçüm: Playwright + sahte `NB` (150 sunucu), CPU 6×/15× yavaş
+  (`tools/perf_ui.js` fps/uzun görev — `PORT`, `NBD`=köprü gecikmesi ms, `settle`=küre durunca; `tools/perf_trace.js` Chrome izi;
+  `tools/perf_prof.js` JS profili). Eski sürüm 8766'da, yeni 8765'te aynı anda ölçüldü (A/B).
 - Bulgular (kanıt): JS az; asıl yük **boyama**. Sunucular sayfasında 5 sn'de 1047 ms Paint — animasyonsuz 84 ms. Sebep: Premium sekmesinde
   her satırdaki «PREMIUM» rozeti (`.svpr`, 50 adet) `background-position` ile parlıyordu → her karede bütün liste yeniden çiziliyordu.
   Ana sayfada tam ekran `.sweep` parıltısı (390×600) aynı şekilde. Bağlıyken dünya küresi her karede (30/sn) bütün pikselleri hesaplayıp
-  `putImageData` yapıyordu (küre olmadan 33 → 50 fps). Bağlanırken her `srv` olayı (350 ms'de bir) 150 satırı yeniden çiziyordu.
-- Düzeltmeler (görünüm aynı):
-  1. `.svpr` ve `.sweep` parıltısı `::before` + `transform` ile (GPU, yeniden boyama yok).
-  2. Küre: piksel hesabı sadece döndürülünce (yaw/pitch değişince) yapılır, sonra önbellekteki tuvalden `drawImage`; pitch 1° adımla
-     (`prepare` dönüşte her karede trigonometri yapmasın). Not: ilk denemede önbellek adı `this.gc` idi — bu, kürenin pointercancel
-     işleyicisiydi (çakışma); `this.gCv` yapıldı, sürükleme testi geçti.
-  3. Sunucu satırlarına `content-visibility:auto` (ekranda olmayan satır stil/düzen/boyama yapmaz).
-  4. `app.js` take döngüsü: arka plan ölçümünün `srv` olayları en çok 1,2 sn'de bir işlenir (son bekleyen mutlaka uygulanır; elle yenileme hemen).
-- Sonuç (CPU 15×, fps): sunucular boş 20→54–57, bağlanırken 6→25, bağlı 18→41–52; ana sayfa bağlanırken 46→49–50, bağlı 33→38–42.
-  Ekran görüntüleri: liste, rozetler, ana sayfa ve küre doğru. Testler 103/0. Kotlin tarafında bağlan basınca ana iş parçacığında ağır iş yok
-  (servis işi thread'de); gerçek telefonda donma olursa `/donma` (1.47.96 Stall) gösterir.
-- APK 1.47.98 (versionCode 201), imza `38d53222…ae26`, SHA-256 `32799e7b8a6a17d75050b6a08121f0be51c008e7702b326765f45ee4358198ab`.
+  `putImageData` yapıyordu. Bağlanırken her `srv` olayı (350 ms'de bir, ayrıca `poll()` her saniye) `NB.servers()` + 150 satır çizimi.
+- Düzeltmeler (görünüm aynı — ekran görüntüleriyle eski/yeni karşılaştırıldı: Free/Premium/PUBG sekmeleri, seçili satır, «iň çalt», rozet yeri):
+  1. `.svpr` ve `.sweep` parıltısı `::before` + `transform` (GPU, yeniden boyama yok). Rozette `overflow:clip` (hidden yedek) — `hidden`
+     inline-block'un taban çizgisini kaydırıp rozeti ~5 px yukarı itiyordu; iç ince çerçeve `::after` ile üstte.
+  2. Küre: piksel hesabı sadece döndürülünce (yaw/pitch) yapılır, sonra önbellek tuvalden `drawImage`; pitch 1° adımla (`prepare` dönüşte
+     her karede trigonometri yapmasın). İlk denemede önbellek adı `this.gc` idi — kürenin pointercancel işleyicisiyle çakıştı; `this.gCv`.
+  3. Sunucu satırlarına `content-visibility:auto` (+ `contain-intrinsic-size` yedek değeri eski WebView için).
+  4. `app.js` `srvOk()`: arka plan ölçümünün `srv` olayları en çok 1,2 sn'de bir işlenir — hem take döngüsünde hem `poll()`'da (ilk sürümde
+     `poll()` atlıyordu, test yakaladı). Test: 5 sn'de `NB.servers()` 14 → 4; geride kalan son güncelleme 1,2 sn içinde geliyor; elle yenileme hemen.
+- Sonuç (aynı koşulda A/B, fps; makine yükü ölçümler arasında değiştiği için mutlak sayılar değil fark önemli):
+  - CPU 15×, ana sayfa: bağlanırken 24–28 → 34–37; bağlanır bağlanmaz (küre dönüyor) 15–16 → 21–26; küre durunca 22–23 → 26–32 (uzun görev ~3× az).
+  - CPU 15×, sunucular: boş 20 → 54–57, bağlanırken 6 → 25, bağlı 18 → 41–52.
+  - CPU 6× + köprü 40 ms (telefondaki senkron `NB.*` çağrısı benzetimi): ana sayfa bağlanırken 43 → 53 (p95 50 → 17 ms), bağlı 48 → 55.
+- Kalan: bağlanır bağlanmaz kürenin hedefe dönüşü (1–2 sn) hâlâ en ağır an. Kotlin tarafı ölçülmedi (kod okundu: servis işi thread'de,
+  ana iş parçacığında prefs/dosya/bildirim işleri var) — gerçek telefonda donma olursa `/donma` (1.47.96 Stall) gösterir.
+- APK 1.47.98 (versionCode 201), testler 103/0, imza `38d53222…ae26`,
+  SHA-256 `1ac053538320fd3234ddaf2313f9ee2d1a76771c4892960eac7be1fb7e4abe00`.
   `APP_AI_RULES` değişmedi (kullanıcıya görünen yeni özellik / bilgi yok).
 
 **80. AI: SHAREit — anlaşılmazsa sil (sıra netleşti)**
