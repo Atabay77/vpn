@@ -171,4 +171,29 @@ check("/gfire eski <app>: öňki taslama + açar + baza, täze app-id, barlag ge
 DBN[0] = ""
 asyncio.run(sb.cmd_gfire(U(), C(["yanlis"])))
 check("/gfire ýalňyş argument — kömek", "/gfire test" in SENT[-1])
+# 13.12.2026: baza diňleýjini goldamaýar («Listen queries are not supported») — diňleýji derrew düşýär → sorag bilen okamaly
+CLK = [time.time()]
+class FT:
+    def __getattr__(s, n): return getattr(time, n)
+    def time(s): return CLK[0]
+_rs = asyncio.sleep
+async def fsleep(d, *a): CLK[0] += d; await _rs(0)
+class DeadW:
+    is_active = False
+    def unsubscribe(s): pass
+NW = [0]
+def fws(g, fid): NW[0] += 1; return DeadW()
+sb.app_mut(lambda x: x.__setitem__("gc", {**G, "ok": True, "on": True}))
+DOCS.clear(); DOCS["gq/q1"] = sb.app_enc(FID, json.dumps({"k": "gp"}))
+sb.GC.update(watch=None, mode="", wkey=None, wstart=0, wfast=0, nolisten=False); sb.GC["st"]["lerr"] = ""; q0 = sb.GC["st"]["q"]
+sb.time, sb.asyncio.sleep, sb.gc_watch_start = FT(), fsleep, fws
+async def run_loop():
+    t = asyncio.ensure_future(sb.gc_loop(None))
+    for _ in range(400):
+        await _rs(0.01)
+        if sb.GC["mode"] == "poll" and sb.GC["st"]["q"] > q0: break
+    t.cancel()
+asyncio.run(run_loop()); wait_pool()
+sb.time, sb.asyncio.sleep = time, _rs
+check("diňleýji derrew düşýär → 2 synanyşykdan soň sorag bilen, gq/ okaldy", sb.GC["mode"] == "poll" and sb.GC.get("nolisten") and NW[0] == 2 and sb.GC["st"]["q"] > q0 and "gq/q1" not in DOCS)
 print(f"\n{ok[0]} ✅ · {ok[1]} ❌"); sys.exit(1 if ok[1] else 0)

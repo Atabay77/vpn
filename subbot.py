@@ -18,6 +18,9 @@ warnings.filterwarnings("ignore")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logging.getLogger("httpx").setLevel(logging.WARNING)
 log = logging.getLogger("subbot")
+try:   # 13.12.2026: bot jogap bermese — VPS-de «kill -USR1 <pid>» ähli sapaklaryň ýagdaýyny žurnala ýazýar (nirede garaşýanyny görmek üçin)
+    import faulthandler, signal; faulthandler.register(signal.SIGUSR1, all_threads=True)
+except Exception: pass
 
 DB_FILE = "/root/subbot.json"
 ENV_FILE = "/root/env.txt"
@@ -4175,21 +4178,25 @@ async def gc_loop(app):
             wk = (g["proj"], g.get("db") or "(default)", fid)
             w = GC["watch"]
             if w is not None and (GC["wkey"] != wk or not getattr(w, "is_active", True)):
+                fast_ = GC["wkey"] == wk and time.time() - GC.get("wstart", 0) < 90   # 13.12.2026: diňleýji derrew düşdi (meselem «Listen queries are not supported for this database»)
+                GC["wfast"] = GC.get("wfast", 0) + 1 if fast_ else 0
                 try: w.unsubscribe()
                 except Exception: pass
                 GC["watch"] = w = None
+                if GC["wfast"] >= 2:   # iki gezek yzly-yzyna — bu baza diňleýjini goldamaýar: sorag bilen (öň her 30 sn gaýtadan synanyşýardy, gq/ hiç okalmaýardy)
+                    GC["nolisten"] = True; GC["mode"] = "poll"; GC["st"]["lerr"] = "bu baza diňleýjini goldamaýar (Listen not supported) — sorag bilen okalýar"
             if w is None and GC["mode"] != "poll" and time.time() - GC.get("wstart", 0) > 30:   # diňleýji düşse 30 sn-dan gaýtadan (gq/-daky habarlar garaşýar, ýitmeýär)
                 GC["wstart"] = time.time()
                 try: GC["watch"] = await asyncio.to_thread(gc_watch_start, g, fid); GC["wkey"] = wk
                 except Exception as e: GC["st"]["lerr"] = str(e)[:150]; GC["watch"] = None
                 GC["mode"] = "listen" if GC["watch"] is not None else "poll"
             if GC["mode"] == "poll":
-                busy_ = time.time() - GC["st"]["last_q"] < 120   # soňky 2 minutda habar bolsa — 3 sn, ýogsa 8 sn (okalyş çägi)
-                if time.time() - last_poll >= (3 if busy_ else 8):
+                busy_ = time.time() - GC["st"]["last_q"] < 120   # soňky 2 minutda habar bolsa — 3 sn, ýogsa 10 sn (okalyş çägi: boş sorag hem 1 okalyş, günde ≈ 8 600)
+                if time.time() - last_poll >= (3 if busy_ else 10):
                     last_poll = time.time()
                     try: await asyncio.to_thread(gc_poll_once, g, fid)
                     except Exception as e: GC["st"]["err"] = "gq okamak: " + str(e)[:150]
-                if "ýok" not in GC["st"]["lerr"] and time.time() - GC.get("retry_at", 0) > 600:   # diňleýji ýalňyşlyk bilen düşdi — 10 minutda gaýtadan
+                if not GC.get("nolisten") and "ýok" not in GC["st"]["lerr"] and time.time() - GC.get("retry_at", 0) > 600:   # diňleýji ýalňyşlyk bilen düşdi — 10 minutda gaýtadan
                     GC["retry_at"] = time.time(); GC["mode"] = ""
         except Exception as e: log.info("gc loop: %s", e)
         await asyncio.sleep(1)
@@ -9439,7 +9446,7 @@ async def cmd_gfire(u: Update, c: ContextTypes.DEFAULT_TYPE):
         app_mut(lambda x: x.setdefault("gc", {}).update({"ok": ok_all, "chk": time.time(), "db": g.get("db") or "(default)"})); RUN["app_dirty"] = True
         chk = "\n<b>Barlag:</b>\n<blockquote>" + "\n".join(f"{'✅' if r[1] else '❌'} {esc(r[0])}" + (f" — <code>{esc(r[2])}</code>" if r[2] else "") for r in res) + "</blockquote>"
         a_ = app_cfg(load_db()); g = a_.get("gc") or {}
-    st = GC["st"]; mode_ = {"listen": "✅ diňleýji (diňe täze habar okalýar)", "poll": "⚠️ sorag bilen (her 3–8 sn 1 okalyş — paket ýok)"}.get(GC["mode"], "—")
+    st = GC["st"]; mode_ = {"listen": "✅ diňleýji (diňe täze habar okalýar)", "poll": "⚠️ sorag bilen (her 3–10 sn 1 okalyş)"}.get(GC["mode"], "—")
     on_ = bool(g.get("on") and g.get("ok"))
     t = ("☁️ <b>Global chat Google-da (Firebase)</b>\n<blockquote>"
          f"Ýagdaý: {'🟢 açyk — telefonlara #tvgc berilýär' if on_ else ('🟡 sazlandy, barlagdan geçmedi' if g.get('proj') else '⚪️ sazlanmadyk')}" + (" (kapalı)" if g.get("proj") and not g.get("on") else "") + "\n"

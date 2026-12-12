@@ -19,6 +19,17 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**75. Bot gq/'yü hiç okumuyordu — «Listen queries are not supported for this database»** (`subbot.py`, `tools/test_gchat_bot.py`)
+- Kullanıcının VPS günlüğü (baza): tek `subbot` süreci, `subbot.retired` yok; her 30 sn `FAILED_PRECONDITION: Listen queries are not
+  supported for this database` (eski projedeki «default» adlı veritabanı canlı dinlemeyi desteklemiyor). Dinleyici açılıp hemen düşüyor,
+  `gc_loop` her 30 sn yeniden açıyordu; mod «listen» kaldığı için yoklama (poll) hiç çalışmadı → telefonun gq/ mesajı işlenmedi (uygulamada ⏳ ✓✓).
+- Düzeltme: dinleyici açıldıktan sonra 90 sn içinde 2 kez üst üste düşerse `nolisten` → kalıcı yoklama (`:runQuery`), 10 dk'da bir
+  yeniden deneme yok. Yoklama aralığı boşta 8 → 10 sn (boş sorgu da 1 okuma; günde ≈ 8 600 / 50 000), son 2 dk'da mesaj varsa 3 sn.
+- `faulthandler`: bot yine cevap vermezse VPS'te `kill -USR1 <pid>` tüm iş parçacıklarının yığınını günlüğe yazar.
+- Açık: kullanıcı `/start`'ta kurucu düğmelerini görmedi, `/gfire` ve dosya yükleme cevapsız kaldı (sahip olarak tanınmıyor gibi).
+  Günlükte ADMIN_IDS / Conflict / handoff izi yok; bot GitHub'dan yeni dosyayla yeniden başlatıldı (YUKLENDI) — sonuç bekleniyor.
+- Test: `test_gchat_bot.py` 36/36 (yeni: «diňleýji derrew düşýär → 2 synanyşykdan soň sorag bilen, gq/ okaldy»; sahte saat).
+
 **74. Ön VPS sadece APK/site — telefonlar doğrudan bazaya** (`subbot.py`, `tools/on_vps_kur.sh`, CLAUDE.md, devir.md)
 - Kullanıcı: «Ön VPS artık sadece VPN'siz APK indirme (site / uygulama içi güncelleme) için; sunucular, kodlar, başka hiçbir şey geçmeyecek;
   Global chat ön VPS'ten çalışmayacak — sadece Firebase, o durursa baza VPS».
