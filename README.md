@@ -19,6 +19,31 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**70. Global chat Firebase'e taşıma — kod (bot + uygulama), kurulum bekliyor** (`subbot.py`, `Gc.kt`, `Msg.kt`, `Push.kt`, `Sub.kt`)
+- İstek: «Global chat'te ön VPS kullanılmasın, sadece Firebase». 8 hesaplı kota rotasyonu yine yapılmadı (Google koşulları), tek proje.
+- Firestore ücretsiz kota (firebase.google.com/docs/firestore/quotas, bugün okundu): günde 50 000 okuma / 20 000 yazma / 20 000 silme,
+  gece yarısı (Pasifik) sıfırlanır; boş sorgu da 1 okuma. Bu yüzden telefonlar chat'i Firestore'dan sorgulamıyor — okuma FCM ile (ücretsiz).
+- Tasarım: ayrı meta etiketi `#tvgc: proje anahtar appid` (sadece chat; `#tvfs`/`Fs.kt` değişmedi — DM, profil, foto, liste VPS'te kalır).
+  - Yazma: telefon `send()` ile aynı şifreli zarfı (k=gp) Firestore `gq/<id>`'ye yazar (sadece oluşturma). Bot `gq/`'yu dinler
+    (`google-cloud-firestore` `on_snapshot` — sadece yeni belge okunur; paket yoksa 3–8 sn'de bir sorgu, /gchat uyarır), zarfı açar,
+    sadece «gp» kabul eder, mevcut kontrol (`app_gpost`: ban, mute, spam, küfür…) → relay'e koyar → `gq/` belgesini siler.
+  - Dağıtım: `ntfy_pub` chat konusuna her başarılı yazışta `gc_fan`: satır `{id (relay id), time, message, sq}` FCM topic'e
+    (normal öncelik, TTL 60 sn; >3.5 KB ise sadece sq) + bellekte son 200 satır (`/root/gc_rows.json`) + `gs/last` (son 80, en çok 3 sn'de bir yazma).
+    Silme satırları da aynı yoldan gider.
+  - Telefon: FCM topic'e sadece uygulama ekrandayken abone (60 sn sonra çıkar). `gr` satırı → `globalRel2` (relay imlecini değiştirmez).
+    `gs/last` okuma: chat açılınca, chat açıkken 2 dk'da bir (FCM hiç gelmediyse 45 sn), sq boşluğu 3 sn kapanmazsa. FCM satırları kaçırıyorsa
+    (gs/last'ta 30 sn'den eski, gelmemiş satır: FCM hiç gelmediyse 1 kez, geldiyse 2 kez üst üste) → 24 saat eski yol (ön VPS relay).
+    Google yazma başarısız / 429 → aynı mesaj aynı kimlikle eski yoldan (bot iki kez koymaz). Etiket yoksa davranış birebir eskisi.
+  - `/gchat`: kurulum adımları + Firestore kuralları (`gq` sadece create, `gs` sadece get), `/gchat proje AIza… 1:…:android:…` (mesaj silinir) → 6 adımlı test
+    (servis hesabı, bot yazma, uygulama gs okuma, gq yazma, kural koruması, FCM izni) → hepsi ✅ ise telefonlara `#tvgc`. `/gchat kapat|ac|test`.
+    Durum: dinleyici/yoklama, gelen, FCM ✅/❌, gs/last, son 60 mesajın yolu ve telefonların okuma durumu (`gcs`: 1 FCM ile, 2 FCM gelmedi, 3 FCM belgesi yok).
+  - `fcm_push` (DM/bildirim) Google chat projesi varsa onu kullanır (telefonun FCM belgesi o projeden).
+- Doğrulama: `py_compile` OK; `tools/test_gchat_bot.py` (sahte relay/Firestore/FCM) 22/22; `:app:testDebugUnitTest` 101 test 0 hata (yeni `GcTest` 5).
+  `google-cloud-firestore` 2.19 API'si (Client(database=), on_snapshot, Watch.is_active) paketten kontrol edildi.
+  **Gerçek Firebase / TM'de denenmedi:** FCM topic mesajlarının TM'de VPN'siz gelip gelmediği bilinmiyor (bildirimlerin gelmesi relay ile de olabilir).
+- Ön VPS chat yolundan tamamen çıkmadı: eski sürümler ve yedek (FCM gelmeyen / Play hizmeti olmayan telefon) için relay kalıyor.
+- APK derlenmedi (kullanıcı henüz yayınlamıyor); sürüm numarası sonraki birleşik APK'da artırılacak.
+
 **69. Şapka sadece Global chat'te + bugün söylenip yapılmayanlar listesi** (`main.dc.html`, `subbot.py`)
 - Kullanıcı yeni şapkayı da beğenmedi: «sadece Global chatlerde olsun, profilde olmasın». Profil (kendi + başkasının) büyük avatarından
   `nyhat` kaldırıldı; şapka sadece Global chat mesaj avatarlarında (`.avw.nyh`, çerçevenin altında, 68'deki yerleşim). Rütbe sayfası örneğinde de yok.

@@ -23,6 +23,11 @@ Son güncelleme: 6 Aralık 2026 (APK 1.47.90). Yeni oturumda önce `CLAUDE.md` (
 - Abonelik dosyası (kodlar + `#tv…` meta satırları) Google Drive'da. Bot servis hesabıyla yazar, uygulama `SUB_URL`
   ile okur (googleapis + API anahtarı, derlemede koda gömülür).
 - Diğer kanallar: Firestore (`Fs.kt`, `Chat.kt`, `#tvfs:` meta; TM'de VPN'siz açılır: Global chat fotoğrafı, DM) ve FCM bildirimleri (`Push.kt`).
+- **Global chat Google'da (13.12.2026, kod hazır, kurulum bekliyor):** botta `/gchat` (ayrı Firebase projesi; `#tvgc: proje anahtar appid`).
+  Telefon mesajı Firestore `gq/` koleksiyonuna yazar → bot dinler (`google-cloud-firestore` paketi, yoksa yoklama), kontrol eder (`app_gpost`), siler →
+  relay `…g` konusuna koyar + FCM topic (`…g`) ile açık uygulamalara dağıtır + `gs/last` (son 80 satır, ≤3 sn'de bir). Uygulama: `Gc.kt`,
+  `Msg.gcPush/gcRead/gcLive`. FCM gelmezse / Google 429 verirse telefon eski yola (ön VPS relay) döner. Sadece chat taşındı:
+  fotoğraf (`gi/`), DM, profil, liste VPS'te. Test: `python3 tools/test_gchat_bot.py /tmp/w_gc`, `GcTest`. Gerçek projede henüz denenmedi.
 - İndirme adresi (kullanıcıya / AI'ya): `da.gd/tmvpn2` → sites.google.com. github.com ve raw.githubusercontent.com TM'de VPN'siz açılmıyor.
 
 ## 2. VPS komutları (Termius, `sudo -i`)
@@ -91,7 +96,7 @@ cd $S/apkwt && git rm -q *.apk && cp /home/user/vpn/android/app/build/outputs/ap
   - `Main.kt` (ekran ↔ Kotlin köprüsü, ölçüm başlatma), `Svc.kt` (`object State`: ping/grup/ölçüm sırası, VPN servisi),
     `Pinger.kt` (tek Xray çekirdeğiyle toplu ms ölçümü), `Cfg.kt` (abonelik satırı → Xray JSON; DNS tcp-first).
   - `Sub.kt` (abonelik indirme, `#tvy` çözme, Premium zarfı, SEEDS), `Msg.kt` (bot ile haberleşme), `Chat.kt` / `Fs.kt`
-    (Firestore: Global chat foto, DM), `Push.kt` (FCM), `Lic.kt` (key), `Dev.kt` (cihaz parmak izi / klon), `Ec.kt` (DM anahtarı).
+    (Firestore: Global chat foto, DM), `Gc.kt` (Global chat Google'da: `gq/` yazma, `gs/last`, sq boşlukları), `Push.kt` (FCM), `Lic.kt` (key), `Dev.kt` (cihaz parmak izi / klon), `Ec.kt` (DM anahtarı).
   - `Probe.kt` (TM internetinden kod testi), `Reach.kt` (VPN'siz açılan servisler), `Speed.kt`, `Stats.kt`, `Upd.kt` (güncelleme indirme),
     `Tile.kt` (bildirim paneli düğmesi), `Lang.kt` (tm/ru/tr), `Snd.kt`, `Views.kt`, `Dns.kt`.
 - Testler `android/app/src/test/...` (Robolectric). Önemli korumalar: `CfgTest.dnsTcpFirst`, `MeasureOrderTest`, `PremFirstTest`, `PingerTest`.

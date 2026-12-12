@@ -22,6 +22,8 @@ object Push {
 
     @Volatile private var lastErr = ""
     private fun start(c: Context, app: String, key: String, proj: String): Boolean = try {
+        // 13.12.2026: öň başga taslama bilen başlan bolsa (köne saklanan sazlama) — täzeden (belgi şol taslamanyňky bolmaly)
+        FirebaseApp.getApps(c).firstOrNull()?.let { if (it.options.projectId != proj || it.options.applicationId != app) { it.delete(); ready = false } }
         if (FirebaseApp.getApps(c).isEmpty()) {
             FirebaseApp.initializeApp(c, FirebaseOptions.Builder()
                 .setApplicationId(app).setApiKey(key).setProjectId(proj)
@@ -49,10 +51,13 @@ object Push {
 
     /** Abuna faýly täzelenenden soň: Firebase-i başlat, belgini al we bota iber. */
     fun init(ctx: Context) {
-        if (ready || Sub.fcmApp.isEmpty() || Sub.fsKey.isEmpty() || Sub.fsProj.isEmpty()) return
+        // 13.12.2026: Global chat Google taslamasy (#tvgc) bar bolsa FCM şonuňky (chat setirleri topic bilen gelýär)
+        val (app, key, proj) = if (Gc.on()) Triple(Sub.gcApp, Sub.gcKey, Sub.gcProj) else Triple(Sub.fcmApp, Sub.fsKey, Sub.fsProj)
         val c = ctx.applicationContext
-        c.getSharedPreferences("p", 0).edit().putString("fcmApp", Sub.fcmApp).putString("fcmKey", Sub.fsKey).putString("fcmProj", Sub.fsProj).apply()
-        if (!start(c, Sub.fcmApp, Sub.fsKey, Sub.fsProj)) { fail(c, lastErr); return }
+        if (ready && FirebaseApp.getApps(c).firstOrNull()?.options?.projectId == proj) return
+        if (app.isEmpty() || key.isEmpty() || proj.isEmpty()) return
+        c.getSharedPreferences("p", 0).edit().putString("fcmApp", app).putString("fcmKey", key).putString("fcmProj", proj).apply()
+        if (!start(c, app, key, proj)) { fail(c, lastErr); return }
         try {
             FirebaseMessaging.getInstance().token
                 .addOnSuccessListener { t -> if (!t.isNullOrEmpty()) { ready = true; report(c, t) } else fail(c, "boş belgi") }
@@ -70,8 +75,19 @@ object Push {
         Msg.send(c, JSONObject().put("k", "fcm").put("t", t))
     }
 
+    /** 13.12.2026: Global chat topic-i — diňe programma ekranda wagty (fonda telefony oýarmasyn). */
+    @Volatile var topicOn = ""
+    fun topic(t: String, on: Boolean) {
+        if (!ready && on) return
+        runCatching {
+            val f = FirebaseMessaging.getInstance()
+            if (on) f.subscribeToTopic(t).addOnSuccessListener { topicOn = t } else { f.unsubscribeFromTopic(t); topicOn = "" }
+        }
+    }
+
     /** Bildiriş geldi: degişli bölümi şol bada barla. */
-    fun onData(c: Context, k: String) {
+    fun onData(c: Context, k: String, d: Map<String, String> = emptyMap()) {
+        if (k == "gr") { Msg.gcPush(d["r"], d["sq"]); return }   // 13.12.2026: Global chat setiri (ýa-da diňe sq — uly setir)
         lastAt = System.currentTimeMillis(); c.getSharedPreferences("p", 0).edit().putLong("pushAt", lastAt).apply()
         Msg.start(c)
         when (k) {
@@ -85,6 +101,6 @@ object Push {
 }
 
 class TvFcm : FirebaseMessagingService() {
-    override fun onMessageReceived(m: RemoteMessage) { Push.onData(applicationContext, m.data["k"] ?: "") }
+    override fun onMessageReceived(m: RemoteMessage) { Push.onData(applicationContext, m.data["k"] ?: "", m.data) }
     override fun onNewToken(t: String) { Push.ready = true; Push.report(applicationContext, t) }
 }

@@ -1,0 +1,114 @@
+# Global chat Google-da (Firebase) — bot synagy (sahte relay / Firestore / FCM). Ulanylyşy: python3 tools/test_gchat_bot.py /tmp/w_gc
+import os, sys, json, time, asyncio, importlib.util, shutil, io, urllib.request
+W = sys.argv[1]; shutil.rmtree(W, ignore_errors=True); os.makedirs(W)
+os.environ.update(BOT_TOKEN="x", ADMIN_IDS="111", API_KEY="KEY", AI_API_KEY="k")
+spec = importlib.util.spec_from_file_location("sb", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "subbot.py")); sb = importlib.util.module_from_spec(spec); spec.loader.exec_module(sb)
+for k, v in dict(DB_FILE="subbot.json", LOCK_FILE="l", VIP_LOG="vip.log", AUDIT_LOG="audit.log", BACKUP_DIR="bk").items(): setattr(sb, k, W + "/" + v)
+sb.GC_ROWS_FILE = W + "/gc_rows.json"
+ok = [0, 0]
+def check(n, c): ok[0 if c else 1] += 1; print(("✅ " if c else "❌ ") + n)
+FID = "1AbCdEfGhIjKlMnOpQrStUvWxYz012345"
+sb.mutate(lambda d: d.setdefault("app", {}).update({"fid": FID, "relay": "http://relay.test", "fs_mode": "vps"}))
+sb.fs_token = lambda: "SA"; sb.fcm_token = lambda: "FCM"
+REQ = []; DOCS = {}; SEQ = [0]
+class R:
+    def __init__(s, code, body): s.status = code; s._b = body.encode() if isinstance(body, str) else body
+    def read(s, n=-1): b = s._b; s._b = b""; return b
+    def __enter__(s): return s
+    def __exit__(s, *a): return False
+def fake(req, timeout=0, **k):
+    url = req.full_url if hasattr(req, "full_url") else req; body = req.data.decode() if getattr(req, "data", None) else ""
+    REQ.append((req.get_method(), url, body, dict(req.header_items())))
+    if url.startswith("http://relay.test/"):
+        SEQ[0] += 1; return R(200, json.dumps({"id": "r%d" % SEQ[0], "time": 1700000000 + SEQ[0], "message": body}))
+    if url.startswith("https://fcm.googleapis.com/"): return R(200, "{}")
+    if "firestore.googleapis.com" in url:
+        if url.split("?")[0].endswith(":commit"):
+            j = json.loads(body); key = "key=" in url
+            for w in j["writes"]:
+                if "delete" in w: DOCS.pop(w["delete"].split("/documents/")[1], None); continue
+                p = w["update"]["name"].split("/documents/")[1]; b = w["update"]["fields"]["b"]["stringValue"]
+                if key and (not p.startswith("gq/") or not b.startswith("v1.")): raise urllib.error.HTTPError(url, 403, "denied", {}, io.BytesIO(b'{"error":{"message":"PERMISSION_DENIED"}}'))
+                DOCS[p] = b
+            return R(200, "{}")
+        if url.split("?")[0].endswith(":runQuery"):
+            return R(200, json.dumps([{"document": {"name": "projects/p/databases/(default)/documents/" + p, "fields": {"b": {"stringValue": b}, "t": {"timestampValue": "2026-12-13T10:00:00Z"}}}} for p, b in sorted(DOCS.items()) if p.startswith("gq/")]))
+        if req.get_method() == "GET":
+            p = url.split("/documents/")[1].split("?")[0]
+            if p not in DOCS: raise urllib.error.HTTPError(url, 404, "nf", {}, io.BytesIO(b"{}"))
+            return R(200, json.dumps({"fields": {"b": {"stringValue": DOCS[p]}}}))
+    raise RuntimeError("unexpected " + url)
+import urllib.error
+sb.urllib.request.urlopen = fake
+def fcm_msgs(): return [json.loads(b)["message"] for m, u, b, h in REQ if u.startswith("https://fcm.googleapis.com/") and "validate_only" not in b]
+def wait_pool(): sb.GC_POOL.submit(lambda: None).result(); time.sleep(0.05)
+GT = sb.app_topic(FID) + "g"
+
+# 1) Google sazlanmadyk — öňki ýaly, FCM ýok
+sb.ntfy_pub(GT, sb.app_enc(FID, json.dumps({"i": "a00000000001", "t": "salam", "id": "x1"}))); wait_pool()
+check("sazlanmadyk: relay-a goýuldy, FCM ýok", any(u.startswith("http://relay.test/") for _, u, _, _ in REQ) and not fcm_msgs())
+check("sazlanmadyk: #tvgc ýok", not any(l.startswith("#tvgc") for l in sb.app_meta(sb.app_cfg(sb.load_db_ro()))))
+# 2) sazlandy, barlag
+G = {"proj": "tvchat-1", "key": "AIza" + "x" * 35, "app": "1:123456789:android:abcdef12", "db": "(default)", "on": True, "ok": False}
+sb.app_mut(lambda x: x.__setitem__("gc", dict(G)))
+res = sb.gc_check(sb.app_cfg(sb.load_db_ro())["gc"])
+for r in res: print("   ", r)
+check("gc_check: 6 ädim, hemmesi ✅", len(res) == 6 and all(r[1] for r in res))
+check("gc_check: barlag resminamalary galmady (gs/test)", "gs/test" not in DOCS)
+check("barlagdan öň #tvgc ýok", not any(l.startswith("#tvgc") for l in sb.app_meta(sb.app_cfg(sb.load_db_ro()))))
+sb.app_mut(lambda x: x["gc"].__setitem__("ok", True))
+meta = sb.app_meta(sb.app_cfg(sb.load_db_ro()))
+check("#tvgc meta: taslama açar app", f"#tvgc: tvchat-1 {G['key']} {G['app']}" in meta)
+DOCS.clear()
+for p in [p for p in DOCS]: DOCS.pop(p)
+# 3) chat setiri → FCM topic (relay kimligi bilen)
+REQ.clear(); body = sb.app_enc(FID, json.dumps({"i": "a00000000001", "n": "Aý", "t": "salam", "id": "g1"}))
+sb.ntfy_pub(GT, body); wait_pool()
+fm = fcm_msgs()
+row = json.loads(fm[0]["data"]["r"]) if fm and "r" in fm[0]["data"] else {}
+check("FCM topic = chat konusy, k=gr", len(fm) == 1 and fm[0]["topic"] == GT and fm[0]["data"]["k"] == "gr")
+check("setir: relay id + time + message + sq", row.get("id", "").startswith("r") and row.get("message") == body and row.get("sq") == sb.GC["sq"] and row.get("time", 0) > 1700000000)
+check("FCM: normal ileri tutma, TTL 60s", fm and fm[0]["android"] == {"priority": "normal", "ttl": "60s"})
+# 4) başga konu (m, d…) — FCM ýok
+REQ.clear(); sb.ntfy_pub(sb.app_topic(FID) + "d" + "a00000000001", "x"); sb.ntfy_pub(sb.app_topic(FID) + "m", "x"); wait_pool()
+check("başga konular FCM-e gitmeýär", not fcm_msgs())
+# 5) uly setir — diňe sq
+REQ.clear(); sb.ntfy_pub(GT, "v1." + "A" * 5000); wait_pool()
+fm = fcm_msgs()
+check("uly setir: FCM-de diňe sq (≤4KB)", len(fm) == 1 and "r" not in fm[0]["data"] and fm[0]["data"]["sq"] == str(sb.GC["sq"]))
+# 6) pozmak setiri hem gidýär
+REQ.clear(); sb.ntfy_pub(GT, sb.app_enc(FID, json.dumps({"del": "g1"}))); wait_pool()
+check("del setiri hem FCM-e", len(fcm_msgs()) == 1)
+# 7) gs/last
+sb.GC["snap_at"] = 0; sb.gc_snap_once()
+d = json.loads(DOCS.get("gs/last", "{}"))
+check("gs/last: sq + soňky setirler", d.get("sq") == sb.GC["sq"] and len(d.get("l", [])) == min(len(sb.GC["rows"]), sb.GC_SNAP_N) and d["l"][-1]["sq"] == sb.GC["sq"])
+n0 = sum(1 for m, u, b, h in REQ if "gs/last" in b); sb.gc_snap_once()
+check("gs/last: üýtgeme ýok bolsa ýazylmaýar", sum(1 for m, u, b, h in REQ if "gs/last" in b) == n0)
+sb.ntfy_pub(GT, body); sb.gc_snap_once()
+check("gs/last: 3 sn-dan öň gaýtadan ýazylmaýar", sum(1 for m, u, b, h in REQ if "gs/last" in b) == n0)
+check("gc_rows.json saklandy (gs/last bilen)", json.load(open(sb.GC_ROWS_FILE))["sq"] == d["sq"])
+# 8) gq/ → bot (gp) → pozulýar
+got = []
+async def fake_safe(app, fid, o): got.append(o)
+sb.app_on_msg_safe = fake_safe
+async def t8():
+    sb.GC["loop"] = asyncio.get_running_loop(); sb.GC["app"] = None
+    env = {"k": "gp", "r": {"i": "a00000000001", "n": "Aý", "t": "salam", "id": "abcdefabcdefabcdefab"}, "dev": "a00000000001", "ver": "1.47.95", "ts": int(time.time())}
+    DOCS["gq/q1"] = sb.app_enc(FID, json.dumps(env)); DOCS["gq/q2"] = sb.app_enc(FID, json.dumps({"k": "ping", "dev": "a00000000001"})); DOCS["gq/q3"] = "v1.zibil"
+    n = await asyncio.to_thread(sb.gc_poll_once, sb.app_cfg(sb.load_db_ro())["gc"], FID)
+    await asyncio.sleep(0.2)
+    return n
+n = asyncio.run(t8())
+check("gq: 3 resminama okaldy", n == 3)
+check("gq: diňe gp bota berildi (_src=google, _rt)", len(got) == 1 and got[0]["k"] == "gp" and got[0]["_src"] == "google" and got[0]["_rt"] > 0)
+check("gq: hemmesi pozuldy (ýalňyşlar hem)", not [p for p in DOCS if p.startswith("gq/")])
+check("gq: ret sanalýar", sb.GC["st"]["q_bad"] == 2)
+# 9) kapat — #tvgc ýok, FCM ýok
+sb.app_mut(lambda x: x["gc"].__setitem__("on", False)); REQ.clear(); sb.ntfy_pub(GT, body); wait_pool()
+check("kapat: FCM ýok, #tvgc ýok", not fcm_msgs() and not any(l.startswith("#tvgc") for l in sb.app_meta(sb.app_cfg(sb.load_db_ro()))))
+# 10) fcm_push (bir telefon) — Google chat taslamasy
+sb.app_mut(lambda x: (x["gc"].__setitem__("on", True), x.__setitem__("fcm", {"a00000000001": "t" * 80})))
+REQ.clear(); sb.fcm_push("a00000000001", {"k": "dm"})
+check("fcm_push: gc taslamasy ulanylýar", any("/projects/tvchat-1/messages:send" in u for _, u, _, _ in REQ))
+print(f"\n{ok[0]} ✅ · {ok[1]} ❌"); sys.exit(1 if ok[1] else 0)
