@@ -1015,6 +1015,8 @@ def app_meta(cfg):
         if pb_: out.append("#tvpq: " + base64.urlsafe_b64encode(json.dumps(pb_, ensure_ascii=False).encode()).decode().rstrip("="))   # 1.47.41: «#tvpb» däl — Premium zarpy hem «#tvpb» (programma soňkusyny okap sanawy boş görýärdi)
     except Exception as e: log.info("meta rt/pb: %s", e)
     out.append(f"#tvtg: {cfg.get('tg_url') or APP_TG_URL}")
+    ds_ = app_disc(cfg)   # 12.12.2026: /indirim — «#tvpp: täze(hepde aý ýyl) köne(hepde aý ýyl)» (1.47.94+: köne baha üsti çyzylan)
+    out.append("#tvpp: " + " ".join(str(ds_.get(dd, pp)) for dd, pp in APP_PLANS) + " " + " ".join(str(pp) for _, pp in APP_PLANS))
     out.append("#tvgp: 1")   # 1.47.31: Global chat habarlary bot arkaly (app_gpost)
     if cfg.get("own_sel"): out.append("#tvosel: 1")   # 1.47.30: eýesi hem Premium satyjy   # 1.47.27: täze wersiýa sahypasy (programmada berk ýazylmaýar — bloklansa çalşyp bolýar)
     ad = cfg.get("ad") or {}
@@ -1039,6 +1041,8 @@ def app_rate_sum(cfg):
             "s": [sum(1 for r in vals if int(r["n"]) == i) for i in range(5, 0, -1)],
             "l": [{"d": r["dev"], "n": nk(r["dev"]), "r": int(r["n"]), "t": str(r["c"]).strip()[:300], "ts": int(r.get("ts") or 0)} for r in good]}
 
+APP_PBUY_MINVER = "1.47.92"   # 12.12.2026: «Premium alanlar» — diňe 1.47.92+ ulanýanlar
+
 def app_prem_buyers(cfg, n=300):
     """1.47.31: Premium alanlaryň profilleri — häzir Premium-y açyk (synag däl, sowgat açar däl); iň täzeleri.
     Gadagan edilenler, adminler we satyjylar ýok.
@@ -1060,6 +1064,7 @@ def app_prem_buyers(cfg, n=300):
     out = []
     for d_, _ in sorted(got.items(), key=lambda kv: -kv[1]):
         if d_ in bans or d_ in staff or d_ not in devs or devs[d_].get("mvto"): continue
+        if _vk(devs[d_].get("ver") or "0") < _vk(APP_PBUY_MINVER): continue   # 12.12.2026: köne wersiýadakylar görünmeýär
         out.append({"d": d_, "n": str(devs[d_].get("nk") or devs[d_].get("nick") or "")[:32]})
         if len(out) >= n: break
     return out
@@ -1243,6 +1248,22 @@ def app_x_hp(c):
     h, p_ = code_hostport(c)
     return f"{h}:{p_}" if h else ""
 
+APP_CH_KEEP = ("happvpn", "supervpntm")   # 12.12.2026: eýesiniň islegi — bu iki kanalyň kodlary hemişe Premium-da we Free-de
+
+def app_ch_on(a):
+    """12.12.2026: /kanalkod — adaty ýagdaýda AÇYK."""
+    return a.get("ch_keep", True) is not False
+
+def app_ch_keep(a, v):
+    """Kanal kody (happvpn / supervpntm) we /kanalkod açyk — telefonlaryň «işlemeýär» hasabatynda pozulmaýar (kanal täze kod goýanda çalşylýar)."""
+    return app_ch_on(a) and v.get("src") in ("tg", "tgs") and str(v.get("ch") or "").lower().lstrip("@") in APP_CH_KEEP
+
+def app_ch_hps(a, codes):
+    """/kanalkod açyk: sanawdaky happvpn / supervpntm kodlary (host:port). Mugt PUBG öçük bolsa oýun kodlary goşulmaýar."""
+    if not app_ch_on(a): return []
+    hs_ = {app_x_hp(v.get("c") or "") for v in (a.get("xcodes") or {}).values() if app_ch_keep(a, v)}
+    return list(dict.fromkeys(app_x_hp(c) for c in codes if app_x_hp(c) in hs_ and not (app_is_game(c) and a.get("pubg_free_off"))))
+
 def app_tg_refresh(force=False):
     """Kanallardan täze kodlar a["xcodes"]-a goşulýar (src=tg)."""
     if not force and time.time() - RUN.get("tg_at", 0) < APP_TG_EVERY: return
@@ -1396,7 +1417,7 @@ def app_x_report(dev, pr, ver=None, why=None):
                 except Exception: continue
                 if ms > 0: v.update({"ok": now, "bad": 0, "ms": ms}); v.pop("bf", None)
                 elif own_ or not fok_: continue
-                elif v.get("src") != "m":   # 1.47.12: 2 sagatda iň az 5 dürli telefonda işlemese aýrylýar (bir telefonyň interneti däl); elle goşulan (m) hiç aýrylmaýar
+                elif v.get("src") != "m" and not app_ch_keep(x, v):   # 12.12.2026: /kanalkod — happvpn / supervpntm kodlary telefon hasabatynda pozulmaýar; 1.47.12: 2 sagatda iň az 5 dürli telefonda işlemese aýrylýar (bir telefonyň interneti däl); elle goşulan (m) hiç aýrylmaýar
                     bf = {d_: t_ for d_, t_ in (v.get("bf") or {}).items() if now - int(t_) < 7200}; bf[dev] = now
                     v["bf"] = dict(sorted(bf.items(), key=lambda kv: -kv[1])[:10]); v["bad"] = len(v["bf"])
                     if len(v["bf"]) >= APP_X_PHONES and now - int(v.get("ok") or 0) >= 1800 and k not in gone: gone.append(k)
@@ -3051,6 +3072,9 @@ def app_sync(force=False, fast=False):
         try: app_pleak_only(php, nonprem_, free_)   # 7.12.2026
         except Exception as e: log.info("pleak only: %s", e)   # 1.47.82: ortaça ms — Premium ilki we saklanýar   # 1.47.15: Premium-dan mugta wagtlaýyn serwer berilmeýär (eýesiniň islegi) — diňe PUBG/Russiýa düzgüni (aşakda) galýar
         free_ = app_free_pubg(codes, free_, cfg.get("hp_ms"), add=False)   # 1.47.17: Premium-yň Russiýa/PUBG serweri diňe Premium-da galýar   # 1.47: Premium-da 2+ PUBG bolsa biri mugta (eýesi öçürip bilýär — trafik köp bolanda)
+        ch_hp_ = app_ch_hps(cfg, codes)   # 12.12.2026: /kanalkod — happvpn / supervpntm kodlary hemişe Free-de we Premium-da (#tvboth)
+        if ch_hp_:
+            free_ = list(free_) + [h for h in ch_hp_ if h not in set(free_)]
         codes = app_list_keep(codes, free_, php)   # 1.47.41: mugtdan çykarylan (n/a, PUBG däl…) kodlar Premium-a düşmesin — sanawdan aýrylýar
         if (fb_ or {}).get("hp") != (cfg.get("fborrow") or {}).get("hp"): vlog(f"🔁 Mugt serwer: {'Premium-dan wagtlaýyn ' + fb_['hp'] if fb_ else 'wagtlaýyn Premium serwer yzyna alyndy'}")   # 1.43.2: mugt — her ýurtdan iň gowy işleýän bir kod + kanal + 2 PUBG
         try:   # 1.47.17: Türkmenistanda telefonlarda işleýändigi ölçülen kodlar sanawyň başynda — programma ilki şolary barlaýar (9 s içinde işleýän tapylsyn)
@@ -3068,7 +3092,7 @@ def app_sync(force=False, fast=False):
         except Exception as e: log.info("rank: %s", e)
         codes = app_brand_names(codes)   # 1.29: abunanyň atlary görünmesin
         free_set = set(free_)
-        both_ = []   # 1.47.41: Premium-da diňe Premium (VIP) abunasy — kanal kodlary Premium-da görkezilmeýär
+        both_ = [h for h in ch_hp_ if h in free_set]   # 1.47.41: Premium-da diňe VIP abunasy; 12.12.2026: /kanalkod açyk bolsa kanal kodlary hem
         mv_ = app_min_ver(cfg)
         fv0_ = app_force_ver(cfg) if mv_ and cfg.get("fid") and codes else None
         # 1.47.50: zorunlu täzelenme — daşky (şifrsiz) mugt sanaw hiç serwere gabat gelmeýär: köne wersiýa (sanawy açyp bilmeýär) ýatdaky köne
@@ -3446,6 +3470,18 @@ APP_MSG_FAST = 2    # 1.34: çalt rejim (Firestore tölegli) — 2 sn-da bir, bo
 APP_GMOD_FAST = 6
 APP_PRICES = "Premium: 1 aý — 100 TMT · 1 ýyl — 700 TMT (12 aýlykdan 500 TMT arzan)"
 APP_PLANS = [(7, 50), (30, 100), (365, 700)]   # 1.47: hepdelik 50 TMT   # 1.43: Premium — (gün, TMT)
+IND_KEYS = (("w", 7, "Haftalık", "1 hepde"), ("m", 30, "Aylık", "1 aý"), ("y", 365, "Yıllık", "1 ýyl"))   # 12.12.2026: /indirim
+
+def app_disc(a=None):
+    """12.12.2026: /indirim — Ýeni ýyl arzanladyşy {gün: täze baha}; ýok bolsa {}."""
+    a = a if a is not None else app_cfg(load_db_ro())
+    d_ = a.get("pdisc") or {}; base_ = dict(APP_PLANS)
+    return {dd: int(d_[k_]) for k_, dd, _, _ in IND_KEYS if str(d_.get(k_) or "").isdigit() and 0 < int(d_[k_]) < base_[dd]}
+
+def app_plans(a=None):
+    """12.12.2026: Premium bahalary — arzanladyş bar bolsa täze baha."""
+    ds_ = app_disc(a)
+    return [(dd, ds_.get(dd, pp)) for dd, pp in APP_PLANS]
 REF_ABC = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 DEV_RE = re.compile(r"^[0-9a-f]{12}$")
 
@@ -4568,6 +4604,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 • «Satyja ýazdym, jogap ýok», «satyjy nirede»: «Satyjy jogap berende baş sahypadaky «👑 Premium» düwmesinde gyzyl san çykar — basyň, söhbet açylar. Satyjylar adatça birnäçe minutdan birnäçe sagada çenli jogap berýär; garaşyň ýa-da «👑 Premium»-da başga satyjy saýlaň.»
 • Premium satyn almak isleýär ýa-da Premium hakda soraýar («premium aljak», «näçe töleýän», «nädip töleýän», «хочу премиум»):
   👑 Premium: 1 hepde — 50 TMT · 1 aý — 100 TMT · 1 ýyl — 700 TMT (iň amatlysy)
+  ⚡ Näme üçin Premium (eýesiniň sözi, Premium soraýana gysgaça aýt): Premium-daky kodlar has güýçli — sebäbi olary az adam ulanýar; öz internetiňiziň iň ýokary güýjünde işleýär; «Işlet» düwmesine basan badyňyza sekundyň içinde birigýär, garaşdyrmaýar; birigeniňizden soň wagt çägi hem ýok.
   👉 Baş sahypadaky «👑 Premium» → möhleti we satyjyny saýlaň → satyja ýazyň.
   💳 Töleg: satyjy size telefon belgisini berýär — 0804 arkaly telefon şotuňyzdan (balansdan) töleýärsiňiz, soň satyjy Premium-y profiliňize özi açýar.
   Bu töleg usulyny (satyjy belgi berýär → 0804 arkaly telefon şotundan töleg) Premium soraýanlaryň HEMMESINE aýt.
@@ -4655,6 +4692,11 @@ def app_ai_rules_base(a):
     pubg_ = ("Mugt PUBG serwerleri HÄZIR ÖÇÜK — PUBG diňe Premium-da." if a.get("pubg_free_off") else
              "PUBG: mugt ulanyjylar üçin hem bar (baş sahypadaky «PUBG» düwmesi — Russiýa we beýleki ýurtlaryň oýna goýberýän, ms-i gowy serwerleri; iň çaltyna özi birikýär; käwagt ýok bolsa birnäçe minutdan synanyň). Premium-da has durnukly PUBG serwerleri. «Awtomatik» Russiýa serwerine birikmeýär (Russiýa diňe PUBG bölüminde).")
     rules_ = rules_.replace("{PUBG_FACT}", pubg_)
+    ds_ = app_disc(a)
+    if ds_:   # 12.12.2026: /indirim — Ýeni ýyl arzanladyşy
+        pl_ = " · ".join(f"{t_} — {ds_[dd]} TMT (öň {dict(APP_PLANS)[dd]})" if dd in ds_ else f"{t_} — {dict(APP_PLANS)[dd]} TMT" for _, dd, _, t_ in IND_KEYS)
+        rules_ = rules_.replace("1 hepde — 50 TMT · 1 aý — 100 TMT · 1 ýyl — 700 TMT", pl_)
+        rules_ += f"\n🎄 ÝENI ÝYL ARZANLADYŞY (häzir dowam edýär): Premium {pl_}. Premium soraýanlara şu täze bahalary aýt we arzanladyşy ýatlat."
     return rules_ + "\n" + app_owner_rule(a)
 
 def app_owner_tag(a):
@@ -5332,10 +5374,10 @@ async def app_on_msg(app, fid, o):
         RUN["app_dirty"] = True
     elif k == "payq":   # 1.19: satyn almak sahypasy — bahalar we töleg maglumaty
         a_ = app_cfg(load_db())
-        await asyncio.to_thread(app_send, dev, {"k": "pay", "p": [list(x_) for x_ in APP_PLANS], "i": str(a_.get("pay_txt") or load_db().get("pay_info") or "")[:1500], "pi": a_.get("pay_img") or ""})
+        await asyncio.to_thread(app_send, dev, {"k": "pay", "p": [list(x_) for x_ in app_plans(a_)], "i": str(a_.get("pay_txt") or load_db().get("pay_info") or "")[:1500], "pi": a_.get("pay_img") or ""})
     elif k == "buy":
         d_ = int(o.get("d") or 0) if str(o.get("d") or "").isdigit() else 0
-        plan_ = next((p_ for p_ in APP_PLANS if p_[0] == d_), None)
+        plan_ = next((p_ for p_ in app_plans() if p_[0] == d_), None)
         pi_ = re.sub(r"[^\w-]", "", str(o.get("pi") or ""))[:40]
         if not plan_ or not pi_: return
         oid = format(now, "x")[-5:] + random.choice("abcdefghjkmnpqrstuvwxyz") + str(random.randint(10, 99))
@@ -6745,7 +6787,7 @@ def app_adm_snap(a, e, dev):
         keep = sorted(users, key=lambda d_: users[d_]["l"], reverse=True)[:300]
         users = {d_: users[d_] for d_ in set(keep) | (need & set(users))}
     out = {"me": {"role": "f" if f_ else e.get("role"), "perm": "all" if f_ else e.get("perm"), "name": e.get("name") or "", "o2": o2}, "tk": tk_out, "us": users,
-           "preq": preq_out, "prem": prem_out[:300], "plans": [list(x_) for x_ in APP_PLANS]}
+           "preq": preq_out, "prem": prem_out[:300], "plans": [list(x_) for x_ in app_plans(a)]}
     if f_: out["sess"] = app_sess(a); out["fast"] = bool(a.get("fs_fast"))
     if f_:   # 1.47.21: gadagan edilenler — iň soňky gadagan edilen ýokarda
         ba_ = a.get("ban_at") or {}
@@ -9293,6 +9335,9 @@ CMD_HELP = {
     "sowgatlar": "7 günlük sowgat açarları: kime verildi / neden verilmedi (/sowgatlar ID ile tek kişi)",
     "synaglar": "20 dk deneme Premium alanlar (7 gün) + süre bitince modla Premium kullananlar 🚨 — «⛔ Engelle»",
     "chathiz": "Global chat gecikmesi: telefon → sunucu → bot → chat (saniye)",
+    "kanalkod": "@happvpn ve @supervpntm kodları her zaman Premium + Free'de (silinmez) — <code>/kanalkod ac</code> / <code>kapat</code>",
+    "indirim": "Yeni yıl indirimi: haftalık / aylık / yıllık yeni Premium fiyatı (0 = değiştirme) → uygulamada eski fiyat üstü çizili + «Habarlar» duyurusu + AI",
+    "gonder": "VPS'teki en yeni APK'yı Telegram kanala gönderir (altında «Türkmen VPN - 1.47.xx 🎉»); aynı sürüm tekrar: <code>/gonder tekrar</code>",
     "taze": "VPS'e yeni APK yükledikten sonra yayınla: ilk kez = Final (zorunlu + «Habarlar»), sonrakiler = sessiz (haber yok, arka planda iner)",
     "tazelenme": "Zorunlu güncelleme aç / durdur · <code>/tazelenme site</code> / <code>program</code> — yeni sürüm nereden insin",
     "sayt": "İndirme sitesi (sabit da.gd/tmvpn2 — bildirimde hep bu link)",
@@ -9549,6 +9594,142 @@ async def cmd_taze(u: Update, c: ContextTypes.DEFAULT_TYPE):
         f"🤫 <b>Sessiz sürüm {esc(v_)} yayınlanıyor</b>\n• Haber yok, bildirim yok, zorunlu kilit yok (Final {esc(fin)} ve üstü sunucu görür)\n"
         f"• {APP_SILENT_VER}+ uygulamalar arka planda indirir; inince «Täzele» çıkar\n• {esc(fin)}'den eski uygulamalar eskisi gibi zorunlu indirir")
         + f"\n📦 <code>{esc(fn_ or '')}</code> · <code>{esc(url_)}</code>\n\n⏳ Gönderiliyor, bitince ayrı mesaj gelir.", parse_mode="HTML")
+
+APP_DISC_NEWS = "disc"   # 12.12.2026: /indirim habary («Habarlar»)
+
+def app_disc_news(a_, on):
+    """12.12.2026: «Habarlar» — Ýeni ýyl arzanladyşy (köne baha → täze); on=False — habar aýrylýar."""
+    nw = [n_ for n_ in (a_.get("news") or []) if n_.get("auto") != APP_DISC_NEWS]
+    if on:
+        ds_ = app_disc(a_)
+        ln_ = "\n".join(f"• {t_}: {dict(APP_PLANS)[dd]} → {ds_[dd]} TMT" if dd in ds_ else f"• {t_}: {dict(APP_PLANS)[dd]} TMT" for _, dd, _, t_ in IND_KEYS)
+        nw = [{"id": news_id(nw), "ts": int(time.time()), "auto": APP_DISC_NEWS, "t": "🎄 Ýeni ýyl arzanladyşy — Premium arzanlady!",
+               "x": f"Ýeni ýyl mynasybetli Premium bahalary arzanlady 🎁\n\n{ln_}\n\n👉 Baş sahypadaky «👑 Premium» → möhleti we satyjyny saýlaň → satyja ýazyň."}] + nw
+    a_["news"] = nw[:NEWS_MAX]; return True
+
+def ind_view(a, st=None):
+    """/indirim ekrany: häzirki bahalar we düwmeler."""
+    ds_ = app_disc(a); st = st or {}
+    rows = []
+    for k_, dd, tr_, _ in IND_KEYS:
+        b_ = dict(APP_PLANS)[dd]; nv_ = (st.get("v") or {}).get(k_) if st else None
+        cur_ = f"<s>{b_}</s> → <b>{ds_[dd]} TMT</b>" if dd in ds_ else f"<b>{b_} TMT</b>"
+        rows.append(f"• {tr_}: {cur_}" + (f"  ✏️ yeni: <b>{nv_} TMT</b>" if nv_ else ""))
+    t_ = ("🎄 <b>Yeni yıl indirimi (Premium)</b>\n" + "\n".join(rows) + "\n\n"
+          + ("🟢 İndirim AÇIK — uygulamada eski fiyat üstü çizili görünür (1.47.94+), «Habarlar»da duyuru var, AI yeni fiyatı söyler." if ds_ else "⚪️ İndirim yok."))
+    kb_ = [[B("✏️ Fiyatları gir", "ind:start", "primary")]] + ([[B("❌ İndirimi bitir", "ind:off", "danger")]] if ds_ else [])
+    return t_, KB(kb_)
+
+def ind_ask(st):
+    """Sıradaki fiyatı sor."""
+    k_, dd, tr_, _ = IND_KEYS[st["i"]]; b_ = dict(APP_PLANS)[dd]
+    return (f"✏️ <b>{tr_}</b> yeni fiyat? (normal: <b>{b_} TMT</b>)\nSadece sayı yaz, örn. <code>{int(b_ * 0.7)}</code>. Değiştirmeyeceksen «0»a bas.",
+            KB([[B("0 — değiştirme", "ind:skip")], [B("✖️ İptal", "t_cancel")]]))
+
+async def ind_next(c, uid, st):
+    """Sonraki adım ya da özet + yayınla."""
+    st["i"] += 1
+    if st["i"] < len(IND_KEYS):
+        STATE[uid] = st; t_, kb_ = ind_ask(st); await c.bot.send_message(uid, t_, parse_mode="HTML", reply_markup=kb_); return
+    STATE.pop(uid, None)
+    v_ = st.get("v") or {}
+    if not v_: await c.bot.send_message(uid, "ℹ️ Hiçbir fiyat değişmedi."); return
+    RUN.setdefault("ind_pend", {})[uid] = v_
+    ln_ = "\n".join(f"• {tr_}: <s>{dict(APP_PLANS)[dd]}</s> → <b>{v_[k_]} TMT</b>" if k_ in v_ else f"• {tr_}: {dict(APP_PLANS)[dd]} TMT (değişmedi)" for k_, dd, tr_, _ in IND_KEYS)
+    await c.bot.send_message(uid, f"🎄 <b>Özet</b>\n{ln_}\n\n«✅ Yayınla»: uygulamalarda yeni fiyat + «Habarlar»da Yeni yıl indirimi duyurusu + AI yeni fiyatı söyler.",
+                             parse_mode="HTML", reply_markup=KB([[B("✅ Yayınla", "ind:pub", "success")], [B("✖️ İptal", "t_cancel")]]))
+
+async def ind_cb(q, c, uid, a):
+    """ind:start / ind:skip / ind:pub / ind:off"""
+    act = a.split(":", 1)[1]
+    if act == "start":
+        st = {"action": "indirim", "i": 0, "v": {}}; STATE[uid] = st
+        t_, kb_ = ind_ask(st); await c.bot.send_message(uid, t_, parse_mode="HTML", reply_markup=kb_)
+    elif act == "skip":
+        st = STATE.get(uid) or {}
+        if st.get("action") != "indirim": await q.answer("Süre doldu — /indirim", show_alert=True); return
+        try: await q.edit_message_reply_markup(None)
+        except Exception: pass
+        await ind_next(c, uid, st)
+    elif act == "pub":
+        v_ = (RUN.get("ind_pend") or {}).pop(uid, None)
+        if not v_: await q.answer("Süre doldu — /indirim", show_alert=True); return
+        app_mut(lambda x: (x.__setitem__("pdisc", dict(v_)), app_disc_news(x, True))); RUN["app_dirty"] = True
+        try: await q.edit_message_reply_markup(None)
+        except Exception: pass
+        t_, kb_ = ind_view(app_cfg(load_db_ro()))
+        await c.bot.send_message(uid, "✅ Yayınlandı. Telefonlar birkaç dakika içinde görür.\n\n" + t_, parse_mode="HTML", reply_markup=kb_)
+    elif act == "off":
+        app_mut(lambda x: (x.pop("pdisc", None), app_disc_news(x, False))); RUN["app_dirty"] = True
+        t_, kb_ = ind_view(app_cfg(load_db_ro()))
+        await c.bot.send_message(uid, "❌ İndirim bitti, duyuru kaldırıldı.\n\n" + t_, parse_mode="HTML", reply_markup=kb_)
+
+async def cmd_indirim(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """12.12.2026: /indirim — Ýeni ýyl arzanladyşy: hepdelik / aýlyk / ýyllyk täze baha (0 = üýtgetme), köne baha üsti çyzylan, «Habarlar»-da yglan."""
+    uid = u.effective_user.id
+    if not is_fo(uid): return
+    t_, kb_ = ind_view(app_cfg(load_db_ro()))
+    await c.bot.send_message(uid, t_, parse_mode="HTML", reply_markup=kb_)
+
+async def cmd_kanalkod(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """12.12.2026: /kanalkod [ac|kapat] — @happvpn we «super vpn» (supervpntm) kanal kodlary hemişe Premium-da we Free-de."""
+    uid = u.effective_user.id
+    if not is_fo(uid): return
+    a_ = (c.args or [""])[0].lower()
+    if a_ in ("ac", "aç", "on", "1"): app_mut(lambda x: x.__setitem__("ch_keep", True)); RUN["app_dirty"] = True
+    elif a_ in ("kapat", "off", "0", "dur"): app_mut(lambda x: x.__setitem__("ch_keep", False)); RUN["app_dirty"] = True
+    a = app_cfg(load_db_ro()); on_ = app_ch_on(a)
+    n_ = {ch: sum(1 for v in (a.get("xcodes") or {}).values() if v.get("src") in ("tg", "tgs") and str(v.get("ch") or "").lower().lstrip("@") == ch) for ch in APP_CH_KEEP}
+    await c.bot.send_message(uid,
+        f"📡 <b>Kanal kodları (@happvpn, @supervpntm)</b>: {'🟢 AÇIK' if on_ else '⚪️ KAPALI'}\n"
+        + "\n".join(f"• @{ch}: {k_} kod" for ch, k_ in n_.items()) + "\n\n"
+        + ("AÇIK: bu kanalların kodları hem <b>Premium</b>'da hem <b>Free</b>'de görünür; telefonlar «çalışmıyor» dese de silinmez "
+           "(kanal yeni kod koyunca değişir; veri geçmeyen kod 2 saat gizlenir)." if on_ else
+           "KAPALI: eski düzen — kanal kodları sadece Free'de, çalışmayanlar telefon raporuyla silinir.")
+        + "\n\n<code>/kanalkod ac</code> · <code>/kanalkod kapat</code>", parse_mode="HTML",
+        reply_markup=KB([[B("🟢 Aç", "kk:1", "success"), B("⚪️ Kapat", "kk:0", "danger")]]))
+
+GONDER_CHAN = -1003652109682   # 12.12.2026: eýesiniň Telegram kanaly (ID 3652109682) — /gonder
+
+def apk_fetch(url, path):
+    """12.12.2026: /gonder — APK-ny VPS-den ýüklemek (bot Telegram-a 50 MB-a çenli iberip bilýär)."""
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=60) as r, open(path, "wb") as f_:
+        while True:
+            b_ = r.read(1 << 16)
+            if not b_: break
+            f_.write(b_)
+    return os.path.getsize(path)
+
+async def cmd_gonder(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """12.12.2026: /gonder — VPS-däki iň täze APK-ny Telegram kanala iberýär (aşagynda «Türkmen VPN - 1.47.xx 🎉»). Şol wersiýa öň iberilen bolsa — /gonder tekrar."""
+    uid = u.effective_user.id
+    if not is_fo(uid): return
+    cfg = app_cfg(load_db_ro()); url_ = app_front_apk(cfg)
+    v_, fn_ = await asyncio.to_thread(apk_head_ver, url_, True)
+    if not v_:
+        await c.bot.send_message(uid, f"❌ <code>{esc(url_)}</code> cevap vermedi (ya da dosya adında sürüm yok). APK ön VPS'te <code>/root/apk</code> içinde mi?", parse_mode="HTML"); return
+    again_ = (c.args or [""])[0].lower() in ("tekrar", "again", "yene", "ýene")
+    if str(cfg.get("chan_apk") or "") == v_ and not again_:
+        await c.bot.send_message(uid, f"ℹ️ <b>{esc(v_)}</b> kanala zaten gönderildi. Yine göndermek için: <code>/gonder tekrar</code>", parse_mode="HTML"); return
+    await c.bot.send_message(uid, f"⏳ <b>{esc(v_)}</b> indiriliyor ve kanala gönderiliyor…", parse_mode="HTML")
+    dl_ = app_ul_url({"url": url_, "fn": fn_, "ver": v_})
+    tmp_ = f"/tmp/gonder-{v_}.apk"
+    try:
+        sz_ = await asyncio.to_thread(apk_fetch, dl_, tmp_)
+        if sz_ > 50 * 1024 * 1024:
+            await c.bot.send_message(uid, f"❌ APK {sz_ // 1048576} MB — Telegram botu en çok 50 MB gönderebilir."); return
+        with open(tmp_, "rb") as f_:
+            await c.bot.send_document(GONDER_CHAN, document=f_, filename=f"TurkmenVPN-{v_}.apk", caption=f"Türkmen VPN - {v_} 🎉",
+                                      read_timeout=300, write_timeout=300, connect_timeout=60)
+        app_mut(lambda x: x.__setitem__("chan_apk", v_))
+        await c.bot.send_message(uid, f"✅ <b>{esc(v_)}</b> kanala gönderildi ({sz_ // 1048576} MB).", parse_mode="HTML")
+    except Exception as e:
+        log.info("gonder: %s", e)
+        await c.bot.send_message(uid, f"❌ Gönderilemedi: <code>{esc(str(e)[:200])}</code>\nBot kanalda admin mi (mesaj gönderme yetkisi)?", parse_mode="HTML")
+    finally:
+        try: os.remove(tmp_)
+        except Exception: pass
 
 async def cmd_vpsip(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """1.47.28: /vpsip 1.2.3.4 — täze wersiýa şu VPS IP-sinden (http, 80 port — Caddy → apk_srv) programmanyň içinde ýüklenýär; saýt hem şol IP."""
@@ -10489,6 +10670,13 @@ async def cb(u: Update, c: ContextTypes.DEFAULT_TYPE):
         await safe_edit(q, f"{'🐞' if t.get('kind') == 'bug' else '🎫'} <b>#{tid}</b> · {esc(t.get('who'))}\n<i>{ago(t.get('ts'))} · {t.get('n', 0)} mesaj · " + ("🙋 admin istedi" if t.get("human") else "🤖 AI cevaplıyor") + "</i>"
                            + (("\n<blockquote expandable>" + "\n\n".join(reversed(lines_)) + "</blockquote>") if lines_ else ""),
                         KB([[B("✍️ Yanıtla", f"t_rep:{tid}", "primary"), B("🔒 Kapat", f"t_close:{tid}", "danger")]] + ([[B("🤖 AI'ye devret", f"t_ai:{tid}")]] if t.get("human") and ai_key() and db.get("ai_sup", True) else []) + [[B("◀️ Talepler", "tickets")]]))
+
+    elif a.startswith("kk:") and is_fo(uid):   # 12.12.2026: /kanalkod düwmeleri
+        on_ = a.endswith("1"); app_mut(lambda x: x.__setitem__("ch_keep", on_)); RUN["app_dirty"] = True
+        await q.answer("🟢 Açıldı" if on_ else "⚪️ Kapatıldı", show_alert=True)
+
+    elif a.startswith("ind:") and is_fo(uid):   # 12.12.2026: /indirim
+        await ind_cb(q, c, uid, a)
 
     elif a.startswith("aidm:") and is_fo(uid):   # 12.12.2026: «AI'ye yazdı» — ✍️ Jogap ber düwmesi
         dv_ = a.split(":", 1)[1]
@@ -13528,6 +13716,13 @@ async def support_router(u: Update, c: ContextTypes.DEFAULT_TYPE):
             audit(uid, "own_photo")
             t, kb = mkt_admin_view(); await m.reply_text("✅ Fotoğraf kaydedildi.\n\n" + t, parse_mode="HTML", reply_markup=kb)
             raise ApplicationHandlerStop
+        if st.get("action") == "indirim" and is_fo(uid):   # 12.12.2026: /indirim — baha ýazyldy
+            n_ = re.sub(r"\D", "", m.text or "")
+            k_, dd, _, _ = IND_KEYS[st["i"]]
+            if not n_ or (int(n_) != 0 and int(n_) >= dict(APP_PLANS)[dd]):
+                await m.reply_text(f"❗ Normal fiyattan ({dict(APP_PLANS)[dd]} TMT) düşük bir sayı yaz ya da «0»."); raise ApplicationHandlerStop
+            if int(n_) > 0: st.setdefault("v", {})[k_] = int(n_)
+            await ind_next(c, uid, st); raise ApplicationHandlerStop
         if st.get("action") == "aidm_reply" and is_fo(uid):   # 12.12.2026: ✍️ Jogap ber düwmesinden soň
             STATE.pop(uid, None); await aidm_reply(c, m, st["dev"]); raise ApplicationHandlerStop
         if m.reply_to_message and is_fo(uid):   # 7.12.2026: «AI'ye yazdı» habaryna jogap — AI hasabyndan gidýär
@@ -16018,6 +16213,9 @@ def main():
     app.add_handler(CommandHandler("pubgms", cmd_pubgms))   # 1.47.18
     app.add_handler(CommandHandler("tazelenme", cmd_tazelenme))   # 1.47.27
     app.add_handler(CommandHandler("taze", cmd_taze))
+    app.add_handler(CommandHandler("gonder", cmd_gonder))   # 12.12.2026
+    app.add_handler(CommandHandler("indirim", cmd_indirim))   # 12.12.2026
+    app.add_handler(CommandHandler("kanalkod", cmd_kanalkod))   # 12.12.2026
     app.add_handler(CommandHandler("aimodel", cmd_aimodel))   # 12.12.2026   # 7.12.2026: Final / sessiz wersiýa
     app.add_handler(CommandHandler("chathiz", cmd_chathiz))   # 1.47.53
     app.add_handler(CommandHandler("olcum", cmd_olcum))   # 1.47.78
