@@ -19,6 +19,14 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**69. Şapka sadece Global chat'te + bugün söylenip yapılmayanlar listesi** (`main.dc.html`, `subbot.py`)
+- Kullanıcı yeni şapkayı da beğenmedi: «sadece Global chatlerde olsun, profilde olmasın». Profil (kendi + başkasının) büyük avatarından
+  `nyhat` kaldırıldı; şapka sadece Global chat mesaj avatarlarında (`.avw.nyh`, çerçevenin altında, 68'deki yerleşim). Rütbe sayfası örneğinde de yok.
+  Bot `/yeniyil` açıklaması «Global chat avatarlarında şapka» olarak düzeltildi.
+- Kullanıcıya bugün (12.12) söylenip henüz yapılmayanların listesi verildi: Firebase'e Global chat taşıma (FCM verisi geldi, karar bekleyen kısım),
+  ön VPS'in «sadece site + APK indirme» düzeltmesi (ne bozuk olduğu sorulacak), fiji binlerce mesaj (yarın 14:24 dışa aktarma),
+  kanal kodları ms (yeni APK + /olcum), «Ayaz baba» sorusu, S9+ kök neden (yeni APK diag), bugünkü uygulama değişikliklerinin APK'sı.
+
 **68. Kullanıcı notları (12.12 öğleden sonra): AI adı, resmi dil, şapka, müzik düğmesi, Premium PUBG listesi** (`subbot.py`, `app.js`, `main.dc.html`, `Svc.kt`)
 - Kullanıcıdan gelen bilgi: 16–20 rütbe hediyeleri olduğu gibi kalsın. En yüksek online ~150. Bildirimler VPN kapalıyken de geliyor (internet açıkken),
   yani FCM TM'de VPN'siz çalışıyor (Firebase planı için). AI şimdilik kapalı; yarın fiji dışa aktarması gelene ve bütün sorunlar bitene kadar yayın yok.

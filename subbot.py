@@ -9822,7 +9822,7 @@ async def cmd_yeniyil(u: Update, c: ContextTypes.DEFAULT_TYPE):
     elif a_ in ("kapat", "off", "0", "dur"): app_mut(lambda x: x.__setitem__("ny_off", True)); RUN["app_dirty"] = True
     on_ = not app_cfg(load_db_ro()).get("ny_off")
     await c.bot.send_message(uid, f"🎄 <b>Yeni yıl modu</b>: {'🟢 AÇIK' if on_ else '⚪️ KAPALI'} <i>(1.47.94+)</i>\n"
-        "Açık: yılbaşı arka planları (sabah / akşam / gece), kar, profillerde şapka, yılbaşı müziği. Kullanıcı kendi telefonunda da kapatabilir.\n"
+        "Açık: yılbaşı arka planları (sabah / akşam / gece), kar, Global chat avatarlarında şapka, yılbaşı müziği. Kullanıcı kendi telefonunda da kapatabilir.\n"
         "Kapalı: hepsi kalkar, eski görünüm döner (yeni yıl rütbeleri kalır).\n\n<code>/yeniyil ac</code> · <code>/yeniyil kapat</code>",
         parse_mode="HTML", reply_markup=KB([[B("🟢 Aç", "ny:1", "success"), B("⚪️ Kapat", "ny:0", "danger")]]))
 
