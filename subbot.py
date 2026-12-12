@@ -4084,6 +4084,23 @@ async def app_sync_now():
         if ST_SYNC["done"] >= my: return
         g = ST_SYNC["gen"]; await asyncio.to_thread(app_sync, True); ST_SYNC["done"] = g
 
+GIFT_PER = 5.9 * 86400   # 12.12.2026: günlük sowgat — iki açaryň arasy (7 senenama güni ≥ 6 gün + birnäçe minut)
+
+def app_key_extend(dev, days):
+    """12.12.2026: telefona baglanan möhletli (Premium däl, 1 telefonlyk) açar bar bolsa — «days» gün uzaldylýar, şol açar gaýdýar; ýok bolsa None.
+    Programma täze sowgat açaryny diňe açary ýok bolsa saklaýar — şonuň üçin barynyň möhleti uzaldylýar."""
+    now = time.time(); res = {}
+    def f(x):
+        for k_, v in (x.get("keys") or {}).items():
+            if app_key_devs(v) == [dev] and int(v.get("n") or 1) == 1 and not v.get("prem") and v.get("exp") and v["exp"] > now:
+                v["exp"] = int(v["exp"] + days * 86400); res["k"] = k_; return True
+    app_mut(f)
+    return res.get("k")
+
+def gift_log(dev, key, r):
+    """12.12.2026: günlük sowgat synanyşyklary (açar, netije) — /sowgatlar. Iň soňky 300."""
+    app_mut(lambda x: x.__setitem__("gift_log", (list(x.get("gift_log") or []) + [{"d": dev, "k": key, "r": r, "t": int(time.time())}])[-300:]))
+
 def app_reward_block(x, dev, o=None, inv=None):
     """1.47.88: çoklu hasap (mod / klon / wirtual programma / telefonyň ikili programmasy / şol telefonda täze ID) bilen baýrak ýygnamagyň öňi:
     haftalyk sowgat (gift) we dost kody (ref). «Synap gör» (app_self_trial) öňden şeýle barlanýar. Dönüş: sebäp («mod» / «own» / «used») ýa-da None."""
@@ -4485,12 +4502,18 @@ def app_who(a, dev):
 
 # Programyň AI-sy: çalt we çäklendirilmedik modeller (Claude modelleri xKiro-da diňe Anthropic-iň öz gurallaryna açyk — 403)
 # None = botuň öz modeli (ai_model); işlemese ätiýaçlyklar. 1.47.46: giňeldildi (gemini 404, mugt qwen-iň günlük çägi gutarýar, opus 403)
-APP_AI_MODELS = ["openai/gpt-6.1-terra", "openai/gpt-6.1-sol", "x-ai/grok-4.7"]   # eýesiniň islegi: diňe Pro, arzan we dili gowy (Terra $1/$5); işlemese — Sol, Grok
+APP_AI_MODELS = ["qwen/qwen4-max", "openai/gpt-6.1-terra", "x-ai/grok-4.7"]   # 12.12.2026: eýesiniň islegi — esasy Qwen4 Max (/aimodel bilen çalşylýar); işlemese — Terra, Grok; kwota dolsa — mugt Qwen (ai_req)
+AI_MODEL_RE = re.compile(r"^[\w.\-]{2,40}/[\w.:\-]{2,60}$")
+def ai_main_model():
+    """12.12.2026: /aimodel bilen saýlanan esasy model (bazada «ai_main»), ýogsa APP_AI_MODELS[0]."""
+    m_ = str(app_cfg(load_db_ro()).get("ai_main") or "")
+    return m_ if AI_MODEL_RE.match(m_) else APP_AI_MODELS[0]
 def ai_models_live():
     """1.47.46: işlemeýän modeller wagtlaýyn geçilýär (403/404 — 6 sagat, 429 / çäk — 1 sagat); hemmesi geçilýän bolsa — hemmesi."""
+    all_ = list(dict.fromkeys([ai_main_model()] + APP_AI_MODELS))
     bad = RUN.get("ai_bad") or {}; now = time.time()
-    live = [m for m in APP_AI_MODELS if float(bad.get(m or "_") or 0) < now]
-    return live or list(APP_AI_MODELS)
+    live = [m for m in all_ if float(bad.get(m or "_") or 0) < now]
+    return live or all_
 def ai_mark_bad(mdl, e):
     s_ = str(e)
     t_ = 6 * 3600 if re.search(r"HTTP (40[134])\b", s_) else 3600 if re.search(r"HTTP 429|quota|limit", s_, re.I) else 0
@@ -5337,12 +5360,22 @@ async def app_on_msg(app, fid, o):
             nw_["poll"]["c"] = c_; return True
         if app_mut(fv_): RUN["app_dirty"] = True
     elif k == "gift":
+        # 12.12.2026: «7 günden soň açar bermedi» — (1) 6.5 gün çägi senenama günleri bilen gabat gelmeýärdi (7-nji gün 23:59 → indiki 7-nji gün
+        # 00:01 = 6 gün) — indi GIFT_PER; (2) ret edilende telefona jogap gitmeýärdi — indi «giftno»; (3) telefonda başga möhletli açar bar bolsa
+        # programma täze sowgat açaryny saklamaýardy (Msg.kt: Lic.exp == null) — indi şol açar 2 gün uzaldylýar; (4) her synanyşyk gift_log-da.
         last = (a.get("gift") or {}).get(dev, 0)
-        if now - last < 6.5 * 86400: return
-        if app_reward_block(a, dev, o) or app_hw_twin(a, dev, a.get("gift"), 6.5 * 86400, now):   # 1.47.88: çoklu hasap bilen sowgat ýygnamak
-            vlog(f"🧬 Sowgat berilmedi (mod / klon / şol telefon): {dev[:6]}…"); return
+        why_ = "early" if now - last < GIFT_PER else None
+        if not why_:
+            rb_ = app_reward_block(a, dev, o)
+            why_ = rb_ or ("twin" if app_hw_twin(a, dev, a.get("gift"), GIFT_PER, now) else None)   # 1.47.88: çoklu hasap bilen sowgat ýygnamak
+        if why_:
+            gift_log(dev, "", why_)
+            vlog(f"🧬 Sowgat berilmedi ({why_}): {dev[:6]}…")
+            await asyncio.to_thread(app_send, dev, {"k": "giftno", "why": why_, "left": int(max(0, GIFT_PER - (now - last)))}); return
         app_mut(lambda a_: a_.setdefault("gift", {}).__setitem__(dev, now))
-        gk, _ = app_key_make(2, dev, "gift")
+        gk = app_key_extend(dev, 2)
+        if not gk: gk, _ = app_key_make(2, dev, "gift")
+        gift_log(dev, gk, "ok")
         await asyncio.to_thread(app_send, dev, {"k": "key", "key": gk, "why": "gift", "days": 2})
         RUN["app_dirty"] = True
     elif k == "nick":   # 1.16: öz nigiňi ýazmak — iki adam bir nigi ulanyp bilmeýär
@@ -5394,7 +5427,7 @@ APP_NICK_RESERVED = ("owner", "admin", "kurucu", "türkmen vpn", "turkmen vpn", 
 GP_CODE_RE = re.compile(r"\b[Tt][Mm]\s*[-‐–—_.]\s*[A-Za-z0-9]{5}\b|\bTM[A-Z0-9]{5}\b")   # 1.47.41: «TM-DHZWJ» ýaly çagyryş kodlary — Global chatda pozulýar (eýesiniň islegi)
 GCHAT_LINK = re.compile(r"(https?://|www\.|t\.me/|\b[\w-]{2,}\.(com|net|org|ru|tm|me|io|xyz|info|top|site|online|link|app|dev|tk|ly|gg|uz|kz|tr|de|co|su|pro|club|shop|store|live|tv|cc|biz|ua|by)\b)", re.I)
 # aýdyň kemsidiji sözler (galanyny AI tapýar)
-GCHAT_BAD = re.compile(r"(хуй|хуе|хуё|хуя|пизд(?!ец)|еба[нлт]|ебу|выеб|бля[дт]?|сука|суки|мудак|пидор|пидар|гандон|залуп|шлюх|\bamk\b|amına|amina koy|orospu|siktir|sikerim|sikeyim|yarrak|yarak|pezevenk|\bpi[cç]\b|ananı|amyňa|amyna|sikdir|sikim|jelep|gotuňa|gotuna|\bij[nň]\b|\bsik\b|\bs[iy]?k[eéý][yý]?[iı]n\b|\bsik[eé]r[iı][mn]\b|\bna[xh]u[yi]\b|\bp[iy][sz]d(?!e[cçszt])|\bbly[ae][dt]|\bsuka\b|\bgandon|\bjalap|\bmudak|\bpidor|\bebl[ae]n|ejeni\s*sik|ejeňi\s*sik)", re.I)   # 7.12.2026: «pizdes / пиздец» (= «örän», öwgi: «pizdes gowy») sögünç däl — öwenleriň sesi öçürilipdi; 6.12.2026: latin harply («ijn skeyin», «naxuy», «blyat»…)
+GCHAT_BAD = re.compile(r"(хуй|хуе|хуё|хуя|пизд(?!ец)|еба[нлт]|ебу|выеб|бля[дт]?|сука|суки|мудак|пидор|пидар|гандон|залуп|шлюх|\bamk\b|amına|amina koy|orospu|siktir|sikerim|sikeyim|yarrak|yarak|pezevenk|\bpi[cç]\b|ananı|amyňa|amyna|sikdir|sikim|jelep|gotuňa|gotuna|\bij[nň]\b|\bsik\b|\bs[iy]?k[eéý][yý]?[iı]n\b|\bsik[eé]r[iı][mn]\b|\bna[xh]u[yi]\b|\bp[iy][sz]d(?!e[cçszt])|\bbly[ae][dt]|\bsuka\b|\bgandon|\bjalap|\bmudak|\bpidor|\bebl[ae]n|ejeni\s*sik|ejeňi\s*sik|\b(?:ejeň|ejen|ejem|eneň|enen|ejeniň|ejeňiň)\s+am[yi](?:ny|ni|na|ňa|nda|\b))", re.I)   # 7.12.2026: «pizdes / пиздец» (= «örän», öwgi: «pizdes gowy») sögünç däl — öwenleriň sesi öçürilipdi; 6.12.2026: latin harply («ijn skeyin», «naxuy», «blyat»…)
 GMOD_AI = ["google/gemini-3.8-flash", "qwen/qwen3.8-omni-flash:free", "mistralai/mistral-large-2512"]
 
 GM_AI_SAFE = re.compile(r"(?i)(?:^|\b)(?:s?ka[cç]h?a[tdýy]|ska[cç]|скача|скачи|сека|sekun|bar?my\b|bla(?:[\s-]*bla)*\b|bol[yý]a(?:r|my|mi)?\b|боля\b|p[iy][sz]de[cçszt]|пиздец)")   # 7.12.2026: «pizdes» (= örän, öwgi); 7.12.2026: «bolya» / «bolýa» (= tamam) — AI sögünç diýip 2 sagat ses öçüripdi; 6.12.2026: sögünje meňzeýän adaty sözler (AI ýalňyşy) — ses öçürilmez
@@ -5707,6 +5740,15 @@ def gai_one_emoji(t):
         n_[0] += 1; return m.group(0) if n_[0] == 1 else ""
     return re.sub(r"[ \t]{2,}", " ", GAI_EMO.sub(r_, t)).strip()
 
+def gai_emo_rep(t):
+    """7.12.2026: mugt model her habarda 👍 goýýardy — soňky 6 jogapda ulanylan emoji gaýtalansa aýrylýar (habarda söz bolsa)."""
+    m_ = GAI_EMO.search(t); last = RUN.setdefault("gai_emo", [])
+    if not m_: return t
+    e_ = m_.group(0)
+    if e_ in last and GAI_EMO.sub("", t).strip(" .,!?"): t = re.sub(r"[ \t]{2,}", " ", t.replace(e_, "")).strip()
+    else: last.append(e_); del last[:-6]
+    return t
+
 def app_gai_answer(a, picks, ctx):
     """Bir AI soragy bilen tutuş topar: [(habaryň belgisi, jogap)].
     1.47.46: AI-nyň görmedik suratyna jogap ýok (surat ýüklenmese ýa-da model surat görmese — şol habar geçilýär)."""
@@ -5759,7 +5801,7 @@ def app_gai_answer(a, picks, ctx):
         if str(r_.get("img") or "").lower() == "premium": RUN["gai_img_q"].add(mid)
         if mid not in ids or not txt or GP_CODE_RE.search(txt): continue
         if GCHAT_LINK.search(txt) and "da.gd/tmvpn2" not in txt: continue
-        txt = ai_no_agam(gai_one_emoji(txt))
+        txt = gai_emo_rep(ai_no_agam(gai_one_emoji(txt)))
         if txt: out.append((mid, txt[:600]))
     return out
 
@@ -5898,7 +5940,8 @@ async def aidm_forward(app, a, dev, msgs, nick=""):
     ids = []
     for to_ in ORIG_ADMINS | OWN2:
         try:
-            r_ = await app.bot.send_message(to_, f"{head}\n<blockquote expandable>{esc(txt_[-3500:])}</blockquote>\n<i>↩️ Bu mesajı yanıtla — cevabın AI hesabından gider.</i>", parse_mode="HTML")
+            r_ = await app.bot.send_message(to_, f"{head}\n<blockquote expandable>{esc(txt_[-3500:])}</blockquote>\n<i>✍️ «Jogap ber»e bas ya da bu mesajı yanıtla — cevabın AI hesabından (TurkmenVPN) gider. Senin kendi hususy habarlarında görünmez.</i>",
+                                            parse_mode="HTML", reply_markup=KB([[B("✍️ Jogap ber", f"aidm:{dev}", "primary")]]))
             ids.append(r_.message_id)
             for m_ in msgs:
                 if m_["ph"].startswith("data:image"):
@@ -6059,12 +6102,14 @@ GP_RATE = (4, 12)   # 2 sn-da 1, minutda iň köp 12 habar (tepki / pozmak hasab
 #      eýesi /aiban bilen görýär we nädogry bolsa aýyrýar. Eýesi / adminler / satyjylar — ýok.
 GM_MUTE = 2 * 3600   # 1.47.84: 1 → 4 sagat; 6.12.2026: 4 → 2 sagat (eýesiniň islegi)
 GCHAT_VPN = re.compile(r"\b(?:vless|vmess|trojan|ssr?|ssconf|hysteria2?|hy2|tuic|wireguard|wg|happ|hiddify|v2ray|sing-?box|outline|socks5?)://", re.I)
+# 12.12.2026: başga VPN / kod satyp «liçka ýaz» diýýänler (köplenç aldaw) — ses öçürilýär
+GCHAT_SELL = re.compile(r"(?=.*\b(?:vpn|впн|kod|код|a[çc]ar|key|serwer|server|сервер|pubg|ping|pink|ms)\b)(?=.*(?:\bli[cç]\w*|\blichk\w*|\bличк\w*|\bлс\b|\bls\b|\bsat(?:ýan|yan|ýar|yar|ýaryn|yaryn|amyn|ylýar|ylyar|lyk|ýas|yas)\b|\bпрода\w*|arzan\s+bahadan))", re.I | re.S)
 GCHAT_18 = re.compile(r"(секс|порн|porn|\bsex|\bseks|\bxxx\b|sikiş|sikis|минет|\bminet|\bnudes?\b|onlyfans|голая|голые|(?<![\d.])18\s*\+(?!\s*\d))", re.I)
 GCHAT_IDK = re.compile(r"(?<!\w)(?:id|ид|айди)(?!\w)\s*[:=#№-]?\s*\d{4,}", re.I)   # «ID 51234…», «ид: 1234»
 GCHAT_NUM = re.compile(r"(?<![\d.,:])\d{8,}(?![\d.,:])|\+\d[\d \t()-]{6,}\d|(?<![\d.,:-])(?:8|993)?[ \t-]?6[1-5][ \t-]?\d\d[ \t-]?\d\d[ \t-]?\d\d(?![\d.,:-])")   # oýun / Telegram ID (8+ san), +telefon, TM mobil (65 12 34 56)
 GCHAT_HEX = re.compile(r"\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{12}\b", re.I)   # programmanyň telefon ID-si (12 harp)
 GM_WHY = {"vpn": "VPN kody / linki (happ, vless…) paýlaşdy", "id": "ID / telefon belgisi paýlaşdy", "code": "çagyryş kody (TM-…) paýlaşdy",
-          "18": "18+ (ahlaksyz söz)", "bad": "sögünç", "3169": "31 / 69 — ahlaksyz degişme"}
+          "18": "18+ (ahlaksyz söz)", "bad": "sögünç", "3169": "31 / 69 — ahlaksyz degişme", "sell": "başga VPN / kod satmak (aldaw howpy)"}
 
 REF_TOK = re.compile(r"(?<![A-Za-z0-9])[A-Za-z2-9]{5}(?![A-Za-z0-9])")
 def gm_refcodes():
@@ -6095,6 +6140,7 @@ def gm_hard(txt):
     if GCHAT_3169.fullmatch(t1): return "3169"
     if GCHAT_18.search(t): return "18"
     if GCHAT_BAD.search(t): return "bad"
+    if GCHAT_SELL.search(t): return "sell"   # 12.12.2026
     return None
 
 def gm_staff(a):
@@ -9064,6 +9110,37 @@ async def cmd_synaglar(u: Update, c: ContextTypes.DEFAULT_TYPE):
     t_, kb_ = synag_view(app_cfg(load_db_ro()))
     await c.bot.send_message(u.effective_user.id, t_, parse_mode="HTML", reply_markup=kb_)
 
+GIFT_WHY = {"ok": "✅ verildi", "early": "⏳ 6 gün dolmadı", "mod": "🧬 mod / eski sürüm", "own": "🧬 aynı telefon", "used": "🧬 aynı telefon",
+            "twin": "🧬 aynı telefonda başka hesap"}
+
+async def cmd_sowgatlar(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """12.12.2026: /sowgatlar [ID|TM-kod|nik] — 7 günlük sowgat açarları (verilen / verilmeyen + sebep)."""
+    if not is_fo(u.effective_user.id): return
+    a = app_cfg(load_db_ro()); L_ = list(a.get("gift_log") or []); q_ = " ".join(c.args or []).strip()
+    if q_:
+        dv_ = app_dev_find(a, q_)
+        if not dv_: await c.bot.send_message(u.effective_user.id, "❓ Bulunamadı (12 haneli ID, TM-kod ya da nik)."); return
+        L_ = [x for x in L_ if x.get("d") == dv_]
+    tm_ = {v: k for k, v in (a.get("codes") or {}).items()}; devs_ = a.get("devs") or {}
+    rows = []
+    for x in reversed(L_[-25:]):
+        d_ = x.get("d") or ""; u_ = devs_.get(d_) or {}
+        rows.append(f"{time.strftime('%d.%m %H:%M', time.localtime(x.get('t') or 0))} · {esc(u_.get('nick') or '?')} "
+                    f"<code>{esc(tm_.get(d_) or d_[:6])}</code> · {GIFT_WHY.get(x.get('r'), esc(str(x.get('r'))))}"
+                    + (f"\n   🔑 <code>{esc(x['k'])}</code>" if x.get("k") else ""))
+    if not q_ and len(rows) < 25:   # 12.12.2026-dan öňki sowgatlar — açar tablosundan (by = gift)
+        lk_ = {x.get("k") for x in L_}
+        old_ = sorted(((k_, v) for k_, v in (a.get("keys") or {}).items() if v.get("by") == "gift" and k_ not in lk_), key=lambda kv: -int(kv[1].get("ts") or 0))
+        for k_, v in old_[:25 - len(rows)]:
+            d_ = v.get("dev") or ""
+            rows.append(f"{time.strftime('%d.%m %H:%M', time.localtime(v.get('ts') or 0))} · {esc((devs_.get(d_) or {}).get('nick') or '?')} "
+                        f"<code>{esc(tm_.get(d_) or d_[:6])}</code> · ✅ verildi (eski)\n   🔑 <code>{esc(k_)}</code>")
+    ok_ = sum(1 for x in L_ if x.get("r") == "ok")
+    t_ = (f"🎁 <b>7 günlük sowgat</b> — kayıt {len(L_)}, verilen {ok_}\n"
+          "Açar aynı telefona bağlı; telefonda zaten süreli açar varsa o açar +2 gün uzatılır (aynı açar).\n\n"
+          + ("\n".join(rows) if rows else "Henüz kayıt yok (12.12.2026'dan itibaren tutuluyor)."))
+    await c.bot.send_message(u.effective_user.id, t_[:4000], parse_mode="HTML")
+
 async def plban_cb(q, dv):
     """6.12.2026: «⛔ Engelle» — programma içinde doly gadaganlyk (Engelliler; diňe eýesi açýar)."""
     a = app_cfg(load_db_ro()); done = ""
@@ -9202,6 +9279,7 @@ async def cmd_tazelenme(u: Update, c: ContextTypes.DEFAULT_TYPE):
 # 1.47.46: /vpn — botuň ähli buýruklary (sanaw bota hasaba alnan buýruklardan özi düzülýär: täze buýruk goşulsa hem görünýär)
 CMD_HELP = {
     "vpn": "Bütün komutlar (bu liste)",
+    "aimodel": "<code>/aimodel qwen/qwen4-max</code> — programın AI'sının ana modelini değiştir (kota dolarsa ücretsiz Qwen'e geçer); <code>/aimodel 0</code> — eskisi",
     "olcum": "Telefonların ms ölçüm zaman çizelgesi (Premium / Free ayrı, 1.47.78+) + son bağlanmalar: top koda mı, kaç sn (1.47.87+)",
     "aiban": "Global chat'te bot / AI'nın susturdukları (sebep, mesaj) — yanlışsa «🔊 Kaldır»",
     "start": "Ana menü",
@@ -9212,6 +9290,7 @@ CMD_HELP = {
     "owner2": "Owner 2 ekle / kaldır (asıl kurucu)",
     "satyjylink": "Satıcıların Telegram / imo / Link linkleri (Premium → satıcıya yaz)",
     "synag": "Herkese deneme Premium: aç / kapat / süre (dakika, saat) — /synag 20 48",
+    "sowgatlar": "7 günlük sowgat açarları: kime verildi / neden verilmedi (/sowgatlar ID ile tek kişi)",
     "synaglar": "20 dk deneme Premium alanlar (7 gün) + süre bitince modla Premium kullananlar 🚨 — «⛔ Engelle»",
     "chathiz": "Global chat gecikmesi: telefon → sunucu → bot → chat (saniye)",
     "taze": "VPS'e yeni APK yükledikten sonra yayınla: ilk kez = Final (zorunlu + «Habarlar»), sonrakiler = sessiz (haber yok, arka planda iner)",
@@ -9270,6 +9349,29 @@ async def cmd_otogecis(u: Update, c: ContextTypes.DEFAULT_TYPE):
         "Kapalıyken sadece sunucuyu bota «bozuk» diye bildirir, kullanıcı aynı sunucuda kalır. <i>(1.47.47+)</i>\n\n"
         "<code>/otogecis ac</code> — açmak · <code>/otogecis dur</code> — kapatmak", parse_mode="HTML")
 
+async def cmd_aimodel(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """12.12.2026: /aimodel qwen/qwen4-max — programmanyň AI-synyň esasy modeli (bilet, Global chat, «Admine ýaz»). /aimodel 0 — öňki ýagdaý."""
+    if not is_fo(u.effective_user.id): return
+    a_ = (c.args or [""])[0].strip()
+    if a_ in ("0", "sifirla", "reset"): app_mut(lambda x: x.pop("ai_main", None)); a_ = ""
+    elif a_:
+        if not AI_MODEL_RE.match(a_): await u.message.reply_text("⚠️ Model adı böyle olmalı: <code>qwen/qwen4-max</code>", parse_mode="HTML"); return
+        m_ = await u.message.reply_text(f"⏳ <code>{esc(a_)}</code> deneniyor…", parse_mode="HTML")
+        def t_():
+            try: return True, _ai_req1("Answer with one word.", [{"role": "user", "content": "Salam"}], None, 20, 40, a_)
+            except Exception as e: return False, str(e)
+        ok_, r_ = await asyncio.to_thread(t_)
+        if not ok_ and not _AI_LIMIT_RE.search(str(r_)):
+            await m_.edit_text(f"❌ <code>{esc(a_)}</code> çalışmadı: <code>{esc(str(r_)[:200])}</code>\nModel değişmedi.", parse_mode="HTML"); return
+        app_mut(lambda x: x.__setitem__("ai_main", a_))
+        await m_.edit_text(f"✅ Ana model: <code>{esc(a_)}</code>" + ("" if ok_ else "\n⚠️ Şu an kotası dolu — kota açılana kadar ücretsiz Qwen modelleri kullanılır."), parse_mode="HTML"); return
+    off_ = AI_PAID_OFF["until"] > time.time()
+    await u.message.reply_text(
+        f"🤖 <b>Programın AI modeli</b>\nAna model: <code>{esc(ai_main_model())}</code>\nYedekler: {', '.join('<code>' + esc(x) + '</code>' for x in APP_AI_MODELS if x != ai_main_model())}\n"
+        f"Ücretsiz (kota dolunca): {', '.join('<code>' + esc(x) + '</code>' for x in AI_FREE_TXT)}\n"
+        + (f"⚠️ Şu an ücretsiz modelde (kota dolu, {int((AI_PAID_OFF['until'] - time.time()) / 60)} dk sonra tekrar denenecek)\n" if off_ else "")
+        + "\n<blockquote>Değiştirmek: <code>/aimodel qwen/qwen4-max</code>\nEskiye dönmek: <code>/aimodel 0</code></blockquote>", parse_mode="HTML")
+
 async def cmd_chatai(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """1.47.46: /chatai ac|dur — Global chatda AI («TurkmenVPN»); ýagdaýy we soňky ýalňyşlyk."""
     if not is_fo(u.effective_user.id): return
@@ -9295,7 +9397,7 @@ async def cmd_chatai(u: Update, c: ContextTypes.DEFAULT_TYPE):
            "<code>/chatai ac</code> — açmak · <code>/chatai dur</code> — kapatmak")
     await c.bot.send_message(u.effective_user.id, txt, parse_mode="HTML")
 
-GM_KTR = {"bad": "🤬 Küfür", "18": "🔞 18+", "vpn": "🔗 VPN kodu / linki", "id": "🆔 ID / telefon", "code": "🎟 TM davet kodu", "3169": "🔞 31 / 69"}
+GM_KTR = {"bad": "🤬 Küfür", "18": "🔞 18+", "vpn": "🔗 VPN kodu / linki", "id": "🆔 ID / telefon", "code": "🎟 TM davet kodu", "3169": "🔞 31 / 69", "sell": "💸 VPN satışı"}
 
 def aiban_view(a, done=""):
     """1.47.81: /aiban — Global chatda ses öçürilenler (bot / AI / adminler): kim, näme üçin, haýsy habar; «🔊» — aýyrmak.
@@ -10387,6 +10489,13 @@ async def cb(u: Update, c: ContextTypes.DEFAULT_TYPE):
         await safe_edit(q, f"{'🐞' if t.get('kind') == 'bug' else '🎫'} <b>#{tid}</b> · {esc(t.get('who'))}\n<i>{ago(t.get('ts'))} · {t.get('n', 0)} mesaj · " + ("🙋 admin istedi" if t.get("human") else "🤖 AI cevaplıyor") + "</i>"
                            + (("\n<blockquote expandable>" + "\n\n".join(reversed(lines_)) + "</blockquote>") if lines_ else ""),
                         KB([[B("✍️ Yanıtla", f"t_rep:{tid}", "primary"), B("🔒 Kapat", f"t_close:{tid}", "danger")]] + ([[B("🤖 AI'ye devret", f"t_ai:{tid}")]] if t.get("human") and ai_key() and db.get("ai_sup", True) else []) + [[B("◀️ Talepler", "tickets")]]))
+
+    elif a.startswith("aidm:") and is_fo(uid):   # 12.12.2026: «AI'ye yazdı» — ✍️ Jogap ber düwmesi
+        dv_ = a.split(":", 1)[1]
+        if DEV_RE.match(dv_):
+            STATE[uid] = {"action": "aidm_reply", "dev": dv_}
+            await c.bot.send_message(uid, f"✍️ <code>{dv_[:6]}</code> için cevabını yaz — <b>AI hesabından</b> (TurkmenVPN) gidecek.\n<blockquote>Sadece yazı gider.</blockquote>",
+                                     parse_mode="HTML", reply_markup=KB([[B("✖️ İptal", "t_cancel")]]))
 
     elif a.startswith("t_rep:"):   # mesaj medya olabilir: üzerine yazma, yeni mesaj gönder
         tid = a.split(":", 1)[1]
@@ -13419,6 +13528,8 @@ async def support_router(u: Update, c: ContextTypes.DEFAULT_TYPE):
             audit(uid, "own_photo")
             t, kb = mkt_admin_view(); await m.reply_text("✅ Fotoğraf kaydedildi.\n\n" + t, parse_mode="HTML", reply_markup=kb)
             raise ApplicationHandlerStop
+        if st.get("action") == "aidm_reply" and is_fo(uid):   # 12.12.2026: ✍️ Jogap ber düwmesinden soň
+            STATE.pop(uid, None); await aidm_reply(c, m, st["dev"]); raise ApplicationHandlerStop
         if m.reply_to_message and is_fo(uid):   # 7.12.2026: «AI'ye yazdı» habaryna jogap — AI hasabyndan gidýär
             dv_ = (app_cfg(load_db()).get("aidm_tg") or {}).get(str(m.reply_to_message.message_id))
             if dv_: await aidm_reply(c, m, dv_); raise ApplicationHandlerStop
@@ -15906,12 +16017,14 @@ def main():
     app.add_handler(CommandHandler("koruma", cmd_koruma))
     app.add_handler(CommandHandler("pubgms", cmd_pubgms))   # 1.47.18
     app.add_handler(CommandHandler("tazelenme", cmd_tazelenme))   # 1.47.27
-    app.add_handler(CommandHandler("taze", cmd_taze))   # 7.12.2026: Final / sessiz wersiýa
+    app.add_handler(CommandHandler("taze", cmd_taze))
+    app.add_handler(CommandHandler("aimodel", cmd_aimodel))   # 12.12.2026   # 7.12.2026: Final / sessiz wersiýa
     app.add_handler(CommandHandler("chathiz", cmd_chathiz))   # 1.47.53
     app.add_handler(CommandHandler("olcum", cmd_olcum))   # 1.47.78
     app.add_handler(CommandHandler("satyjylink", cmd_satyjylink))   # 1.47.53
     app.add_handler(CommandHandler("synag", cmd_synag))   # 1.47.57
     app.add_handler(CommandHandler("synaglar", cmd_synaglar))   # 6.12.2026
+    app.add_handler(CommandHandler("sowgatlar", cmd_sowgatlar))   # 12.12.2026
     app.add_handler(CommandHandler("chatgorag", cmd_chatgorag))   # 1.47.31
     app.add_handler(CommandHandler("chatai", cmd_chatai))   # 1.47.46: Global chat AI
     app.add_handler(CommandHandler("aiban", cmd_aiban))   # 1.47.81: Global chat — susturulanlar
