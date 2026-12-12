@@ -196,4 +196,18 @@ async def run_loop():
 asyncio.run(run_loop()); wait_pool()
 sb.time, sb.asyncio.sleep = time, _rs
 check("diňleýji derrew düşýär → 2 synanyşykdan soň sorag bilen, gq/ okaldy", sb.GC["mode"] == "poll" and sb.GC.get("nolisten") and NW[0] == 2 and sb.GC["st"]["q"] > q0 and "gq/q1" not in DOCS)
+# 13.12.2026: admin paneli VPN-siz — haýyş gq/ arkaly (k=adm), jogap gs/a<telefon> (hemmä okalýar, şifrli)
+got.clear(); DOCS.clear(); sb.GC_ADM.clear()
+async def t_adm():
+    sb.GC["loop"] = asyncio.get_running_loop()
+    env = {"k": "adm", "aid": "0123456789abcdef", "x": "v1.zzz", "aq": "get", "dev": "a00000000002", "ts": int(time.time())}
+    await asyncio.to_thread(sb.gc_take, FID, "gq/ad1", sb.app_enc(FID, json.dumps(env)), time.time())
+    await asyncio.sleep(0.2)
+asyncio.run(t_adm())
+check("adm: gq/ arkaly bota berildi we bellendi", len(got) == 1 and got[0]["k"] == "adm" and "a00000000002" in sb.GC_ADM and "gq/ad1" not in DOCS)
+sb.app_adm_out("a00000000002", "PAROL123", {"ok": True, "me": {"n": "x"}})
+b_ = DOCS.get("gs/aa00000000002"); j_ = json.loads(sb.app_dec(FID, b_) or "{}") if b_ else {}
+check("adm: jogap gs/a<telefon>-a ýazyldy, admin açary bilen açylýar", j_.get("k") == "adm" and json.loads(sb.app_dec("adm|" + sb.apw_norm("PAROL123"), j_.get("x", "")) or "{}").get("ok") is True)
+DOCS.clear(); sb.app_adm_out("a00000000003", None, {"err": "bad"})
+check("adm: Google arkaly gelmedik telefona gs/a ýazylmaýar", not [p for p in DOCS if p.startswith("gs/a")])
 print(f"\n{ok[0]} ✅ · {ok[1]} ❌"); sys.exit(1 if ok[1] else 0)

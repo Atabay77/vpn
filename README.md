@@ -19,6 +19,24 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**78. Admin paneli VPN'siz (Firebase) + «Täzele» SHAREit'e gitmesin — APK 1.47.97**
+- İstek: admin paneli VPN'siz çalışsın (Global chat gibi Firebase ile); videoda (VID_20261212_224225) uygulama içi «Täzele» →
+  APK sistem yükleyicisi yerine «Браузер файлов SHAREit»te açılıyor (dosya «SDOC-…SI», «?» ikonu), SHAREit silinmedikçe kurulmuyor.
+  (İlk gönderilen video yanlıştı — 2 sn ana ekran.)
+- Admin — uygulama (`Msg.adm`): VPN kapalıysa ya da relay (baza) çalışmıyorsa (`admGoogle()`), istek aynı şifreli zarfla Google
+  `gq/<id>`'e yazılır (chat ile aynı kural, kural değişikliği gerekmez); yazılamazsa eski yol. Cevap: `gs/a<telefon>` 2 sn'de bir
+  okunur (`Gc.doc`, `admWatch`) — bekleyen cevap kalmayınca ya da son istekten 45 sn sonra durur; ilk okuma eski cevabı göstermez.
+- Admin — bot: `gc_take` artık `adm`'yi de kabul eder (`GC_ADM[dev]`); `app_adm_out` bu telefonlara cevabı `gs/a<dev>`'e de yazar
+  (`gs/` herkese `get` açık; içerik uygulama anahtarı + admin şifresi ile şifreli). `/gfire`'da «admin jogaby» yazma sayısı.
+- «Täzele»: `Upd.install` sistemin paket yükleyicisini (`MATCH_SYSTEM_ONLY`, adında «packageinstaller») doğrudan seçer;
+  bulunamazsa / açılmazsa eski davranış. Manifest `<queries>`'e APK VIEW intent'i eklendi. Not: düzeltme 1.47.97'den SONRAKİ
+  güncellemelerde etkili (eski sürümdeki «Täzele» hâlâ eski kodu çalıştırır) — o yüzden AI'a talimat eklendi.
+- AI (`APP_AI_RULES` ÝYGY SORAGLAR): «SHAREit APK-ny açýar» maddesi — Sazlamalar → Programmalar → SHAREit → «Adaty boýunça açmak»
+  → «Adaty sazlamalary arassala», sonra APK → «Paket gurnaýjy» → «Hemişe»; Xiaomi yolu; Files/Download; son çare SHAREit'i geçici sil.
+- Testler: `testReleaseUnitTest` 103/0 (`GcTest.installer`, `Gc.doc`, `admGoogle`), `test_gchat_bot.py` 39/39 (adm gq → gs/a).
+- APK 1.47.97 (versionCode 200), imza `38d53222…ae26`, SHA-256 `ed4929f7b353c746ce858505aa50fcc1d0babf74a7ba21f8bf52c35434bfe121`,
+  `apk` dalı `d305696`, iki link eşleşti. `/taze` yapılmadı.
+
 **77. Donma teşhisi — APK 1.47.96 + bot `/donma`**
 - Kullanıcının videosu: VPN'e (uygulamaya) geri dönünce ~5 sn bağlan düğmesi / hız / durum donuk, CSS kar yağmaya devam ediyor;
   sonra bekleyen dokunuşlar birden çalışıyor (Premium→Auto, Çehiýa'ya yeniden bağlanma), «Surat iberilmedi» uyarısı. Kar CSS ile

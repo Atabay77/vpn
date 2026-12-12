@@ -561,8 +561,40 @@ object Msg {
         val ts = maxOf(System.currentTimeMillis(), p.getLong("admTs", 0) + 1)
         p.edit().putLong("admTs", ts).apply()
         a.put("ts", ts)
-        send(c, JSONObject().put("k", "adm").put("aid", admId(pw)).put("x", encK("adm|$pw", a.toString())).put("aq", if (a.optString("a") == "get") "get" else ""))   // 1.47.60: «aq» — köne «get» nobatda galmasyn
+        val m = JSONObject().put("k", "adm").put("aid", admId(pw)).put("x", encK("adm|$pw", a.toString())).put("aq", if (a.optString("a") == "get") "get" else "")   // 1.47.60: «aq» — köne «get» nobatda galmasyn
+        if (admGoogle()) Thread {   // 13.12.2026: VPN-siz — Google (gq/) arkaly, jogap gs/a<telefon>; bolmasa öňki ýol
+            val e = JSONObject(m.toString()); env(c, e); e.put("via", "google")
+            if (enc(e.toString())?.let { Gc.put(Fs.newId(), it) } == true) admWatch(c, act != "imgc" && act != "logout") else send(c, m)
+        }.start() else send(c, m)
         if (act == "logout") p.edit().remove("apw").remove("admMe").apply()
+    }
+
+    /** 13.12.2026: admin paneli Google arkaly — VPN ýapyk ýa-da habar serweri (baza) jogap bermeýär (Global chat ýaly). */
+    internal fun admGoogle() = Gc.on() && !Gc.quota() && (State.now != State.ON || !relOn())
+    @Volatile private var gaSeen: String? = null
+    @Volatile private var gaUntil = 0L
+    private val gaWait = java.util.concurrent.atomic.AtomicInteger(0)
+    private val gaRun = java.util.concurrent.atomic.AtomicBoolean(false)
+    /** Jogaby garaşmak: gs/a<telefon> 2 sn-dan bir okalýar — garaşylýan jogaplar gelýänçä (iň köp 45 sn), täze updateTime → admIn.
+     *  Bir wagtda bir akym. want=false — jogapsyz iş (surat bölegi, çykmak): okalmaýar. */
+    private fun admWatch(c: Context, want: Boolean) {
+        if (!want) return
+        gaWait.incrementAndGet(); gaUntil = System.currentTimeMillis() + 45_000L
+        while (gaWait.get() > 0 && gaRun.compareAndSet(false, true)) try {   // daşky aýlaw: akym gutarýarka täze haýyş gelse — ýitmesin
+            val path = "gs/a" + dev(c)
+            while (gaWait.get() > 0) {
+                if (System.currentTimeMillis() > gaUntil) { gaWait.set(0); break }
+                val d = Gc.doc(path)
+                if (d != null) {
+                    if (gaSeen == null) gaSeen = d.second   // ilkinji okalyş — öňki gezekden galan köne jogap görkezilmeýär
+                    else if (d.second != gaSeen) {
+                        gaSeen = d.second; gaWait.updateAndGet { maxOf(0, it - 1) }
+                        dec(d.first)?.let { runCatching { JSONObject(it) }.getOrNull() }?.takeIf { it.optString("k") == "adm" }?.let { admIn(c, it) }
+                    }
+                } else if (gaSeen == null) gaSeen = ""   // resminama entek ýok
+                if (gaWait.get() > 0) runCatching { Thread.sleep(2000L) }
+            }
+        } finally { gaRun.set(false) }
     }
 
     /** Şifrsiz ýalňyşlyk («açar söz nädogry», «gulp») diňe giriş garaşylýan wagty kabul edilýär — başga biri admini çykaryp bilmesin. */

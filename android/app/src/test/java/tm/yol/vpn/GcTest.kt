@@ -75,10 +75,22 @@ class GcTest {
             assertEquals("GET", got[1].first); assertTrue(got[1].second.startsWith("/v1/projects/tvchat-1/databases/(default)/documents/gs/last?key="))
             assertEquals(7L, s.getLong("sq")); assertEquals("r5", s.getJSONArray("l").getJSONObject(0).getString("id"))
             assertEquals(7L, Gc.snapSq()); assertTrue(got[2].second.startsWith("/v1/projects/tvchat-1/databases/(default)/documents/gs/last?mask.fieldPaths=sq&key="))
+            val d = Gc.doc("gs/aa00000000001")!!                             // 13.12.2026: admin jogaby (gs/a<telefon>)
+            assertTrue(got[3].second.startsWith("/v1/projects/tvchat-1/databases/(default)/documents/gs/aa00000000001?key=")); assertTrue(d.first.contains("\"sq\":7"))
+            assertTrue(Msg.admGoogle())                                      // VPN ýapyk — admin paneli Google arkaly
             code = 429                                                       // gündelik çäk doldy — 10 minut synanyşylmaýar
             assertFalse(Gc.put("abc124", "v1.zarf")); assertTrue(Gc.quota())
-            val n = got.size; assertFalse(Gc.put("abc125", "v1.zarf")); assertNull(Gc.snap()); assertNull(Gc.snapSq()); assertEquals(n, got.size)
+            val n = got.size; assertFalse(Gc.put("abc125", "v1.zarf")); assertNull(Gc.snap()); assertNull(Gc.snapSq()); assertNull(Gc.doc("gs/ax")); assertEquals(n, got.size)
+            assertFalse(Msg.admGoogle())                                     // çäk doldy — öňki ýol
         } finally { ss.close(); Gc.api = "https://firestore.googleapis.com"; Sub.meta("") }
+    }
+
+    /** 13.12.2026: «Täzele» SHAREit-e däl, sistemanyň paket gurnaýjysyna gidýär. */
+    @Test fun installer() {
+        assertEquals("com.miui.packageinstaller", Upd.pickInstaller(listOf("com.lenovo.anyshare.gps", "com.miui.packageinstaller")))
+        assertEquals("com.google.android.packageinstaller", Upd.pickInstaller(listOf("com.google.android.packageinstaller")))
+        assertNull(Upd.pickInstaller(listOf("com.lenovo.anyshare.gps")))   // tapylmasa — öňki ýaly (saýlaw Android-e)
+        assertNull(Upd.pickInstaller(emptyList()))
     }
 
     @Test fun seq() {

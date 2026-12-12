@@ -3983,6 +3983,7 @@ GC_KEEP, GC_SNAP_N, GC_SNAP_EVERY = 200, 80, 10.0   # ýatda saklanýan setir ·
 GC_STALE = 600   # gq/-da 10 minutdan köne habar goýulmaýar (bot / diňleýji duran bolsa — gijä galan habar chata düşmesin)
 GC = {"rows": [], "sq": 0, "dels": [], "day": {}, "dirty": False, "snap_at": 0.0, "loaded": False, "loop": None, "app": None,
       "watch": None, "wkey": None, "mode": "", "st": {"fan": 0, "fan_bad": 0, "q": 0, "q_bad": 0, "snap": 0, "snap_bad": 0, "err": "", "lerr": "", "last_q": 0}}
+GC_ADM = {}   # 13.12.2026: dev -> admin haýyşy Google (gq/) arkaly gelen soňky wagt — jogaby gs/a<dev>-e hem ýazmaly (VPN-siz admin paneli)
 GC_LOCK = threading.Lock()
 GC_POOL = ThreadPoolExecutor(4, thread_name_prefix="gc")
 GC_RULES = """rules_version = '2';
@@ -4116,14 +4117,15 @@ def gc_snap_once():
     gc_rows_save()
 
 def gc_take(fid, name, b, t_epoch):
-    """gq/ resminamasy → bot (diňe «gp» kabul edilýär) → pozulýar."""
+    """gq/ resminamasy → bot («gp» chat, «adm» admin paneli — 13.12.2026) → pozulýar."""
     GC["st"]["q"] += 1; GC["st"]["last_q"] = time.time(); gc_day("q")
     o = None
     try: o = json.loads(app_dec(fid, b) or "null")
     except Exception: o = None
     if t_epoch and time.time() - float(t_epoch) > GC_STALE: o = None; GC["st"]["old"] = GC["st"].get("old", 0) + 1   # gijä galan — goýulmaýar, diňe pozulýar
-    if isinstance(o, dict) and o.get("k") == "gp" and DEV_RE.match(str(o.get("dev") or "")) and GC["loop"] is not None:
+    if isinstance(o, dict) and o.get("k") in ("gp", "adm") and DEV_RE.match(str(o.get("dev") or "")) and GC["loop"] is not None:
         o["_rt"] = float(t_epoch or time.time()); o["_pk"] = time.time(); o["_src"] = "google"
+        if o["k"] == "adm": GC_ADM[str(o["dev"])] = time.time()   # jogap hem Google-a (gs/a<telefon>) ýazylar
         asyncio.run_coroutine_threadsafe(app_on_msg_safe(GC["app"], fid, o), GC["loop"])
     else: GC["st"]["q_bad"] += 1
     g = gc_cfg()
@@ -4884,6 +4886,12 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
   — Gurnalan bolsa: 1) programmany ýapyp gaýtadan açyň; 2) baş sahypada uly düwmä basyň, 10–20 sekunt garaşyň; 3) «0 serwer» ýa-da birikmese — telefonyň senesi/wagty awtomatik bolsun (Sazlamalar → Sene we wagt) we internetiňizi barlaň.
   — «Paket nädogry», «gurnalmady», «приложение не установлено» diýse: faýl doly ýüklenmändir — täzeden ýükläň (programmanyň içinden «Hawa» bilen ýa-da da.gd/tmvpn2 sahypasyndan), soň gurnaň.
   — «täze wersiýa haçan geler / ýene täzelenme barmy»: 1.47.92 — Final wersiýa, täze wersiýa garaşmak gerek däl; programma gerek zady özi edýär. Täzelenme ýa-da arka fonda ýüklemek barada özüň gürrüň açma (GIZLIN — aşakdaky «TÄZELENME GIZLIN» düzgüni). Biri programmada «Täze wersiýa taýýar — Täzele» penjiresini görüp sorasa — «Täzele → Gurna basyň, maglumatlaryňyz galýar» diý. Wersiýasy 1.47.92-den köne bolsa: VPN düwmesine basyň → «Hawa» (ýa-da da.gd/tmvpn2).
+  — SHAREit (ýa-da Files, «Faýllar», başga programma) APK-ny özüne açýar, gurnamaga goýmaýar («Gurna» ýerine SHAREit açylýar; SHAREit pozulmasa gurnalmaýar) —
+    sebäbi: telefonda APK faýllary «adaty boýunça» SHAREit bilen açylýar. SHAREit-i pozmak hökman däl. Dogry jogap:
+    «Sazlamalar → Programmalar (Приложения) → SHAREit → «Adaty boýunça açmak» (По умолчанию / Открывать по умолчанию / Open by default) →
+    «Adaty sazlamalary arassala» (Сбросить / Удалить настройки по умолчанию / Clear defaults) basyň. Soň APK faýly täzeden açyň → «Paket gurnaýjy»
+    (Установщик пакетов / Package installer) saýlaň → «Hemişe» (Всегда). Xiaomi/Redmi: Sazlamalar → Programmalar → Programmalary dolandyrmak → SHAREit → «Adaty boýunça açmak» → arassala.»
+    Bolmasa: «Faýllar» (Files / Мои файлы) programmasyndan Download bukjasyna giriň → TurkmenVPN…apk-a basyň. Iň soňky ýol — SHAREit-i wagtlaýyn pozuň, gurnalandan soň gaýtadan gurnap bilersiňiz.
   — Google Play Goragy (Play Protect) bloklady: «Вредоносное приложение заблокировано», «Небезопасное приложение заблокировано», «Harmful app blocked», «Play Защита», «howply programma» (surat hem) —
     Türkmen VPN howply DÄL: Google Play-den alynmadyk her programma şeýle duýduryş berýär. Täzeden ýükletme, goragy «öçürmäň» diýme. Dogry jogap:
     «Programma howply däl — Google Play-den alynmadygy üçin şeýle ýazýar. Şol penjirede «Подробнее / Has giňişleýin» basyň → «Всё равно установить / Barybir gurna» basyň.
@@ -7248,6 +7256,10 @@ def app_adm_out(dev, pw, resp):
     if a.get("fs_ok") and a.get("fs_proj"):
         try: fs_write(a["fs_proj"], f"d/{dev}/i/adm", body, create=False); sent = True
         except Exception as e: log.info("adm out fs %s: %s", dev, e)
+    g_ = gc_cfg(a) if time.time() - GC_ADM.get(dev, 0) < 300 else None
+    if g_:   # 13.12.2026: haýyş Google arkaly geldi (VPN-siz) — jogap gs/a<dev> (gs/ hemmä okalýar; içi programmanyň we admin açar sözüniň açary bilen şifrli)
+        try: gc_write(g_, f"gs/a{dev}", body, create=False); gc_day("adm"); sent = True
+        except Exception as e: GC["st"]["err"] = "gs/a: " + str(e)[:150]; log.info("adm out gc %s: %s", dev, e)
     if app_relay() or not sent:   # 1.40: VPS-e hem (Firestore okalyş çägi dolsa-da admin paneli işlesin)
         try: ntfy_pub(app_topic(fid) + "d" + dev, body)
         except Exception as e: log.info("adm out %s: %s", dev, e)
@@ -9458,7 +9470,7 @@ async def cmd_gfire(u: Update, c: ContextTypes.DEFAULT_TYPE):
          f"gq/ okamak: {mode_}" + (f"\nDiňleýji ýalňyşlygy: <code>{esc(st['lerr'])}</code>" if st.get("lerr") else "") + "\n"
          f"Gelen: {st['q']} (ret {st['q_bad']}) · FCM: ✅ {st['fan']} ❌ {st['fan_bad']} · gs/last: ✅ {st['snap']} ❌ {st['snap_bad']}\n"
          f"Ýatdaky setir: {len(GC['rows'])} (sq {GC['sq']}) · gijä galan (goýulmady): {st.get('old', 0)}\n"
-         f"Şu gün (Google çägi): ýazgy ≈ {GC['day'].get('q', 0) + GC['day'].get('snap', 0)} / 20 000 (telefon {GC['day'].get('q', 0)}, gs/last {GC['day'].get('snap', 0)}) · pozmak {GC['day'].get('del', 0)} / 20 000 · okalyş — Firebase konsolynda\n"
+         f"Şu gün (Google çägi): ýazgy ≈ {GC['day'].get('q', 0) + GC['day'].get('snap', 0) + GC['day'].get('adm', 0)} / 20 000 (telefon {GC['day'].get('q', 0)}, gs/last {GC['day'].get('snap', 0)}, admin jogaby {GC['day'].get('adm', 0)}) · pozmak {GC['day'].get('del', 0)} / 20 000 · okalyş — Firebase konsolynda\n"
          + gc_lat_txt()
          + (f"\nSoňky ýalňyşlyk: <code>{esc(st['err'])}</code>" if st.get("err") else "") + "</blockquote>" + chk)
     if not on_:
@@ -9470,7 +9482,7 @@ async def cmd_gfire(u: Update, c: ContextTypes.DEFAULT_TYPE):
               "5) Bu ýere: <code>/gfire taslama-id AIza… 1:…:android:…</code> (habar özi pozulýar).\n"
               f"6) Bazada bir gezek: <code>{esc(sys.executable)} -m pip install google-cloud-firestore</code> → <code>systemctl restart subbot</code>\n"
               f"<pre>{esc(GC_RULES_ADD)}</pre>")
-    t += "\n<i>Diňe Global chat Google-a geçýär (suratlar, DM, profil, galan zatlar VPS-de). Köne wersiýalar we Google işlemese — habar serweri (öňki ýol).</i>"
+    t += "\n<i>Global chat we admin paneli (VPN-siz) Google-a geçýär (suratlar, DM, profil, galan zatlar VPS-de). Köne wersiýalar we Google işlemese — habar serweri (öňki ýol).</i>"
     await c.bot.send_message(uid, t, parse_mode="HTML")
 
 async def cmd_pubgfree(u: Update, c: ContextTypes.DEFAULT_TYPE):

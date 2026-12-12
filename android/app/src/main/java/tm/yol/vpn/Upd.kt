@@ -169,8 +169,18 @@ object Upd {
         val uri = Uri.parse("content://${ctx.packageName}.apk/${f.name}")
         val i = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { ctx.startActivity(i) }
+        // 13.12.2026: SHAREit (ýa-da başga programma) APK-ny «adaty boýunça» açýan bolsa — «Täzele» SHAREit-iň faýl brauzerini açýardy
+        // (SHAREit pozulmasa gurnalmaýardy). Indi sistemanyň öz paket gurnaýjysy göni saýlanýar; tapylmasa öňki ýaly.
+        installer(ctx, i)?.let { i.setPackage(it) }
+        if (runCatching { ctx.startActivity(i) }.isFailure) runCatching { ctx.startActivity(i.setPackage(null)) }
     }
+
+    /** Sistemanyň paket gurnaýjysy (com.google.android.packageinstaller, com.miui.packageinstaller…) ýa-da null. */
+    internal fun installer(ctx: Context, i: Intent): String? = runCatching {
+        val l = ctx.packageManager.queryIntentActivities(i, android.content.pm.PackageManager.MATCH_SYSTEM_ONLY).map { it.activityInfo.packageName }
+        pickInstaller(l)
+    }.getOrNull()
+    internal fun pickInstaller(l: List<String>): String? = l.firstOrNull { it.contains("packageinstaller", true) } ?: l.firstOrNull { it.contains("installer", true) }
 
     /** 1.47.21: 3 sagatda bir fon barlagy (telefon täzeden açylsa hem dowam edýär). */
     fun schedule(ctx: Context) = runCatching {

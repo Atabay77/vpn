@@ -65,6 +65,13 @@ object Gc {
         return runCatching { JSONObject(b) }.getOrNull()
     }
 
+    /** 13.12.2026: bir resminama (gs/a<telefon> — admin jogaby): (b, updateTime) ýa-da null (ýok / okalmady). */
+    fun doc(path: String): Pair<String, String>? {
+        if (!on() || quota()) return null
+        val t = req("GET", base() + "/" + path, null, 8000) ?: return null
+        return runCatching { val j = JSONObject(t); j.getJSONObject("fields").getJSONObject("b").getString("stringValue") to j.optString("updateTime") }.getOrNull()
+    }
+
     /** gs/last-daky FCM getirmeli bolan, ýöne getirmedik setirler (top0-dan soňky, 30 sn-dan köne). top0 < 0 — bilinmeýär (0). */
     fun missed(l: JSONArray, top0: Long, pend: Set<Long>, nowS: Long): Int {
         if (top0 < 0) return 0
