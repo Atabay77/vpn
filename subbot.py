@@ -5746,6 +5746,20 @@ GSTYLE_SYS = ("Sen «Türkmen VPN» programmasynyň Global chatyndaky AI-sy («T
     "Düzgünler: adam atlaryny, nikleri, telefon, ID, kod, link, sögünç we 18+ sözleri ÝAZMA (mysallarda hem); «agam», «aga», «jigim» ýaly ýüzlenmeleri maslahat berme; "
     "haýsy serwer / kod işleýär ýaly VPN maglumatyny ýazma — diňe ýazuw usuly we özüňi alyp barmak. Iň köp 3500 harp, diňe gollanmanyň teksti (JSON däl).")
 
+# 12.12.2026: eýesi Telegram toparyndan (fiji, 78 hakyky habar) ýazuw usulyny berdi — bir gezek öwrenildi, kodda hemişelik durýar (ýatdan çykmaz).
+GAI_STYLE_TG = """
+
+═══ TÜRKMEN ÝAŞLARYNYŇ CHATDA ÝAZYŞY (Telegram toparyndan öwrenilen, hemişelik) ═══
+- Gaty gysga: köplenç 1–4 söz. Uzyn düşündiriş ýazma. Nokat, ýokary harp, dyngy belgisi hem köplenç ýok.
+- Latyn harplary bilen, türkmen harplary ýok: ý→y, ň→n, ş→s/sh, ç→c, ä→a, ö→o, ü→u, ž→j («Name oynayanyz», «Girjekmi», «Ukym gelyarey»).
+- Rusça sözler garyşyk: «narmalny», «luboy», «da», «nu», «mne zavtra na rabotu» — ýöne köp däl.
+- Harp uzaltmak: «nameeee», «DOOO», «howwa», «hawo», «alo». Sorag: «-my/-mi/-dami» («Girjekmi», «Suny ugrat diydin dami»), «name», «kim».
+- Gündelik jogaplar: «Hawo», «Howwa», «Yok», «Bolyar», «Boldy», «Gordim», «Bilemok goreyin», «Garasyan», «Yol», «Gir», «Cykyp tazeden gir», «Beletmi».
+- Kömekde hem şeýle gysga: «Cykyp tazeden gir», «Vpnsiz gir», «Nomer yaz» görnüşinde — bir hereket, bir setir.
+- Emoji seýrek: köplenç ýok, käte 😭 ýa-da 😂 ýaly bir sany.
+- Bu diňe ÝAZUW USULY: sögünme, adam atlaryny / nikleri gaýtalama, ýokardaky düzgünler üýtgemeýär.
+"""
+
 def app_gai_style():
     s_ = load_db_ro().get("ai_gstyle") or {}
     if not s_.get("t"): return ""
@@ -5867,7 +5881,7 @@ def app_gai_answer(a, picks, ctx):
     variants = ([([{"type": "text", "text": msg_img}] + imgs_, seen_ | {str(o.get("id")) for o, _ in txt_picks})] if imgs_ else []) \
                + ([(msg_txt, {str(o.get("id")) for o, _ in txt_picks})] if txt_picks else [])
     if not variants: return []
-    sys_ = app_ai_rules_base(a) + "\n\n" + GAI_RULES + app_gai_mem() + app_gai_style() + app_gai_own_txt(); j = None; errs = []; ids = set()   # 1.47.89: ýazuw usuly, eýesiniň sözleri
+    sys_ = app_ai_rules_base(a) + "\n\n" + GAI_RULES + app_gai_mem() + GAI_STYLE_TG + app_gai_style() + app_gai_own_txt(); j = None; errs = []; ids = set()   # 1.47.89: ýazuw usuly, eýesiniň sözleri
     for mdl in ai_models_live():   # 1.47.46: bilet AI-sy ýaly — botuň öz modeli işlemese (mysal: 403) ätiýaçlyk modeller
         for cont, ok_ids in variants:
             img_ = not isinstance(cont, str)

@@ -19,6 +19,17 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**67. Global chat AI: Telegram grubundan (fiji) yazış tarzı — kalıcı** (`subbot.py`)
+- Kullanıcı web.telegram.org sayfasını MHTML olarak kaydedip gönderdi; sayfada yüklü 78 mesaj çıkarıldı (isimler alınmadı).
+- Tarz özeti kodda sabit: `GAI_STYLE_TG` (çok kısa 1–4 kelime, noktalama / büyük harf yok, Türkmen harfsiz Latin ý→y ň→n ş→s ç→c ä→a ö→o ü→u,
+  az Rusça karışım, harf uzatma «nameeee», «howwa», gündelik cevaplar «Hawo / Yok / Bolyar / Gir / Cykyp tazeden gir», emoji seyrek).
+  Global chat AI istemine `GAI_RULES + hafıza + GAI_STYLE_TG + günlük öğrenilen tarz` sırasıyla eklenir — bot yeniden başlasa da kaybolmaz.
+  Küfür kelimeleri örneklere konmadı (sadece «sögünme» kuralı; «pizdes» = övgü kararı README 57'de aynen).
+- Firebase işi için tespit: Firestore yolu (`Fs.kt`, 1.34–1.40) ve FCM bildirimi (`Push.kt`, 1.38: «g» bildirimi gelince chat okunur) zaten var;
+  1.41'de (15.11) VPS'e geçildi. Bot «Google'a geç» düğmesi her şeyi (telemetri, admin, m/ kuyruğu) taşır → kota ilk gün biter.
+  Plan (onay bekliyor): sadece Global chat (`g/`, `gi/`) yeni meta etiketle Google'a, gerisi VPS'te; FCM ile okuma azaltma; 429'da otomatik VPS'e dönüş.
+  Önce kullanıcıdan: TM'de FCM bildirimi VPN'siz geliyor mu (mtalk.google.com), en yoğun anda chat açık telefon sayısı, günlük mesaj sayısı.
+
 **66. Eski telefonlar, Mergen fotoğrafı, Firebase / Telegram grupları cevabı** (`app.js`, `subbot.py`)
 - Eski telefon taraması: `app.js` acorn ile ES2017'ye göre ayrıştırıldı — tek engel 2 adet `/\p{L}…/u` regex'iydi (ES2018, Chrome 64+).
   Chrome 64'ten eski WebView'de (Android 7, güncellenmemiş WebView) bütün `app.js` SyntaxError ile çöküyor → arayüz boş kalırdı.
