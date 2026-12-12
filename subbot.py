@@ -6567,12 +6567,23 @@ def gm_hard(txt):
 def gm_staff(a):
     return {d_ for x in (a.get("apw") or {}).values() if apw_valid(x) for d_ in (x.get("hist") or []) + ([x["dev"]] if x.get("dev") else [])}
 
-def app_gm_notice(a, nick, why):
-    """1.47.81: chata gysga bellik (TurkmenVPN) — kim we näme üçin; 10 sn-da iň köp bir (chat bellikden dolmasyn)."""
+# 13.12.2026: bellik adam ýazan ýaly (öň «🔇 X — Global chatda 2 sagat ýazyp bilmez. Sebäbi: sögünç» — bot şablony, eýesi: «ele veriyor»)
+GM_SAY = {"vpn": "chatda VPN kod / link paýlaşmak", "id": "ID ýa telefon belgisi paýlaşmak", "code": "kod paýlaşmak", "18": "ahlaksyz sözler",
+          "bad": "sögünmek", "3169": "beýle degişmeler", "sell": "VPN / kod satmak"}
+GM_SAY_T = ["{n}, {r} bolanok dos 🤐 {h} sagat dynç al", "{n} {h} sagat dymyp otyr 😅 {r} bolanok", "{n}, gaýtalama — {r} gadagan. {h} sagatdan soň gürleşeris",
+            "Bolmady {n} 🙏 {r} bolanok, {h} sagat garaş"]
+GM_SAY_X = ["{n}, beýle bolanok dos 🤐 {h} sagat dynç al", "{n}, {h} sagat arakesme, soň gürleşeris 🙏"]   # sebäbi bilinmeýär (AI-nyň öz sebäbi)
+
+def gm_say(nick, key):
+    n_ = str(nick or "?")[:32]; h_ = GM_MUTE // 3600
+    return random.choice(GM_SAY_T).format(n=n_, r=GM_SAY[key], h=h_) if key in GM_SAY else random.choice(GM_SAY_X).format(n=n_, h=h_)
+
+def app_gm_notice(a, nick, key):
+    """1.47.81: chata gysga bellik (Mergen, adam ýaly) — kim we näme üçin; 10 sn-da iň köp bir (chat bellikden dolmasyn)."""
     now = time.time()
     if now - RUN.get("gm_notice", 0) < 10: return
     RUN["gm_notice"] = now
-    try: app_gai_post(a, f"🔇 {str(nick or '?')[:32]} — Global chatda {GM_MUTE // 3600} sagat ýazyp bilmez. Sebäbi: {why}", {})
+    try: app_gai_post(a, gm_say(nick, key), {})
     except Exception as e: log.info("gm notice: %s", e)
 
 def app_gm_mute(a, dv, nick, txt, key, src="bot", why=None, word=None):
@@ -6590,7 +6601,7 @@ def app_gm_mute(a, dv, nick, txt, key, src="bot", why=None, word=None):
     app_mut(f)
     try: app_send(dv, {"k": "mute", "until": until, "why": why})
     except Exception: pass
-    app_gm_notice(a, nick, why)
+    app_gm_notice(a, nick, key)
     return until
 
 def app_gauth_load(fid):

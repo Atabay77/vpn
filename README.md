@@ -19,6 +19,12 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**79. Susturma notu adam yazmış gibi (bot şablonu kaldırıldı)**
+- Kullanıcı: Mergen'in «🔇 CosmicHawk_979 — Global chatda 2 sagat ýazyp bilmez. Sebäbi: sögünç» notu bot şablonu gibi — «ele veriyor herşeyi».
+- `app_gm_notice` artık `gm_say(nick, key)`: sebebe göre doğal cümle (`GM_SAY` + 4 rastgele kalıp `GM_SAY_T`; AI'nın kendi sebebi
+  için sebepsiz 2 kalıp `GM_SAY_X`), 🔇 / «Sebäbi:» yok. Örnek: «CosmicHawk_979, sögünmek bolanok dos 🤐 2 sagat dynç al».
+  Susturulan kişiye giden sebep (`k:"mute"`) ve `/aiban` kaydı değişmedi. `test_gchat_bot.py` 39/39.
+
 **78. Admin paneli VPN'siz (Firebase) + «Täzele» SHAREit'e gitmesin — APK 1.47.97**
 - İstek: admin paneli VPN'siz çalışsın (Global chat gibi Firebase ile); videoda (VID_20261212_224225) uygulama içi «Täzele» →
   APK sistem yükleyicisi yerine «Браузер файлов SHAREit»te açılıyor (dosya «SDOC-…SI», «?» ikonu), SHAREit silinmedikçe kurulmuyor.
