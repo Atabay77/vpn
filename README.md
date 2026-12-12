@@ -27,7 +27,8 @@ APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler
   yeniden deneme yok. Yoklama aralığı boşta 8 → 10 sn (boş sorgu da 1 okuma; günde ≈ 8 600 / 50 000), son 2 dk'da mesaj varsa 3 sn.
 - `faulthandler`: bot yine cevap vermezse VPS'te `kill -USR1 <pid>` tüm iş parçacıklarının yığınını günlüğe yazar.
 - Açık: kullanıcı `/start`'ta kurucu düğmelerini görmedi, `/gfire` ve dosya yükleme cevapsız kaldı (sahip olarak tanınmıyor gibi).
-  Günlükte ADMIN_IDS / Conflict / handoff izi yok; bot GitHub'dan yeni dosyayla yeniden başlatıldı (YUKLENDI) — sonuç bekleniyor.
+  Günlükte ADMIN_IDS / Conflict / handoff izi yok. **Çözüldü: kullanıcı diğer Telegram hesabından yazıyormuş** (ipucu: sahip hesabındaki
+  sabitlenmiş «/aiban» mesajı ekranlarda yoktu). Bot hatası değil.
 - Test: `test_gchat_bot.py` 36/36 (yeni: «diňleýji derrew düşýär → 2 synanyşykdan soň sorag bilen, gq/ okaldy»; sahte saat).
 
 **74. Ön VPS sadece APK/site — telefonlar doğrudan bazaya** (`subbot.py`, `tools/on_vps_kur.sh`, CLAUDE.md, devir.md)
