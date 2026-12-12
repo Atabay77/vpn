@@ -14,6 +14,16 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**50. VPN dışı (12 Aralık): market poşeti için küçük menü kartı — Word, A4'e 6 kart, sadece siyah** (depoya dosya konmadı)
+- Kullanıcı kâğıttaki el yazısı menüyü «biraz daha büyük, A4'e sığdığı kadar, güzel, sadece siyah» Word olarak istedi; ilk sürüm beğenildi.
+  Sonra: «Numaraları yazmamışsın, ayrıca 6 tane sığdır 1 sayfaya».
+- Nottaki sipariş telefonları kartın sağ altına çerçeveli kutu olarak eklendi (üstü çizili numara konmadı; numaralar burada yazılmaz).
+- 2. sayfaya taşmanın nedeni: Word'ün üst/alt bilgi mesafesi (1,27 sm) üst kenar boşluğundan (0,85 sm) büyüktü, tablo aşağı itiliyordu
+  (LibreOffice'te boş üst bilgi eklenince 2 sayfa çıktı — kanıtlandı). Düzeltme: mesafe 0,3 sm, kart 9,7×9,2 sm (satır yüksekliği «tam»),
+  alt kenarda Word için 0,3 sm pay (görünüm değişmez).
+- Doğrulama (LibreOffice → PDF): normal, üst/alt bilgisi dolu ve daha geniş yazı tipiyle (DejaVu Sans) — üçü de 1 sayfa; önizleme gözle kontrol edildi.
+- Kullanıcıya `Menyu.docx` + önizleme PNG + PDF gönderildi; üreteç betiği oturumun geçici klasöründe.
+
 **49. Bot (7 Aralık): Global chat AI'ı kurucuya, kurucu ona yüzlenmedikçe cevap vermez** (sadece `subbot.py`)
 - Kullanıcı: «AI bana cevap vermesin, ben ona yüzlenmedikçe».
 - `app_gai_pick`: kurucunun telefonlarından (`app_founder_devs`) gelen mesaj AI'a SADECE şu durumda gider: `@AI` / `@TurkmenVPN` (`GAI_TAG`), AI'ın mesajına
