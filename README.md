@@ -19,6 +19,26 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**81. APK 1.47.98 — akıcılık («yağ gibi»; bağlan basınca / bağlanırken kasma)**
+- Kullanıcı: «bağlan butonuna basınca, bağlanırken kasıyor — her yeri kontrol et». Ölçüm: Playwright + sahte `NB` (150 sunucu), CPU 15× yavaş
+  (`tools/perf_ui.js` fps/uzun görev, `tools/perf_trace.js` Chrome izi: stil/düzen/boyama, `tools/perf_prof.js` JS profili).
+- Bulgular (kanıt): JS az; asıl yük **boyama**. Sunucular sayfasında 5 sn'de 1047 ms Paint — animasyonsuz 84 ms. Sebep: Premium sekmesinde
+  her satırdaki «PREMIUM» rozeti (`.svpr`, 50 adet) `background-position` ile parlıyordu → her karede bütün liste yeniden çiziliyordu.
+  Ana sayfada tam ekran `.sweep` parıltısı (390×600) aynı şekilde. Bağlıyken dünya küresi her karede (30/sn) bütün pikselleri hesaplayıp
+  `putImageData` yapıyordu (küre olmadan 33 → 50 fps). Bağlanırken her `srv` olayı (350 ms'de bir) 150 satırı yeniden çiziyordu.
+- Düzeltmeler (görünüm aynı):
+  1. `.svpr` ve `.sweep` parıltısı `::before` + `transform` ile (GPU, yeniden boyama yok).
+  2. Küre: piksel hesabı sadece döndürülünce (yaw/pitch değişince) yapılır, sonra önbellekteki tuvalden `drawImage`; pitch 1° adımla
+     (`prepare` dönüşte her karede trigonometri yapmasın). Not: ilk denemede önbellek adı `this.gc` idi — bu, kürenin pointercancel
+     işleyicisiydi (çakışma); `this.gCv` yapıldı, sürükleme testi geçti.
+  3. Sunucu satırlarına `content-visibility:auto` (ekranda olmayan satır stil/düzen/boyama yapmaz).
+  4. `app.js` take döngüsü: arka plan ölçümünün `srv` olayları en çok 1,2 sn'de bir işlenir (son bekleyen mutlaka uygulanır; elle yenileme hemen).
+- Sonuç (CPU 15×, fps): sunucular boş 20→54–57, bağlanırken 6→25, bağlı 18→41–52; ana sayfa bağlanırken 46→49–50, bağlı 33→38–42.
+  Ekran görüntüleri: liste, rozetler, ana sayfa ve küre doğru. Testler 103/0. Kotlin tarafında bağlan basınca ana iş parçacığında ağır iş yok
+  (servis işi thread'de); gerçek telefonda donma olursa `/donma` (1.47.96 Stall) gösterir.
+- APK 1.47.98 (versionCode 201), imza `38d53222…ae26`, SHA-256 `32799e7b8a6a17d75050b6a08121f0be51c008e7702b326765f45ee4358198ab`.
+  `APP_AI_RULES` değişmedi (kullanıcıya görünen yeni özellik / bilgi yok).
+
 **80. AI: SHAREit — anlaşılmazsa sil (sıra netleşti)**
 - Kullanıcı sordu: AI, SHAREit ayar yolunu anlatamazsa silmesini söylüyor mu? Önceki metinde «son çare: sil» vardı ama koşulsuzdu
   (AI hepsini tek mesajda söyleyebilirdi). Şimdi: ilk cevapta sadece ayar yolu; kullanıcı «tapmadym / bolmady / ýene SHAREit / düşünmedim»
