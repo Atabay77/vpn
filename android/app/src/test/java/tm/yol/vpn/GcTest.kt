@@ -24,8 +24,16 @@ class GcTest {
         assertTrue(Sub.fsProj.isEmpty())                                    // diňe chat — Firestore (DM, profil) üýtgemeýär
         Sub.meta("#tvgc: tvchat-1 notakey 1:123456789012:android:abcdef1234567890\nss://x@1.1.1.1:1#a"); assertFalse(Gc.on())
         Sub.meta("#tvgc: tvchat-1 AIzaSyDUMMYdummyDUMMYdummyDUMMYdummy12\nss://x@1.1.1.1:1#a"); assertFalse(Gc.on())   // app-id ýok
-        Sub.meta("ss://x@1.1.1.1:1#a"); assertFalse(Gc.on())                // tag ýok — öňki ýaly
+        Sub.meta(META.replace("abcdef1234567890", "abcdef1234567890 default")); assertTrue(Gc.on()); assertEquals("default", Sub.gcDb)   // baza ady «default» bolup biler
+        Sub.meta("ss://x@1.1.1.1:1#a"); assertFalse(Gc.on()); assertEquals("(default)", Sub.gcDb)   // tag ýok — öňki ýaly
         assertFalse(Msg.gcLive())
+    }
+
+    @Test fun liveNeedsPush() {
+        // FCM belgisi + topic bar, ýöne bu açylyşda FCM-den chat setiri entek gelmedi — öňki ýol (habar serweri) dowam edýär
+        Sub.meta(META); Push.ready = true; Push.topicOn = "x"
+        assertFalse(Msg.gcLive())
+        Push.ready = false; Push.topicOn = ""; Sub.meta("")
     }
 
     @Test fun rest() {
@@ -43,7 +51,8 @@ class GcTest {
                     val buf = CharArray(len); var n = 0; while (n < len) { val r = inp.read(buf, n, len - n); if (r < 0) break; n += r }
                     val (m, uri) = first.split(" ").let { it[0] to it[1] }; synchronized(got) { got.add(Triple(m, uri, String(buf, 0, n))) }
                     val snap = JSONObject().put("sq", 7).put("l", JSONArray().put(JSONObject().put("id", "r5").put("time", 1700000000).put("message", "v1.x").put("sq", 7)))
-                    val out = (if (uri.substringBefore('?').endsWith(":commit")) "{}" else JSONObject().put("fields", JSONObject().put("b", JSONObject().put("stringValue", snap.toString()))).toString()).toByteArray()
+                    val out = (if (uri.substringBefore('?').endsWith(":commit")) "{}" else if (uri.contains("mask.fieldPaths=sq")) "{\"fields\":{\"sq\":{\"integerValue\":\"7\"}}}"
+                        else JSONObject().put("fields", JSONObject().put("b", JSONObject().put("stringValue", snap.toString())).put("sq", JSONObject().put("integerValue", "7"))).toString()).toByteArray()
                     val st = if (code == 200) "200 OK" else "$code X"
                     val o = c.getOutputStream()
                     o.write("HTTP/1.1 $st\r\nContent-Type: application/json\r\nContent-Length: ${out.size}\r\nConnection: close\r\n\r\n".toByteArray()); o.write(out); o.flush()
@@ -65,9 +74,10 @@ class GcTest {
             val s = Gc.snap()!!
             assertEquals("GET", got[1].first); assertTrue(got[1].second.startsWith("/v1/projects/tvchat-1/databases/(default)/documents/gs/last?key="))
             assertEquals(7L, s.getLong("sq")); assertEquals("r5", s.getJSONArray("l").getJSONObject(0).getString("id"))
+            assertEquals(7L, Gc.snapSq()); assertTrue(got[2].second.startsWith("/v1/projects/tvchat-1/databases/(default)/documents/gs/last?mask.fieldPaths=sq&key="))
             code = 429                                                       // gündelik çäk doldy — 10 minut synanyşylmaýar
             assertFalse(Gc.put("abc124", "v1.zarf")); assertTrue(Gc.quota())
-            val n = got.size; assertFalse(Gc.put("abc125", "v1.zarf")); assertNull(Gc.snap()); assertEquals(n, got.size)
+            val n = got.size; assertFalse(Gc.put("abc125", "v1.zarf")); assertNull(Gc.snap()); assertNull(Gc.snapSq()); assertEquals(n, got.size)
         } finally { ss.close(); Gc.api = "https://firestore.googleapis.com"; Sub.meta("") }
     }
 

@@ -23,9 +23,9 @@ Son güncelleme: 6 Aralık 2026 (APK 1.47.90). Yeni oturumda önce `CLAUDE.md` (
 - Abonelik dosyası (kodlar + `#tv…` meta satırları) Google Drive'da. Bot servis hesabıyla yazar, uygulama `SUB_URL`
   ile okur (googleapis + API anahtarı, derlemede koda gömülür).
 - Diğer kanallar: Firestore (`Fs.kt`, `Chat.kt`, `#tvfs:` meta; TM'de VPN'siz açılır: Global chat fotoğrafı, DM) ve FCM bildirimleri (`Push.kt`).
-- **Global chat Google'da (13.12.2026, kod hazır, kurulum bekliyor):** botta `/gchat` (ayrı Firebase projesi; `#tvgc: proje anahtar appid`).
+- **Global chat Google'da (13.12.2026, kod hazır, kurulum bekliyor):** botta `/gfire` (`/gchat` başka: chat kaydı dosyası) (ayrı Firebase projesi; `#tvgc: proje anahtar appid`).
   Telefon mesajı Firestore `gq/` koleksiyonuna yazar → bot dinler (`google-cloud-firestore` paketi, yoksa yoklama), kontrol eder (`app_gpost`), siler →
-  relay `…g` konusuna koyar + FCM topic (`…g`) ile açık uygulamalara dağıtır + `gs/last` (son 80 satır, ≤3 sn'de bir). Uygulama: `Gc.kt`,
+  relay `…g` konusuna koyar + FCM topic (`…g`) ile açık uygulamalara dağıtır + `gs/last` (son 80 satır + sq + silinenler, ≤10 sn'de bir). Uygulama: `Gc.kt`,
   `Msg.gcPush/gcRead/gcLive`. FCM gelmezse / Google 429 verirse telefon eski yola (ön VPS relay) döner. Sadece chat taşındı:
   fotoğraf (`gi/`), DM, profil, liste VPS'te. Test: `python3 tools/test_gchat_bot.py /tmp/w_gc`, `GcTest`. Gerçek projede henüz denenmedi.
 - İndirme adresi (kullanıcıya / AI'ya): `da.gd/tmvpn2` → sites.google.com. github.com ve raw.githubusercontent.com TM'de VPN'siz açılmıyor.

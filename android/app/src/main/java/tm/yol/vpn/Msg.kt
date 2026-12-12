@@ -232,7 +232,7 @@ object Msg {
         if (Dev.virt(c)) o.put("cl", 1)
         if (Dev.multi()) o.put("mu", Dev.userId())   // 1.47.48: telefonyň öz ikili programmasy (başga Android ulanyjysy)
         if (o.optString("k") == "ref" && oldApp(c)) o.put("old", true)   // 1.47: köne programma bar — täze ulanyjy däl (çagyryş bonusy berilmeýär)
-        if (o.optString("k") == "gp" && Gc.on()) o.put("gcs", if (gcLive()) 1 else if (gcBroken) 2 else if (!Push.ready) 3 else 0)   // 13.12.2026: Google chat ýagdaýy (/gchat): 1 FCM bilen okaýar, 2 FCM gelmedi, 3 FCM belgisi ýok, 0 topic-e ýazylmadyk
+        if (o.optString("k") == "gp" && Gc.on()) o.put("gcs", if (gcLive()) 1 else if (gcBroken) 2 else if (!Push.ready) 3 else 0)   // 13.12.2026: Google chat ýagdaýy (/gfire): 1 FCM bilen okaýar, 2 FCM gelmedi, 3 FCM belgisi ýok, 0 topic-e ýazylmadyk
     }
 
     /** Global chat-a ýazmak (göni konuna). */
@@ -295,7 +295,7 @@ object Msg {
         gAt = 0L; inAt = 0L; kick()
     }
     /** Global chat-a ýazylandan soň derrew täzeden oka (habar gijä galmasyn). */
-    fun gNow() { gAt = 0L; kick() }
+    fun gNow() { gAt = 0L; gcFullDue = true; kick() }
     @Volatile private var gAt = 0L
     @Volatile private var newsAt = 0L
 
@@ -356,8 +356,8 @@ object Msg {
             if (!rel && (ip || ((visible || on || adm || fast) && now - inAt > (if (adm && !visible && !push) minOf(inEvery, 120_000L) else inEvery)))) { inAt = now; runCatching { inbox(c) } }   // 1.40.1: VPS — relInLoop
             // 1.39.1: chat açyk, ýöne soňky 2 minutda täze habar ýok bolsa 12 sn-da bir (her boş sorag hem 1 okalyş)
             val gEvery = if (watchG) (if (fast) 1_500L else if (rel) 3_000L else if (Fs.on()) (if (now - gNewAt < 120_000L) 5_000L else 12_000L) else 8_000L) else if (fast) 20_000L else if (rel) 30_000L else if (push) 300_000L else 120_000L
-            val gcl = gcLive()   // 13.12.2026: Google ýoly — FCM setirleri getirýär; gs/last diňe chat açylanda, 2 minutda bir we boşlukda
-            if (gcl) { if (visible && (now - gAt > (if (!watchG) 3_600_000L else if (gcPushAt == 0L) 45_000L else 120_000L) || (gGap() && now - gGapAt > 3_000L))) { gAt = now; runCatching { global() } } }
+            val gcl = gcLive()   // 13.12.2026: Google ýoly — FCM setirleri getirýär; gs/last chat açylanda doly, 2 minutda bir diňe sq (az trafik), boşlukda doly
+            if (gcl) { if (visible && (now - gAt > (if (watchG) 120_000L else 3_600_000L) || gcFullDue || (gGap() && now - gGapAt > gGapWait()))) { gAt = now; runCatching { global() } } }
             else if (visible && !(rel && watchG) && now - gAt > gEvery) { gAt = now; runCatching { global() } }   // 1.40.1: chat açyk + VPS — relGLoop
             runCatching { gcTopic(now) }
             runCatching { Chat.poll(c, visible, dmPage) }
@@ -742,66 +742,80 @@ object Msg {
     }
 
     // ---- 13.12.2026: Global chat Google-da (Gc.kt) ----
-    @Volatile private var gcPushAt = 0L        // soňky FCM chat setiri
+    @Volatile private var gcPushAt = 0L        // soňky FCM chat setiri (0 — bu açylyşda entek gelmedi: öňki ýol hem işleýär)
     @Volatile private var gcMiss = 0           // gs/last-da FCM getirmedik setirler tapyldy (yzly-yzyna)
-    @Volatile var gcBroken = false             // FCM chat setirlerini getirmeýär — öňki ýol (habar serweri)
+    @Volatile var gcBroken = false             // FCM chat setirlerini ýitirýär — öňki ýol (habar serweri); täze FCM setiri gelse yzyna
+    @Volatile private var gcSnapFail = 0       // gs/last yzly-yzyna okalmady
+    @Volatile var gcFullDue = true             // chat açyldy — gs/last doly okalsyn
     @Volatile private var gGapAt = 0L
+    @Volatile private var gGapN = 0
     @Volatile private var gHideAt = 0L
     private val gSeq = Gc.Seq()
-    /** Google ýoly bilen okalýarmy: sazlama bar, FCM belgisi alyndy, topic-e ýazyldy, FCM setirleri ýitirmeýär, çäk dolmady. */
-    fun gcLive() = Gc.on() && Push.ready && Push.topicOn.isNotEmpty() && Push.topicOn == topicG() && !gcBroken && !Gc.quota()
+    /** Google ýoly bilen okalýarmy: sazlama bar, FCM belgisi alyndy, topic-e ýazyldy, bu açylyşda FCM-den iň az bir chat setiri geldi,
+     *  setir ýitirmeýär, gs/last okalýar, çäk dolmady. Ýogsa öňki ýol (habar serweri) — FCM Türkmenistanda gelmese hem chat işleýär. */
+    fun gcLive() = Gc.on() && Push.ready && Push.topicOn.isNotEmpty() && Push.topicOn == topicG() && gcPushAt > 0L && !gcBroken && gcSnapFail < 3 && !Gc.quota()
     private fun gGap() = synchronized(gLock) { gSeq.gap() }
-    /** FCM işlemedi diýlip bellendi — 24 sagat öňki ýol (her açylanda 1–2 minut haýal chat bolmasyn), soň täzeden synanyşylýar. */
-    private fun gcBad(c: Context?, on: Boolean) {
-        gcBroken = on
-        c?.getSharedPreferences("p", 0)?.edit()?.putLong("gcBad", if (on) System.currentTimeMillis() else 0L)?.apply()
-    }
-    @Volatile private var gcBadLoaded = false
-    private fun gcBadLoad(c: Context) {
-        if (gcBadLoaded) return; gcBadLoaded = true
-        if (System.currentTimeMillis() - c.getSharedPreferences("p", 0).getLong("gcBad", 0L) < 24 * 3600_000L) gcBroken = true
-    }
+    /** Boşluk gs/last-dan soň hem galsa (bot gs/last-y 10 sn-da bir ýazýar) — 3, 6, 12… 60 sn garaşyp gaýtadan. */
+    private fun gGapWait() = minOf(60_000L, 3_000L shl minOf(gGapN, 5))
 
     /** FCM topic — programma ekranda bolsa ýazyl, 60 sn ekranda bolmasa çyk. */
+    @Volatile private var gTopicTry = 0L
     private fun gcTopic(now: Long) {
         val tp = topicG() ?: return
         if (!Gc.on() || !Push.ready) return
         if (visible) gHideAt = 0L else if (gHideAt == 0L) gHideAt = now
         val want = visible || now - gHideAt < 60_000L
-        app?.let { gcBadLoad(it) }
-        if (want && Push.topicOn != tp) Push.topic(tp, true)
-        else if (!want && Push.topicOn == tp) { Push.topic(tp, false); synchronized(gLock) { gSeq.top = -1L; gSeq.pend.clear() } }   // ýazylmadyk wagtky setirler «ýitdi» hasaplanmasyn
+        if (want && Push.topicOn != tp) { if (now - gTopicTry > 30_000L) { gTopicTry = now; Push.topic(tp, true) } }   // jogap garaşylýar — her aýlawda gaýtalanmasyn
+        else if (!want && Push.topicOn == tp) {
+            Push.topic(tp, false); gTopicTry = 0L; gcPushAt = 0L   // ýazylmadyk wagtky setirler «ýitdi» hasaplanmasyn; yzyna gelende ilki öňki ýol
+            synchronized(gLock) { gSeq.top = -1L; gSeq.pend.clear() }
+        }
     }
 
     /** FCM-den: r — setir {id,time,message,sq}; diňe sq — uly setir (gs/last-dan okalýar). */
     fun gcPush(r: String?, sq: String?) {
         val now = System.currentTimeMillis()
         if (app == null || (!visible && gHideAt > 0 && now - gHideAt > 120_000L)) { runCatching { topicG()?.let { Push.topic(it, false) } }; return }   // fonda gelmesin (programma ýapyk — telefony oýarmasyn)
-        gcPushAt = now; gcMiss = 0
-        if (gcBroken) gcBad(app, false)
+        val first = gcPushAt == 0L
+        gcPushAt = now; gcMiss = 0; gcBroken = false
         val o = r?.let { runCatching { JSONObject(it) }.getOrNull() }
         val n = o?.optLong("sq", -1) ?: sq?.toLongOrNull() ?: -1L
         synchronized(gLock) {
             if (o != null) { gfsLoad(); globalRel2(listOf(o), cur = false) }
             if (n >= 0 && gSeq.got(n) && gGapAt == 0L) gGapAt = now
-            if (!gSeq.gap()) gGapAt = 0L
+            if (!gSeq.gap()) { gGapAt = 0L; gGapN = 0 }
         }
-        if (o == null || gGap()) kick()
+        if (first) gcFullDue = true   // Google ýoluna geçildi — gs/last bilen sq hasaby başlasyn
+        if (o == null || first || gGap()) kick()
     }
 
-    /** gs/last: soňky setirler (1 okalyş). FCM ýitiren setirler bar bolsa (2 gezek yzly-yzyna) — FCM işlemeýär, öňki ýola geç. */
+    /** gs/last. Doly (chat açylanda / boşlukda / sq öňe gitdi) ýa-da diňe sq (2 minutlyk barlag, az trafik).
+     *  FCM ýitiren setirler 2 gezek yzly-yzyna tapylsa — öňki ýola geç. */
     private fun gcRead() {
-        val s = Gc.snap() ?: return
+        val full = gcFullDue || gGap()
+        if (!full) {
+            val q = Gc.snapSq()
+            if (q != null) { gcSnapFail = 0; if (q <= synchronized(gLock) { gSeq.top }) return }   // täze zat ýok
+        }
+        val s = Gc.snap()
+        if (s == null) { gcSnapFail++; return }
+        gcSnapFail = 0; gcFullDue = false
         val l = s.optJSONArray("l") ?: JSONArray()
         synchronized(gLock) {
             gfsLoad()
-            val rows = ArrayList<JSONObject>(); val top0 = gSeq.top; val known = top0 >= 0
+            val top0 = gSeq.top; val known = top0 >= 0
             val miss = Gc.missed(l, top0, gSeq.pend, System.currentTimeMillis() / 1000)
+            val rows = ArrayList<JSONObject>()
             for (i in 0 until l.length()) l.optJSONObject(i)?.let { rows.add(it) }
-            gSeq.snap(s.optLong("sq")); gGapAt = 0L
+            gSeq.snap(s.optLong("sq"))
+            if (gSeq.gap()) { gGapN++; gGapAt = System.currentTimeMillis() } else { gGapAt = 0L; gGapN = 0 }
             globalRel2(rows, cur = false)
-            // FCM hiç setir getirmedik bolsa 1 gezek ýeterlik, getiren bolsa 2 gezek yzly-yzyna
-            if (known && miss > 0 && System.currentTimeMillis() - gcPushAt > 60_000L) { if (++gcMiss >= (if (gcPushAt == 0L) 1 else 2)) gcBad(app, true) } else if (miss == 0) gcMiss = 0
+            val d = s.optJSONArray("d")   // pozulanlar (uzak ýok bolan telefon üçin)
+            if (d != null && d.length() > 0) {
+                val gone = (0 until d.length()).mapTo(HashSet()) { d.optString(it) }
+                if (gfs.removeAll { it.optString("id") in gone }) { gfsSave(); events.add(JSONObject().put("k", "g").put("list", JSONArray(gfs.toList())).put("del", d)) }
+            }
+            if (known && miss > 0 && System.currentTimeMillis() - gcPushAt > 60_000L) { if (++gcMiss >= 2) gcBroken = true } else if (miss == 0) gcMiss = 0
         }
     }
 

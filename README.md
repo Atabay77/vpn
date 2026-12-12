@@ -25,20 +25,32 @@ APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler
   gece yarısı (Pasifik) sıfırlanır; boş sorgu da 1 okuma. Bu yüzden telefonlar chat'i Firestore'dan sorgulamıyor — okuma FCM ile (ücretsiz).
 - Tasarım: ayrı meta etiketi `#tvgc: proje anahtar appid` (sadece chat; `#tvfs`/`Fs.kt` değişmedi — DM, profil, foto, liste VPS'te kalır).
   - Yazma: telefon `send()` ile aynı şifreli zarfı (k=gp) Firestore `gq/<id>`'ye yazar (sadece oluşturma). Bot `gq/`'yu dinler
-    (`google-cloud-firestore` `on_snapshot` — sadece yeni belge okunur; paket yoksa 3–8 sn'de bir sorgu, /gchat uyarır), zarfı açar,
+    (`google-cloud-firestore` `on_snapshot` — sadece yeni belge okunur; paket yoksa 3–8 sn'de bir sorgu, /gfire uyarır), zarfı açar,
     sadece «gp» kabul eder, mevcut kontrol (`app_gpost`: ban, mute, spam, küfür…) → relay'e koyar → `gq/` belgesini siler.
   - Dağıtım: `ntfy_pub` chat konusuna her başarılı yazışta `gc_fan`: satır `{id (relay id), time, message, sq}` FCM topic'e
-    (normal öncelik, TTL 60 sn; >3.5 KB ise sadece sq) + bellekte son 200 satır (`/root/gc_rows.json`) + `gs/last` (son 80, en çok 3 sn'de bir yazma).
+    (normal öncelik, TTL 60 sn; >3.5 KB ise sadece sq) + bellekte son 200 satır (`/root/gc_rows.json`) + `gs/last` (son 80, en çok 10 sn'de bir yazma).
     Silme satırları da aynı yoldan gider.
   - Telefon: FCM topic'e sadece uygulama ekrandayken abone (60 sn sonra çıkar). `gr` satırı → `globalRel2` (relay imlecini değiştirmez).
-    `gs/last` okuma: chat açılınca, chat açıkken 2 dk'da bir (FCM hiç gelmediyse 45 sn), sq boşluğu 3 sn kapanmazsa. FCM satırları kaçırıyorsa
-    (gs/last'ta 30 sn'den eski, gelmemiş satır: FCM hiç gelmediyse 1 kez, geldiyse 2 kez üst üste) → 24 saat eski yol (ön VPS relay).
+    FCM satırları kaçırıyorsa (gs/last'ta 30 sn'den eski, gelmemiş satır, 2 kez üst üste) → eski yol (ön VPS relay), yeni FCM satırı gelince geri.
     Google yazma başarısız / 429 → aynı mesaj aynı kimlikle eski yoldan (bot iki kez koymaz). Etiket yoksa davranış birebir eskisi.
-  - `/gchat`: kurulum adımları + Firestore kuralları (`gq` sadece create, `gs` sadece get), `/gchat proje AIza… 1:…:android:…` (mesaj silinir) → 6 adımlı test
-    (servis hesabı, bot yazma, uygulama gs okuma, gq yazma, kural koruması, FCM izni) → hepsi ✅ ise telefonlara `#tvgc`. `/gchat kapat|ac|test`.
+  - `/gfire`: kurulum adımları + Firestore kuralları (`gq` sadece create, `gs` sadece get), `/gfire proje AIza… 1:…:android:…` (mesaj silinir) → 6 adımlı test
+    (servis hesabı, bot yazma, uygulama gs okuma, gq yazma, kural koruması, FCM izni) → hepsi ✅ ise telefonlara `#tvgc`. `/gfire kapat|ac|test`.
     Durum: dinleyici/yoklama, gelen, FCM ✅/❌, gs/last, son 60 mesajın yolu ve telefonların okuma durumu (`gcs`: 1 FCM ile, 2 FCM gelmedi, 3 FCM belgesi yok).
   - `fcm_push` (DM/bildirim) Google chat projesi varsa onu kullanır (telefonun FCM belgesi o projeden).
-- Doğrulama: `py_compile` OK; `tools/test_gchat_bot.py` (sahte relay/Firestore/FCM) 22/22; `:app:testDebugUnitTest` 101 test 0 hata (yeni `GcTest` 5).
+- Son kontrolden sonra düzeltmeler (aynı gün):
+  - Komut adı `/gfire` (botta `/gchat` zaten vardı — chat kaydı dosyası; test yakaladı, ikinci tanım eskisini ezmiyordu).
+  - Veritabanı adı: Firebase bazen «default» diye oluşturuyor → `/gfire` testi `(default)` / `default` dener, `#tvgc`'ye 4. alan olarak yazılır.
+  - Telefon eski yolu (ön VPS relay) **ilk FCM chat satırı gelene kadar** bırakmaz (FCM'in TM'de gelip gelmediği bilinmiyor); gs/last 3 kez üst üste
+    okunamazsa da eski yola döner. Boşluk gs/last'tan sonra kalırsa 3→6→…60 sn bekleyerek tekrar (her döngüde okuma yok).
+  - Kota: gs/last en çok 10 sn'de bir (günde ≤ 8640 yazma; 20 000 sınırı telefon mesajlarıyla paylaşılıyor). gs/last'ta ayrı `sq` alanı:
+    2 dk'lık kontrol sadece `sq`'yu okur (`mask.fieldPaths=sq`, aylık 10 GB trafik sınırı için), tam belge sadece chat açılınca / boşlukta / sq ilerleyince.
+    `/gfire` bugünkü yazma / silme sayısını (Pasifik gün) sınırla gösterir; okuma sayısı Firebase konsolunda.
+  - `gq/`'da 10 dk'dan eski mesaj chat'e konmaz (bot / dinleyici durmuşsa geç düşmesin), sadece silinir.
+  - gs/last'a son 200 silinen kimlik (`d`) eklendi — uzun süre uzak kalan telefon silinen mesajları da siler.
+  - FCM topic aboneliği 30 sn'de bir denenir (her döngüde değil).
+  - FCM veri sınırı resmi sayfadan doğrulandı: 4096 bayt (setir >3500 ise sadece sq gider). Topic aboneliği sınırsız, fan-out sınırı bizim için önemsiz.
+- Doğrulama: `py_compile` OK; `tools/test_gchat_bot.py` (sahte relay/Firestore/FCM + `/gfire` komutu, HTML kontrolü) 33/33;
+  `:app:testDebugUnitTest` 102 test 0 hata (yeni `GcTest` 6).
   `google-cloud-firestore` 2.19 API'si (Client(database=), on_snapshot, Watch.is_active) paketten kontrol edildi.
   **Gerçek Firebase / TM'de denenmedi:** FCM topic mesajlarının TM'de VPN'siz gelip gelmediği bilinmiyor (bildirimlerin gelmesi relay ile de olabilir).
 - Ön VPS chat yolundan tamamen çıkmadı: eski sürümler ve yedek (FCM gelmeyen / Play hizmeti olmayan telefon) için relay kalıyor.

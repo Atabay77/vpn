@@ -970,7 +970,7 @@ def app_meta(cfg):
     if cfg.get("fs_fast"): out.append("#tvfast: 1")
     if cfg.get("fcm_app"): out.append(f"#tvfcm: {cfg['fcm_app']}")
     gc_ = gc_cfg(cfg)
-    if gc_ and gc_.get("ok"): out.append(f"#tvgc: {gc_['proj']} {gc_['key']} {gc_['app']}")   # 13.12.2026: Global chat Google-da (diňe chat; galany VPS-de)
+    if gc_ and gc_.get("ok"): out.append(f"#tvgc: {gc_['proj']} {gc_['key']} {gc_['app']}" + (f" {gc_['db']}" if gc_.get("db") and gc_["db"] != "(default)" else ""))   # 13.12.2026: Global chat Google-da (diňe chat; galany VPS-de)
     try: ai_on = bool(ai_key()) and load_db().get("ai_sup", True)
     except Exception: ai_on = False
     if ai_on: out.append("#tvai: 1")
@@ -3976,10 +3976,11 @@ def fcm_bg(dev, data):
 # barlaýar (app_gpost — öňki ýaly) we pozýar. Bot chat konusyna goýan her setiri FCM topic bilen ähli açyk chatlara iberýär (mugt)
 # we «gs/last» resminamasyna soňky setirleri ýazýar (telefon açylanda / FCM bir setiri ýitirende 1 okalyş).
 # Habar serweri (relay) hem öňki ýaly ýazylýar: köne wersiýalar + Google işlemese ätiýaçlyk.
-# Google mugt çägi (Spark, Firestore): günde 50 000 okalyş / 20 000 ýazgy / 20 000 pozmak; FCM topic mugt.
+# Bot: /gfire. Google mugt çägi (Spark, Firestore): günde 50 000 okalyş / 20 000 ýazgy / 20 000 pozmak; FCM topic mugt.
 GC_ROWS_FILE = os.path.join(os.path.dirname(DB_FILE) or ".", "gc_rows.json")
-GC_KEEP, GC_SNAP_N, GC_SNAP_EVERY = 200, 80, 3.0   # ýatda saklanýan setir · gs/last-daky setir · iň köp 3 sn-da bir ýazgy
-GC = {"rows": [], "sq": 0, "dirty": False, "snap_at": 0.0, "loaded": False, "loop": None, "app": None,
+GC_KEEP, GC_SNAP_N, GC_SNAP_EVERY = 200, 80, 10.0   # ýatda saklanýan setir · gs/last-daky setir · iň köp 10 sn-da bir ýazgy (günde ≤ 8640 — 20 000 ýazgy çäginden)
+GC_STALE = 600   # gq/-da 10 minutdan köne habar goýulmaýar (bot / diňleýji duran bolsa — gijä galan habar chata düşmesin)
+GC = {"rows": [], "sq": 0, "dels": [], "day": {}, "dirty": False, "snap_at": 0.0, "loaded": False, "loop": None, "app": None,
       "watch": None, "wkey": None, "mode": "", "st": {"fan": 0, "fan_bad": 0, "q": 0, "q_bad": 0, "snap": 0, "snap_bad": 0, "err": "", "lerr": "", "last_q": 0}}
 GC_LOCK = threading.Lock()
 GC_POOL = ThreadPoolExecutor(4, thread_name_prefix="gc")
@@ -4018,14 +4019,24 @@ def gc_req(method, url, body=None, key=None, timeout=20):
         except Exception: msg = ""
         raise RuntimeError(f"HTTP {e.code} {msg}"[:220])
 
-def gc_write(g, path, b, key=None, create=True):
+def gc_write(g, path, b, key=None, create=True, sq=None):
     name = f"projects/{g['proj']}/databases/{g.get('db') or '(default)'}/documents/{path}"
-    w = {"update": {"name": name, "fields": {"b": {"stringValue": b}}}, "updateTransforms": [{"fieldPath": "t", "setToServerValue": "REQUEST_TIME"}]}
+    f_ = {"b": {"stringValue": b}}
+    if sq is not None: f_["sq"] = {"integerValue": str(int(sq))}   # gs/last: telefon diňe sq-ny (az trafik) okap barlaýar
+    w = {"update": {"name": name, "fields": f_}, "updateTransforms": [{"fieldPath": "t", "setToServerValue": "REQUEST_TIME"}]}
     if create: w["currentDocument"] = {"exists": False}
     return gc_req("POST", gc_base(g) + ":commit", {"writes": [w]}, key)
 
+def gc_day(k, n=1):
+    """Google-yň gündelik hasaby (Pacific ýary gije nollanýar) — /gfire-da çäk bilen deňeşdirmek üçin."""
+    try: d_ = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-8))).strftime("%Y-%m-%d")
+    except Exception: d_ = ""
+    if GC["day"].get("d") != d_: GC["day"] = {"d": d_}
+    GC["day"][k] = GC["day"].get(k, 0) + n
+
 def gc_delete(g, paths):
     if not paths: return
+    gc_day("del", len(paths[:400]))
     gc_req("POST", gc_base(g) + ":commit", {"writes": [{"delete": f"projects/{g['proj']}/databases/{g.get('db') or '(default)'}/documents/{p}"} for p in paths[:400]]})
 
 def gc_rows_load():
@@ -4066,11 +4077,17 @@ def gc_fcm_topic(g, topic, data, validate=False):
 def gc_fan(m, body):
     """Chat konusyna goýlan setir (relay jogaby m: id, time) → ýatdaky sanaw + FCM topic. Arka fonda."""
     if not GC["loaded"]: gc_rows_load()
+    g = gc_cfg(); fid = app_cfg(load_db_ro()).get("fid")
+    dl_ = None
+    try:
+        o_ = json.loads(app_dec(fid, body) or "null") if fid else None
+        if isinstance(o_, dict) and o_.get("del"): dl_ = str(o_["del"])[:40]
+    except Exception: pass
     with GC_LOCK:
         GC["sq"] += 1
         row = {"id": str(m.get("id") or ("c" + uuid.uuid4().hex[:12])), "time": int(m.get("time") or time.time()), "message": body, "sq": GC["sq"]}
         GC["rows"].append(row); del GC["rows"][:-GC_KEEP]; GC["dirty"] = True
-    g = gc_cfg(); fid = app_cfg(load_db_ro()).get("fid")
+        if dl_: GC["dels"].append(dl_); del GC["dels"][:-200]   # gs/last-da: uzak ýok bolan telefon hem pozulanlary bilsin
     if not g or not fid: return
     r_ = json.dumps(row, separators=(",", ":"))
     data = {"k": "gr", "r": r_} if len(r_) <= 3500 else {"k": "gr", "sq": str(row["sq"])}   # FCM maglumaty ≤ 4 KB — uly setir: telefon gs/last-dan okaýar
@@ -4083,8 +4100,8 @@ def gc_snap_once():
     """gs/last: soňky setirler (telefon açylanda / boşluk bolanda okaýar)."""
     g = gc_cfg()
     if not g or not GC["dirty"] or time.time() - GC["snap_at"] < GC_SNAP_EVERY: return
-    with GC_LOCK: GC["dirty"] = False; GC["snap_at"] = time.time(); d = {"sq": GC["sq"], "l": GC["rows"][-GC_SNAP_N:]}
-    try: gc_write(g, "gs/last", json.dumps(d, separators=(",", ":")), create=False); GC["st"]["snap"] += 1
+    with GC_LOCK: GC["dirty"] = False; GC["snap_at"] = time.time(); d = {"sq": GC["sq"], "l": GC["rows"][-GC_SNAP_N:], "d": GC["dels"][-200:]}
+    try: gc_write(g, "gs/last", json.dumps(d, separators=(",", ":")), create=False, sq=d["sq"]); GC["st"]["snap"] += 1; gc_day("snap")
     except Exception as e:
         GC["dirty"] = True; GC["st"]["snap_bad"] += 1; GC["st"]["err"] = "gs/last: " + str(e)[:150]
         if "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e) or "Quota" in str(e): GC["snap_at"] = time.time() + 300   # gündelik çäk doldy
@@ -4092,10 +4109,11 @@ def gc_snap_once():
 
 def gc_take(fid, name, b, t_epoch):
     """gq/ resminamasy → bot (diňe «gp» kabul edilýär) → pozulýar."""
-    GC["st"]["q"] += 1; GC["st"]["last_q"] = time.time()
+    GC["st"]["q"] += 1; GC["st"]["last_q"] = time.time(); gc_day("q")
     o = None
     try: o = json.loads(app_dec(fid, b) or "null")
     except Exception: o = None
+    if t_epoch and time.time() - float(t_epoch) > GC_STALE: o = None; GC["st"]["old"] = GC["st"].get("old", 0) + 1   # gijä galan — goýulmaýar, diňe pozulýar
     if isinstance(o, dict) and o.get("k") == "gp" and DEV_RE.match(str(o.get("dev") or "")) and GC["loop"] is not None:
         o["_rt"] = float(t_epoch or time.time()); o["_pk"] = time.time(); o["_src"] = "google"
         asyncio.run_coroutine_threadsafe(app_on_msg_safe(GC["app"], fid, o), GC["loop"])
@@ -4184,12 +4202,19 @@ def gc_lat_txt():
             + ("\nTelefonlarda okamak: " + ", ".join(f"{nm_.get(k, k)} {v}" for k, v in sorted(gs_.items())) if gs_ else ""))
 
 def gc_check(g):
-    """/gchat barlagy: [(ädim, ok, bellik)]. Hemmesi ok bolsa telefonlara #tvgc berilýär."""
+    """/gfire barlagy: [(ädim, ok, bellik)]. Hemmesi ok bolsa telefonlara #tvgc berilýär."""
     res = []
     try: fs_token(); res.append(("Hyzmat hasaby (drive-sa.json)", True, fs_sa_email()))
     except Exception as e: res.append(("Hyzmat hasaby (drive-sa.json)", False, str(e)[:120])); return res
-    try: gc_write(g, "gs/test", "v1.test", create=False); res.append(("Firestore bazasy + bota rugsat (Cloud Datastore User)", True, ""))
-    except Exception as e: res.append(("Firestore bazasy + bota rugsat (Cloud Datastore User)", False, str(e)[:160])); return res
+    err = ""
+    for db_ in dict.fromkeys([g.get("db") or "(default)", "(default)", "default"]):   # Firebase käwagt bazany «default» diýip döredýär (fs_check ýaly)
+        g["db"] = db_
+        try: gc_write(g, "gs/test", "v1.test", create=False); err = ""; break
+        except Exception as e:
+            err = str(e)[:160]
+            if "does not exist" not in err and "NOT_FOUND" not in err: break
+    if err: res.append(("Firestore bazasy + bota rugsat (Cloud Datastore User)", False, err)); return res
+    res.append(("Firestore bazasy + bota rugsat (Cloud Datastore User)", True, "baza: " + g["db"]))
     try:
         gc_req("GET", gc_base(g) + "/gs/test", key=g["key"]); res.append(("Programma gs/ okap bilýär (API açary + düzgünler)", True, ""))
     except Exception as e: res.append(("Programma gs/ okap bilýär (API açary + düzgünler)", False, str(e)[:160]))
@@ -9376,30 +9401,30 @@ async def cmd_fcm(u: Update, c: ContextTypes.DEFAULT_TYPE):
         + "".join(f"\n📱 Telefon hatası ({ago(x['t'])}, v{esc(x.get('ver', ''))}, Play hizmetleri {esc(x.get('gms') or '?')}): <code>{esc(x['e'][:200])}</code>" for x in (a_.get("fcm_perr") or [])[-3:])
         + "</blockquote>\n<i>Telefonlar yeni sürüme geçip abonelik dosyasını yenileyince kaydolur.</i>", parse_mode="HTML")
 
-async def cmd_gchat(u: Update, c: ContextTypes.DEFAULT_TYPE):
-    """13.12.2026: /gchat — Global chat Google-da (Firebase): ýagdaý · /gchat <taslama> <AIza…> <1:…:android:…> · /gchat test · /gchat kapat · /gchat ac."""
+async def cmd_gfire(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """13.12.2026: /gfire — Global chat Google-da (Firebase): ýagdaý · /gfire <taslama> <AIza…> <1:…:android:…> · /gfire test · /gfire kapat · /gfire ac."""
     uid = u.effective_user.id
     if uid not in ORIG_ADMINS: return
     args = c.args or []; a0 = args[0].lower() if args else ""
-    if a0 in ("kapat", "off", "0"): app_mut(lambda x: x.setdefault("gc", {}).__setitem__("on", False)); RUN["app_dirty"] = True; audit(uid, "gchat off")
-    elif a0 in ("ac", "aç", "on", "1"): app_mut(lambda x: x.setdefault("gc", {}).__setitem__("on", True)); RUN["app_dirty"] = True; audit(uid, "gchat on"); a0 = "test"
+    if a0 in ("kapat", "off", "0"): app_mut(lambda x: x.setdefault("gc", {}).__setitem__("on", False)); RUN["app_dirty"] = True; audit(uid, "gfire off")
+    elif a0 in ("ac", "aç", "on", "1"): app_mut(lambda x: x.setdefault("gc", {}).__setitem__("on", True)); RUN["app_dirty"] = True; audit(uid, "gfire on"); a0 = "test"
     elif len(args) >= 3:
         pj, ky, ap = args[0].strip().lower(), args[1].strip(), args[2].strip()
         db_ = args[3].strip() if len(args) >= 4 and re.match(r"^[a-z0-9\-()]{1,63}$", args[3]) else "(default)"
         if not (re.match(r"^[a-z0-9\-]{4,40}$", pj) and re.match(r"^AIza[\w\-]{30,}$", ky) and re.match(r"^1:\d{6,20}:android:[0-9a-f]{8,40}$", ap)):
-            await c.bot.send_message(uid, "⚠️ Biçim: <code>/gchat taslama-id AIza… 1:123456789:android:abc…</code>", parse_mode="HTML"); return
+            await c.bot.send_message(uid, "⚠️ Biçim: <code>/gfire taslama-id AIza… 1:123456789:android:abc…</code>", parse_mode="HTML"); return
         app_mut(lambda x: x.__setitem__("gc", {"proj": pj, "key": ky, "app": ap, "db": db_, "on": True, "ok": False}))
-        audit(uid, "gchat set " + pj); a0 = "test"
+        audit(uid, "gfire set " + pj); a0 = "test"
         try: await u.effective_message.delete()   # açar sohbetde galmasyn
         except Exception: pass
     elif args and a0 != "test":
-        await c.bot.send_message(uid, "⚠️ <code>/gchat</code> · <code>/gchat taslama AIza… 1:…:android:…</code> · <code>/gchat test</code> · <code>/gchat kapat</code> · <code>/gchat ac</code>", parse_mode="HTML"); return
+        await c.bot.send_message(uid, "⚠️ <code>/gfire</code> · <code>/gfire taslama AIza… 1:…:android:…</code> · <code>/gfire test</code> · <code>/gfire kapat</code> · <code>/gfire ac</code>", parse_mode="HTML"); return
     a_ = app_cfg(load_db()); g = a_.get("gc") or {}
     chk = ""
     if a0 == "test" and g.get("proj") and g.get("key"):
-        res = await asyncio.to_thread(gc_check, g)
+        g = dict(g); res = await asyncio.to_thread(gc_check, g)
         ok_all = len(res) >= 6 and all(r[1] for r in res)
-        app_mut(lambda x: x.setdefault("gc", {}).update({"ok": ok_all, "chk": time.time()})); RUN["app_dirty"] = True
+        app_mut(lambda x: x.setdefault("gc", {}).update({"ok": ok_all, "chk": time.time(), "db": g.get("db") or "(default)"})); RUN["app_dirty"] = True
         chk = "\n<b>Barlag:</b>\n<blockquote>" + "\n".join(f"{'✅' if r[1] else '❌'} {esc(r[0])}" + (f" — <code>{esc(r[2])}</code>" if r[2] else "") for r in res) + "</blockquote>"
         a_ = app_cfg(load_db()); g = a_.get("gc") or {}
     st = GC["st"]; mode_ = {"listen": "✅ diňleýji (diňe täze habar okalýar)", "poll": "⚠️ sorag bilen (her 3–8 sn 1 okalyş — paket ýok)"}.get(GC["mode"], "—")
@@ -9409,7 +9434,8 @@ async def cmd_gchat(u: Update, c: ContextTypes.DEFAULT_TYPE):
          f"Taslama: <code>{esc(g.get('proj') or '—')}</code> · baza {esc(g.get('db') or '(default)')}\n"
          f"gq/ okamak: {mode_}" + (f"\nDiňleýji ýalňyşlygy: <code>{esc(st['lerr'])}</code>" if st.get("lerr") else "") + "\n"
          f"Gelen: {st['q']} (ret {st['q_bad']}) · FCM: ✅ {st['fan']} ❌ {st['fan_bad']} · gs/last: ✅ {st['snap']} ❌ {st['snap_bad']}\n"
-         f"Ýatdaky setir: {len(GC['rows'])} (sq {GC['sq']})\n"
+         f"Ýatdaky setir: {len(GC['rows'])} (sq {GC['sq']}) · gijä galan (goýulmady): {st.get('old', 0)}\n"
+         f"Şu gün (Google çägi): ýazgy ≈ {GC['day'].get('q', 0) + GC['day'].get('snap', 0)} / 20 000 (telefon {GC['day'].get('q', 0)}, gs/last {GC['day'].get('snap', 0)}) · pozmak {GC['day'].get('del', 0)} / 20 000 · okalyş — Firebase konsolynda\n"
          + gc_lat_txt()
          + (f"\nSoňky ýalňyşlyk: <code>{esc(st['err'])}</code>" if st.get("err") else "") + "</blockquote>" + chk)
     if not on_:
@@ -9418,7 +9444,7 @@ async def cmd_gchat(u: Update, c: ContextTypes.DEFAULT_TYPE):
               "2) Firestore → <b>Rules</b> → aşakdaky düzgünleri goý → Publish.\n"
               "3) Project settings → Add app → <b>Android</b>, paket: <code>tm.yol.app</code> → App ID (<code>1:…:android:…</code>) we Web API Key (<code>AIza…</code>). API açaryna çäklendirme goýma.\n"
               f"4) console.cloud.google.com → şol taslama → IAM → Grant access → <code>{esc(fs_sa_email() or 'drive-sa.json e-poçtasy')}</code> → roller: <b>Cloud Datastore User</b> + <b>Firebase Cloud Messaging API Admin</b>.\n"
-              "5) Bu ýere: <code>/gchat taslama-id AIza… 1:…:android:…</code> (habar özi pozulýar).\n"
+              "5) Bu ýere: <code>/gfire taslama-id AIza… 1:…:android:…</code> (habar özi pozulýar).\n"
               f"6) Bazada bir gezek: <code>{esc(sys.executable)} -m pip install google-cloud-firestore</code> → <code>systemctl restart subbot</code>\n"
               f"<pre>{esc(GC_RULES)}</pre>")
     t += "\n<i>Diňe Global chat Google-a geçýär (suratlar, DM, profil, galan zatlar VPS-de). Köne wersiýalar we Google işlemese — habar serweri (öňki ýol).</i>"
@@ -9740,7 +9766,7 @@ CMD_HELP = {
     "pubgms": "PUBG ms ölçümleri ve sınırı",
     "reach": "Kullanıcıların telefonundan hangi siteler açılıyor (TM erişim raporu)",
     "fcm": "Push bildirimleri (FCM) aç / kapat",
-    "gchat": "Global chat Google'da (Firebase): durum / kur / test / kapat",
+    "gfire": "Global chat Google'da (Firebase): durum / kur / test / kapat",
     "gocur": "Kullanıcıyı eski uygulamadan yenisine taşımak (Premium, nik, seviye)",
     "gmail": "İndirme maili için Gmail ayarı",
     "gmailalt": "Yedek Gmail gönderici",
@@ -16647,7 +16673,7 @@ def main():
     app.add_handler(CommandHandler("gmailalt", cmd_gmailalt))
     app.add_handler(CommandHandler("reach", cmd_reach))
     app.add_handler(CommandHandler("fcm", cmd_fcm))
-    app.add_handler(CommandHandler("gchat", cmd_gchat))   # 13.12.2026
+    app.add_handler(CommandHandler("gfire", cmd_gfire))   # 13.12.2026
     app.add_handler(CommandHandler("gocur", cmd_gocur))
     app.add_handler(CommandHandler("owner2", cmd_owner2))
     app.add_handler(CommandHandler("minver", cmd_minver))

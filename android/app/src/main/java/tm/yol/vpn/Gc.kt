@@ -16,7 +16,7 @@ import java.net.URLEncoder
 object Gc {
     fun on() = Sub.gcProj.isNotEmpty() && Sub.gcKey.isNotEmpty() && Sub.gcApp.isNotEmpty()
     @Volatile var api = "https://firestore.googleapis.com"   // synag üçin üýtgedip bolýar
-    private fun root() = "projects/${Sub.gcProj}/databases/(default)/documents"
+    private fun root() = "projects/${Sub.gcProj}/databases/${Sub.gcDb}/documents"
     private fun base() = "$api/v1/" + root()
 
     @Volatile var lastCode = 0          // soňky jogap kody (429 — gündelik çäk doldy)
@@ -71,6 +71,13 @@ object Gc {
         var n = 0
         for (i in 0 until l.length()) { val x = l.optJSONObject(i) ?: continue; val q = x.optLong("sq", -1); if (q > top0 && q !in pend && x.optLong("time") < nowS - 30) n++ }
         return n
+    }
+
+    /** gs/last-yň diňe sq meýdany (mask — az trafik: aýlyk 10 GB mugt çäk). null — okalmady. */
+    fun snapSq(): Long? {
+        if (!on() || quota()) return null
+        val t = req("GET", base() + "/gs/last?mask.fieldPaths=sq", null, 8000) ?: return null
+        return runCatching { JSONObject(t).getJSONObject("fields").getJSONObject("sq").getString("integerValue").toLong() }.getOrNull()
     }
 
     /**

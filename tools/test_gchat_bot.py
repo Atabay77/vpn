@@ -10,7 +10,7 @@ def check(n, c): ok[0 if c else 1] += 1; print(("✅ " if c else "❌ ") + n)
 FID = "1AbCdEfGhIjKlMnOpQrStUvWxYz012345"
 sb.mutate(lambda d: d.setdefault("app", {}).update({"fid": FID, "relay": "http://relay.test", "fs_mode": "vps"}))
 sb.fs_token = lambda: "SA"; sb.fcm_token = lambda: "FCM"
-REQ = []; DOCS = {}; SEQ = [0]
+REQ = []; DOCS = {}; SEQ = [0]; SQF = {}; DBN = [""]
 class R:
     def __init__(s, code, body): s.status = code; s._b = body.encode() if isinstance(body, str) else body
     def read(s, n=-1): b = s._b; s._b = b""; return b
@@ -23,6 +23,7 @@ def fake(req, timeout=0, **k):
         SEQ[0] += 1; return R(200, json.dumps({"id": "r%d" % SEQ[0], "time": 1700000000 + SEQ[0], "message": body}))
     if url.startswith("https://fcm.googleapis.com/"): return R(200, "{}")
     if "firestore.googleapis.com" in url:
+        if DBN[0] and f"/databases/{DBN[0]}/" not in url: raise urllib.error.HTTPError(url, 404, "nf", {}, io.BytesIO(b'{"error":{"message":"The database (default) does not exist for project"}}'))
         if url.split("?")[0].endswith(":commit"):
             j = json.loads(body); key = "key=" in url
             for w in j["writes"]:
@@ -30,6 +31,7 @@ def fake(req, timeout=0, **k):
                 p = w["update"]["name"].split("/documents/")[1]; b = w["update"]["fields"]["b"]["stringValue"]
                 if key and (not p.startswith("gq/") or not b.startswith("v1.")): raise urllib.error.HTTPError(url, 403, "denied", {}, io.BytesIO(b'{"error":{"message":"PERMISSION_DENIED"}}'))
                 DOCS[p] = b
+                if "sq" in w["update"]["fields"]: SQF[p] = int(w["update"]["fields"]["sq"]["integerValue"])
             return R(200, "{}")
         if url.split("?")[0].endswith(":runQuery"):
             return R(200, json.dumps([{"document": {"name": "projects/p/databases/(default)/documents/" + p, "fields": {"b": {"stringValue": b}, "t": {"timestampValue": "2026-12-13T10:00:00Z"}}}} for p, b in sorted(DOCS.items()) if p.startswith("gq/")]))
@@ -83,6 +85,8 @@ check("del setiri hem FCM-e", len(fcm_msgs()) == 1)
 sb.GC["snap_at"] = 0; sb.gc_snap_once()
 d = json.loads(DOCS.get("gs/last", "{}"))
 check("gs/last: sq + soňky setirler", d.get("sq") == sb.GC["sq"] and len(d.get("l", [])) == min(len(sb.GC["rows"]), sb.GC_SNAP_N) and d["l"][-1]["sq"] == sb.GC["sq"])
+check("gs/last: aýry sq meýdany (telefon mask bilen okaýar)", SQF.get("gs/last") == sb.GC["sq"])
+check("gs/last: pozulanlar (d) — g1", d.get("d") == ["g1"])
 n0 = sum(1 for m, u, b, h in REQ if "gs/last" in b); sb.gc_snap_once()
 check("gs/last: üýtgeme ýok bolsa ýazylmaýar", sum(1 for m, u, b, h in REQ if "gs/last" in b) == n0)
 sb.ntfy_pub(GT, body); sb.gc_snap_once()
@@ -104,6 +108,15 @@ check("gq: 3 resminama okaldy", n == 3)
 check("gq: diňe gp bota berildi (_src=google, _rt)", len(got) == 1 and got[0]["k"] == "gp" and got[0]["_src"] == "google" and got[0]["_rt"] > 0)
 check("gq: hemmesi pozuldy (ýalňyşlar hem)", not [p for p in DOCS if p.startswith("gq/")])
 check("gq: ret sanalýar", sb.GC["st"]["q_bad"] == 2)
+got.clear(); sb.GC["loop"] = None
+async def t8b():
+    sb.GC["loop"] = asyncio.get_running_loop()
+    env = {"k": "gp", "r": {"i": "a00000000001", "t": "köne", "id": "bbbbbbbbbbbbbbbbbbbb"}, "dev": "a00000000001"}
+    await asyncio.to_thread(sb.gc_take, FID, "gq/old1", sb.app_enc(FID, json.dumps(env)), time.time() - 3600)
+    await asyncio.sleep(0.2)
+asyncio.run(t8b())
+check("gq: 10 minutdan köne habar goýulmaýar", not got and sb.GC["st"].get("old") == 1)
+check("gündelik hasap: telefon ýazgylary + gs/last + pozmak", sb.GC["day"].get("q", 0) >= 4 and sb.GC["day"].get("snap", 0) >= 1 and sb.GC["day"].get("del", 0) >= 4)
 # 9) kapat — #tvgc ýok, FCM ýok
 sb.app_mut(lambda x: x["gc"].__setitem__("on", False)); REQ.clear(); sb.ntfy_pub(GT, body); wait_pool()
 check("kapat: FCM ýok, #tvgc ýok", not fcm_msgs() and not any(l.startswith("#tvgc") for l in sb.app_meta(sb.app_cfg(sb.load_db_ro()))))
@@ -111,4 +124,41 @@ check("kapat: FCM ýok, #tvgc ýok", not fcm_msgs() and not any(l.startswith("#t
 sb.app_mut(lambda x: (x["gc"].__setitem__("on", True), x.__setitem__("fcm", {"a00000000001": "t" * 80})))
 REQ.clear(); sb.fcm_push("a00000000001", {"k": "dm"})
 check("fcm_push: gc taslamasy ulanylýar", any("/projects/tvchat-1/messages:send" in u for _, u, _, _ in REQ))
+# 11) baza ady «default» (Firebase käwagt şeýle döredýär) — barlag özi tapýar, #tvgc-de 4-nji meýdan
+DBN[0] = "default"; DOCS.clear()
+g2 = dict(G, db="(default)"); res = sb.gc_check(g2)
+check("gc_check: «default» bazasy tapyldy", all(r[1] for r in res) and g2["db"] == "default")
+sb.app_mut(lambda x: x["gc"].update({"db": "default", "ok": True, "on": True}))
+check("#tvgc: 4-nji meýdan baza ady", any(l.endswith(" default") and l.startswith("#tvgc:") for l in sb.app_meta(sb.app_cfg(sb.load_db_ro()))))
+DBN[0] = ""
+# 12) /gfire buýrugy (sahte Telegram) — HTML ýalňyşsyz, açarly habar pozulýar
+import html.parser
+SENT = []; DELD = []
+class Bot:
+    async def send_message(self, uid, t, parse_mode=None, **k): SENT.append(t)
+class Msg_:
+    async def delete(self): DELD.append(1)
+class U: effective_user = type("X", (), {"id": 111})(); effective_message = Msg_()
+class C:
+    def __init__(s, a): s.args = a; s.bot = Bot()
+sb.ORIG_ADMINS.add(111); sb.audit = lambda *a: None
+def html_ok(t):
+    allowed = {"b", "i", "code", "pre", "blockquote", "a", "u", "s"}; st = []
+    class P(html.parser.HTMLParser):
+        def handle_starttag(s, tag, a): assert tag in allowed, tag; st.append(tag)
+        def handle_endtag(s, tag): assert st and st.pop() == tag, tag
+    P().feed(t); return not st
+asyncio.run(sb.cmd_gfire(U(), C([])))
+check("/gfire ýagdaý: HTML dogry", SENT and html_ok(SENT[-1]) and "Global chat Google" in SENT[-1])
+sb.app_mut(lambda x: x.pop("gc", None)); DOCS.clear()
+asyncio.run(sb.cmd_gfire(U(), C(["tvchat-2", "AIza" + "y" * 35, "1:123456789:android:abcdef12"])))
+a_ = sb.app_cfg(sb.load_db_ro())
+check("/gfire taslama açar app: saklandy, barlag geçdi, habar pozuldy", a_["gc"]["proj"] == "tvchat-2" and a_["gc"]["ok"] and DELD and html_ok(SENT[-1]) and "Barlag" in SENT[-1])
+sb.app_mut(lambda x: x["gc"].__setitem__("ok", False))
+asyncio.run(sb.cmd_gfire(U(), C([])))
+check("/gfire sazlanmadyk: gurnamak + düzgünler görünýär, HTML dogry", "Gurnamak" in SENT[-1] and "match /gq/" in SENT[-1] and html_ok(SENT[-1]))
+asyncio.run(sb.cmd_gfire(U(), C(["kapat"])))
+check("/gfire kapat", not sb.app_cfg(sb.load_db_ro())["gc"]["on"])
+asyncio.run(sb.cmd_gfire(U(), C(["yanlis"])))
+check("/gfire ýalňyş argument — kömek", "/gfire test" in SENT[-1])
 print(f"\n{ok[0]} ✅ · {ok[1]} ❌"); sys.exit(1 if ok[1] else 0)
