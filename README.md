@@ -14,6 +14,19 @@ En yeni kayıt en üstte.
 
 ### 6 Aralık 2026 — oturum `claude/naber-zhgbq5`
 
+**51. VPN dışı (12 Aralık): menü kartı devamı — 9 kart / A4, 3 farklı tarz** (depoya dosya konmadı)
+- Kullanıcının programında (WPS benzeri) 6 kartlık sürümün 3. sırası yine 2. sayfaya geçti (ekran görüntüsü): 0,3 sm pay yetmedi →
+  kart 8,8 sm'ye indi (1,5 sm pay). Sonra 8 kart (2×4, yazı %80) → kullanıcı «alta değil, yandan daralt, 9 tane» dedi.
+- 9 kart tek sütun sürümü beğenilmedi; kullanıcı «kendi bildiğin gibi farklı tarzlarda dene, sadece Word ver» dedi. Yeni üreteç (`make9s.py`,
+  oturumun geçici klasöründe), 3×3, kart 6,5×8,6 sm, üst 1,3 / alt 1,0 sm → ≈1,6 sm pay:
+  1. **Klassik** — goşa çarçuwa, Times New Roman, ortalanmış başlıklar, iki sütun, numaralar üst/alt çizgiler arasında.
+  2. **Gara zolak** — siyah başlık bandı (beyaz «MENÝU»), siyah bölüm etiketleri, siyah numara kutusu, alt bantta «Iýmitiňiz süýji bolsun!».
+  3. **Tablisa** — tek sütun fiyat tablosu, açık gri bölüm satırları, numaralar başlığın altında.
+- Bulgu: 110 dpi önizlemede yatay kesik çizgiler kayboluyordu — 200 dpi'de var (sadece önizleme çözünürlüğü). LibreOffice ilk kartta
+  hücre dolgusunu çizmiyordu (hücre iç tabloyla başlayınca) → her hücre 1 pt'lik paragrafla başlıyor, düzeldi.
+- Doğrulama: üçü de LibreOffice'te 1 sayfa; üst/alt bilgi eklenince ve çok geniş yazı tipiyle (DejaVu Sans) de 1 sayfa;
+  XML öğe sırası Word şemasına göre kontrol edildi (2742 öğe, 0 hata). Kullanıcıya sadece 3 `.docx` gönderildi (PDF istemedi).
+
 **50. VPN dışı (12 Aralık): market poşeti için küçük menü kartı — Word, A4'e 6 kart, sadece siyah** (depoya dosya konmadı)
 - Kullanıcı kâğıttaki el yazısı menüyü «biraz daha büyük, A4'e sığdığı kadar, güzel, sadece siyah» Word olarak istedi; ilk sürüm beğenildi.
   Sonra: «Numaraları yazmamışsın, ayrıca 6 tane sığdır 1 sayfaya».
