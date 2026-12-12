@@ -12,6 +12,68 @@ Ayrıntılı devir notu: `docs/devir.md`. Kalıcı kurallar: `CLAUDE.md`.
 Kullanıcının isteği: her oturumda yapılan her şey (küçük / gereksiz görünse bile) buraya ayrıntılı yazılır.
 En yeni kayıt en üstte.
 
+### 12 Aralık 2026 — oturum `claude/inceleme-aagn5q`
+
+Kullanıcının büyük listesi (26 madde: S9+ «0 serwer», deneme süresi, donma, 7 günlük key, AI modeli, AI DM, AI karakteri, Yeni yıl modu,
+VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI kalitesi, admin panelinden atma, yeni rütbeler, şapkalar,
+free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
+APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
+
+**64. Global chat AI karakteri «Mergen» + kurucu komutları + sessizlikte kendisi yazar** (`subbot.py`)
+- `GAI_RULES` başına KEŞP: adı Mergen, erkek, sakin, az ve öz konuşur, spor / futbol / spor salonu ilgisi; kişisel ayrıntıları kendisi
+  uydurmaz / öne sürmez, şahsi soruya şakayla ya da soruyla cevap; hatasını kabul eder, kurucu düzeltirse uyar. «admin», «Mergen» diye çağrılınca cevap verir.
+- Dürüstlük sınırı (bilerek): kendisini AI / bot diye tanıtmaz, 🤖 yok; ama biri CİDDİ «sen gerçek insan mısın?» diye sorarsa
+  «admin kömekçisi, awtomatik jogap berýärin» der — insan olduğunu iddia etmez. Kullanıcının gönderdiği gerçek kişi fotoğrafı profil resmi yapılmadı.
+- Cevaplardan «» “” „ " tırnakları otomatik silinir. Owner @'si kolay verilmez (ilk soruda geçiştirir, gerçekten gerekirse ve tekrar sorulursa verir);
+  kendini «Men Mergen, chatyň admini» diye tanıtır (`app_owner_rule`).
+- Kurucunun chat komutları (AI'ya hitap ederek): «sus / dym» → AI 1 saat sadece kurucuya cevap verir; «gürle / dowam et» → geri döner;
+  birinin mesajını alıntılayıp «jogap ber» → AI o mesaja cevap verir (`GAI_FO_QUIET/TALK/ANS`, `app_gai_pick`, `app_gai_queue`);
+  «ban» kelimesi kurucu susturma komutlarına eklendi (`OWN_MUTE_RE`).
+- Chat 5 dk sessiz kalırsa (son mesaj insandan, son 2 saatte canlı, saat 9–23) AI kısa bir şey yazar («Bar adam nirde? 👀», «Chat öldümi…»);
+  30 dk'da en çok 1 (`app_gai_idle`).
+- Test: kurucu sus/gürle/jogap ber, kuyruk, sessizlik mesajı — script ile geçti.
+
+**63. AI «gizli bilgi sızdırdı» — Final sonrası güncellemeler gizli** (`subbot.py`, `CLAUDE.md`)
+- Global chatta AI «1.47.92 Final — indi täzelenme gelmez, arka fonda özi ýüklenýär» dedi. AI kurallarında Final'den sonra da sürümlerin
+  arka planda sessiz indiği yazıyordu → «TÄZELENME GIZLIN» kuralı: bunu hiç söylemez, «täzelenme gelmez» diye söz de vermez; sadece «1.47.92 Final».
+  «Täze wersiýa taýýar — Täzele» penceresini soran olursa «Täzele → Gurna». Yeni özellik maddelerinden sürüm numarası kaldırıldı (1.47.93).
+- Not: 7 Aralık'taki «arka plan indirmesi anlatılabilir» kararı bununla değişti (CLAUDE.md güncellendi). Yanlış anladıysam geri alınabilir.
+- 👍 her mesajda: `gai_emo_rep` — son 6 AI cevabında kullanılan emoji tekrar gelirse silinir.
+
+**62. Deneme (20 dk) sonrası «ban» şikâyeti — yanlış «mod» işareti** (`subbot.py`)
+- Neden: 1.47.93 ve öncesi deneme bitince VPN'i KAPATMIYOR; açık kalan oturum periyodik «use» raporu gönderiyor, bot bunu
+  «süre bitince Premium sunucu kullanıyor (mod)» sayıp telefonu işaretliyordu (ödüller kapanıyor, kurucuya «⛔ Engelle» bildirimi).
+- Düzeltme: 1.47.94'ten eski sürümlerde «use» raporu işaret sayılmaz (`APP_TRIAL_CUT_VER`); bir kerelik `app_pleak_use_fix` sadece «use» ile
+  işaretlenmiş eski sürüm telefonların işaretini kaldırır; bunlardan engellenmiş olanlar `/synaglar` altında «Yanlış işaretlenip engellenenler»
+  olarak listelenir (uygulamada Engelliler'den kaldırılabilir). Gerçek kesme 1.47.94'te uygulama tarafında.
+
+**61. /vpn: her komut için açıklama düğmesi** (`subbot.py`)
+- `/vpn` ve Admin «📋 Komutlar» altına her komut için mavi «ℹ️ /komut» düğmesi; basınca: CMD_HELP (kutu içinde), koddaki ayrıntı
+  (açılır kutu) ve kullanım örnekleri. Kayıtlı 38 komutun hepsinin açıklaması var (test).
+
+**60. Bot: yeni komutlar ve düzeltmeler** (`subbot.py`)
+- **7 günlük sowgat key gelmedi** — 3 neden bulundu: (1) uygulama telefonda zaten süreli bir açar varsa yeni hediye açarını kaydetmiyor
+  (`Msg.kt`: `Lic.exp == null` şartı) → bot artık mevcut açarı +2 gün uzatıyor (`app_key_extend`); (2) 6.5 gün sınırı takvim günüyle çakışıyordu
+  (7. gün 23:59 → sonraki 7. gün 00:01 = 6 gün) → `GIFT_PER` 5.9 gün; (3) reddedilince telefona cevap gitmiyordu → `giftno` (1.47.94 gösterecek).
+  Her deneme `gift_log`'da (açar + sonuç); **`/sowgatlar [ID]`** listeler (12.12 öncesi hediyeler açar tablosundan).
+- **`/gonder`**: ön VPS'teki en yeni APK'yı Telegram kanala (ID 3652109682) «Türkmen VPN - 1.47.xx 🎉» yazısıyla gönderir; aynı sürüm ikinci kez
+  `/gonder tekrar` ile (bot kanalda admin olmalı; 50 MB sınırı).
+- **`/indirim`**: Yeni yıl indirimi — haftalık / aylık / yıllık yeni fiyat sırayla sorulur («0 — değiştirme» düğmesi), özet → «✅ Yayınla»:
+  sipariş fiyatları (`app_plans`), «Habarlar» duyurusu, AI yeni fiyatı söyler, abonelikte `#tvpp: yeni… eski…` (1.47.94 eski fiyatı üstü çizili gösterecek);
+  «❌ İndirimi bitir» hepsini geri alır.
+- **`/kanalkod`** (varsayılan AÇIK): @happvpn ve @supervpntm kodları hem Premium'da hem Free'de (`#tvboth`), telefon «çalışmıyor» raporuyla silinmez
+  (kanal yeni kod koyunca değişir; veri geçmeyen kod 2 saat gizlenme kuralı aynen).
+- **`/yeniyil`** (varsayılan AÇIK): abonelikte `#tvny` — 1.47.94'ün Yeni yıl modu (arka plan, kar, şapka, müzik) Telegram'dan kapatılabilir.
+- **`/aimodel <model>`**: programın AI ana modeli (istek: `qwen/qwen4-max`; artık varsayılan), deneme çağrısıyla doğrulanır; `/aimodel 0` eskisi.
+  Kota dolarsa #59'daki ücretsiz Qwen'e geçiş aynen.
+- **AI DM «✍️ Jogap ber» düğmesi**: «AI'ye yazdı» bildiriminin altında; basınca yazdığın cevap AI hesabından gider (önceden sadece alıntıyla).
+  Bu mesajlar senin uygulamadaki kendi DM'lerinde görünmez — AI hesabı ayrı hesap.
+- **Küfür**: «Ejem amy bomy» tipi (ejeň/ejem/eneň … + amy/amyny…) artık anında siliniyor + susturuluyor («ejem amyr gelipdir» etkilenmez).
+- **VPN / kod satışı** (`GCHAT_SELL`, sebep «💸 VPN satışı»): VPN/kod/pubg/ping + lic/ls/satýan/продаю birlikteyse silinir + susturulur
+  (örnek: «Kim pubg 60 70 pinkda oynasy gelse arkayn lic Vpn:open vpn»). 9 normal cümlede yanlış pozitif yok (test).
+- **Premium metni** AI'ya: «Premium kodlar az kişi kullandığı için daha güçlü, internetinizin en yüksek gücünde, «Işlet»e basınca saniyede bağlanır, süre sınırı yok».
+- **Premium alanlar** listesi sadece 1.47.92+ kullananlar (`APP_PBUY_MINVER`).
+
 ### 7 Aralık 2026 — oturum `claude/inceleme-aagn5q`
 
 **59. AI: ücretli kota (7 gün / 5 saat) dolunca ücretsiz Qwen modellerine geçiş** (sadece `subbot.py`)
