@@ -1604,7 +1604,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
     poll(C, true);
     setInterval(() => poll(C, false), 1000);
     // 1.47.94: fondan gaýdyp gelende ýygnanan köp «srv» wakasy her gezek ähli serwerleri okaýardy (5–10 sn doňma) — bir partiýada bir gezek
-    setInterval(() => { const evs = J(NB.take(), []); if (!evs.length) return; const up = {}; let sv = false; for (const e of evs) { if (e.k === 'srv' && !e.manual) { if (sv) continue; sv = true; } handle(C, e, up); } C.setState(up); }, 350);
+    setInterval(() => { const evs = J(NB.take(), []); if (!evs.length) return; const kc = {}; for (const e of evs) kc[e.k] = (kc[e.k] || 0) + 1; window.__evs = (C.state.page || '') + ' ev' + evs.length + ' ' + Object.keys(kc).map((k) => k + kc[k]).join(',').slice(0, 60);   /* 13.12.2026: /donma — soňky waka partiýasy */ const up = {}; let sv = false; for (const e of evs) { if (e.k === 'srv' && !e.manual) { if (sv) continue; sv = true; } handle(C, e, up); } C.setState(up); }, 350);
   };
 
   /** Günlük sowgat: her gün bir gezek; 7-nji gün bot 2 günlük açar berýär. */

@@ -19,6 +19,21 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**77. Donma teşhisi — APK 1.47.96 + bot `/donma`**
+- Kullanıcının videosu: VPN'e (uygulamaya) geri dönünce ~5 sn bağlan düğmesi / hız / durum donuk, CSS kar yağmaya devam ediyor;
+  sonra bekleyen dokunuşlar birden çalışıyor (Premium→Auto, Çehiýa'ya yeniden bağlanma), «Surat iberilmedi» uyarısı. Kar CSS ile
+  (compositor) döndüğü için donan JS ya da ana iş parçacığı. Kodu okuyarak kesin neden bulunamadı (köprü `state/info/take` ucuz,
+  `Msg.take` kilidi kısa, `Mus.start` müzik kapalıyken boş, `N.s` 5 dk önbellekli, «srv» olayları 1.47.94'te toplu) → ölçüm eklendi.
+- Uygulama: yeni `Stall.kt` — 500 ms'de bir ana iş parçacığına «nabız»; 1.5 sn gelmezse ana iş parçacığının stack'i, JavaBridge
+  iş parçacığı bizim kodda 1.5 sn+ aynı yerde durursa onun stack'i bota gider (`k:"stall"`, en çok 6 rapor/işlem).
+  `Main.jsProbe`: öne çıktıktan sonra 15 sn boyunca `evaluateJavascript` gidiş-dönüş süresi; >1.5 sn ise sayfa + son olay partisi
+  (`window.__evs`, app.js take döngüsü) + kaçıncı ms'de olduğu gider. Sadece ekran açıkken sayılır.
+- Bot: `k == "stall"` → `RUN["stall"]` (son 30); yeni `/donma` komutu (son 8, ana iş parçacığı / JS köprüsü / JS, süre, stack) + `CMD_HELP`.
+- Testler: `testReleaseUnitTest` 102/0, `test_gchat_bot.py` 36/36, `/donma` elle denendi (sahte rapor, HTML kaçışı doğru).
+- APK 1.47.96 (versionCode 199), imza `38d53222…ae26`, SHA-256 `5f18e06b8ca4743aeffc850a9fd4a9f0c9a6a52022fb1dea3c5887c4386e34b8`,
+  `apk` dalı `fc05438`, iki link indirildi ve eşleşti. Herkese yayın (`/taze`) yapılmadı — sadece teşhis için kullanıcının telefonuna.
+- Yeni ön VPS (sadece site + APK): kullanıcı yeni VPS alacak; adımlar `on_vps_kur.sh` + `/vpsip` (kayıt 74).
+
 **76. Firebase Global chat çalışıyor — VPN'siz (kullanıcı onayladı, 1.47.95 tek telefon)**
 - `/gfire` (22:30): gq/ okamak «⚠️ sorag bilen» (dinleyici yok — beklenen), Gelen 5 (ret 2 = 21:21'deki eski mesajlar, 10 dk'dan eski,
   konmadı), FCM ✅ 3 ❌ 0, gs/last ✅ 3 ❌ 0, bugün yazma ≈ 8 / 20 000, silme 5. Son 3 mesajın yolu: google 3.

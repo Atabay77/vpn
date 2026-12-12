@@ -5411,6 +5411,10 @@ async def app_on_msg(app, fid, o):
     if k == "mt":   # 1.47.78: telefonyň ölçeg wagt çyzgysy (/olcum)
         L_ = RUN.setdefault("mt", []); L_.append([time.time(), str(dev or "")[:12], str(o.get("ver") or "?")[:12], bool(o.get("pr")), o.get("g"), o.get("late"), o.get("t"), o.get("e")]); del L_[:-40]
         return
+    if k == "stall":   # 13.12.2026: programma doňdy (fondan gaýdyp gelende) — haýsy kod garaşdyrdy (/donma)
+        L_ = RUN.setdefault("stall", []); L_.append([time.time(), str(dev or "")[:12], str(o.get("ver") or "?")[:12], str(o.get("w") or "")[:10],
+                                                   o.get("ms"), o.get("back"), [str(x)[:140] for x in (o.get("st") or [])[:18]]]); del L_[:-30]
+        return
     if k == "cs" and not o.get("fr"): asyncio.create_task(app_pleak_note(app, dev, [o.get("hp")], "conn"))   # 6.12.2026
     if k == "cs":   # 1.47.87: telefon nähili serwer saýlady (top / ping / slow / sel), näçe sekuntda, barlagdaky tizlik (/olcum)
         L_ = RUN.setdefault("cs", []); L_.append([time.time(), str(dev or "")[:12], str(o.get("ver") or "?")[:12], str(o.get("hp") or "")[:60], str(o.get("w") or "")[:12],
@@ -9687,6 +9691,19 @@ async def cmd_olcum(u: Update, c: ContextTypes.DEFAULT_TYPE):
         out.append("\n".join(r_))
     await c.bot.send_message(u.effective_user.id, "\n\n".join(out)[:4000], parse_mode="HTML")
 
+async def cmd_donma(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """13.12.2026: /donma — programma doňan wagty (fondan gaýdyp gelende) haýsy kod garaşdyrdy (1.47.96+)."""
+    if not is_fo(u.effective_user.id): return
+    L = list(RUN.get("stall") or [])[-8:]
+    if not L:
+        await c.bot.send_message(u.effective_user.id, "Bot açylandan bäri donma habary gelmedi (1.47.96+ gerek; programmany fona iberip, VPN-e gaýdyp gel).", parse_mode="HTML"); return
+    W_ = {"main": "🧱 esasy sapak (ekran)", "jsbridge": "🌉 JS köprüsi (Kotlin)", "js": "📜 JS ýüp (WebView)"}
+    out = ["🥶 <b>Donma habarlary</b> (soňky 8) <i>wagt · telefon · wersiýa · nirede · näçe garaşdy · öňe çykandan näçe soň</i>"]
+    for ts, dev, ver, w, ms, back, st in reversed(L):
+        out.append(f"{datetime.datetime.fromtimestamp(ts):%H:%M} <code>{esc(dev)}</code> v{esc(ver)} · {W_.get(w, esc(w))} · <b>{float(ms or 0) / 1000:.1f} sn</b> · +{float(back or 0) / 1000:.1f} sn\n"
+                   f"<blockquote expandable>{esc(chr(10).join(st)) or '—'}</blockquote>")
+    await c.bot.send_message(u.effective_user.id, "\n".join(out)[:4000], parse_mode="HTML")
+
 async def cmd_chathiz(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """1.47.53: /chathiz — soňky Global chat habarlarynyň gijikmesi (telefon → relay → bot → chat)."""
     if not is_fo(u.effective_user.id): return
@@ -9754,6 +9771,7 @@ async def cmd_tazelenme(u: Update, c: ContextTypes.DEFAULT_TYPE):
 CMD_HELP = {
     "vpn": "Bütün komutlar (bu liste)",
     "aimodel": "<code>/aimodel qwen/qwen4-max</code> — programın AI'sının ana modelini değiştir (kota dolarsa ücretsiz Qwen'e geçer); <code>/aimodel 0</code> — eskisi",
+    "donma": "Uygulama donma raporları (1.47.96+): ana iş parçacığı / JS köprüsü / JS — takıldığı kod ve süresi",
     "olcum": "Telefonların ms ölçüm zaman çizelgesi (Premium / Free ayrı, 1.47.78+) + son bağlanmalar: top koda mı, kaç sn (1.47.87+)",
     "aiban": "Global chat'te bot / AI'nın susturdukları (sebep, mesaj) — yanlışsa «🔊 Kaldır»",
     "start": "Ana menü",
@@ -16707,6 +16725,7 @@ def main():
     app.add_handler(CommandHandler("aimodel", cmd_aimodel))   # 12.12.2026   # 7.12.2026: Final / sessiz wersiýa
     app.add_handler(CommandHandler("chathiz", cmd_chathiz))   # 1.47.53
     app.add_handler(CommandHandler("olcum", cmd_olcum))   # 1.47.78
+    app.add_handler(CommandHandler("donma", cmd_donma))   # 13.12.2026
     app.add_handler(CommandHandler("satyjylink", cmd_satyjylink))   # 1.47.53
     app.add_handler(CommandHandler("synag", cmd_synag))   # 1.47.57
     app.add_handler(CommandHandler("synaglar", cmd_synaglar))   # 6.12.2026

@@ -162,6 +162,7 @@ open class Main : Activity() {
 
     override fun onStart() {
         super.onStart(); State.subs += listener; Msg.visible = true; Msg.kick(); onState(); backAt = android.os.SystemClock.elapsedRealtime()
+        Stall.backAt = backAt; Stall.start(this); h.removeCallbacks(jsProbe); jsMax = 0L; jsMaxEv = ""; h.postDelayed(jsProbe, 200)   // 13.12.2026: donma ölçegi (/donma)
         Mus.ny = getSharedPreferences("p", 0).getBoolean("nyUi", true); Mus.start(this)   // 1.47.94: fon aýdymy
         h.removeCallbacks(tick); h.post(tick)
     }
@@ -200,6 +201,21 @@ open class Main : Activity() {
         if (lastState == State.ON && st == State.OFF) Snd.play(this, R.raw.off)
         if (st != State.ON) { lastRx = -1; rx0 = -1; dRate = 0; uRate = 0 }
         lastState = st
+    }
+
+    /** 13.12.2026: fondan gaýdyp gelenden soň 15 sn JS ýüpüniň jogap wagty (evaluateJavascript → jogap) — 1.5 sn-dan uzak bolsa /donma.
+     *  Gar (CSS) ýagsa-da düwme / tizlik doňýardy: JS ýüp başga iş bilen meşgul (ýa-da köprä garaşýar) — haýsy sahypa we haýsy wakalar. */
+    private var jsMax = 0L; private var jsMaxEv = ""
+    private val jsProbe = object : Runnable {
+        override fun run() {
+            val t0 = android.os.SystemClock.elapsedRealtime()
+            if (!Msg.visible || t0 - backAt > 15_000L) { if (jsMax > 1500L) Stall.js(this@Main, jsMax, jsMaxEv); jsMax = 0L; return }
+            web.evaluateJavascript("(window.__evs||'')") { r ->
+                val d = android.os.SystemClock.elapsedRealtime() - t0
+                if (d > jsMax) { jsMax = d; jsMaxEv = (r ?: "").trim('"') + " @" + (t0 - backAt) + "ms" }
+                h.postDelayed(this, 300)
+            }
+        }
     }
 
     private val tick = object : Runnable {
