@@ -3996,6 +3996,13 @@ service cloud.firestore {
   }
 }"""
 
+GC_RULES_ADD = """    match /gq/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['b', 't']) && request.resource.data.b is string
+                    && request.resource.data.b.matches('v1[.].*') && request.resource.data.b.size() < 9000
+                    && request.resource.data.t == request.time;
+    }
+    match /gs/{id} { allow get: if true; }"""
+
 def gc_cfg(a=None):
     """Işleýän Google chat sazlamasy ýa-da None."""
     a = a if a is not None else app_cfg(load_db_ro())
@@ -9408,6 +9415,13 @@ async def cmd_gfire(u: Update, c: ContextTypes.DEFAULT_TYPE):
     args = c.args or []; a0 = args[0].lower() if args else ""
     if a0 in ("kapat", "off", "0"): app_mut(lambda x: x.setdefault("gc", {}).__setitem__("on", False)); RUN["app_dirty"] = True; audit(uid, "gfire off")
     elif a0 in ("ac", "aç", "on", "1"): app_mut(lambda x: x.setdefault("gc", {}).__setitem__("on", True)); RUN["app_dirty"] = True; audit(uid, "gfire on"); a0 = "test"
+    elif a0 in ("eski", "old"):   # öňki Firestore taslamasy (1.34–1.40: #tvfs / #tvfcm) — täze taslama gerek däl
+        a_0 = app_cfg(load_db()); pj, ky = str(a_0.get("fs_proj") or ""), str(a_0.get("fs_key") or "")
+        ap = args[1].strip() if len(args) >= 2 else str(a_0.get("fcm_app") or "")
+        if not (re.match(r"^[a-z0-9\-]{4,40}$", pj) and pj != "tv" and re.match(r"^AIza[\w\-]{30,}$", ky) and re.match(r"^1:\d{6,20}:android:[0-9a-f]{8,40}$", ap)):
+            await c.bot.send_message(uid, f"⚠️ Öňki taslama doly ýatda däl (taslama <code>{esc(pj or '—')}</code>, açar {'bar' if ky else 'ýok'}, app {'bar' if ap else 'ýok'}). Doly ýaz: <code>/gfire taslama-id AIza… 1:…:android:…</code>", parse_mode="HTML"); return
+        app_mut(lambda x: x.__setitem__("gc", {"proj": pj, "key": ky, "app": ap, "db": a_0.get("fs_db") or "(default)", "on": True, "ok": False}))
+        audit(uid, "gfire eski " + pj); a0 = "test"
     elif len(args) >= 3:
         pj, ky, ap = args[0].strip().lower(), args[1].strip(), args[2].strip()
         db_ = args[3].strip() if len(args) >= 4 and re.match(r"^[a-z0-9\-()]{1,63}$", args[3]) else "(default)"
@@ -9440,13 +9454,13 @@ async def cmd_gfire(u: Update, c: ContextTypes.DEFAULT_TYPE):
          + (f"\nSoňky ýalňyşlyk: <code>{esc(st['err'])}</code>" if st.get("err") else "") + "</blockquote>" + chk)
     if not on_:
         t += ("\n<b>Gurnamak</b> (bir gezek):\n"
-              "1) console.firebase.google.com → täze taslama → Build → <b>Firestore Database</b> → Create (production mode).\n"
-              "2) Firestore → <b>Rules</b> → aşakdaky düzgünleri goý → Publish.\n"
+              "1) Öňki taslama ulanylýar (täze taslama gerek däl): <code>/gfire eski</code>. Ýa-da täze taslama → Build → <b>Firestore Database</b> → Create.\n"
+              "2) Firestore → <b>Rules</b> → öňki düzgünler galýar, <code>}\n  }\n}</code> ýapylyşdan öň aşakdaky iki <code>match</code> blogyny goş → Publish.\n"
               "3) Project settings → Add app → <b>Android</b>, paket: <code>tm.yol.app</code> → App ID (<code>1:…:android:…</code>) we Web API Key (<code>AIza…</code>). API açaryna çäklendirme goýma.\n"
               f"4) console.cloud.google.com → şol taslama → IAM → Grant access → <code>{esc(fs_sa_email() or 'drive-sa.json e-poçtasy')}</code> → roller: <b>Cloud Datastore User</b> + <b>Firebase Cloud Messaging API Admin</b>.\n"
               "5) Bu ýere: <code>/gfire taslama-id AIza… 1:…:android:…</code> (habar özi pozulýar).\n"
               f"6) Bazada bir gezek: <code>{esc(sys.executable)} -m pip install google-cloud-firestore</code> → <code>systemctl restart subbot</code>\n"
-              f"<pre>{esc(GC_RULES)}</pre>")
+              f"<pre>{esc(GC_RULES_ADD)}</pre>")
     t += "\n<i>Diňe Global chat Google-a geçýär (suratlar, DM, profil, galan zatlar VPS-de). Köne wersiýalar we Google işlemese — habar serweri (öňki ýol).</i>"
     await c.bot.send_message(uid, t, parse_mode="HTML")
 

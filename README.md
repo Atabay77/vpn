@@ -19,6 +19,15 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**71. Firebase: eski proje kullanılacak — `/gfire eski`** (`subbot.py`)
+- Kullanıcı: «eskiden zaten yapmıştık» — Firebase konsolu ekranları: eski proje (Spark, veritabanı adı «default», kurallar m/g/gi/p/q/d/n/x/r,
+  Android uygulaması kayıtlı paket `tm.yol.vpn`; günlük okuma ~152, yazma 3). Yeni proje gerekmiyor.
+- `/gfire eski [app-id]`: botta kayıtlı eski `fs_proj` / `fs_key` / `fs_db` / `fcm_app` ile kurar ve 6 adımlı testi çalıştırır (proje «tv» = VPS işareti ise reddeder).
+  Kurallar: eskiler silinmez, sadece `gq` + `gs` blokları eklenir (`GC_RULES_ADD`, `/gfire` gösterir).
+- Açık nokta: kayıtlı Android uygulaması eski paket `tm.yol.vpn`; şimdiki paket `tm.yol.app`. FCM belgesi eski app-id ile de alınabilir ama emin değilim —
+  güvenli yol aynı projeye `tm.yol.app` paketli Android uygulaması eklemek ve onun app-id'sini `/gfire eski 1:…:android:…` ile vermek.
+- Test: `tools/test_gchat_bot.py` 35/35.
+
 **70. Global chat Firebase'e taşıma — kod (bot + uygulama), kurulum bekliyor** (`subbot.py`, `Gc.kt`, `Msg.kt`, `Push.kt`, `Sub.kt`)
 - İstek: «Global chat'te ön VPS kullanılmasın, sadece Firebase». 8 hesaplı kota rotasyonu yine yapılmadı (Google koşulları), tek proje.
 - Firestore ücretsiz kota (firebase.google.com/docs/firestore/quotas, bugün okundu): günde 50 000 okuma / 20 000 yazma / 20 000 silme,
