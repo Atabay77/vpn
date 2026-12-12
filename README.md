@@ -19,6 +19,13 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**76. Firebase Global chat çalışıyor — VPN'siz (kullanıcı onayladı, 1.47.95 tek telefon)**
+- `/gfire` (22:30): gq/ okamak «⚠️ sorag bilen» (dinleyici yok — beklenen), Gelen 5 (ret 2 = 21:21'deki eski mesajlar, 10 dk'dan eski,
+  konmadı), FCM ✅ 3 ❌ 0, gs/last ✅ 3 ❌ 0, bugün yazma ≈ 8 / 20 000, silme 5. Son 3 mesajın yolu: google 3.
+  Telefon durumu: ilk 2 mesaj «topic-e ýazylmadyk» (ilk FCM satırı gelmeden), sonra «FCM bilen okaýar» → FCM topic TM'de VPN'siz geliyor,
+  `tm.yol.vpn` için kayıtlı App ID `tm.yol.app`'ta da çalıştı (durum 3 görülmedi). Kullanıcı: «artık VPN'siz gidiyor».
+- Açık: 1.47.95'i herkese yayın (ön VPS /root/apk → `/taze`); eski ön VPS 45.92'de yeni `on_vps_kur.sh` (DNAT kaldırma) — bir gün sonra.
+
 **75. Bot gq/'yü hiç okumuyordu — «Listen queries are not supported for this database»** (`subbot.py`, `tools/test_gchat_bot.py`)
 - Kullanıcının VPS günlüğü (baza): tek `subbot` süreci, `subbot.retired` yok; her 30 sn `FAILED_PRECONDITION: Listen queries are not
   supported for this database` (eski projedeki «default» adlı veritabanı canlı dinlemeyi desteklemiyor). Dinleyici açılıp hemen düşüyor,
