@@ -33,9 +33,16 @@ APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler
   güncellemelerde etkili (eski sürümdeki «Täzele» hâlâ eski kodu çalıştırır) — o yüzden AI'a talimat eklendi.
 - AI (`APP_AI_RULES` ÝYGY SORAGLAR): «SHAREit APK-ny açýar» maddesi — Sazlamalar → Programmalar → SHAREit → «Adaty boýunça açmak»
   → «Adaty sazlamalary arassala», sonra APK → «Paket gurnaýjy» → «Hemişe»; Xiaomi yolu; Files/Download; son çare SHAREit'i geçici sil.
+- Danışman incelemesi sonrası düzeltmeler (aynı 1.47.97, yeniden derlendi): (1) Google admin istekleri TEK iş parçacığında sırayla
+  (`gaEx`) — bot `ts <= son` isteği atıyor, paralel `Thread`ler (80 resim parçası) sırayı bozabiliyordu; (2) `gs/a` başlangıç durumu
+  istekten ÖNCE okunur (bot hızlı cevap verirse ilk cevap kaybolmasın), «yok» (404) ile «okunamadı» ayrıldı (`Gc.lastCode` her istekte 0'lanır);
+  (3) zarf 8800 karakteri geçerse eski yol — en büyük istek (resim parçası 4000) ölçüldü: 7831 < 9000 (kural sınırı).
+- Kota (Google ücretsiz: günde 20 000 yazma, 50 000 okuma, chat ile ortak): panel açıkken `get` ~20 sn'de bir → admin-saat başına
+  ~540 yazma (gq + silme + gs/a) ve ~540 telefon okuması (cevap gelince okuma durur).
 - Testler: `testReleaseUnitTest` 103/0 (`GcTest.installer`, `Gc.doc`, `admGoogle`), `test_gchat_bot.py` 39/39 (adm gq → gs/a).
-- APK 1.47.97 (versionCode 200), imza `38d53222…ae26`, SHA-256 `ed4929f7b353c746ce858505aa50fcc1d0babf74a7ba21f8bf52c35434bfe121`,
-  `apk` dalı `d305696`, iki link eşleşti. `/taze` yapılmadı.
+  Telefonda denenmedi (yükleyici seçimi ve admin gidiş-dönüşü sadece birim testli).
+- APK 1.47.97 (versionCode 200), imza `38d53222…ae26`, SHA-256 `442b2aeb34c7cfe4edea21f3b42c41f1ba7f12e693ff1e9446515a6167d78665`.
+  1.47.96 linki artık yok (`apk` dalında sadece son sürüm). `/taze` yapılmadı.
 
 **77. Donma teşhisi — APK 1.47.96 + bot `/donma`**
 - Kullanıcının videosu: VPN'e (uygulamaya) geri dönünce ~5 sn bağlan düğmesi / hız / durum donuk, CSS kar yağmaya devam ediyor;

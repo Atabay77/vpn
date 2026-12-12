@@ -36,6 +36,7 @@ object Gc {
     }
 
     private fun req1(method: String, url: String, body: JSONObject?, to: Int, via: Boolean): Result<String>? = try {
+        lastCode = 0   // ýetip bolmasa 0 galýar (404 — «ýok» bilen garyşmasyn)
         val u = url + (if (url.contains('?')) "&" else "?") + "key=" + URLEncoder.encode(Sub.gcKey, "UTF-8")
         val port = State.socks
         val c = (if (via && port > 0) URL(u).openConnection(java.net.Proxy(java.net.Proxy.Type.HTTP, java.net.InetSocketAddress("127.0.0.1", port))) else URL(u).openConnection()) as HttpURLConnection

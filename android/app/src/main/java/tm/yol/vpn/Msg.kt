@@ -562,10 +562,7 @@ object Msg {
         p.edit().putLong("admTs", ts).apply()
         a.put("ts", ts)
         val m = JSONObject().put("k", "adm").put("aid", admId(pw)).put("x", encK("adm|$pw", a.toString())).put("aq", if (a.optString("a") == "get") "get" else "")   // 1.47.60: «aq» — köne «get» nobatda galmasyn
-        if (admGoogle()) Thread {   // 13.12.2026: VPN-siz — Google (gq/) arkaly, jogap gs/a<telefon>; bolmasa öňki ýol
-            val e = JSONObject(m.toString()); env(c, e); e.put("via", "google")
-            if (enc(e.toString())?.let { Gc.put(Fs.newId(), it) } == true) admWatch(c, act != "imgc" && act != "logout") else send(c, m)
-        }.start() else send(c, m)
+        if (admGoogle()) { val want = act != "imgc" && act != "logout"; gaEx.execute { admGput(c, m, want) } } else send(c, m)   // 13.12.2026: VPN-siz — Google
         if (act == "logout") p.edit().remove("apw").remove("admMe").apply()
     }
 
@@ -575,24 +572,37 @@ object Msg {
     @Volatile private var gaUntil = 0L
     private val gaWait = java.util.concurrent.atomic.AtomicInteger(0)
     private val gaRun = java.util.concurrent.atomic.AtomicBoolean(false)
+    /** Google admin haýyşlary BIR akymda, yzly-yzyna: bot `ts <= soňky` haýyşy taşlaýar (surat bölekleri 80 sany bolup biler). */
+    private val gaEx = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "adm-g").apply { isDaemon = true } }
+    /** gq/-a ýazmak (şowsuz / uly bolsa öňki ýol). Ilkinji gezek — gs/a<telefon>-yň häzirki ýagdaýy (köne jogap görkezilmesin) haýyşdan ÖŇ okalýar. */
+    private fun admGput(c: Context, m: JSONObject, want: Boolean) {
+        val e = JSONObject(m.toString()); env(c, e); e.put("via", "google")
+        val b = enc(e.toString())
+        if (b == null || b.length > 8800) { send(c, m); return }   // düzgün: < 9000
+        if (want && gaSeen == null) { val d = Gc.doc("gs/a" + dev(c)); if (d != null) gaSeen = d.second else if (Gc.lastCode == 404) gaSeen = "" }
+        if (Gc.put(Fs.newId(), b)) admWatch(c, want) else send(c, m)
+    }
     /** Jogaby garaşmak: gs/a<telefon> 2 sn-dan bir okalýar — garaşylýan jogaplar gelýänçä (iň köp 45 sn), täze updateTime → admIn.
      *  Bir wagtda bir akym. want=false — jogapsyz iş (surat bölegi, çykmak): okalmaýar. */
     private fun admWatch(c: Context, want: Boolean) {
         if (!want) return
         gaWait.incrementAndGet(); gaUntil = System.currentTimeMillis() + 45_000L
+        if (!gaRun.get()) Thread({ admLoop(c) }, "adm-w").apply { isDaemon = true }.start()
+    }
+    private fun admLoop(c: Context) {
         while (gaWait.get() > 0 && gaRun.compareAndSet(false, true)) try {   // daşky aýlaw: akym gutarýarka täze haýyş gelse — ýitmesin
             val path = "gs/a" + dev(c)
             while (gaWait.get() > 0) {
                 if (System.currentTimeMillis() > gaUntil) { gaWait.set(0); break }
+                runCatching { Thread.sleep(2000L) }
                 val d = Gc.doc(path)
                 if (d != null) {
-                    if (gaSeen == null) gaSeen = d.second   // ilkinji okalyş — öňki gezekden galan köne jogap görkezilmeýär
+                    if (gaSeen == null) gaSeen = d.second   // öňünden okalyp bilinmedi — bu okalyş esas bolýar
                     else if (d.second != gaSeen) {
                         gaSeen = d.second; gaWait.updateAndGet { maxOf(0, it - 1) }
                         dec(d.first)?.let { runCatching { JSONObject(it) }.getOrNull() }?.takeIf { it.optString("k") == "adm" }?.let { admIn(c, it) }
                     }
-                } else if (gaSeen == null) gaSeen = ""   // resminama entek ýok
-                if (gaWait.get() > 0) runCatching { Thread.sleep(2000L) }
+                } else if (gaSeen == null && Gc.lastCode == 404) gaSeen = ""   // resminama entek ýok (okalmadyk däl)
             }
         } finally { gaRun.set(false) }
     }
