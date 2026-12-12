@@ -333,8 +333,11 @@ html.lite .snow::after{display:none}
 .nyb,.mub{width:36px;height:36px;border-radius:18px;border:1.5px solid rgba(224,176,74,.75);background:rgba(6,16,11,.72);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;font-size:18px;line-height:1}
 .nyb.ny-off{opacity:.55;filter:grayscale(1)}
 .mub svg{display:block}.mub.mu-on svg{animation:spin 3.2s linear infinite}.mub.mu-off{opacity:.55}
-html.ny .avw::after,html.ny .nyhat::after{content:'';position:absolute;left:-7px;top:-13px;width:30px;height:24px;background:url(img/ny_hat.svg) center/contain no-repeat;transform:rotate(-20deg);pointer-events:none;z-index:3}
-html.ny .nyhat-b::after{left:-10px;top:-30px;width:78px;height:62px;transform:rotate(-18deg)}
+/* 12.12.2026: aýdym düwmesi açma-ýapma (switch) görnüşinde — uzyn, dönýän plastinka düwmejik: açyk — sagda we dönýär, ýapyk — çepde (eýesiniň islegi) */
+.nyctl .mub{width:64px;justify-content:flex-start;padding:0 4px;box-sizing:border-box;transition:background-color .25s,border-color .25s}.nyctl .mub svg{margin-left:0;transition:margin-left .25s ease}.nyctl .mub.mu-on{background:rgba(224,176,74,.28)}.nyctl .mub.mu-on svg{margin-left:28px}.nyctl .mub.mu-off{opacity:.7;border-color:rgba(255,255,255,.35)}
+/* 12.12.2026: şapka çarçuwanyň AŞAGYNDA (z-index 1 < .avfr 2) we adamyň kellesinde — öň çarçuwanyň ýokarsyny (arslan kellesini) ýapýardy (eýesiniň islegi) */
+html.ny .avw::after,html.ny .nyhat::after{content:'';position:absolute;left:-2px;top:-9px;width:22px;height:18px;background:url(img/ny_hat.svg) center/contain no-repeat;transform:rotate(-22deg);pointer-events:none;z-index:1}
+html.ny .nyhat-b::after{left:4px;top:-14px;width:62px;height:50px;transform:rotate(-20deg)}
 /* 1.47.94: Ýeni ýyl derejeleri 16–20 (garly, buzly) — 15-iň effektleri + buz reňkleri */
 .rk.t16 .rk-au,.rk.t17 .rk-au,.rk.t18 .rk-au,.rk.t19 .rk-au,.rk.t20 .rk-au{background:conic-gradient(from 0deg,#BFEFFF,#FFFFFF,#7FD8FF,#E8FBFF,#9BE7FF,#BFEFFF)!important}
 .rkp16 .rkpn,.rkp17 .rkpn,.rkp18 .rkpn,.rkp19 .rkpn,.rkp20 .rkpn,.nm16,.nm17,.nm18,.nm19,.nm20{background-image:linear-gradient(90deg,#9BE7FF,#fff,#BFD8FF,#7FD8FF,#9BE7FF)!important}

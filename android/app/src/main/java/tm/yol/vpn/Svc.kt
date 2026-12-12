@@ -81,7 +81,7 @@ object State {
     fun allowed(ctx: Context?, s: Server): Boolean = ctx == null || (Sub.free.isEmpty() && Sub.pkeys == null) || Lic.prem(ctx) || s.hp in Sub.free   // 1.47: täze bot (#tvkp bar) — mugt sanaw boş bolsa hem Premium serwerler açylmaýar
     private fun cands(): List<Server> {
         val c = app
-        if (c != null && pubg(c)) return Sub.list.filter { it.game && allowed(c, it) && !bad(it) && !noUdp(it) }   // 1.47: PUBG düwmesi; 1.47.32: barlagdan geçmedik / Russiýa däl — ýok
+        if (c != null && pubg(c)) return Sub.list.filter { it.game && allowed(c, it) && !bad(it) && !noUdp(it) }.let { g -> if (Lic.prem(c) && Sub.free.isNotEmpty()) g.filter { it.hp !in Sub.free }.ifEmpty { g } else g }   // 12.12.2026: Premium-ly telefonda PUBG — diňe Premium abunasynyň kodlary (kanal kodlary däl; ýok bolsa öňküsi ýaly)   // 1.47: PUBG düwmesi; 1.47.32: barlagdan geçmedik / Russiýa däl — ýok
         val base = Sub.list.filter { !ruOf(it) && allowed(c, it) && !bad(it) }   // 1.47.42: «Awtomatik» — PUBG serwerleri hem (Russiýa däl bolsa); Russiýa diňe PUBG bölüminde
         if (c == null || Sub.free.isEmpty() || !Lic.prem(c)) return base
         if (autoBoth(c)) return base   // 1.47.9: Auto — ikisinden iň gowy ms

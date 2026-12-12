@@ -19,6 +19,29 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**68. Kullanıcı notları (12.12 öğleden sonra): AI adı, resmi dil, şapka, müzik düğmesi, Premium PUBG listesi** (`subbot.py`, `app.js`, `main.dc.html`, `Svc.kt`)
+- Kullanıcıdan gelen bilgi: 16–20 rütbe hediyeleri olduğu gibi kalsın. En yüksek online ~150. Bildirimler VPN kapalıyken de geliyor (internet açıkken),
+  yani FCM TM'de VPN'siz çalışıyor (Firebase planı için). AI şimdilik kapalı; yarın fiji dışa aktarması gelene ve bütün sorunlar bitene kadar yayın yok.
+- AI adı «TurkmenVPN» görünüyordu: `GAI_NAME` sabitti. → `GAI_NAME = "Mergen"` (chat mesajlarının adı, `#tvrole`, profil `p/<AI>`).
+  APP_AI_RULES'taki «TurkmenVPN» anışları Mergen'e çevrildi.
+- AI fazla resmi / uzun konuşuyordu: GAI_RULES'ta çelişkili satırlar vardı («Sen TurkmenVPN … adminisiň ✨», «adyny ýa-da SIZ ulan», «1–2 sözlem iň köp 3»,
+  sorulunca «Men admin kömekçisi, awtomatik» de). Düzeltildi: «siz» yok, herkese «sen»; çoğunlukla 2–8 söz, en çok 2 kısa cümle; kendinden «AI/bot/kömekçi»
+  diye söz etmez (çok ciddi ve ısrarla sorulursa yalan söylemez, kısa «awtomatik jogap berýän admin hasaby» der — bu kısım bilerek korundu);
+  FAKTLAR bölümünün resmi dili kopyalanmaz. Premium cevabı örneği de sen-diliyle yazıldı.
+- «Eski AI'ın yazdıklarını yazıyor»: AI'a giden son 30 mesajlık bağlamda eski (resmi) AI mesajları vardı, model onları taklit ediyordu.
+  → `GAI_SINCE`: bot açılmadan önceki AI mesajları bağlama girmez; AI'ın kendi mesajları bağlamda «Mergen» adıyla görünür.
+- Şapka çerçevenin başını (aslan başı vb.) kapatıyordu: `ny_hat` artık çerçevenin ALTINDA (z-index 1 < `.avfr` 2) ve kişinin başında
+  (büyük profil: 62×50, küçük: 22×18). Playwright ile f14 / f10 çerçeveleri ve çerçevesiz avatar kontrol edildi.
+- Müzik düğmesi: açma-kapama (switch) gibi uzun (64 px); dönen plak düğmeciği kaldı — açık: sağda ve dönüyor, kapalı: solda. Ekran görüntüsüyle kontrol edildi.
+- Premium PUBG: Premium sekmesinin PUBG bölümünde artık sadece Premium aboneliğinin kodları var; kanal kodları (`#tvboth`, PUBG olsa da) normal Premium
+  listesinde (🎮 rozeti olmadan). Free sekmesi değişmedi. Premium'lu telefonda PUBG düğmesi de önce sadece abonelik kodlarını kullanır
+  (`State.cands`; hiç yoksa eskisi gibi hepsi).
+- Premium'daki kanal kodlarında ms yok: kod okundu, gösterimde hata bulunmadı. ms aynı anahtarla tutuluyor, iki sekmede de aynı değer görünür.
+  Ekrandaki «TCP: serwere birikip bolmady» = sunucuya TM'den hiç bağlanılamadı (kod ölü). Hata yazısı olmayan «…» = ölçüm süresi içinde sonuç gelmedi.
+  Kesin sebep için yeni sürümde botta `/olcum` çıktısı gerekiyor. Ölçüm gruplaması (`MeasureOrderTest.bothCodesWithPremium`) değiştirilmedi.
+- Açık soru: «Ayaz baba ismi olmamış». 20. rütbenin adı zaten «Aýaz baba» (tk) / «Дед Мороз» / «Ayaz Baba»; ne kastedildiği kullanıcıya soruldu.
+- Doğrulama: `py_compile` OK, `node --check app.js` OK, `:app:testDebugUnitTest` 96 test, 0 hata. APK derlenmedi (kullanıcı henüz yayınlamıyor).
+
 **67. Global chat AI: Telegram grubundan (fiji) yazış tarzı — kalıcı** (`subbot.py`)
 - Kullanıcı web.telegram.org sayfasını MHTML olarak kaydedip gönderdi; sayfada yüklü 78 mesaj çıkarıldı (isimler alınmadı).
 - Tarz özeti kodda sabit: `GAI_STYLE_TG` (çok kısa 1–4 kelime, noktalama / büyük harf yok, Türkmen harfsiz Latin ý→y ň→n ş→s ç→c ä→a ö→o ü→u,

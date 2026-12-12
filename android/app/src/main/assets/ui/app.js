@@ -968,8 +968,10 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
           return o; };
         // 1.46.2: Free — diňe mugtlar; Premium / PUBG — diňe Premium-lar (mugt serwerler gaýtalanmaýar)
         const inTab = (q, premTab) => !PF || (premTab ? !(q.v && q.v.free) || !!(q.v && q.v.both) : !!(q.v && q.v.free));   // 1.47.2: kanal kodlary iki bölümde hem
-        if (Array.isArray(r.srvList)) r.srvList = tab === 'pubg' ? [] : r.srvList.map((x, j) => ({ x, v: ng[j] })).filter((q) => inTab(q, tab === 'prem')).map((q) => mark(q.x, q.v, tab === 'prem'));
-        if (Array.isArray(r.gList)) r.gList = r.gList.map((x, j) => ({ x, v: gg[j] })).filter((q) => inTab(q, tab !== 'free')).map((q) => mark(q.x, q.v, tab !== 'free'));
+        // 12.12.2026 (eýesiniň islegi): Premium-yň PUBG bölüminde DIŇE Premium abunasynyň kodlary; kanal kodlary (both) PUBG bolsa-da adaty Premium sanawynda
+        const chG = tab === 'prem' && Array.isArray(r.gList) ? r.gList.map((x, j) => ({ x, v: gg[j] })).filter((q) => PF && q.v && q.v.free && q.v.both).map((q) => ({ x: Object.assign({}, q.x, { game: false }), v: q.v })) : [];
+        if (Array.isArray(r.srvList)) r.srvList = tab === 'pubg' ? [] : r.srvList.map((x, j) => ({ x, v: ng[j] })).filter((q) => inTab(q, tab === 'prem')).concat(chG).map((q) => mark(q.x, q.v, tab === 'prem'));
+        if (Array.isArray(r.gList)) r.gList = r.gList.map((x, j) => ({ x, v: gg[j] })).filter((q) => tab === 'free' ? inTab(q, false) : (!PF || !(q.v && q.v.free))).map((q) => mark(q.x, q.v, tab !== 'free'));
         { const msv = (o) => { const n = parseInt(o && o.ms, 10); return n > 0 ? n : 1e9; };   // 1.47.32: iň gowy ms ýokarda (n/a — aşakda)
           if (Array.isArray(r.srvList)) r.srvList.sort((p1, p2) => msv(p1) - msv(p2));
           if (Array.isArray(r.gList)) r.gList.sort((p1, p2) => (p1.nu ? 1e10 : 0) + msv(p1) - (p2.nu ? 1e10 : 0) - msv(p2)); }   // 1.47.44: UDP ýok — PUBG-da aşakda
