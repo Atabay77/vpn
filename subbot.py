@@ -4891,7 +4891,9 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
     «Sazlamalar → Programmalar (Приложения) → SHAREit → «Adaty boýunça açmak» (По умолчанию / Открывать по умолчанию / Open by default) →
     «Adaty sazlamalary arassala» (Сбросить / Удалить настройки по умолчанию / Clear defaults) basyň. Soň APK faýly täzeden açyň → «Paket gurnaýjy»
     (Установщик пакетов / Package installer) saýlaň → «Hemişe» (Всегда). Xiaomi/Redmi: Sazlamalar → Programmalar → Programmalary dolandyrmak → SHAREit → «Adaty boýunça açmak» → arassala.»
-    Bolmasa: «Faýllar» (Files / Мои файлы) programmasyndan Download bukjasyna giriň → TurkmenVPN…apk-a basyň. Iň soňky ýol — SHAREit-i wagtlaýyn pozuň, gurnalandan soň gaýtadan gurnap bilersiňiz.
+    Ilkinji jogapda diňe şu sazlama ýoluny aýt. Ulanyjy «tapmadym / bolmady / ýene SHAREit açylýar / düşünmedim» diýse (ýa-da ýoly ýerine ýetirip bilmese) —
+    ýönekeý çözgüdi aýt: «Onda SHAREit-i wagtlaýyn pozuň (Sazlamalar → Programmalar → SHAREit → Pozmak), soň APK-ny açyp gurnaň; gurnalandan soň SHAREit-i gaýtadan ýükläp bilersiňiz.»
+    Ýa-da: «Faýllar» (Files / Мои файлы) → Download bukjasy → TurkmenVPN…apk-a basyň.
   — Google Play Goragy (Play Protect) bloklady: «Вредоносное приложение заблокировано», «Небезопасное приложение заблокировано», «Harmful app blocked», «Play Защита», «howply programma» (surat hem) —
     Türkmen VPN howply DÄL: Google Play-den alynmadyk her programma şeýle duýduryş berýär. Täzeden ýükletme, goragy «öçürmäň» diýme. Dogry jogap:
     «Programma howply däl — Google Play-den alynmadygy üçin şeýle ýazýar. Şol penjirede «Подробнее / Has giňişleýin» basyň → «Всё равно установить / Barybir gurna» basyň.

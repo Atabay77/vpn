@@ -19,6 +19,11 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**80. AI: SHAREit — anlaşılmazsa sil (sıra netleşti)**
+- Kullanıcı sordu: AI, SHAREit ayar yolunu anlatamazsa silmesini söylüyor mu? Önceki metinde «son çare: sil» vardı ama koşulsuzdu
+  (AI hepsini tek mesajda söyleyebilirdi). Şimdi: ilk cevapta sadece ayar yolu; kullanıcı «tapmadym / bolmady / ýene SHAREit / düşünmedim»
+  derse → SHAREit'i geçici sil (Sazlamalar → Programmalar → SHAREit → Pozmak), APK'yı kur, sonra SHAREit'i geri yükleyebilir; ya da Files → Download.
+
 **79. Susturma notu adam yazmış gibi (bot şablonu kaldırıldı)**
 - Kullanıcı: Mergen'in «🔇 CosmicHawk_979 — Global chatda 2 sagat ýazyp bilmez. Sebäbi: sögünç» notu bot şablonu gibi — «ele veriyor herşeyi».
 - `app_gm_notice` artık `gm_say(nick, key)`: sebebe göre doğal cümle (`GM_SAY` + 4 rastgele kalıp `GM_SAY_T`; AI'nın kendi sebebi
