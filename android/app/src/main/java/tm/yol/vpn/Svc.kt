@@ -506,6 +506,8 @@ class Svc : VpnService() {
             if (want && Lic.banned(this@Svc)) { stop(); return }   // 1.47.21: birikip durka gadagan edildi — derrew kesilýär
             // 1 sagat dolunca (key yoksa) VPN durur; kullanıcı elle yeniden başlatır
             if (want && State.now == State.ON && Lic.left(this@Svc) == 0L) { stop(); expired(); return }
+            // 1.47.94: synag Premium gutardy — birikme derrew kesilýär (öň mugt serwere geçip / Premium serwerde açyk galýardy)
+            if (want && (State.now == State.ON || State.now == State.WAIT) && Lic.trialOver(this@Svc) && !Lic.prem(this@Svc)) { Lic.trialDone(this@Svc); stop(); expired(true); return }
             // 1.46.8: awtomatik saýlawda bagly serwer jogap bermeýär — 25 sn soň sanaw derrew täzelenýär we işleýän serwere geçilýär
             if (AUTO_SWITCH && want && State.now == State.ON && State.dead && State.selected(this@Svc) == null && deadAt > 0 && now0 - deadAt > 25_000 && now0 - movedAt > 90_000) {   // 1.47.9: öçürildi (eýesiniň islegi)
                 movedAt = now0
@@ -638,6 +640,7 @@ class Svc : VpnService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == STOP) { stop(); return START_NOT_STICKY }
         if (Lic.banned(this)) { stop(); return START_NOT_STICKY }   // 1.47.21: gadagan — VPN asla açylmaýar (Tile / awtomatik hem)
+        if (State.now != State.ON && Lic.trialOver(this)) Lic.trialDone(this)   // 1.47.94: gutaran synag açary — täze birikme mugt
         foreground()
         val reconnect = State.now == State.ON && Lic.start(this) > 0   // sunucu değiştirmek süreyi sıfırlamaz
         if (!reconnect) Lic.setStart(this, 0)
@@ -651,6 +654,7 @@ class Svc : VpnService() {
 
     private fun start(g: Int) = synchronized(lock) {
         if (!want || g != gen) return
+        val tStart = System.currentTimeMillis()
         try {
             // 1.47: birikme bar (serwer çalşylýar) — täze serwer tapylýança köne birikme kesilmeýär; tapylmasa şol galýar
             val keep = State.now == State.ON && core != null && State.active?.let { a -> State.allowed(this, a) && Sub.list.any { it.hp == a.hp } } == true
@@ -662,8 +666,8 @@ class Svc : VpnService() {
             // 1.47.81: elle saýlanan Premium serwer hem — derrew (öň abuna täzelenmesine 5 sn garaşýardy)
             // 1.47.86: Free hem — sanaw soňky 10 minutda täzelenen bolsa garaşylmaýar (açylyşda täzelenýär; bot 30 minutda bir ýazýar)
             val age = System.currentTimeMillis() - Sub.okAt
-            val quick = Sub.list.isNotEmpty() && (age < 10 * 60_000L || Lic.prem(this) && age < 30 * 60_000L &&   // sanaw täze bolsa
-                ((!State.pubg(this) && State.selKey(this).let { it == "auto:p" || it == "auto:b" }) || State.selected(this)?.let { it.hp !in Sub.free } == true))
+            val quick = Sub.list.isNotEmpty() && (age < 10 * 60_000L || age < 30 * 60_000L && (!Lic.prem(this) ||   // sanaw täze bolsa; 1.47.94: Free hem 30 minut (3–5 sn)
+                ((!State.pubg(this) && State.selKey(this).let { it == "auto:p" || it == "auto:b" }) || State.selected(this)?.let { it.hp !in Sub.free } == true)))
             if (!quick) th.join(5000)
             val slow = th.isAlive
             if (Sub.list.isEmpty()) Sub.load(this)
@@ -684,6 +688,9 @@ class Svc : VpnService() {
                 sel ?: State.bestFb(this) ?: if (keep) return else throw IllegalStateException("ping yok")
             } finally { Pinger.urgentOff() }
             val tSel = System.currentTimeMillis() - t0s
+            // 1.47.94: Free birikme 3–5 sn (Premium derrew) — eýesiniň islegi
+            if (!keep && !Lic.prem(this)) { val until = tStart + 3000 + java.security.SecureRandom().nextInt(2001)
+                while (System.currentTimeMillis() < until) { if (!want || g != gen) return; Thread.sleep(100) } }
             if (keep) stopLoop()
             State.noPing = false; State.noNet = false; State.ms = 0; State.dead = false; bad = 0
             if (sel != null) State.ms = State.pings[sel.key]?.takeIf { it > 0 && System.currentTimeMillis() - State.pingAt < 5 * 60_000 } ?: State.crowdOf(sel) ?: 0L   // 1.47.81: ýok bolsa ortaça ms
@@ -811,12 +818,14 @@ class Svc : VpnService() {
     }
 
     /** 1 sagat dolunca: VPN neden kapandı, kullanıcı bilsin. */
-    private fun expired() = runCatching {
+    private fun expired(trial: Boolean = false) = runCatching {
         val nm = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel("e", "VPN", NotificationManager.IMPORTANCE_DEFAULT))
         val open = PendingIntent.getActivity(this, 4, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val nb = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, "e") else Notification.Builder(this)
-        val txt = t("Mugt wagt doldy, VPN öçdi. Dowam etmek üçin täzeden birikiň ýa-da açar alyň.", "Бесплатное время истекло, VPN отключён. Подключитесь снова или купите ключ.",
+        val txt = if (trial) t("Synag Premium gutardy, VPN öçdi. Mugt serwere täzeden birikiň ýa-da Premium alyň.", "Пробный Premium закончился, VPN отключён. Подключитесь к бесплатному серверу или купите Premium.",
+            "Deneme Premium bitti, VPN kapandı. Ücretsiz sunucuya yeniden bağlanın ya da Premium alın.")
+            else t("Mugt wagt doldy, VPN öçdi. Dowam etmek üçin täzeden birikiň ýa-da açar alyň.", "Бесплатное время истекло, VPN отключён. Подключитесь снова или купите ключ.",
             "Ücretsiz süre doldu, VPN kapandı. Yeniden bağlanın ya da anahtar alın.")
         nm.notify(3, nb.setSmallIcon(R.drawable.ic_notif).setContentTitle(getString(R.string.app_name)).setContentText(txt)
             .setStyle(Notification.BigTextStyle().bigText(txt)).setContentIntent(open).setAutoCancel(true).build())

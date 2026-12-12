@@ -4656,7 +4656,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - 1.47.89: Hususy habarlar köne görnüşde — opak (doly reňkli) gutular, fon suraty we ýarym-aýna ýok: käbir telefonlarda garşy tarapyň habarlary, ady, ýazmak setiri ýitýärdi — düzedildi. «Ekrany CPU bilen çyz» düwmesi AÝRYLDY (programmany aşa kasdyrýardy; öň açan bolsaňyz hem özi öçýär) — ony maslahat berme. Programma / VPN doňýan, hususy habarlary ýa-da gutulary ýitýän / bölekleýin çyzylýan bolsa: täze wersiýany da.gd/tmvpn2 salgysyndan ýükläň.
 - 1.47.88: (köne) CPU çyzgysyna ýeňil görnüş — 1.47.89-da düwme aýryldy.
 - 1.47.87: «Awtomatik» Free indi hökman barlanan serwere birikýär (köp ulanylýan kodlar ilki synanylýar). Öň programma açylandan soň fonda serwerler barlanýarka basylsa barlagsyz serwere birikip, hiç zat açylmaýan ýagdaý bolýardy — düzedildi.
-- 1.47.86: Free serwere birikmek çaltlandy — adatça 10–15 sekunt (öň 30 sekunt – 1 minut): birikmezden öň serwer ýene barlanýar (ping, DNS, 5 sekuntlyk ýükleme tizligi), ýöne 500 KB-a garaşylmaýar. Barlagdan geçmedik Free serwere öňküsi ýaly birikilmeýär (indiki serwer synanylýar — onda birneme uzak bolup biler).
+- Free serwere birikmek çaltlandy — adatça 3–5 sekunt (serwer soňky minutlarda barlanmadyk bolsa birneme köpräk; öň 30 sekunt – 1 minut): birikmezden öň serwer ýene barlanýar (ping, DNS, 5 sekuntlyk ýükleme tizligi), ýöne 500 KB-a garaşylmaýar. Barlagdan geçmedik Free serwere öňküsi ýaly birikilmeýär (indiki serwer synanylýar — onda birneme uzak bolup biler).
 - 1.47.85: Premium serwerleriň ms-i öňki ölçeglerden derrew görünýär (öz ölçegine garaşmaýar). (Şol wersiýadaky «Ekrany CPU bilen çyz» 1.47.89-da aýryldy.)
 - 1.47.84: Hususy habar sahypasy käbir telefonlarda bölekleýin çyzylýardy (ady, habarlar, ýazmak setiri ýok) — düzedildi; profillerde wersiýa has ygtybarly görünýär; Global chatda AI garaşman (birnäçe sekuntda) jogap berýär.
 - 1.47.83: Her ulanyjynyň profilinde ulanýan wersiýasy görünýär (hemmeler biri-biriniňkini görýär) — köne wersiýaly bolsa täze wersiýany da.gd/tmvpn2-den guruň.
@@ -4699,12 +4699,17 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Surat: Global chatda, hususy habarda we «Admine ýaz»-da birnäçe suraty (iň köp 10) birden saýlap iberip bolýar. Adamlaryň profil suratlary chatda özi görünýär.
 - Birikenden soň programma serweri barlaýar (birikende we 10 minutda bir kiçi ýükleme synagy). Birikip durka başga serwere ÖZI GEÇMEÝÄR. Serwer işlemese — Serwerler bölüminden başga serwer saýlaň ýa-da «Awtomatik» basyň (indiki birikmede işlemeýän serwer saýlanmaýar).
 - Zorunlu täzelenme açyk wagty köne wersiýada serwer görünmeýär («0 serwer», «serwer ýok», «Kodlar täzelenýär») — ULANYJY HAKDA-daky wersiýa iň täzeden köne bolsa: täze wersiýany gurnaň (programmanyň içinde «Hawa» ýa-da brauzerde da.gd/tmvpn2).
-- «ms görünýär, birikdi, ýöne hiç zat açylmaýar» / «VPN işleýär, ýöne hiç zat açylanok» (YouTube, saýtlar açylmaýar): ILKI şuny aýt (eýesiniň islegi, 7.12.2026): «VPN-i öçürip täzeden açyň — «Awtomatik» režimde (baş sahypada «⚡ Auto» ýa-da Serwerler → «Awtomatik»)»; elle saýlanan serwerde bolsa — ilki «Awtomatik» saýlasyn. Sebäbi: käbir serwerlerde Türkmen interneti uly maglumaty saklaýar — ping geçýär, sahypa açylmaýar; «Awtomatik» işleýän serweri özi tapýar (1.47.90-dan şol serwere gaýtadan birikmeýär — başga serwere geçýär). 1.47.50-den başlap «Awtomatik» birikmezden öň serweriň maglumat geçirýändigini barlaýar we şeýle serwere birikmeýär; köp telefonda maglumat geçirmedik serwer sanawdan özi aýrylýar. 1.47.51-de bu barlag has berk boldy (her birikmeden öň täzeden); 1.47.86-dan barlag gysga (5 sekuntlyk ýükleme) — Free serwere birikmek adatça 10–15 sekunt alýar, bu adaty ýagdaý.
+- «ms görünýär, birikdi, ýöne hiç zat açylmaýar» / «VPN işleýär, ýöne hiç zat açylanok» (YouTube, saýtlar açylmaýar): ILKI şuny aýt (eýesiniň islegi, 7.12.2026): «VPN-i öçürip täzeden açyň — «Awtomatik» režimde (baş sahypada «⚡ Auto» ýa-da Serwerler → «Awtomatik»)»; elle saýlanan serwerde bolsa — ilki «Awtomatik» saýlasyn. Sebäbi: käbir serwerlerde Türkmen interneti uly maglumaty saklaýar — ping geçýär, sahypa açylmaýar; «Awtomatik» işleýän serweri özi tapýar (1.47.90-dan şol serwere gaýtadan birikmeýär — başga serwere geçýär). 1.47.50-den başlap «Awtomatik» birikmezden öň serweriň maglumat geçirýändigini barlaýar we şeýle serwere birikmeýär; köp telefonda maglumat geçirmedik serwer sanawdan özi aýrylýar. 1.47.51-de bu barlag has berk boldy (her birikmeden öň täzeden); 1.47.86-dan barlag gysga (5 sekuntlyk ýükleme) — Free serwere birikmek adatça 3–5 sekunt (käwagt birneme köpräk) alýar, bu adaty ýagdaý.
 - «Serwer maglumat ýüklemedi — başga serwere geçilýär» diýip, işleýän serwerden hem özi başga serwere geçýär / serwerler «ýükleme: 0 KB/s» bilen n/a bolýar — bu köne wersiýalaryň ýalňyşy (barlag faýly internetden aýryldy). 1.47.49-da düzedildi: iň täze wersiýany da.gd/tmvpn2-den ýükläň.
 - «Premium» bölüminde diňe Premium (VIP) serwerler bar. «👑 Premium» sahypasynda Premium alan ähli ulanyjylaryň profilleri görünýär.
 - Adynyň ýanynda gyzyl «⛔ BAN» — doly gadagan edilen ulanyjy; 👑 PREMIUM — Premium-ly ulanyjy.
 - Her ulanyjynyň @belgisi we TM-XXXXX ID-si profilde.
-- Derejeler: 15 dereje (Bürünç I … Rowaýat); bal ýygnadygyňça dereje ösýär.
+- Derejeler: 20 dereje (Bürünç I … Rowaýat, soňra 5 sany garly Ýeni ýyl derejesi: Gar ýyldyzy, Buz kristaly, Aýaz, Gyş şasy, Aýaz baba — iň ýokarylar); bal ýygnadygyňça dereje ösýär. 15–20-nji derejeleriň her biri +30 gün Premium sowgat berýär.
+- Ýeni ýyl tertibi: baş sahypada Ýeni ýyl arka fon suratlary (ertir / agşam / gijeki arça), ak gar ýagýar, profillerde Täze ýyl şlýapasy. Baş sahypanyň sagyndaky ❄️ düwmesi bilen öçürip / açyp bolýar (adaty açyk).
+- Aýdym: programma açylanda pes sesde (30%) aýdym çalýar (Ýeni ýyl tertibinde — Ýeni ýyl aýdymy). Baş sahypadaky aýlanýan plastinka (disk) nyşanyna basyp öçürip / açyp bolýar.
+- 20 minutlyk mugt synag Premium wagty gutaran badyna Premium serwerden özi aýrylýar (telefonyň sagadyny üýtgetmek kömek etmeýär) — Free serwere birikiň ýa-da Premium alyň.
+- Premium kodlar has güýçli — 1–2 sekuntda birikýär (Free — adatça 3–5 sekunt).
+- Arka fondan VPN açyk wagty programma açylanda indi doňmaýar / gara ekran bolmaýar. Sazlamalar → diag basylsa telefonyň senesi / wagty we serwer sany görünýär (goldaw üçin skrinşot).
 Jogaby diňe şu JSON görnüşinde ber: {"answer": "..."} — ýa-da jogap gerek däl habar üçin diňe {"react": "emoji"}."""
 
 def app_ai_rules_base(a):
@@ -4889,8 +4894,8 @@ def app_grant_days(dev, days, by):
     return kk
 
 # 1.19: derejeler — her işjeň gün 10 bal, her çagyrylan dost 50 bal; käbir derejede mugt gün
-APP_LVL = [0, 100, 300, 600, 1000, 1500, 2200, 3000, 4000, 5500, 7500, 10000, 14000, 20000, 30000]   # 1.47: 15 dereje (has kyn — köpüsi eýýäm iň ýokarda)
-APP_LVL_GIFT = {8: 3, 9: 5, 10: 7, 11: 7, 12: 7, 13: 7, 14: 7, 15: 30}   # 1.47: sowgat — Premium günler (açar sowgady aýryldy); iň ýokary — 1 aý
+APP_LVL = [0, 100, 300, 600, 1000, 1500, 2200, 3000, 4000, 5500, 7500, 10000, 14000, 20000, 30000, 40000, 55000, 75000, 100000, 140000]   # 1.47.94: +5 Ýeni ýyl derejesi (16–20)   # 1.47: 15 dereje (has kyn — köpüsi eýýäm iň ýokarda)
+APP_LVL_GIFT = {8: 3, 9: 5, 10: 7, 11: 7, 12: 7, 13: 7, 14: 7, 15: 30, 16: 30, 17: 30, 18: 30, 19: 30, 20: 30}   # 1.47: sowgat — Premium günler (açar sowgady aýryldy); iň ýokary — 1 aý
 def app_dev_prem(a, dev):
     """1.47: telefonyň häzir işleýän Premium açary barmy."""
     now_ = time.time()
@@ -5371,7 +5376,7 @@ async def app_on_msg(app, fid, o):
         ds_ = [str(x_) for x_ in (o.get("d") or []) if DEV_RE.match(str(x_))][:60]
         a_ = app_cfg(load_db()); dv_ = a_.get("devs") or {}
         out_ = {d_: app_lvl(app_xp(a_, d_)[0]) for d_ in ds_ if d_ in dv_}
-        if GAI_DEV in ds_: out_[GAI_DEV] = GAI_LV   # 1.47.46: AI-nyň derejesi (eýesiniň islegi)
+        if GAI_DEV in ds_: out_[GAI_DEV] = int(a_.get("gai_lv") or GAI_LV)   # 1.47.46: AI-nyň derejesi (eýesiniň islegi); 12.12.2026: profilden üýtgedilýär
         vv_ = {d_: str((dv_.get(d_) or {}).get("ver") or "")[:12] for d_ in ds_ if (dv_.get(d_) or {}).get("ver")}   # 1.47.83: ulanýan wersiýasy — profilde hemmelere (eýesiniň islegi)
         await asyncio.to_thread(app_send, dev, {"k": "lvs", "m": out_, "v": vv_})
     elif k == "kgift":   # 1.28: öz açaryňdan dostuňa (ID bilen) gün sowgat etmek
@@ -7136,7 +7141,13 @@ async def app_adm(app, dev, o):
             msg = f"xadd:{n_}"
         elif act == "xpgive" and f_:   # 1.21: eýesi ulanyja bal ýa-da dereje berýär (dost çagyryşy ýaly görünýär)
             dv = str(r.get("dev") or "")
-            if DEV_RE.match(dv) and dv in (a.get("devs") or {}):
+            try: lv_ai = int(r.get("lv") or 0)
+            except Exception: lv_ai = 0
+            if dv == GAI_DEV:   # 12.12.2026: AI-nyň profilinden dereje — öň «ulanyjy tapylmady» ýalňyşlygy admini panelden çykarýardy
+                if 1 <= lv_ai <= len(APP_LVL): app_mut(lambda x, v_=lv_ai: x.__setitem__("gai_lv", v_)); RUN["app_dirty"] = True
+                else: lv_ai = int(a.get("gai_lv") or GAI_LV)
+                msg = f"xp:{lv_ai}:{APP_LVL[lv_ai - 1]}:{dv}"
+            elif DEV_RE.match(dv) and dv in (a.get("devs") or {}):
                 xp0 = app_xp(a, dv)[0]
                 try: add_ = int(r.get("x") or 0)
                 except Exception: add_ = 0

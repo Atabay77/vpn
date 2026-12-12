@@ -161,12 +161,13 @@ open class Main : Activity() {
     }
 
     override fun onStart() {
-        super.onStart(); State.subs += listener; Msg.visible = true; Msg.kick(); onState()
+        super.onStart(); State.subs += listener; Msg.visible = true; Msg.kick(); onState(); backAt = android.os.SystemClock.elapsedRealtime()
+        Mus.ny = getSharedPreferences("p", 0).getBoolean("nyUi", true); Mus.start(this)   // 1.47.94: fon aýdymy
         h.removeCallbacks(tick); h.post(tick)
     }
 
     override fun onStop() {
-        State.subs -= listener; h.removeCallbacks(tick); Msg.visible = false; Msg.watchG = false
+        State.subs -= listener; h.removeCallbacks(tick); Msg.visible = false; Msg.watchG = false; Mus.stop()
         if (fromApp && State.now == State.WAIT) startService(Intent(this, Svc::class.java).setAction(Svc.STOP))   // bağlanırken çıkılırsa iptal
         fromApp = false
         super.onStop()
@@ -272,7 +273,7 @@ open class Main : Activity() {
                 .put("roles", JSONObject().apply { Sub.roles.forEach { (d, rn) -> put(d, JSONArray().put(rn.first).put(rn.second)) } })
                 .put("sct", JSONObject().apply { Sub.sct.forEach { (d, j) -> runCatching { put(d, JSONObject(j)) } } })   // 1.47.53
                 .put("uban", Lic.banned(c)).put("clone", Lic.clone(c)).put("lite", lite(c)).put("gpin", runCatching { JSONObject(Sub.pin) }.getOrNull() ?: JSONObject.NULL)
-                .put("nkb", Lic.bonus(c)).put("kson", Lic.kill(c))
+                .put("nkb", Lic.bonus(c)).put("kson", Lic.kill(c)).put("pp", JSONArray(Sub.pp)).put("ny", Sub.ny)
                 .put("tr", JSONObject().put("on", Sub.trOn).put("m", Sub.trMin).put("h", Sub.trH).put("at", maxOf((Sub.trUsed[Msg.dev(c).take(8)] ?: 0L) * 1000, Msg.trAt(c))))   // 1.47.57: synag Premium — soňky synag (ms)
                 .put("disg", runCatching { packageManager.getComponentEnabledSetting(android.content.ComponentName(c, "tm.yol.vpn.Calc")) == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED }.getOrDefault(false))
                 .put("adm", Msg.admPw(c) != null).put("admMe", Msg.admMe(c) ?: JSONObject()).toString()
@@ -352,6 +353,9 @@ open class Main : Activity() {
         @JavascriptInterface fun lang(l: String) { if (l in Lang.codes) Lang.set(this@Main, l) }
         @JavascriptInterface fun snd(on: Boolean) = Snd.setOn(this@Main, on)
         @JavascriptInterface fun tap() = Snd.play(this@Main, R.raw.tap, 0.4f)
+        @JavascriptInterface fun mus(on: Boolean) = ui { Mus.setOn(this@Main, on) }   // 1.47.94: fon aýdymy
+        @JavascriptInterface fun musOn(): Boolean = Mus.on(this@Main)
+        @JavascriptInterface fun musNy(ny: Boolean) = ui { if (Mus.ny != ny) { Mus.ny = ny; getSharedPreferences("p", 0).edit().putBoolean("nyUi", ny).apply(); Mus.stop(); Mus.start(this@Main) } }
         @JavascriptInterface fun refresh() = Thread {
             val ok = Sub.refresh(this@Main)
             State.pings.clear(); push(JSONObject().put("k", "srv").put("ok", ok).put("manual", true))
@@ -483,10 +487,12 @@ open class Main : Activity() {
             if (!silent && State.pings.values.none { it > 0 }) { val on = State.online(this); ui { info(if (on) noCodes() else noNet()) } }
         }.start()
     }
+    private var backAt = 0L
     @Volatile var srvPage = false   // 1.47.31: «Serwerler» sahypasy açyk — ping 30 sn-da bir özi täzelenýär
     private fun autoPing() {
         val now = System.currentTimeMillis()
         if (testing || State.warming() || Sub.list.isEmpty()) return
+        if (State.now == State.ON && android.os.SystemClock.elapsedRealtime() - backAt < 12_000L) return   // 1.47.94: fondan gaýdyp gelende ekran ilki açylsyn (ölçeg 12 sn soň)
         if (now - State.pingAt > (if (srvPage) 30_000L else 120_000L)) { measure(true); return }
         if (now - State.fullAt > 30 * 60_000L && now - fullTry > 5 * 60_000L && State.pings.values.any { it > 0 }) {   // 1.47.32: doly barlag 30 minutda bir — birikmezden öň bilinsin
             fullTry = now; testing = true

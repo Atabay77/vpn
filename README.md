@@ -19,6 +19,33 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**65. APK 1.47.94 — deneme kesme, S9+ «0 serwer», donma, admin panelinden atma, Yeni yıl modu, müzik, 20 rütbe, free 3–5 sn**
+- **Deneme süresi (madde 2):** `Lic.setTrial` deneme kodunu + bitişi hem `elapsedRealtime` hem duvar saatiyle kaydeder; `Lic.trialOver`
+  yeniden başlatma yoksa elapsedRealtime'a bakar (telefon saatini geri almak işe yaramaz). `Svc` tick'i: bağlıyken deneme bittiyse kodu siler,
+  VPN'i durdurur, «deneme bitti» bildirimi (3 dil). `Lic.exp()` bitmiş denemede null döner.
+- **S9+ «0 serwer» (madde 1):** `Sub.refresh` yedeği: liste boşsa tohum kaynakları ön VPS modunda da denenir (önce sadece `!Fs.vps()`).
+  Kök neden kesin değil → Sazlamalar → diag artık telefon tarihi/saati, sunucu sayısı, kaynak ve fsBase'i gösterir (kullanıcıdan ekran görüntüsü).
+- **Donma / siyah ekran (madde 3):** bağlanırken parçacık efekti (`.gul` animasyon + drop-shadow) kaldırıldı; arka plandan dönünce VPN açıkken
+  12 sn ölçüm yapılmaz (`Main.autoPing`); `take` kuyruğundaki aynı `srv` olayları tek çizime indirildi.
+- **AI rütbesini profilden değiştirince admin panelinden atma (madde 18):** uygulama — panel sadece gerçek giriş hatasında kapanır
+  (`Msg.admIn`, app.js adm `d.a !== 'get'`); bot — `xpgive` AI cihazında (`GAI_DEV`) `cfg.gai_lv`'yi değiştirir, hata dönmez.
+- **7 günlük sowgat (madde 4):** `giftno` cevabı kullanıcıya açık mesaj (erken ise kalan saat).
+- **Yeni yıl modu (madde 9, 20):** 3 fotoğraf (sabah / gün batımı / akşam ağaç) arka plan, beyaz yuvarlak kar (lite'ta tek katman),
+  profillerde Noel şapkası; ana sayfada ❄️ düğmesi (varsayılan açık, `LS nyOff`). Bot `#tvny` (/yeniyil) kapatınca kar/foto/şapka/müzik gider, rütbeler kalır.
+- **Müzik (madde 15):** `Mus.kt` (MediaPlayer, %30, döngü): uzun mp3 normal tema, kısa mp3 Yeni yıl; ana sayfada dönen plak simgesi — basınca durur/başlar
+  (pref `mus`). Uygulama arka plana gidince durur.
+- **20 rütbe (madde 19):** 16–20 Gar ýyldyzy, Buz kristaly, Aýaz, Gyş şasy, Aýaz baba (40000 / 55000 / 75000 / 100000 / 140000 bal), her biri +30 gün Premium,
+  «Buz çarçuwasy». Rozetler ElevenLabs (seedream 5.5) ile üretildi, arka plan yerelde isnet modeli ile silindi (Higgsfield kredisi bitmişti), 384 px webp.
+  Çerçeveler f16–f20 = f15'in buz renkli kopyası. CSS'te 15'e ait 17 kural 16–20'ye genişletildi. Bot `APP_LVL` / `APP_LVL_GIFT` 20'ye çıktı.
+  Ayrıca rütbe sayfasındaki eski hata: «Iň ýokary dereje» yazısı 10. seviyeden itibaren çıkıyordu → artık sadece son seviyede.
+- **Free 3–5 sn (madde 21, «premium gibi direkt değil ama 3-5 saniye»):** `Svc.start` Free'de abonelik yenilemesini 5 sn beklemez (liste 30 dk'dan yeni ise;
+  önce 10 dk) ve en az 3+rand(0..2) sn bekler. İndirme kontrolü (`freeOk`, 3 dk'da bir) korunur — sunucu yakın zamanda kontrol edilmediyse süre birkaç sn uzar
+  (kontrolü kaldırmak «ms var ama açılmıyor» sorununu geri getirir). AI kurallarındaki eski «10–15 sekunt» satırları düzeltildi. Premium özellik listesine «1–2 sekuntda birigýär».
+- **Premium fiyatları:** `#tvpp` (bot /indirim) → eski fiyat üstü çizili + % indirim; yıllık indirim yoksa eski = 12×aylık.
+- `APP_AI_RULES`: 20 rütbe, Yeni yıl modu / ❄️ / plak, deneme kesme, Free 3–5 sn, donma düzeltmesi, diag (sürüm numarası yazmadan).
+- Kontroller: `node --check app.js`, Playwright (Yeni yıl açık/kapalı, Premium fiyatları, rütbe sayfası 18. seviye — JS hatası yok), `py_compile subbot.py`,
+  `:app:testReleaseUnitTest` + `assembleRelease`.
+
 **64. Global chat AI karakteri «Mergen» + kurucu komutları + sessizlikte kendisi yazar** (`subbot.py`)
 - `GAI_RULES` başına KEŞP: adı Mergen, erkek, sakin, az ve öz konuşur, spor / futbol / spor salonu ilgisi; kişisel ayrıntıları kendisi
   uydurmaz / öne sürmez, şahsi soruya şakayla ya da soruyla cevap; hatasını kabul eder, kurucu düzeltirse uyar. «admin», «Mergen» diye çağrılınca cevap verir.

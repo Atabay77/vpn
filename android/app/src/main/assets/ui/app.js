@@ -150,15 +150,15 @@
   let LGM = [];   // ugradylan, entek serwerden gelmedik öz Global habarlarym   // ugradylan, entek serwerden gelmedik Global tepkiler
   const isCtl = (m) => !!(m.re || m.ty || m.rd || m.dl || m.ed || m.sty);   // tepki / ýazýar / okaldy — habar däl
   // 1.20: derejeler (bot bilen deň: APP_LVL, APP_LVL_GIFT)
-  const RK_L = [0, 100, 300, 600, 1000, 1500, 2200, 3000, 4000, 5500, 7500, 10000, 14000, 20000, 30000], RK_G = { 8: 3, 9: 5, 10: 7, 11: 7, 12: 7, 13: 7, 14: 7, 15: 30 };   // 1.47: 15 dereje; sowgat — Premium (açar däl)
+  const RK_L = [0, 100, 300, 600, 1000, 1500, 2200, 3000, 4000, 5500, 7500, 10000, 14000, 20000, 30000, 40000, 55000, 75000, 100000, 140000], RK_G = { 8: 3, 9: 5, 10: 7, 11: 7, 12: 7, 13: 7, 14: 7, 15: 30, 16: 30, 17: 30, 18: 30, 19: 30, 20: 30 };   // 1.47.94: +5 Ýeni ýyl derejesi (16–20)   // 1.47: 15 dereje; sowgat — Premium (açar däl)
   const RK_PK = { 2: ['pk_chat'], 3: ['pk_fr3'], 4: ['pk_fr4'], 5: ['pk_sh'], 6: ['pk_fr6', 'pk_tw'], 7: ['pk_nm7', 'pk_ry'], 8: ['g', 'pk_fr8', 'pk_em'], 9: ['g', 'pk_fr9', 'pk_nm9'], 10: ['g', 'pk_fr10', 'pk_au'],
-    11: ['g', 'pk_fr11', 'pk_nm11'], 12: ['g', 'pk_fr12', 'pk_nm11'], 13: ['g', 'pk_fr13', 'pk_nm11'], 14: ['g', 'pk_fr14', 'pk_nm11'], 15: ['g', 'pk_fr15', 'pk_nm11'] };
-  const rkT = (lv) => Math.max(1, Math.min(15, Math.floor(+lv) || 1));
+    11: ['g', 'pk_fr11', 'pk_nm11'], 12: ['g', 'pk_fr12', 'pk_nm11'], 13: ['g', 'pk_fr13', 'pk_nm11'], 14: ['g', 'pk_fr14', 'pk_nm11'], 15: ['g', 'pk_fr15', 'pk_nm11'], 16: ['g', 'pk_fr16'], 17: ['g', 'pk_fr16'], 18: ['g', 'pk_fr16'], 19: ['g', 'pk_fr16'], 20: ['g', 'pk_fr16'] };
+  const rkT = (lv) => Math.max(1, Math.min(20, Math.floor(+lv) || 1));
   const rkNm = (t) => (t >= 11 ? 'nm' + t : t >= 10 ? 'nm10' : t >= 9 ? 'nm9' : t >= 7 ? 'nm7' : '');   // chatdaky nik
   // 1.47: täze derejeleriň atlary we sowgat ýazgylary (Premium)
-  const RKX = { tk: { rk_n1: 'Bürünç I', rk_n2: 'Bürünç II', rk_n3: 'Bürünç III', rk_n4: 'Kümüş I', rk_n5: 'Kümüş II', rk_n6: 'Kümüş III', rk_n7: 'Altyn I', rk_n8: 'Altyn II', rk_n9: 'Altyn III', rk_n10: 'Platina', rk_n11: 'Almaz', rk_n12: 'Ussat', rk_n13: 'Beýik ussat', rk_n14: 'Çempion', rk_n15: 'Rowaýat', lv_how: 'Her gün programmany açsaňyz +10 bal (Premium — +20), her çagyran dostuňyz +50 bal. Sowgat Premium: 8-nji derejede +3 gün, 9-njy — +5 gün, 10–14-nji — +7 gün, 15-nji (iň ýokary) — +30 gün.', pk_gift: '+{d} gün Premium 👑', rk_upGift: 'Gutlaýarys! Sowgat: +{d} gün Premium 👑', pk_fr11: 'Täze çarçuwa', pk_fr12: 'Ýyldyrym çarçuwasy', pk_fr13: 'Ot çarçuwasy', pk_fr14: 'Gün çarçuwasy', pk_fr15: 'Ölmez çarçuwasy', pk_nm11: 'Ýalpyldaýan nik' },
-    ru: { rk_n1: 'Бронза I', rk_n2: 'Бронза II', rk_n3: 'Бронза III', rk_n4: 'Серебро I', rk_n5: 'Серебро II', rk_n6: 'Серебро III', rk_n7: 'Золото I', rk_n8: 'Золото II', rk_n9: 'Золото III', rk_n10: 'Платина', rk_n11: 'Алмаз', rk_n12: 'Мастер', rk_n13: 'Грандмастер', rk_n14: 'Чемпион', rk_n15: 'Легенда', lv_how: 'Каждый день в программе +10 очков (Premium — +20), каждый приглашённый друг +50. Подарок Premium: на 8 уровне +3 дня, на 9 — +5, на 10–14 — +7, на 15 (высший) — +30 дней.', pk_gift: '+{d} дн. Premium 👑', rk_upGift: 'Поздравляем! Подарок: +{d} дн. Premium 👑', pk_fr11: 'Новая рамка', pk_fr12: 'Рамка молнии', pk_fr13: 'Огненная рамка', pk_fr14: 'Солнечная рамка', pk_fr15: 'Рамка бессмертного', pk_nm11: 'Сияющий ник' },
-    tr: { rk_n1: 'Bronz I', rk_n2: 'Bronz II', rk_n3: 'Bronz III', rk_n4: 'Gümüş I', rk_n5: 'Gümüş II', rk_n6: 'Gümüş III', rk_n7: 'Altın I', rk_n8: 'Altın II', rk_n9: 'Altın III', rk_n10: 'Platin', rk_n11: 'Elmas', rk_n12: 'Usta', rk_n13: 'Büyük Usta', rk_n14: 'Şampiyon', rk_n15: 'Efsane', lv_how: 'Her gün programı açarsanız +10 puan (Premium — +20), her davet ettiğiniz arkadaş +50 puan. Premium hediye: 8. seviyede +3 gün, 9. — +5, 10–14. — +7, 15. (en yüksek) — +30 gün.', pk_gift: '+{d} gün Premium 👑', rk_upGift: 'Tebrikler! Hediye: +{d} gün Premium 👑', pk_fr11: 'Yeni çerçeve', pk_fr12: 'Yıldırım çerçevesi', pk_fr13: 'Ateş çerçevesi', pk_fr14: 'Güneş çerçevesi', pk_fr15: 'Ölümsüz çerçevesi', pk_nm11: 'Parlayan takma ad' } };
+  const RKX = { tk: { rk_n1: 'Bürünç I', rk_n2: 'Bürünç II', rk_n3: 'Bürünç III', rk_n4: 'Kümüş I', rk_n5: 'Kümüş II', rk_n6: 'Kümüş III', rk_n7: 'Altyn I', rk_n8: 'Altyn II', rk_n9: 'Altyn III', rk_n10: 'Platina', rk_n11: 'Almaz', rk_n12: 'Ussat', rk_n13: 'Beýik ussat', rk_n14: 'Çempion', rk_n15: 'Rowaýat', rk_n16: 'Gar ýyldyzy', rk_n17: 'Buz kristaly', rk_n18: 'Aýaz', rk_n19: 'Gyş şasy', rk_n20: 'Aýaz baba', pk_fr16: 'Buz çarçuwasy', lv_how: 'Her gün programmany açsaňyz +10 bal (Premium — +20), her çagyran dostuňyz +50 bal. Sowgat Premium: 8-nji derejede +3 gün, 9-njy — +5 gün, 10–14-nji — +7 gün, 15–20-nji (Ýeni ýyl derejeleri) — +30 gün.', pk_gift: '+{d} gün Premium 👑', rk_upGift: 'Gutlaýarys! Sowgat: +{d} gün Premium 👑', pk_fr11: 'Täze çarçuwa', pk_fr12: 'Ýyldyrym çarçuwasy', pk_fr13: 'Ot çarçuwasy', pk_fr14: 'Gün çarçuwasy', pk_fr15: 'Ölmez çarçuwasy', pk_nm11: 'Ýalpyldaýan nik' },
+    ru: { rk_n1: 'Бронза I', rk_n2: 'Бронза II', rk_n3: 'Бронза III', rk_n4: 'Серебро I', rk_n5: 'Серебро II', rk_n6: 'Серебро III', rk_n7: 'Золото I', rk_n8: 'Золото II', rk_n9: 'Золото III', rk_n10: 'Платина', rk_n11: 'Алмаз', rk_n12: 'Мастер', rk_n13: 'Грандмастер', rk_n14: 'Чемпион', rk_n15: 'Легенда', rk_n16: 'Снежная звезда', rk_n17: 'Ледяной кристалл', rk_n18: 'Мороз', rk_n19: 'Король зимы', rk_n20: 'Дед Мороз', pk_fr16: 'Ледяная рамка', lv_how: 'Каждый день в программе +10 очков (Premium — +20), каждый приглашённый друг +50. Подарок Premium: на 8 уровне +3 дня, на 9 — +5, на 10–14 — +7, на 15–20 (новогодние) — +30 дней.', pk_gift: '+{d} дн. Premium 👑', rk_upGift: 'Поздравляем! Подарок: +{d} дн. Premium 👑', pk_fr11: 'Новая рамка', pk_fr12: 'Рамка молнии', pk_fr13: 'Огненная рамка', pk_fr14: 'Солнечная рамка', pk_fr15: 'Рамка бессмертного', pk_nm11: 'Сияющий ник' },
+    tr: { rk_n1: 'Bronz I', rk_n2: 'Bronz II', rk_n3: 'Bronz III', rk_n4: 'Gümüş I', rk_n5: 'Gümüş II', rk_n6: 'Gümüş III', rk_n7: 'Altın I', rk_n8: 'Altın II', rk_n9: 'Altın III', rk_n10: 'Platin', rk_n11: 'Elmas', rk_n12: 'Usta', rk_n13: 'Büyük Usta', rk_n14: 'Şampiyon', rk_n15: 'Efsane', rk_n16: 'Kar yıldızı', rk_n17: 'Buz kristali', rk_n18: 'Ayaz', rk_n19: 'Kış kralı', rk_n20: 'Ayaz Baba', pk_fr16: 'Buz çerçevesi', lv_how: 'Her gün programı açarsanız +10 puan (Premium — +20), her davet ettiğiniz arkadaş +50 puan. Premium hediye: 8. seviyede +3 gün, 9. — +5, 10–14. — +7, 15–20. (yılbaşı seviyeleri) — +30 gün.', pk_gift: '+{d} gün Premium 👑', rk_upGift: 'Tebrikler! Hediye: +{d} gün Premium 👑', pk_fr11: 'Yeni çerçeve', pk_fr12: 'Yıldırım çerçevesi', pk_fr13: 'Ateş çerçevesi', pk_fr14: 'Güneş çerçevesi', pk_fr15: 'Ölümsüz çerçevesi', pk_nm11: 'Parlayan takma ad' } };
   const rkNc = (t) => rkNm(t) || 'rc' + t;   // derejäniň ady
   const rkPk = (t, tx) => (RK_PK[t] || []).map((k) => ({ t: k === 'g' ? '🎁 ' + tx.pk_gift.replace('{d}', String(RK_G[t])) : tx[k], c: k === 'g' ? 'pkg' : '' }));
   function rxAgg(rows) {
@@ -360,6 +360,17 @@
       const r = rv0.call(this), s = this.state, tx = r.tx, on = s.st === 'on', now = Date.now();
       Object.assign(tx, RKX[s.lang] || RKX.tk);
       if (r.phase && !document.documentElement.classList.contains('ph-' + r.phase)) { const de = document.documentElement; [...de.classList].filter((c) => c.indexOf('ph-') === 0).forEach((c) => de.classList.remove(c)); de.classList.add('ph-' + r.phase); }   // wagta görä tema (1.47.88: beýleki synplar — mysal lite — pozulmaýar)
+      { // 1.47.94: Ýeni ýyl tertibi (bot #tvny; ulanyjy ❄️ bilen öçürip bilýär — adaty açyk) we fon aýdymy
+        const nyOk = INFO.ny !== false, nyOn = nyOk && !LS.get('nyOff', false), de = document.documentElement, L5 = ({ ru: 1, tr: 2 })[s.lang] || 0;
+        if (de.classList.contains('ny') !== nyOn) de.classList.toggle('ny', nyOn);
+        if (window.__nyM !== nyOn) { window.__nyM = nyOn; try { NB.musNy(nyOn); } catch (e) {} }
+        r.nyOk = nyOk; r.snowOn = nyOn && r.isMain; r.nyCls = nyOn ? '' : 'ny-off'; r.nyAria = nyOn ? 'true' : 'false';
+        r.nyLbl = ['Ýeni ýyl tertibi', 'Новогодний режим', 'Yılbaşı modu'][L5];
+        r.nyTap = () => { LS.set('nyOff', nyOn); this.setState({ nyT: Date.now() }); };
+        if (window.__muOn === undefined) { try { window.__muOn = !!NB.musOn(); } catch (e) { window.__muOn = false; } }
+        r.muCls = window.__muOn ? 'mu-on' : 'mu-off'; r.muAria = window.__muOn ? 'true' : 'false'; r.muLbl = ['Aýdym', 'Музыка', 'Müzik'][L5];
+        r.muTap = () => { window.__muOn = !window.__muOn; try { NB.mus(window.__muOn); } catch (e) {} this.setState({ muT: Date.now() }); };
+      }
       if (INFO.ver) ['s_updS', 'i_ver'].forEach((k) => { tx[k] = String(tx[k]).replace(/1\.\d+(\.\d+)?/, INFO.ver); });
       const kexp = s.kexp; // -1 ýok, 0 çäksiz, >0 möhlet (sn)
       const keyLeft = kexp > 0 ? Math.max(0, kexp - now / 1000) : 0;
@@ -740,7 +751,7 @@
         r.rkT = String(t0); r.rkName = tx['rk_n' + t0]; r.rkNcls = rkNc(t0); r.rkAria = tx.p_rank + ': ' + r.rkName + ' · ' + t0;
         r.rkXpT = tx.rk_pts.replace('{x}', t0 < RK_L.length ? xp + ' / ' + nx : String(xp));
         r.rkHeroSub = tx.rk_lv.replace('{n}', String(t0)) + ' · ' + tx.rk_pts.replace('{x}', String(xp));
-        r.rkNext = t0 >= 10 ? tx.rk_max : tx.rk_left.replace('{n}', tx['rk_n' + (t0 + 1)]).replace('{x}', String(Math.max(0, nx - xp)));
+        r.rkNext = t0 >= RK_L.length ? tx.rk_max : tx.rk_left.replace('{n}', tx['rk_n' + (t0 + 1)]).replace('{x}', String(Math.max(0, nx - xp)));
         if (!L) r.lvBar = 0;
         r.goRank = () => { this._rkBack = this.state.page; this.setState({ page: 'rank', menu: false, fan: false }); };
         r.isRank = pg === 'rank'; if (r.isRank) r.pageTitle = tx.p_rank;
@@ -1002,9 +1013,13 @@
           { const mq_ = r.pbList.length >= 5;   // 1.47.46: profiller ýuwaşdan, soňsuz çepden saga süýşýär (basyp saklasaň durýar)
             r.pbMq = mq_ ? 'mq' : ''; r.pbList2 = mq_ ? r.pbList.concat(r.pbList.map((x) => Object.assign({}, x))) : r.pbList; r.pbDur = mq_ ? 'animation-duration:' + Math.max(12, r.pbList.length * 3) + 's' : ''; } }
         r.pshOn = !!s.psh; r.pshX = () => this.setState({ psh: false }); r.pshIsPrem = PR; r.pshHaveT = PR ? (pexp <= 0 ? tx.pr_unl : tx.pr_have.replace('{d}', dlT)) : '';
-        r.pFeat = [['🌍', tx.pr_f1], ['⏱', tx.pr_f2], ['🎮', tx.pr_f3], ['👑', tx.pr_f4]].map((q) => ({ i: q[0], t: q[1] }));
+        r.pFeat = [['⚡', (({ ru: 'Premium-коды намного мощнее — подключаются за 1–2 секунды', tr: 'Premium kodları çok daha güçlü — 1–2 saniyede bağlanır' })[s.lang] || 'Premium kodlar has güýçli — 1–2 sekuntda birigýär')], ['🌍', tx.pr_f1], ['⏱', tx.pr_f2], ['🎮', tx.pr_f3], ['👑', tx.pr_f4]].map((q) => ({ i: q[0], t: q[1] }));
         const WK = ({ ru: ['1 неделя', 'Попробуйте неделю'], tr: ['1 hafta', 'Bir hafta deneyin'] })[s.lang] || ['1 hepde', 'Bir hepde synap görüň'];   // 1.47: hepdelik Premium 50 TMT
-        r.pPlans = [{ k: 'w', t: WK[0], price: '50', note: WK[1] }, { k: 'm', t: tx.pr_m, price: '100', note: tx.pr_mN }, { k: 'y', t: tx.pr_y, price: '700', old: '1200', save: '−42%', badge: tx.pr_best, note: tx.pr_yN }]   // 12 × 100 = 1200 → 700 (hakyky tygşytlylyk)
+        // 1.47.94: bahalar botdan (#tvpp, /indirim) — arzanladyş bolsa köne baha üsti çyzylan
+        const PP = Array.isArray(INFO.pp) && INFO.pp.length === 6 ? INFO.pp : [50, 100, 700, 50, 100, 700],
+          ppOld = (i) => (PP[i] < PP[i + 3] ? PP[i + 3] : i === 2 && 12 * PP[4] > PP[2] ? 12 * PP[4] : 0),
+          ppQ = (i) => { const o = ppOld(i); return o ? { price: String(PP[i]), old: String(o), save: '−' + Math.round((1 - PP[i] / o) * 100) + '%' } : { price: String(PP[i]) }; };
+        r.pPlans = [Object.assign({ k: 'w', t: WK[0], note: WK[1] }, ppQ(0)), Object.assign({ k: 'm', t: tx.pr_m, note: tx.pr_mN }, ppQ(1)), Object.assign({ k: 'y', t: tx.pr_y, badge: tx.pr_best, note: String(tx.pr_yN).replace(/~\d+/, '~' + Math.round(PP[2] / 12)) }, ppQ(2))]
           .map((q) => Object.assign(q, { hasOld: !!q.old, hasBadge: !!q.badge, cls: (plan === q.k ? 'pplan-on' : '') + (q.k === 'y' ? ' pplan-y' : ''), p: plan === q.k ? 'true' : 'false', pick: () => this.setState({ pplan: q.k }) }));
         const RL = INFO.roles || {};
         // 1.47: diňe satyjylar (eýesi sanawda ýok; satyjy ýok bolsa — eýesi); her alyjy bir haýyş — gaýtadan basanda ilkinji satyja (DM)
@@ -1583,7 +1598,8 @@
     if (LS.get('hiDay') !== dayKey(Date.now())) { LS.set('hiDay', dayKey(Date.now())); NB.send(JSON.stringify({ k: 'hi', nick: C.meName })); }
     poll(C, true);
     setInterval(() => poll(C, false), 1000);
-    setInterval(() => { const evs = J(NB.take(), []); if (!evs.length) return; const up = {}; for (const e of evs) handle(C, e, up); C.setState(up); }, 350);
+    // 1.47.94: fondan gaýdyp gelende ýygnanan köp «srv» wakasy her gezek ähli serwerleri okaýardy (5–10 sn doňma) — bir partiýada bir gezek
+    setInterval(() => { const evs = J(NB.take(), []); if (!evs.length) return; const up = {}; let sv = false; for (const e of evs) { if (e.k === 'srv' && !e.manual) { if (sv) continue; sv = true; } handle(C, e, up); } C.setState(up); }, 350);
   };
 
   /** Günlük sowgat: her gün bir gezek; 7-nji gün bot 2 günlük açar berýär. */
@@ -1732,6 +1748,7 @@
       LS.set('ph', PH); up.gTick = (s.gTick || 0) + 1;
     } else if (e.k === 'diag') {
       const r = e.r || {}; up.diag = r.fs !== undefined ? (r.fs === 200 || r.fs === 404 ? 'dg_fs' : 'dg_bad') : r.tun === 200 ? 'dg_tun' : r.direct === 200 ? 'dg_dir' : 'dg_bad';
+      if (r.tm) { try { const d = new Date(r.tm * 1000), p2 = (x) => (x < 10 ? '0' : '') + x; NB.toast('🕒 ' + p2(d.getDate()) + '.' + p2(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ' · ' + (r.n || 0) + ' srv · ' + (r.src || '-') + (r.fsb ? ' · ' + String(r.fsb).replace(/^https?:\/\//, '') : '')); } catch (e2) {} }   // 1.47.94: S9+ derňewi
     } else if (e.k === 'g') {
       G = (e.list || []).sort((a, b) => a.time - b.time).slice(-400);
       LRX = LRX.filter((l) => Date.now() / 1000 - l.time < 90 && !G.some((g) => g.re === l.re && g.i === l.i && g.e === l.e && !!g.off === !!l.off));
@@ -1824,6 +1841,7 @@
         return;
       }
       const d = e.d || {}; A = d; INFO.admMe = d.me; INFO.adm = true; LS.set('admA', d);
+      if (d.err && d.a !== 'get') C.say('⚠️ ' + String(d.err).slice(0, 120));   // 1.47.94: iş ýalňyşlygy — panelden çykarylmaýar
       Object.keys(TKO).forEach((id) => { if (Date.now() - TKO[id].at > 120000) { delete TKO[id]; return; } const t0 = (A.tk || []).find((x) => String(x.id) === id); if (t0) t0.st = TKO[id].st; });   // 1.46.7: ýapan biletim köne maglumat bilen gaýtadan açylmasyn
       if (Array.isArray(d.alog)) up.alog = d.alog;   // 1.46.7
       if (d.uinfo && d.uinfo.dev) up.uInfo = d.uinfo;   // 1.47: ulanyjy maglumaty
@@ -1894,6 +1912,11 @@
         if (m.invites != null) up.invites = m.invites;
         C.party(m.why === 'gift' ? tx.gift_got : m.why === 'ref' ? tx.ref_got.replace('{d}', String(m.days || 1)) : m.why === 'week' ? tx.wk_won.replace('{p}', String(m.place || 1)).replace('{d}', String(m.days || 1))
           : m.why === 'kgift' ? tx.gf_got.replace('{n}', m.from || '?').replace('{d}', String(m.days || 1)) : tx.k_ext);
+      } else if (m.k === 'giftno') {   // 1.47.94: 7 günlük sowgat berilmedi — sebäbi görkezilýär (öň jogap ýokdy)
+        const L4 = ({ ru: 1, tr: 2 })[s.lang] || 0, hl = Math.max(1, Math.ceil((+m.left || 0) / 3600));
+        if (m.why === 'early') { LS.set('gift', { last: dayKey(Date.now()), streak: 6 }); up.streak = 6;
+          C.say('⏳ ' + ['Sowgat açary heniz ýok — ' + hl + ' sagatdan soň ýene «Al» basyň.', 'Ключ-подарок ещё не готов — нажмите снова через ' + hl + ' ч.', 'Hediye anahtarı henüz hazır değil — ' + hl + ' saat sonra tekrar basın.'][L4]); }
+        else C.say('⚠️ ' + ['Sowgat açary berilmedi: bu telefonda başga hasap ýa-da üýtgedilen programma bar.', 'Ключ-подарок не выдан: на этом телефоне другой аккаунт или изменённое приложение.', 'Hediye anahtarı verilmedi: bu telefonda başka hesap ya da değiştirilmiş uygulama var.'][L4]);
       } else if (m.k === 'migok') {   // 1.47: köne programmadan göçürildi — penjire «Geçirildi», özi birigýär
         C._mig = null; if (m.n) { C.meName = m.n; LS.set('nick', m.n); }
         if (s.migGate) { up.migStep = 2; setTimeout(() => { try { NB.connect(); } catch (e2) {} }, 600); }

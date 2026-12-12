@@ -49,10 +49,24 @@ object Lic {
     /** 1.44: Premium açary (satyn alnan / berlen) ýa-da sowgat (diňe wagt çägi ýok). */
     fun isPremKey(k: String) = Sub.pkeys?.contains(hash(k)) ?: true
 
+    /** 1.47.94: synag Premium — telefonyň sagadyna bagly däl (sene yza alnanda synag uzamaýar). */
+    fun setTrial(ctx: Context, k: String, min: Int, expW: Long) = p(ctx).edit().putString("trKey", norm(k))
+        .putLong("trGrEr", android.os.SystemClock.elapsedRealtime()).putLong("trEndEr", android.os.SystemClock.elapsedRealtime() + min * 60_000L).putLong("trEndW", expW).apply()
+    fun trialOver(ctx: Context): Boolean {
+        val k = saved(ctx) ?: return false
+        if (norm(k) != p(ctx).getString("trKey", null)) return false
+        val gr = p(ctx).getLong("trGrEr", 0L); val nowEr = android.os.SystemClock.elapsedRealtime()
+        return if (gr > 0 && nowEr >= gr) nowEr > p(ctx).getLong("trEndEr", 0L) else System.currentTimeMillis() > p(ctx).getLong("trEndW", 0L)
+    }
+
+    /** Synag gutardy we VPN kesildi — açar pozulýar (soň mugt serwere adaty birikip bolýar). */
+    fun trialDone(ctx: Context) { if (saved(ctx)?.let { norm(it) } == p(ctx).getString("trKey", null)) p(ctx).edit().remove("key").apply(); p(ctx).edit().remove("trKey").apply() }
+
     /** Geçerli keyin bitişi (ms, 0 = süresiz) ya da null (key yok / iptal / süresi dolmuş). */
     fun exp(ctx: Context): Long? {
         val k = saved(ctx) ?: return null
         if (banned(ctx)) return null
+        if (trialOver(ctx)) return null
         val h = hash(k)
         val e = Sub.keys[h] ?: return null
         if (full(ctx, h)) return null   // başga telefon(lar)a baglanan, ýer ýok

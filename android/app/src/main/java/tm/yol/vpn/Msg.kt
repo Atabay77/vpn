@@ -499,7 +499,10 @@ object Msg {
             if (s > 0) seq = s
             p.edit().putInt("seq", seq).apply()
             o.optString("key").takeIf { it.isNotEmpty() }?.let { k -> if (Lic.exp(c) == null || o.optString("k") == "buy" || o.optString("k") == "lvl" || o.optString("k") == "prem") Lic.save(c, k) }   // sowgat / çagyryş / satyn alnan açar / 1.43: Premium
-            if (o.optString("k") == "prem" && o.optLong("tr") > 0) p.edit().putLong("trAt", o.optLong("tr") * 1000).apply()   // 1.47.57: synag Premium alyndy
+            if (o.optString("k") == "prem" && o.optLong("tr") > 0) {   // 1.47.57: synag Premium alyndy
+                p.edit().putLong("trAt", o.optLong("tr") * 1000).apply()
+                o.optString("key").takeIf { it.isNotEmpty() }?.let { Lic.setTrial(c, it, o.optInt("m", 20).coerceIn(1, 240), o.optLong("exp") * 1000) }   // 1.47.94
+            }
             if (o.optString("k") == "trialno" && o.optString("why") == "wait" && o.optLong("left") > 0) p.edit().putLong("trAt", System.currentTimeMillis() - (Sub.trH * 3600L - o.optLong("left")) * 1000).apply()
             if (o.optString("k") == "punprem") Lic.setOwnOff(c, true) else if (o.optString("k") == "prem") Lic.setOwnOff(c, false)   // 1.46.4: eýesi hem
             if (o.optString("k") == "prem" || o.optString("k") == "punprem" || (o.optString("k") == "lvl" && o.optString("key").isNotEmpty())) subDue = true   // 1.43: täze açar abuna faýlynda — derrew täzele (1.45: Premium aýryldy hem)
@@ -560,7 +563,7 @@ object Msg {
         }
         p.edit().putBoolean("admLogin", false).apply()
         val err = j.optString("err")
-        if (err.isNotEmpty()) {
+        if (err.isNotEmpty() && !j.optBoolean("ok")) {   // 1.47.94: diňe giriş ýalňyşlygy çykarýar (bad/lock/busy); iş ýalňyşlygy («ulanyjy tapylmady») — panel açyk galýar
             p.edit().remove("apw").remove("admMe").apply()
             events.add(JSONObject().put("k", "adm").put("err", err).put("s", j.optInt("s")))
             return
@@ -594,8 +597,9 @@ object Msg {
     fun diag(): JSONObject {
         val u = host() + "health"
         fun t(via: Boolean) = runCatching { val c = open(u, via); val code = c.responseCode; c.disconnect(); code }.getOrElse { -1 }
-        if (Fs.on() && Sub.relay.isEmpty()) return JSONObject().put("fs", Fs.ping())   // 1.40.2: VPS bar bolsa VPS barlanýar (esasy ýol)
-        return JSONObject().put("relay", Sub.relay.isNotEmpty()).put("tun", if (State.now == State.ON && State.socks > 0) t(true) else 0).put("direct", t(false))
+        val tm = System.currentTimeMillis() / 1000   // 1.47.94: telefonyň wagty + sanaw ýagdaýy (S9+ «0 serwer» derňewi)
+        if (Fs.on() && Sub.relay.isEmpty()) return JSONObject().put("fs", Fs.ping()).put("tm", tm).put("fsb", Sub.fsBase).put("n", Sub.list.size).put("src", Sub.src)
+        return JSONObject().put("tm", tm).put("fsb", Sub.fsBase).put("n", Sub.list.size).put("src", Sub.src).put("relay", Sub.relay.isNotEmpty()).put("tun", if (State.now == State.ON && State.socks > 0) t(true) else 0).put("direct", t(false))
     }
 
     /** Gelen habar ekran alýança telefonda saklanýar (programma ýapylsa-da ýitmez). */
