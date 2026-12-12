@@ -19,6 +19,14 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**72. `/gfire eski` sonucu — kurulum kontrolü 6/6 ✅** (kod değişmedi)
+- Kullanıcının ekranı: proje true-oarlock-494218-n7, baza «default»; hizmet hesabı, Firestore + bot yetkisi, program gs/ okuma,
+  program gq/ yazma, kuralların yanlış yazmayı reddetmesi, FCM topic — hepsi ✅. «gq/ okamak: —» normal: mesaj kurulumdan hemen sonra
+  yazıldı, döngü dinleyiciyi birkaç saniye sonra başlatır (`gc_loop`). Kullanıcıya: 30 sn sonra `/gfire` → «✅ diňleýji» beklenir;
+  «⚠️ sorag bilen» çıkarsa pip kurulumu olmamış demektir.
+- Telefonlar ancak yeni APK ile Google yoluna geçer (1.47.94 `#tvgc`'yi tanımaz, eski yoldan devam eder). Açık: APK'yı derleyip
+  tek telefonda denemek; FCM token'ı `tm.yol.app` paketinde alınamazsa (`/gfire` → telefon durumu 3) Firebase'e `tm.yol.app` uygulaması eklenir.
+
 **71. Firebase: eski proje kullanılacak — `/gfire eski`** (`subbot.py`)
 - Kullanıcı: «eskiden zaten yapmıştık» — Firebase konsolu ekranları: eski proje (Spark, veritabanı adı «default», kurallar m/g/gi/p/q/d/n/x/r,
   Android uygulaması kayıtlı paket `tm.yol.vpn`; günlük okuma ~152, yazma 3). Yeni proje gerekmiyor.
