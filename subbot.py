@@ -4205,6 +4205,20 @@ def app_self_trial(dev):
 #     asyl programma gulply atlary 10.255.255.255 bilen görkezýär) — möhleti gutarandan 30 minut soň 2 gezek (≥1 minut tapawut) → bellik:
 #     synag / sowgat / dost baýragy şol telefona we enjama (hw) ýapylýar, eýesine «⛔ Engelle» düwmeli bildiriş, /synaglar-da 🚨.
 PLEAK_GRACE = 30 * 60
+APP_TRIAL_CUT_VER = "1.47.94"   # 12.12.2026: şu wersiýadan synag / Premium gutaran badyna programma VPN-i özi kesýär
+
+def app_pleak_use_fix(x):
+    """12.12.2026: bir gezek — diňe «use» (açyk galan birikme) bilen bellenen köne wersiýaly telefonlaryň belligi aýrylýar
+    (synag gutaranda köne programma VPN-i kesmeýärdi — bu mod däl). Dönüş: aýrylanlar."""
+    pl = x.get("pleak") or {}; devs = x.get("devs") or {}; out = []
+    for d_, e in pl.items():
+        if e.get("fl") and e.get("s") == "use" and _vk((devs.get(d_) or {}).get("ver") or "0") < _vk(APP_TRIAL_CUT_VER):
+            hw = (devs.get(d_) or {}).get("hw")
+            if hw: x["pleak_hw"] = [h_ for h_ in (x.get("pleak_hw") or []) if h_ != hw]
+            e.pop("fl", None); e["n"] = 0; e["fp"] = int(time.time()); out.append(d_)
+    if out: log.info("pleak: açyk galan synag birikmesi (mod däl) — bellik aýryldy: %s", out)
+    x["pleak_usefix"] = out[:200]
+    return out
 def app_pleak_bad(x, dev, hw=None):
     """6.12.2026: bellenen (möhleti gutarandan soň Premium ulanan) telefon ýa-da enjam."""
     if (x.get("pleak") or {}).get(dev, {}).get("fl"): return True
@@ -4225,6 +4239,9 @@ def app_pleak_only(php, nonprem, free_):
     if not RUN.get("pleak_mass_chk"):   # bot açylanda bir gezek — öňki köpçülikleýin ýalňyş bellikler aýrylýar
         RUN["pleak_mass_chk"] = 1
         if any(len(v) >= PLEAK_MASS for v in app_pleak_groups(app_cfg(load_db_ro())).values()): app_mut(app_pleak_mass)
+    if not RUN.get("pleak_use_chk") and not app_cfg(load_db_ro()).get("pleak_usefix_done"):   # 12.12.2026: bir gezek
+        RUN["pleak_use_chk"] = 1
+        app_mut(lambda x: (app_pleak_use_fix(x), x.__setitem__("pleak_usefix_done", 1)))
 
 def app_pleak_groups(x):
     """{salgy: [bellenen wagtlary]} — x: db["app"] (app_cfg / app_mut)."""
@@ -4267,6 +4284,7 @@ def app_pleak(dev, hps, src):
     hit = [h for h in hit if h not in set(a0.get("pleak_skip") or [])]
     if not hit: return None
     if app_dev_prem(a0, dev) or dev in set(app_founder_devs(a0)) or dev in gm_staff(a0) or dev in set(app_seller_devs(a0)): return None
+    if src == "use" and _vk(((a0.get("devs") or {}).get(dev) or {}).get("ver") or "0") < _vk(APP_TRIAL_CUT_VER): return None   # 12.12.2026: köne programma synag gutaranda VPN-i kesmeýär — açyk galan birikme mod däl
     now = time.time(); res = {}
     def f(x):
         if app_dev_prem(x, dev): return
@@ -4329,6 +4347,10 @@ def synag_view(a):
                  "(süre bitiminden 30 dk sonra, 2 kez) 🚨 işaretlenir: deneme / hediye / davet ödülü o telefona ve cihaza kapanır, sana bildirim gelir.</i>")
     rows = [[B(f"⛔ Engelle: {str(((devs.get(d_) or {}).get('nk') or (devs.get(d_) or {}).get('nick') or d_[:6]))[:20]}", f"plban:{d_}", "danger")]
             for d_ in bad_[:8] if d_ not in (a.get("ubans") or [])]
+    fx_ = [d_ for d_ in (a.get("pleak_usefix") or []) if d_ in set(a.get("ubans") or [])]
+    if fx_:   # 12.12.2026: köne programma synagdan soň VPN-i kesmeýärdi — mod däldi, ýöne engellenen
+        lines.append("\n⚠️ <b>Yanlış işaretlenip engellenenler</b> (deneme bitince eski uygulama VPN'i kapatmıyordu — mod değil). "
+                     "Uygulamada Engelliler 🩼'den kaldırabilirsin:\n" + "\n".join(f"• {app_who(a, d_)} <code>{esc(d_[:6])}</code>" for d_ in fx_[:20]))
     return "\n".join(lines), KB(rows + [[B("🔄 Yenile", "plv")]])
 
 # 1.47: göçmek — täze programma (täze paket we täze gol: telefonyň kimligi üýtgeýär) köne telefonyň ähli zadyny alýar:
@@ -9363,7 +9385,7 @@ async def cmd_vpn(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """1.47.46: /vpn — botuň ähli buýruklary (özi täzelenýär)."""
     if not is_fo(u.effective_user.id):
         await c.bot.send_message(u.effective_user.id, "/start — Ana menü\n/id — Telegram ID"); return
-    await c.bot.send_message(u.effective_user.id, cmd_list_text(c.application), parse_mode="HTML", disable_web_page_preview=True)
+    await c.bot.send_message(u.effective_user.id, cmd_list_text(c.application), parse_mode="HTML", disable_web_page_preview=True, reply_markup=cmd_list_kb(c.application))
 
 def cmd_list_text(application):
     """1.47.54: ähli buýruklar (/vpn we Admin menýusyndaky «📋 Komutlar» düwmesi)."""
@@ -9379,7 +9401,37 @@ def cmd_list_text(application):
                     doc_ = ((getattr(h.callback, "__doc__", None) or "").strip().splitlines() or [""])[0]
                     d_ = esc(re.sub(r"^\d+(\.\d+)*:\s*", "", doc_))[:160] or "—"
                 rows.append(f"/{cmd_} — {d_}")
-    return f"📋 <b>Bütün komutlar</b> ({len(rows)})\n<i>Basınca kopyalanır; komutu yazıp gönderin.</i>\n\n" + "\n".join(rows)
+    return f"📋 <b>Bütün komutlar</b> ({len(rows)})\n<i>Komuta basınca gönderilir. Ne işe yaradığını öğrenmek için aşağıdaki düğmeye bas.</i>\n\n" + "\n".join(rows)
+
+def cmd_handlers(application):
+    """12.12.2026: kayıtlı komutlar → callback (sırayla)."""
+    out = {}
+    for grp in sorted(application.handlers):
+        for h in application.handlers[grp]:
+            if isinstance(h, CommandHandler):
+                for cmd_ in sorted(h.commands): out.setdefault(cmd_, h.callback)
+    return out
+
+def cmd_list_kb(application):
+    """12.12.2026: her komut için açıklama düğmesi (3'er sıra; Telegram en çok 100 düğme)."""
+    cs_ = sorted(cmd_handlers(application))[:99]
+    rows = [cs_[i:i + 3] for i in range(0, len(cs_), 3)]
+    return KB([[B("ℹ️ /" + x, "cmdh:" + x, "primary") for x in r] for r in rows])
+
+def cmd_help_text(application, cmd_):
+    """12.12.2026: tek komutun ayrıntılı açıklaması (renkli kutularda)."""
+    cb_ = cmd_handlers(application).get(cmd_)
+    if not cb_: return None
+    doc_ = re.sub(r"(?m)^\s+", "", (getattr(cb_, "__doc__", None) or "").strip())
+    doc_ = re.sub(r"\b\d+\.\d+(?:\.\d+)*:\s*|\b\d{1,2}\.\d{1,2}\.20\d\d(?:\s*\([^)]*\))?:?\s*", "", doc_).strip()
+    ce_ = re.escape(cmd_)
+    use_ = list(dict.fromkeys(["/" + cmd_] + [html.unescape(x) for x in re.findall(r"<code>(/" + ce_ + r"\b[^<]*)</code>", CMD_HELP.get(cmd_) or "")]
+                              + re.findall(r"/" + ce_ + r"(?:\s+(?:\[[^\]]{1,40}\]|\w+(?:\|\w+)+|\d+|[a-z]{2,8}/[\w.\-]+))+", doc_)))[:4]
+    t_ = f"ℹ️ <b>/{esc(cmd_)}</b>\n"
+    if CMD_HELP.get(cmd_): t_ += f"<blockquote>{CMD_HELP[cmd_]}</blockquote>\n"
+    if doc_: t_ += f"📝 <b>Ayrıntı</b> (kod notu)\n<blockquote expandable>{esc(doc_[:1500])}</blockquote>\n"
+    if use_: t_ += "⌨️ <b>Kullanım</b>\n" + "\n".join(f"<code>{esc(x.strip())}</code>" for x in use_)
+    return t_
 
 async def cmd_otogecis(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """1.47.47: /otogecis ac|dur — VPN bağlıyken sunucu bozulunca başka sunucuya otomatik geçmek (1.47.47+)."""
@@ -10393,7 +10445,7 @@ async def cb(u: Update, c: ContextTypes.DEFAULT_TYPE):
         await safe_edit(q, await asyncio.to_thread(bot_users_text), KB([[B("🔄 Yenile", "bstat", "primary")]]))
 
     elif a == "cmds":   # 1.47.54
-        await c.bot.send_message(uid, cmd_list_text(c.application), parse_mode="HTML", disable_web_page_preview=True)
+        await c.bot.send_message(uid, cmd_list_text(c.application), parse_mode="HTML", disable_web_page_preview=True, reply_markup=cmd_list_kb(c.application))
 
     elif a == "chans":
         await safe_edit(q, *channels_view())
@@ -10670,6 +10722,11 @@ async def cb(u: Update, c: ContextTypes.DEFAULT_TYPE):
         await safe_edit(q, f"{'🐞' if t.get('kind') == 'bug' else '🎫'} <b>#{tid}</b> · {esc(t.get('who'))}\n<i>{ago(t.get('ts'))} · {t.get('n', 0)} mesaj · " + ("🙋 admin istedi" if t.get("human") else "🤖 AI cevaplıyor") + "</i>"
                            + (("\n<blockquote expandable>" + "\n\n".join(reversed(lines_)) + "</blockquote>") if lines_ else ""),
                         KB([[B("✍️ Yanıtla", f"t_rep:{tid}", "primary"), B("🔒 Kapat", f"t_close:{tid}", "danger")]] + ([[B("🤖 AI'ye devret", f"t_ai:{tid}")]] if t.get("human") and ai_key() and db.get("ai_sup", True) else []) + [[B("◀️ Talepler", "tickets")]]))
+
+    elif a.startswith("cmdh:") and is_fo(uid):   # 12.12.2026: /vpn — komutun açıklaması
+        t_ = cmd_help_text(c.application, a.split(":", 1)[1])
+        if not t_: await q.answer("Komut bulunamadı", show_alert=True); return
+        await q.answer(); await c.bot.send_message(uid, t_, parse_mode="HTML", disable_web_page_preview=True)
 
     elif a.startswith("kk:") and is_fo(uid):   # 12.12.2026: /kanalkod düwmeleri
         on_ = a.endswith("1"); app_mut(lambda x: x.__setitem__("ch_keep", on_)); RUN["app_dirty"] = True
