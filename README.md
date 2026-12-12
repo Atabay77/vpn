@@ -19,6 +19,15 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**73. APK 1.47.95 (versionCode 198) — `apk` dalında, henüz yayınlanmadı (önce tek telefonda deneme)**
+- İçinde: Firebase Global chat (`#tvgc`, Gc.kt), eski WebView `\p{}` düzeltmesi, diag'a WebView sürümü, şapka sadece Global chat
+  avatarlarında, müzik düğmesi açma-kapama (switch), Premium PUBG listesinde sadece abonelik kodları.
+- Kontrol: `testReleaseUnitTest` 102 test, 0 hata; imza sertifikası 38:D5:…:AE:26 ✅; paket tm.yol.app 198 / 1.47.95;
+  SHA-256 `038cbbcc19079ed40e750d92f3abb7d3f1f3743b8b657866eb8092ff911c6a3c` — iki link (github.com/raw, raw.githubusercontent) indirildi, eşleşti.
+- `APP_AI_RULES`: şapka satırı «Global chatda awatarlarda (profilde ýok)», aýdym düwmesi satırı switch görnüşine göre düzeltildi.
+- Deneme: telefona kur, Global chat'e yaz → botta `/gfire`: «Gelen» artmalı, mesaj yolu «google», telefon durumu 1 (FCM ok).
+  Durum 3 → Firebase'e `tm.yol.app` Android uygulaması ekle, `/gfire eski <App ID>`.
+
 **72. `/gfire eski` sonucu — kurulum kontrolü 6/6 ✅** (kod değişmedi)
 - Kullanıcının ekranı: proje true-oarlock-494218-n7, baza «default»; hizmet hesabı, Firestore + bot yetkisi, program gs/ okuma,
   program gq/ yazma, kuralların yanlış yazmayı reddetmesi, FCM topic — hepsi ✅. «gq/ okamak: —» normal: mesaj kurulumdan hemen sonra

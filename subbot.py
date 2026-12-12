@@ -4982,8 +4982,8 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Adynyň ýanynda gyzyl «⛔ BAN» — doly gadagan edilen ulanyjy; 👑 PREMIUM — Premium-ly ulanyjy.
 - Her ulanyjynyň @belgisi we TM-XXXXX ID-si profilde.
 - Derejeler: 20 dereje (Bürünç I … Rowaýat, soňra 5 sany garly Ýeni ýyl derejesi: Gar ýyldyzy, Buz kristaly, Aýaz, Gyş şasy, Aýaz baba — iň ýokarylar); bal ýygnadygyňça dereje ösýär. 15–20-nji derejeleriň her biri +30 gün Premium sowgat berýär.
-- Ýeni ýyl tertibi: baş sahypada Ýeni ýyl arka fon suratlary (ertir / agşam / gijeki arça), ak gar ýagýar, profillerde Täze ýyl şlýapasy. Baş sahypanyň sagyndaky ❄️ düwmesi bilen öçürip / açyp bolýar (adaty açyk).
-- Aýdym: programma açylanda pes sesde (30%) aýdym çalýar (Ýeni ýyl tertibinde — Ýeni ýyl aýdymy). Baş sahypadaky aýlanýan plastinka (disk) nyşanyna basyp öçürip / açyp bolýar.
+- Ýeni ýyl tertibi: baş sahypada Ýeni ýyl arka fon suratlary (ertir / agşam / gijeki arça), ak gar ýagýar, Global chatda awatarlarda Täze ýyl şlýapasy (profilde ýok). Baş sahypanyň sagyndaky ❄️ düwmesi bilen öçürip / açyp bolýar (adaty açyk).
+- Aýdym: programma açylanda pes sesde (30%) aýdym çalýar (Ýeni ýyl tertibinde — Ýeni ýyl aýdymy). Baş sahypadaky aýdym düwmesi açma-ýapma görnüşinde (uzyn düwmejik, içinde aýlanýan plastinka): açyk — sagda we aýlanýar, ýapyk — çepde; basyp öçürip / açyp bolýar.
 - 20 minutlyk mugt synag Premium wagty gutaran badyna Premium serwerden özi aýrylýar (telefonyň sagadyny üýtgetmek kömek etmeýär) — Free serwere birikiň ýa-da Premium alyň.
 - Premium kodlar has güýçli — 1–2 sekuntda birikýär (Free — adatça 3–5 sekunt).
 - Arka fondan VPN açyk wagty programma açylanda indi doňmaýar / gara ekran bolmaýar. Sazlamalar → diag basylsa telefonyň senesi / wagty we serwer sany görünýär (goldaw üçin skrinşot).
