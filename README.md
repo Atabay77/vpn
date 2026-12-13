@@ -19,6 +19,11 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**87. srv.us köprüsü TM'den çalıştı**
+- Bazada `tmkopri` kuruldu → adres `https://yn7ufvrmaxpwen7jwzhkmqskby.srv.us` (SSH anahtarından, sabit). Buradan test: `/health` = bazanın kimliği,
+  25 sn bekleme `200 25.9`. **Kullanıcı Termux (VPN kapalı, TM): `ok 1.42 fs d9103d18aca4` ve `200 26.86`** → çalışıyor.
+- APP_AI_RULES: «Global chat, suratlar, profil, DM, admin paneli VPN-siz hem işleýär» maddesi (sürüm numarasız). Sıradaki: botta `/kopri <adres>`.
+
 **86. srv.us tüneli kalıcı servis — `tools/kopri_tunel.sh`**
 - Kullanıcı: «bazada nasıl açık tutacağım VPN'siz?» → pencere açık tutmaya gerek yok: systemd servisi `tmkopri` (ssh srv.us -R 1:localhost:8090,
   stdin `sleep infinity` ile açık tutulur, kopunca 10 sn'de yeniden, açılışta otomatik). Kurulum bir kez (Termius, VPN ile). Adres SSH anahtarından sabit.
