@@ -1212,7 +1212,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
           r.svAgo = ag < 3600 ? Math.max(1, Math.floor(ag / 60)) + ' min' : tx.wk_h.replace('{h}', String(Math.floor(ag / 3600)));
           r.svBars = by[V.d].map((m, i) => ({ cls: i < V.i ? 'done' : i === V.i && im ? 'cur' + (this._svHold ? ' hold' : '') : '' }));   // 1.47.41: ýazylýarka zolak hem durýar
           if (im && !seen[cur.pi]) { seen[cur.pi] = 1; LS.set('stSeen', seen); }
-          if (im && this._svKey !== cur.id) { this._svKey = cur.id; clearTimeout(this._svT); if (!(s.svRpIn || '').trim()) this._svHold = false; this._svT = setTimeout(() => this.svAuto(), isV ? 17000 : 6000);
+          if (im && this._svKey !== cur.id) { this._svKey = cur.id; clearTimeout(this._svT); if (!(s.svRpIn || '').trim()) this._svHold = false; this._svT = setTimeout(() => this.svAuto(), isV ? 66000 : 6000);   // 13.12.2026: wideo — 17 sn-da kesilýärdi; indi soňuna çenli (onended), 66 sn diňe ätiýaçlyk
             if (isV) setTimeout(() => { const el = document.querySelector('.svw video'); if (el && !el._tv) { el._tv = 1; el.onended = () => this.svAuto(); try { el.play(); } catch (e) {} } }, 60);
             // 1.39: kim gördi — eýesine bir gezek habar (diňe täze wersiýada goýlan hekaýalar)
             const sent = LS.get('stSent', {}) || {};
@@ -1461,29 +1461,35 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       if (!Object.keys(x).length) return; try { NB.tap(); } catch (e) {} C.setState({ rxWho: Object.keys(x).map((d) => ({ d, e: x[d] })) }); };
     C.pickSticker = (em) => { C.setState({ stOn: false }); if (C.state.page === 'dm' && C.state.dmPeer) dmPush(C.state.dmPeer, { st: em }); else gSend({ st: em }); };
     C.gSendX = (j) => gSend(j);
-    // 1.39: gysga wideo — programmanyň içinde kiçeldilýär (15 sn, ≤480 px, ~380 kbit/s WebM)
+    // 1.39: gysga wideo — programmanyň içinde kiçeldilýär (≤480 px, WebM). 13.12.2026: 15 sn däl, TUTUŞ wideo — iň köp 1 minut (uzyny kabul edilmeýär);
+    // uzyn wideoda bitreýt / ölçeg kiçelýär (faýl ≤~1,8 MB — Firestore bölekleri), kadrlar requestVideoFrameCallback bilen (rAF goşa / taşlanan kadr — «kasma»)
+    const VID_MAX = 60.5;
     const vidShrink = (file, cb) => {
       const url = URL.createObjectURL(file), v = document.createElement('video');
       let done = false; const fin = (o, why) => { if (done) return; done = true; URL.revokeObjectURL(url); cb(o, why); };
       v.src = url; v.playsInline = true; v.preload = 'auto';
       v.onerror = () => fin(null, 'bad');
       v.onloadedmetadata = () => {
-        const sc = Math.min(1, 480 / Math.max(v.videoWidth || 480, v.videoHeight || 480)), w = Math.max(2, Math.round((v.videoWidth || 480) * sc / 2) * 2), h = Math.max(2, Math.round((v.videoHeight || 480) * sc / 2) * 2);
+        const dur = isFinite(v.duration) ? v.duration : 0;
+        if (dur > VID_MAX) { fin(null, 'long'); return; }
+        const big = dur > 20, px = big ? 360 : 480, vbps = Math.max(150000, Math.min(380000, Math.round(1600000 * 8 / Math.max(dur, 1)) - 24000));
+        const sc = Math.min(1, px / Math.max(v.videoWidth || px, v.videoHeight || px)), w = Math.max(2, Math.round((v.videoWidth || 480) * sc / 2) * 2), h = Math.max(2, Math.round((v.videoHeight || 480) * sc / 2) * 2);
         const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d');
         const mt = ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp8', 'video/webm'].find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
         if (!mt || !cv.captureStream) { fin(null, 'nosup'); return; }
         const st = cv.captureStream(24); let ac = null;
         try { ac = new (window.AudioContext || window.webkitAudioContext)(); const src = ac.createMediaElementSource(v), dst = ac.createMediaStreamDestination(); src.connect(dst); dst.stream.getAudioTracks().forEach((t) => st.addTrack(t)); } catch (e2) { v.muted = true; }
-        const rec = new MediaRecorder(st, { mimeType: mt, videoBitsPerSecond: 380000, audioBitsPerSecond: 32000 }), ch = [];
+        const rec = new MediaRecorder(st, { mimeType: mt, videoBitsPerSecond: vbps, audioBitsPerSecond: 24000 }), ch = [];
         let poster = '', raf = 0;
         rec.ondataavailable = (ev) => { if (ev.data && ev.data.size) ch.push(ev.data); };
         rec.onstop = () => { try { if (ac) ac.close(); } catch (e3) {} const b = new Blob(ch, { type: 'video/webm' });
-          if (b.size > 1300000) { fin(null, 'big'); return; } if (!poster) poster = cv.toDataURL('image/jpeg', 0.6);
+          if (b.size > 2200000) { fin(null, 'big'); return; } if (!poster) poster = cv.toDataURL('image/jpeg', 0.6);
           const fr = new FileReader(); fr.onload = () => fin({ vd: fr.result, ph: poster.length <= 108000 ? poster : cv.toDataURL('image/jpeg', 0.4) }); fr.readAsDataURL(b); };
-        const stop = () => { cancelAnimationFrame(raf); try { v.pause(); } catch (e4) {} if (rec.state !== 'inactive') rec.stop(); };
-        const draw = () => { x.drawImage(v, 0, 0, w, h); if (!poster && v.currentTime > 0.3) poster = cv.toDataURL('image/jpeg', 0.6); if (v.currentTime >= 15 || v.ended) { stop(); return; } raf = requestAnimationFrame(draw); };
+        const stop = () => { try { if (v.cancelVideoFrameCallback) v.cancelVideoFrameCallback(raf); } catch (e5) {} cancelAnimationFrame(raf); try { v.pause(); } catch (e4) {} if (rec.state !== 'inactive') rec.stop(); };
+        const rvfc = typeof v.requestVideoFrameCallback === 'function', next = () => { raf = rvfc ? v.requestVideoFrameCallback(draw) : requestAnimationFrame(draw); };
+        const draw = () => { x.drawImage(v, 0, 0, w, h); if (!poster && v.currentTime > 0.3) poster = cv.toDataURL('image/jpeg', 0.6); if (v.currentTime >= VID_MAX || v.ended) { stop(); return; } next(); };
         v.onended = stop; rec.start(1000);
-        v.play().then(() => { raf = requestAnimationFrame(draw); }).catch(() => { stop(); fin(null, 'play'); });
+        v.play().then(() => { next(); }).catch(() => { stop(); fin(null, 'play'); });
       };
     };
     C.onStory = (e) => {   // 1.28: hekaýa (24 sagat)
@@ -1492,7 +1498,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       if (/^video\//.test(f.type || '')) {   // 1.39: wideo hekaýa
         const tx = C.T()[C.state.lang]; if (C._vidBusy) return; C._vidBusy = true; C.say('🎬 ' + tx.sty_vprep);
         vidShrink(f, (o, why) => { C._vidBusy = false; const tx2 = C.T()[C.state.lang];
-          if (!o) { C.say('⚠️ ' + (why === 'big' ? tx2.sty_vbig : tx2.sty_vbad)); return; }
+          if (!o) { C.say('⚠️ ' + (why === 'long' ? tx2.sty_vlong : why === 'big' ? tx2.sty_vbig : tx2.sty_vbad)); return; }
           if (gSend({ sty: 1, ph: o.ph, vd: o.vd, t: '' })) C.say('✨ ' + tx2.sty_ok); });
         return;
       }

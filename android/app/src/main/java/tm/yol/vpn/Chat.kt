@@ -267,11 +267,11 @@ object Chat {
                 ok = ph.length <= 110_000 && (Msg.enc(JSONObject().put("ph", ph).toString())?.let { Fs.write("gi/$pid", it) } ?: false)
                 if (ok) o.put("pi", pid)
             }
-            // 1.39: gysga wideo (diňe hekaýa) — 100 KB bölekler gi/-e, sanawy «vc»
+            // 1.39: gysga wideo (diňe hekaýa) — 100 KB bölekler gi/-e, sanawy «vc». 13.12.2026: 1 minutlyk wideo — 14 däl, iň köp VID_PARTS bölek
             val vd = j.optString("vd")
             if (ok && vd.isNotEmpty() && o.has("sty")) {
                 val parts = vd.chunked(100_000)
-                ok = parts.size <= 14
+                ok = parts.size <= VID_PARTS
                 val ids = ArrayList<String>()
                 for (pt in parts) {
                     if (!ok) break
@@ -288,17 +288,22 @@ object Chat {
     }
 
     /** 1.39: hekaýanyň wideosy — bölekleri ýygnap «data:video/…» berýär. */
+    const val VID_PARTS = 32   // 13.12.2026: 1 minutlyk wideo (~2,2 MB → ~30 bölek)
+
     fun vid(id: String, vc: String) {
-        val ids = vc.split(',').filter { Regex("^[\\w-]{4,40}$").matches(it) }.take(14)
+        val ids = vc.split(',').filter { Regex("^[\\w-]{4,40}$").matches(it) }.take(VID_PARTS)
         if (ids.isEmpty() || !Fs.on()) return
         Thread {
-            val sb = StringBuilder()
-            for (p in ids) {
-                val v = Fs.get("gi/$p")?.first?.let { Msg.dec(it) }?.let { runCatching { JSONObject(it).optString("v") }.getOrNull() }
-                if (v == null) { sb.setLength(0); break }
-                sb.append(v)
-            }
-            Msg.events.add(JSONObject().put("k", "vid").put("id", id).put("d", sb.toString()))
+            // 13.12.2026: bölekler 4-den bilelikde (öň yzly-yzyna — 1 minutlyk wideo uzak garaşdyrýardy); biri gelmese — wideo ýok (ýarym wideo däl)
+            val got = arrayOfNulls<String>(ids.size)
+            val pool = java.util.concurrent.Executors.newFixedThreadPool(4)
+            try {
+                val one = { p: String -> Fs.get("gi/$p", 15000)?.first?.let { Msg.dec(it) }?.let { runCatching { JSONObject(it).optString("v") }.getOrNull() } }
+                ids.forEachIndexed { i, p -> pool.execute { got[i] = one(p) ?: one(p) } }   // bir gezek gaýtadan synanyşýar
+                pool.shutdown(); pool.awaitTermination(180, java.util.concurrent.TimeUnit.SECONDS)
+            } finally { pool.shutdownNow() }
+            val d = if (got.all { it != null }) got.joinToString("") else ""
+            Msg.events.add(JSONObject().put("k", "vid").put("id", id).put("d", d))
         }.start()
     }
 

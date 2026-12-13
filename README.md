@@ -19,6 +19,20 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**99. /indir 404, Mergen rugsat, Premium/Free kod kuralı, şapka, hikâye videosu 1 dk — APK 1.48.2 (yayın YOK, sadece `apk` dalı)**
+- `/indir` ekranı: Drive «404» — site dosyası (`dl_site`) Drive'da artık yok (bot hesabı + Drive bağlayıcısı + anahtar: üçü de 404; çöp kutusunda / Gmail'de Google bildirimi yok, sebep bilinmiyor).
+  Bot: `site_apk_gone` — dosya kesin 404 ise `dl_site` silinir, yeni dosya açılıp yayındaki APK tekrar konur (link DEĞİŞİR, kullanıcıya söylenir). VPS'ten kontrolde Google «Sorry» sayfası =
+  VPS IP'si Google'da şüpheli (link bozuk demek değil) — mesaj artık bunu söyler. Test: `t_gone` (404/500/var), `t_site403` 10/0, `t_indir` 10/0, `t_site` 8/0.
+- «Mergen'e chat admin verilemiyor — ulanyjy tapylmady»: Mergen = AI (`GAI_DEV`, telefon değil); zaten `#tvrole a` (🛡 ADMIN, kötü mesajı siler / susturur). Bot artık açıklayıcı mesaj verir.
+- «Premium'da iyi ms veren sunucular kalktı»: sebep 13.12'de eklenen `app_ch_ms_ok` — SON rapora bakıyordu; bir telefonun n/a'sı iyi kodu gizliyordu. Artık son ÇALIŞTIĞI zaman (`hp_ms[2]`, 3 saat).
+- Kullanıcı (14:13): «Free'de çok çalışmayan kod var, ms verdiğinden emin olup ekle»: `app_free_ms` — Free'de sadece son 3 saatte bir telefonda ms veren kodlar (kanal / kod avı / abuna);
+  hiç ölçülmemiş yeni kod en çok 6 (`APP_FREE_NEW`); elle (VIP) hep kalır. Gizlenen kanal kodları telefon testine (`n/probe`) girer, çalışırsa geri gelir. Test: `t_gone` 11/0, `test_gchat_bot` 39/0.
+  (`tools/test_davet_bot.py` KeyError 'keys' — değişiklikten önce de vardı.)
+- Şapka: çerçeve örtüyordu → yuvarlağın sol-üst kenarında, çerçevenin ÜSTÜNDE (z-index 3). Playwright ile 6 çerçevede bakıldı.
+- Hikâye videosu: 15 sn'de kesiliyordu (kayıt 15 sn + ekran 17 sn'de geçiyordu). Artık tamamı, en çok 1 dk (uzunsa «1 minutdan uzyn»); uzun videoda bitrate/boyut düşer
+  (≤~1,8 MB), kareler `requestVideoFrameCallback` ile; Firestore parçası 14 → 32, 4'er paralel indirilir (+1 tekrar). Chromium testi: 70 sn reddedildi, 40 sn tam (950 KB).
+- APK 1.48.2: 111 test / 0 hata, imza aynı, `apk` dalı + iki link SHA-256 tutuyor. `APP_AI_RULES`: hikâye videosu 1 dk, şapka yeri.
+
 **98. Kullanıcı: «slaytlar olmamış» → ynsanperwerlik için meýilnama metninden resimler**
 - Kullanıcı: esgerler ekrana bakıp deftere yazacak; meýilnamadaki yazılar olmalı; projektörde açılacak jpeg/png lazım, pptx lazım değil.
 - 16.12 (11 resim) ve 19.12 (15 resim) PNG 1920×1080 yapıldı: Tema, Okuw soraglary, Esasy bölüm sözü sözüne, büyük yazı (44 px), kasam metinleri ayrı sayfada.

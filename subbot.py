@@ -1269,12 +1269,23 @@ def app_ch_keep(a, v):
 APP_CH_MS_SEC = 3 * 3600   # 13.12.2026: kanal kody Premium-da diňe soňky 3 sagatda telefonda ms beren bolsa görünýär
 
 def app_ch_ms_ok(hm, hp, now=None):
-    """13.12.2026 (eýesiniň islegi): Premium-da kanal kodlarynyň diňe ms berýänleri — soňky hasabat ms > 0 we 3 sagatdan täze.
+    """13.12.2026 (eýesiniň islegi): Premium-da kanal kodlarynyň diňe ms berýänleri — soňky 3 sagatda iň az bir telefonda ms beren (işlän).
     n/a ýa-da ölçelmedik kod Premium-da görünmeýär (Free-de galýar, şol ýerde ölçelip dur; ms berse Premium-a gaýdyp gelýär)."""
     try:
         v_ = (hm or {}).get(str(hp)[:80])
-        return bool(v_) and int(v_[0]) > 0 and (now or time.time()) - float(v_[1]) < APP_CH_MS_SEC
+        return bool(v_) and len(v_) > 2 and (now or time.time()) - float(v_[2] or 0) < APP_CH_MS_SEC   # 13.12.2026: soňky IŞLÄN wagty (v[2]) — öň soňky hasabat: bir telefonyň n/a-sy gowy ms berýän kody Premium-dan aýyrýardy
     except Exception: return False
+
+APP_FREE_NEW = 6   # 13.12.2026: Free-de entek ölçelmedik täze kodlaryň iň köp sany (telefonlar ölçäp bilsin diýip)
+def app_free_ms(free_, hm, keep=(), now=None):
+    """13.12.2026 (eýesiniň islegi: «Free-de işlemeýän kod köp — ms berýändigine göz ýetirip goş»): Free-de diňe soňky 3 sagatda iň az bir
+    telefonda ms beren kodlar (kanal / kod awy / abuna — hemmesi). Hiç ölçelmedik täze kod — iň köp APP_FREE_NEW (telefon ölçesin; n/a berse
+    indiki sanawda ýok). Elle goşulan (VIP, keep) — hemişe."""
+    now = now or time.time(); hm = hm or {}; keep = set(keep or ()); out, new_ = [], 0
+    for hp in free_:
+        if hp in keep or app_ch_ms_ok(hm, hp, now): out.append(hp); continue
+        if str(hp)[:80] not in hm and new_ < APP_FREE_NEW: out.append(hp); new_ += 1
+    return out
 
 def app_ch_hps(a, codes):
     """/kanalkod açyk: sanawdaky happvpn / supervpntm kodlary (host:port). Mugt PUBG öçük bolsa oýun kodlary goşulmaýar."""
@@ -2919,7 +2930,8 @@ def hunt_probe_docs():
         a_ = app_cfg(load_db()); xs_ = a_.get("xcodes") or {}; hm_ = a_.get("hp_ms") or {}; now_ = time.time()
         urg = [v["c"] for v in sorted(xs_.values(), key=lambda v: -int(v.get("ts") or 0)) if v.get("src") == "tgs" and not v.get("ok")][:60] + urg
         # 1.47.41: 10 minut n/a sebäpli sanawdan aýrylan kanal kodlary — telefonlar synap dursun (işlese Free-e yzyna gaýdýar)
-        urg = [v["c"] for v in xs_.values() if app_dead10(hm_.get(app_x_hp(v["c"])) or [], now_)][:30] + urg
+        # 13.12.2026: Free-den «soňky 3 sagatda ms bermedi» sebäpli gizlenen kanal kodlary hem (app_free_ms) — işlese yzyna gaýdýar
+        urg = [v["c"] for v in xs_.values() if app_dead10(hm_.get(app_x_hp(v["c"])) or [], now_) or (app_x_hp(v["c"])[:80] in hm_ and not app_ch_ms_ok(hm_, app_x_hp(v["c"]), now_))][:40] + urg
     except Exception: pass
     u_ = urg[:60]; head = u_ + new_[:120 - len(u_)]; rest = new_[120 - len(u_):][:480]
     parts = [rest[i:i + 60] for i in range(0, len(rest), 60)]
@@ -3093,6 +3105,7 @@ def app_sync(force=False, fast=False):
         ch_hp_ = app_ch_hps(cfg, codes)   # 12.12.2026: /kanalkod — happvpn / supervpntm kodlary hemişe Free-de we Premium-da (#tvboth)
         if ch_hp_:
             free_ = list(free_) + [h for h in ch_hp_ if h not in set(free_)]
+        free_ = app_free_ms(free_, cfg.get("hp_ms"), {app_x_hp(c) for c in codes if re.search(r"(?:·|🎮) VIP$", orig_name(c).strip())})   # 13.12.2026: Free-de diňe ms beren kodlar
         codes = app_list_keep(codes, free_, php)   # 1.47.41: mugtdan çykarylan (n/a, PUBG däl…) kodlar Premium-a düşmesin — sanawdan aýrylýar
         if (fb_ or {}).get("hp") != (cfg.get("fborrow") or {}).get("hp"): vlog(f"🔁 Mugt serwer: {'Premium-dan wagtlaýyn ' + fb_['hp'] if fb_ else 'wagtlaýyn Premium serwer yzyna alyndy'}")   # 1.43.2: mugt — her ýurtdan iň gowy işleýän bir kod + kanal + 2 PUBG
         try:   # 1.47.17: Türkmenistanda telefonlarda işleýändigi ölçülen kodlar sanawyň başynda — programma ilki şolary barlaýar (9 s içinde işleýän tapylsyn)
@@ -5074,6 +5087,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - 1.47.93-den Mergen-e hususy habar hem ýazyp bolýar: Global chatda onuň adyna / suratyna basyň → profil → «✉️ Ýaz». Hususy habary admin özi okap jogap berýär (derrew bolmasa-da jogap gelýär).
 - Global chat: habara basyň — emoji tepki (➕ — ähli emojiler); iki gezek basylsa ❤️. Ýokary çykanyňyzda aşakda «Aşak» düwmesi (täze habarlaryň sany bilen) çykýar.
 - Hekaýa: jogap ýazyp başlasaňyz hekaýa saklanýar, iberenden soň dowam edýär.
+- Hekaýa wideosy: iň köp 1 minut (uzyn wideo kabul edilmeýär — «1 minutdan uzyn» diýýär). Wideo tutuşlygyna görkezilýär; ýüklenende hili birneme peseldilýär (kasmasyn diýip). Taýýarlamak wideo näçe uzyn bolsa şonça wagt alýar.
 - 1.47.54-den «Admine ýaz» (biletler) ýok — soraglar Global chatda (adminler we AI şol ýerde jogap berýär). Köne wersiýalarda «Admine ýaz» entek bar.
 - Türkmen VPN-iň Telegram boty 1.47.55-den diňe Türkmenistandan barlanan işleýän Telegram proksi salgylaryny görkezýär (/start ýazyň; sanaw özi täzelenýär, VPN-siz Telegram üçin). Botda kod, Premium, bazar, mugt kod, AI ýok — Premium diňe programmada «👑 Premium» → satyjy.
 - 1.47.55: profilde iň ýokarda programmanyň wersiýasy ýazylýar (hemmä görünýär). Öz wersiýaň köne bolsa — şol ýerde «Siziň wersiýaňyz köne, täzelemeseňiz VPN-ler işlemez» we «⬆️ täzele» düwmesi (diňe özüňe görünýär); basyp täzeläň ýa-da da.gd/tmvpn2.
@@ -5093,7 +5107,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Adynyň ýanynda gyzyl «⛔ BAN» — doly gadagan edilen ulanyjy; 👑 PREMIUM — Premium-ly ulanyjy.
 - Her ulanyjynyň @belgisi we TM-XXXXX ID-si profilde.
 - Derejeler: 20 dereje (Bürünç I … Rowaýat, soňra 5 sany garly Ýeni ýyl derejesi: Gar ýyldyzy, Buz kristaly, Aýaz, Gyş şasy, Aýaz baba — iň ýokarylar); bal ýygnadygyňça dereje ösýär. 15–20-nji derejeleriň her biri +30 gün Premium sowgat berýär.
-- Ýeni ýyl tertibi: baş sahypada Ýeni ýyl arka fon suratlary (ertir / agşam / gijeki arça), ak gar ýagýar, Global chatda awatarlarda Täze ýyl şlýapasy (profilde ýok). Baş sahypanyň sagyndaky ❄️ düwmesi bilen öçürip / açyp bolýar (adaty açyk).
+- Ýeni ýyl tertibi: baş sahypada Ýeni ýyl arka fon suratlary (ertir / agşam / gijeki arça), ak gar ýagýar, Global chatda awatarlarda Täze ýyl şlýapasy (awataryň çep-ýokarky gyrasynda, çarçuwanyň üstünde; profilde ýok). Baş sahypanyň sagyndaky ❄️ düwmesi bilen öçürip / açyp bolýar (adaty açyk).
 - Aýdym: programma açylanda orta sesde (50%) aýdym çalýar (Ýeni ýyl tertibinde — Ýeni ýyl aýdymy). Baş sahypadaky aýdym düwmesi açma-ýapma görnüşinde (uzyn düwmejik, içinde aýlanýan plastinka): açyk — sagda we aýlanýar, ýapyk — çepde; basyp öçürip / açyp bolýar.
 - 20 minutlyk mugt synag Premium wagty gutaran badyna Premium serwerden özi aýrylýar (telefonyň sagadyny üýtgetmek kömek etmeýär) — Free serwere birikiň ýa-da Premium alyň.
 - Premium kodlar has güýçli — 1–2 sekuntda birikýär (Free — adatça 3–5 sekunt).
@@ -7649,7 +7663,8 @@ async def app_adm(app, dev, o):
         elif act == "setperm" and f_:   # 1.45: profilden rugsat: sel / chat / tk / all ýa-da "" (aýyrmak); açar söz telefona özi gidýär
             dv = str(r.get("dev") or ""); pm_ = str(r.get("perm") or "")
             mine_ = lambda x: x.get("role") != "f" and (x.get("dev") == dv or dv in (x.get("hist") or []))
-            if not DEV_RE.match(dv) or dv not in (a.get("devs") or {}) or (pm_ and pm_ not in APW_PERM): err = "ulanyjy tapylmady"
+            if dv == GAI_DEV: err = f"{GAI_NAME} — AI, eýýäm 🛡 chat admin (erbet habary pozýar, ses öçürýär)"   # 13.12.2026: öň «ulanyjy tapylmady»
+            elif not DEV_RE.match(dv) or dv not in (a.get("devs") or {}) or (pm_ and pm_ not in APW_PERM): err = "ulanyjy tapylmady"
             elif any(x.get("role") == "f" and (x.get("dev") == dv or dv in (x.get("hist") or [])) for x in (a.get("apw") or {}).values()): err = "esasy admin"
             elif not F1 and (pm_ == "own2" or any(mine_(x) and x.get("perm") == "own2" for x in (a.get("apw") or {}).values())): err = "diňe eýesi"   # 1.47
             else:
@@ -10301,7 +10316,7 @@ async def cmd_kanalkod(u: Update, c: ContextTypes.DEFAULT_TYPE):
     await c.bot.send_message(uid,
         f"📡 <b>Kanal kodları (@happvpn, @supervpntm)</b>: {'🟢 AÇIK' if on_ else '⚪️ KAPALI'}\n"
         + "\n".join(f"• @{ch}: {k_} kod" for ch, k_ in n_.items()) + "\n\n"
-        + ("AÇIK: bu kanalların kodları <b>Free</b>'de hep görünür; <b>Premium</b>'da sadece son 3 saatte telefonlarda ms verenler "
+        + ("AÇIK: bu kanalların kodları <b>Free</b>'de ve <b>Premium</b>'da sadece son 3 saatte telefonlarda ms verenler (13.12: Free de böyle) "
            f"(şu an {sum(1 for v in (a.get('xcodes') or {}).values() if app_ch_keep(a, v) and app_ch_ms_ok(a.get('hp_ms'), app_x_hp(v.get('c') or '')))}). Telefonlar «çalışmıyor» dese de silinmez "
            "(kanal yeni kod koyunca değişir; veri geçmeyen kod 2 saat gizlenir)." if on_ else
            "KAPALI: eski düzen — kanal kodları sadece Free'de, çalışmayanlar telefon raporuyla silinir.")
@@ -10456,6 +10471,15 @@ def site_apk_put(ver, data):
     mutate(lambda d: d["app"]["dl_site"].update({"ver": ver, "ts": int(time.time()), "size": len(data)}))
     return fid
 
+def site_apk_gone(fid):
+    """13.12.2026: sitäniň Drive faýly bot hasabyna-da «404» — ýok. Dönüş: True diňe anyk 404 (başga ýalňyşlykda False — faýla degilmeýär)."""
+    try:
+        svc_ = new_service()
+        if not svc_: return False
+        svc_.files().get(fileId=fid, fields="id", supportsAllDrives=True).execute()
+        return False
+    except Exception as e: return "404" in str(e)[:200] or "notFound" in str(e)
+
 def site_apk_pub(cfg):
     """Häzir ýaýradylan wersiýa (upd_link) — sitä şu goýulýar (täze wersiýa ýaýratmak däl)."""
     ul_ = cfg.get("upd_link") or {}
@@ -10476,6 +10500,9 @@ async def cmd_indir(u: Update, c: ContextTypes.DEFAULT_TYPE):
             "console.cloud.google.com (VPN ile) → aynı proje → APIs &amp; Services → Credentials → Create credentials → API key → "
             "Edit → API restrictions: <b>Google Drive API</b> → Save. Sonra: <code>/indir key AIza…</code>", parse_mode="HTML"); return
     pv_, pu_ = site_apk_pub(cfg)
+    if u_.get("fid") and pv_ and await asyncio.to_thread(site_apk_gone, u_["fid"]):   # 13.12.2026: Drive «404» — faýl ýok (öçürilen / Google aýyran): täze faýl, APK täzeden
+        app_mut(lambda x: x.pop("dl_site", None)); u_ = {}
+        await c.bot.send_message(uid, "⚠️ Sitedeki Drive dosyası artık yok (Drive: 404 — silinmiş). Yeni dosya açılıyor, APK tekrar konuyor; link DEĞİŞECEK — yeni linki siteye koy.", parse_mode="HTML")
     if pv_ and (not u_.get("ver") or _vk(u_["ver"]) < _vk(pv_)):   # sitede ýaýradylan wersiýa ýok / köne — şony goý (täze wersiýa ýaýratmak däl)
         await c.bot.send_message(uid, f"⏳ Sitedeki dosya güncel değil ({esc(str(u_.get('ver') or 'yok'))}) — şu an yayında olan <b>{esc(pv_)}</b> Drive'a konuyor (yeni yayın DEĞİL). Bitince link gelir.", parse_mode="HTML")
         async def bg_():
@@ -10500,6 +10527,7 @@ async def cmd_indir(u: Update, c: ContextTypes.DEFAULT_TYPE):
             except Exception: why_ = ""
             if not why_.strip():   # JSON däl (meselem Google-yň «sorry» HTML sahypasy) — tekstiň başy
                 why_ = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", raw_.decode("utf-8", "ignore"))).strip()[:160] or "(boş cevap)"
+                if "sorry" in why_.lower(): why_ = "Google bu VPS'in IP'sini «otomatik sorgu» sayıp engelledi (link bozuk demek değil — telefonda dene)"
             return e.code, why_.strip()[:200].encode()
         except Exception as e: return 0, str(e)[:120].encode()
     for i_ in range(3):   # täze ýüklenen faýl: Google birnäçe sekunt işleýär — gaýtadan synanyş
