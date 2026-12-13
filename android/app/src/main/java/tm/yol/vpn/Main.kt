@@ -304,7 +304,7 @@ open class Main : Activity() {
                 .also { o -> if (adm) (State.why[s.key] ?: State.badWhy(s))?.let { o.put("err", it) } }) }   // 1.43: mugt / Premium (1.47.34: Hysteria n/a sebäbi — diňe adminlere)
             val p = JSONObject(); State.pings.forEach { (k, v) -> p.put(k, if (v > 0 && State.badKey(k)) -1L else v) }   // 1.47.32: barlagdan geçmedik — n/a (aşakda)
             val now = System.currentTimeMillis()
-            Sub.list.forEach { s -> State.crowdOf(s, now)?.let { v -> p.put(s.key, if (State.badKey(s.key)) -1L else v) } }   // 1.47.81: ähli telefonlaryň ortaça ms-i (bar bolsa öz ölçeginiň ýerine)
+            Sub.list.forEach { s -> if ((State.pings[s.key] ?: -1L) <= 0) State.crowdOf(s, now)?.let { v -> p.put(s.key, if (State.badKey(s.key)) -1L else v) } }   // 1.47.81: ähli telefonlaryň ortaça ms-i (öz ölçegi n/a / ýok bolsa); 1.48.4: öz ms-i bar bolsa — öz ms-i (bu telefonda işleýär)
             return JSONObject().put("list", a).put("pings", p).toString()
         }
 

@@ -11,13 +11,22 @@ Kullanım (Termux):
   python tm_ping_test.py prem.txt --tek      # her kodu AYRI Xray ile de dene (programın 2. yöntemi)
   python tm_ping_test.py prem.txt --par      # ortak Xray, aynı anda 33 / 8 / 4 ölçüm karşılaştırması
   python tm_ping_test.py prem.txt --app      # 1.47.77 program yöntemi: aynı anda 12, her koda 3 deneme
+  python tm_ping_test.py k.txt --kod         # 1.48.4 kod avı yöntemi: TCP elek + ortak Xray (aynı anda 4), her koda 3 deneme ayrı ayrı
 Çıktı ekranda + tm_ping_sonuc.txt (bu dosyayı gönder).
 """
 import base64, json, os, socket, subprocess, sys, time, urllib.parse as U
 from concurrent.futures import ThreadPoolExecutor
 
-XRAY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "xray")
-if not os.path.exists(XRAY): XRAY = "xray"
+def find_xray():
+    """xray: betigiň ýanynda, häzirki bukjada, ~/xray, ~/*/xray, PATH."""
+    import glob, shutil
+    h = os.path.expanduser("~")
+    for c in [os.path.join(os.path.dirname(os.path.abspath(__file__)), "xray"), os.path.abspath("xray"), os.path.join(h, "xray")] + sorted(glob.glob(os.path.join(h, "*", "xray"))):
+        if os.path.isfile(c) and os.access(c, os.X_OK): return c
+    return shutil.which("xray") or "xray"
+
+
+XRAY = find_xray()
 URLS = [("www.gstatic.com", "/generate_204"), ("api.browser.yandex.ru", "/generate_204"),
         ("cp.cloudflare.com", "/generate_204"), ("connectivitycheck.gstatic.com", "/generate_204"),
         ("www.google.com", "/generate_204")]
@@ -173,9 +182,66 @@ def parlar(codes, say, app=False):
         say(f"{i:<2} {codes[i].split('://')[0][:9]:<9} " + " | ".join(str(tab[(n, i)]).ljust(7) for n in NS) + " | " + name(codes[i]))
 
 
+def tcp_ok(host, port, t=3.0):
+    """Probe.tcp (1.48.4) ile aynı: wagt geçse bir gezek gaýtadan; ret / RST — derrew ýok."""
+    for _ in range(2):
+        try:
+            socket.create_connection((host, port), t).close(); return True
+        except socket.timeout: continue
+        except Exception: return False
+    return False
+
+
+def kod(codes, say):
+    """1.48.4 kod avı yöntemi doğrulaması. 1) TCP elek (Hysteria hariç). 2) Ortak Xray, aynı anda 4: TCP açık kodlar + Hysteria +
+    kontrol için TCP kapalı 10 kod (TCP kapalıysa gerçekten ms vermiyor mu?). Her koda 3 deneme ayrı ayrı yazılır (program 2 deneme yapıyor)."""
+    t0 = time.time(); tc = {}
+    def one(i):
+        try: _, _, h, p, _ = link(codes[i]); return i, tcp_ok(h, p)
+        except Exception: return i, None
+    nh = [i for i, c in enumerate(codes) if c.split("://")[0].lower() not in ("hysteria2", "hy2")]
+    with ThreadPoolExecutor(12) as ex:
+        for i, v in ex.map(one, nh): tc[i] = v
+    t_ok = [i for i in nh if tc.get(i)]; t_no = [i for i in nh if tc.get(i) is False]; hy = [i for i, c in enumerate(codes) if i not in tc]
+    say(f"1) TCP elek: {len(nh)} kod → açık {len(t_ok)}, kapalı {len(t_no)} ({int(time.time() - t0)} sn) · Hysteria (elek yok): {len(hy)}")
+    try: subprocess.run([XRAY, "version"], capture_output=True, timeout=10).check_returncode()
+    except Exception:
+        say("2) XRAY YOK — 2. aşama atlandı. Botta /kodtest xray yaz (xray'i de GitLab'a koyar)."); return
+    test = t_ok + hy + t_no[:10]
+    ins, outs, rules, ok = [], [], [], []
+    for i in test:
+        try: ob = outbound(codes[i])
+        except Exception: continue
+        ob["tag"] = f"o{i}"; outs.append(ob); ok.append(i)
+        ins.append({"tag": f"i{i}", "protocol": "dokodemo-door", "listen": "127.0.0.1", "port": BASE + i,
+                    "settings": {"address": "www.gstatic.com", "port": 80, "network": "tcp"}})
+        rules.append({"type": "field", "inboundTag": [f"i{i}"], "outboundTag": f"o{i}"})
+    outs.append({"tag": "direct", "protocol": "freedom"})
+    cfg = {"log": {"loglevel": "warning"}, "inbounds": ins, "outbounds": outs, "routing": {"domainStrategy": "AsIs", "rules": rules}}
+    pr = run_cfg(cfg, "kod"); t1 = time.time(); tab = {}
+    def m3(i): return i, [measure(BASE + i, "www.gstatic.com", "/generate_204") for _ in range(3)]
+    with ThreadPoolExecutor(4) as ex:
+        for i, v in ex.map(m3, ok): tab[i] = v
+    pr.terminate()
+    ms = lambda v: isinstance(v, int)
+    def cnt(ix, k): return sum(1 for i in ix if i in tab and any(ms(x) for x in tab[i][:k]))
+    a = [i for i in ok if i in t_ok or i in hy]; b = [i for i in ok if i in t_no]
+    say(f"2) Xray (aynı anda 4, {int(time.time() - t1)} sn) — TCP açık + Hysteria {len(a)} kod: 1 deneme {cnt(a, 1)} · 2 deneme {cnt(a, 2)} · 3 deneme {cnt(a, 3)} ms verdi")
+    say(f"   TCP kapalı kontrol {len(b)} kod: ms veren {cnt(b, 3)} (0 olmalı — eleğin doğruluğu)")
+    say("#   tcp  1.     2.     3.     | ad")
+    for i in a + b:
+        say(f"{i:<3} {'açık' if tc.get(i) else ('kapalı' if i in tc else 'hy2'):<7}" + " ".join(str(x).ljust(6) for x in tab[i]) + " | " + name(codes[i]))
+    say(f"ÖZET: TCP açık {len(t_ok)}/{len(nh)} · Xray ms (3 denemede) {cnt(a, 3)}/{len(a)} · 2 deneme yeterli: {cnt(a, 2)}/{cnt(a, 3)} · TCP kapalı ama ms: {cnt(b, 3)}/{len(b)}")
+
+
 def main():
     if len(sys.argv) < 2: print(__doc__); return
     codes = codes_of(sys.argv[1]); tek = "--tek" in sys.argv
+    if "--kod" in sys.argv:   # 1.48.4: kod avı yöntemi (TCP elek + Xray 3 deneme)
+        out = open("tm_kod_sonuc.txt", "w")
+        def say(*a):
+            s = " ".join(str(x) for x in a); print(s); out.write(s + "\n"); out.flush()
+        say("1.48.4 kod testi | kod:", len(codes), "| saat:", time.strftime("%Y-%m-%d %H:%M:%S"), "| xray:", XRAY); kod(codes, say); return
     if "--par" in sys.argv:
         out = open("tm_ping_par.txt", "w")
         def say(*a):

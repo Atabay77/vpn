@@ -65,11 +65,11 @@ object Reach {
     }
 
     /** Bir hyzmat: jogap gelse (islendik HTTP kod) — ms; gelmese ýalňyşlyk görnüşi. */
-    fun probe(url: String): Any {
+    fun probe(url: String, timeoutMs: Int = 6000): Any {
         val t0 = System.currentTimeMillis()
         return try {
             val c = URL(url).openConnection() as HttpURLConnection
-            c.connectTimeout = 6000; c.readTimeout = 6000; c.instanceFollowRedirects = false
+            c.connectTimeout = timeoutMs; c.readTimeout = timeoutMs; c.instanceFollowRedirects = false
             c.setRequestProperty("User-Agent", "Mozilla/5.0")
             val code = c.responseCode; c.disconnect()
             if (code > 0) (System.currentTimeMillis() - t0).toInt().coerceAtLeast(1) else "err"
@@ -96,23 +96,52 @@ object Reach {
         (ctx.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager).networkOperatorName.orEmpty().trim()
     }.getOrDefault("").take(24).ifEmpty { "?" }
 
-    /** Programma açylanda: soňky barlagdan 24 sagat geçen bolsa 60 sn soň arka fonda barlaýar we bota iberýär. */
+    @Volatile private var running = false
+    /** Programma açylanda: soňky barlagdan 24 sagat geçen bolsa 20 sn soň arka fonda barlaýar we bota iberýär.
+     *  1.48.4: wagt (reachAt) diňe iberilenden soň ýazylýar — öň öňünden ýazylýardy: programma 60 sn-yň içinde ýapylsa barlag 24 sagat
+     *  ýitýärdi (/natest-de köp telefon «❔ barlag ýok»). */
     fun maybe(ctx: Context) {
         val c = ctx.applicationContext
         val p = c.getSharedPreferences("p", 0)
-        if (System.currentTimeMillis() - p.getLong("reachAt", 0) < EVERY) return
-        p.edit().putLong("reachAt", System.currentTimeMillis()).apply()
+        if (running || System.currentTimeMillis() - p.getLong("reachAt", 0) < EVERY) return
+        running = true
         Thread {
-            runCatching {
-                Thread.sleep(60_000)
-                val list = targets()
-                val pool = Executors.newFixedThreadPool(6)
-                val fut = list.map { (k, u) -> k to pool.submit<Any> { probe(u) } }
-                val r = JSONObject()
-                fut.forEach { (k, f) -> r.put(k, runCatching { f.get(20, TimeUnit.SECONDS) }.getOrDefault("to")) }
-                pool.shutdownNow()
-                Msg.send(c, JSONObject().put("k", "reach").put("op", op(c)).put("net", net(c)).put("vpn", State.now == State.ON).put("r", r))
-            }
+            try {
+                runCatching {
+                    Thread.sleep(20_000)
+                    val list = targets()
+                    val pool = Executors.newFixedThreadPool(6)
+                    val fut = list.map { (k, u) -> k to pool.submit<Any> { probe(u) } }
+                    val r = JSONObject()
+                    fut.forEach { (k, f) -> r.put(k, runCatching { f.get(20, TimeUnit.SECONDS) }.getOrDefault("to")) }
+                    pool.shutdownNow()
+                    Msg.send(c, JSONObject().put("k", "reach").put("op", op(c)).put("net", net(c)).put("vpn", State.now == State.ON).put("r", r))
+                    p.edit().putLong("reachAt", System.currentTimeMillis()).apply()
+                }
+            } finally { running = false }
         }.apply { isDaemon = true }.start()
+    }
+
+    @Volatile private var ntVal: Boolean? = null
+    @Volatile private var ntAt = 0L
+    @Volatile private var ntRun = false
+    /** 1.48.4: telefon Türkmen internetindemi? Türkmenistanda ýapyk iki salgy (api.telegram.org, github.com) GÖNI açylsa — ýok
+     *  (daşary ýurt ýa-da başga VPN programmasy). 15 minutda bir, fonda (garaşylmaýar); netije belli bolýança null.
+     *  Ölçeg hasabatyna «nt» — bot ol telefonyň ölçegini hasaba almaýar (gündelik barlag köplenç gelmeýärdi). */
+    fun outside(): Boolean? {
+        val now = System.currentTimeMillis()
+        if (!ntRun && now - ntAt > 15 * 60_000L) {
+            ntRun = true
+            Thread {
+                try {
+                    val pool = Executors.newFixedThreadPool(2)
+                    val f = listOf("https://api.telegram.org/", "https://github.com/").map { u -> pool.submit<Any> { probe(u, 4000) } }
+                    val n = f.count { runCatching { it.get(15, TimeUnit.SECONDS) }.getOrDefault("to") is Int }
+                    pool.shutdownNow()
+                    ntVal = n >= 2; ntAt = System.currentTimeMillis()
+                } catch (_: Throwable) { ntAt = System.currentTimeMillis() } finally { ntRun = false }
+            }.apply { isDaemon = true }.start()
+        }
+        return ntVal
     }
 }

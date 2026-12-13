@@ -268,7 +268,9 @@ object State {
         if (now - repAt < 10 * 60_000L || pings.values.none { it > 0 }) return   // 1.47.41: 20 → 10 minut (10 minut n/a düzgüni çalt işlesin)
         repAt = now
         val o = org.json.JSONObject(); pings.forEach { (k, v) -> o.put(k.substringAfter('|'), v) }
-        Msg.send(ctx, org.json.JSONObject().put("k", "pr").put("p", o))
+        val m = org.json.JSONObject().put("k", "pr").put("p", o)
+        if (Reach.outside() == true) m.put("nt", 1)   // 1.48.4: Türkmen internetinde däl — bot hasaba almaýar
+        Msg.send(ctx, m)
         pingEu(ctx)
     }
 

@@ -401,7 +401,7 @@ object Msg {
             if ((visible || on) && relOn() && now - cmAt > 60_000L) { cmAt = now; runCatching { crowdNow() } }   // 1.47.81: ortaça ms — her minut (açylan badyna hem)
             if (visible || on) runCatching { State.pingExtra(c) }
             if (visible) runCatching { Probe.run(c, 24, every = 5 * 60_000L) }   // 1.46: bot tapan kodlary Türkmenistanyň interneti bilen synamak (1.47.41: 5 minutda bir — täze kodlar çalt sanawa)
-            else if (on) runCatching { Probe.run(c, 10, every = 30 * 60_000L) }   // 1.46.3: VPN açyk — fonda hem (30 minutda 10 kod, az trafik)
+            else if (on) runCatching { Probe.run(c, 12, every = 10 * 60_000L) }   // 1.46.3: VPN açyk — fonda hem (1.48.4: 30 minutda 10 → 10 minutda 12; programmanyň öz trafigi VPN-siz — Türkmen interneti bilen)
             if (visible && Fs.on() && now - newsAt > (if (fast) 60_000L else 120_000L)) { newsAt = now; runCatching { newsFs() } }
             synchronized(lock) { runCatching { lock.wait(if (fast && visible) 700L else if (watchG || Chat.watch != null || (hot && visible)) 2000L else 5000L) } }
         }
