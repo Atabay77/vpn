@@ -27,6 +27,9 @@ APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler
   tüneller (baza dışarı bağlanır: ngrok, localhost.run, serveo, pinggy, zrok, devtunnels, tailscale, playit…), PaaS alt alan adları
   (x.onrender.com, railway, fly, zeabur, choreo, serv00/ct8 kullanıcı alanı…), serverless/backend, Google (appspot, run.app, Apps Script,
   RTDB…), CDN (Gcore, Akamai, Medianova, Tencent/Alibaba…), MQTT, Rus/Asya/Türk/İran bulutları, ücretsiz PHP/statik, dosya/paste.
+  Sonuç (kullanıcı, VPN kapalı): 181'den 71 açık — ayrıntı `docs/tm_acik_siteler.md` 4. test. **x.onrender.com kapalı** (Render zaten olmazdı).
+  Elek (kartsız + baza dışarı bağlanır + 25 sn bekleme + sabit adres): **srv.us** (SSH anahtarından sabit URL, hesap yok; docs: ağır kullanımda
+  yavaşlatma olabilir) 1. aday; localhost.run (alan adı periyodik değişir), zrok, playit, devtunnels yedek. Sıradaki: bazada gerçek uçtan uca test.
   Çıktı tek ekranda: `AÇYK id:kod` + engel türüne göre id (e7 RST, e28 zaman aşımı, e6 DNS, e35 TLS). Script burada sözdizimi için denendi.
 
 **84. VPN'siz köprü (Render + nginx) — VPS satın almadan chat / foto / DM / admin**

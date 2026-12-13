@@ -32,7 +32,18 @@ KAPALI: 23.95.197.251 (baza; 8090/80/443/8080/8443 hepsi RST, ~0,07 sn), **45.92
 render.com (panel), **fastly.com (24.11'de açıktı)**, vercel.com, x.vercel.app, x.netlify.app, x.hf.space, x.deno.dev, x.workers.dev, x.koyeb.app.
 AÇIK (yeniden): googleapis, firestore, da.gd, sites.google.com, onrender.com, panel.serv00.com, s2.ct8.pl, hello.zeabur.app, www.choreoapps.dev,
 firebaseapp.com, surge.sh, gitlab.com, amazonaws.com, oracle.com, alwaysdata.com, clever-cloud.com.
-Sonraki: `tools/tm_host_test.sh` (181 adres: tüneller, PaaS alt alanları, Google, CDN, MQTT, dosya) — sonuç buraya.
+`tools/tm_host_test.sh` sonucu (181 adres, 71 açık):
+- **Tünel AÇIK:** ngrok.com + x.ngrok.app (ücretli alan; x.ngrok-free.app/.dev/.io KAPALI), loca.lt + x.loca.lt, localhost.run + x.lhr.life,
+  x.share.zrok.io, x.use.devtunnels.ms (euw KAPALI), playit.gg + at.ply.gg, x.srv.us, tuns.sh, jprq.io, x.gradio.live, portmap.io.
+  KAPALI: trycloudflare, serveo, pinggy, tailscale, tunnelmole, expose, loclx, localto.net, bore.pub, packetriot, pagekite, tunnelto.
+- **PaaS AÇIK:** x.zeabur.app, x.choreoapps.dev / choreoapis.dev, x.serv00.net, x.ct8.pl, scalingo, liara.run, x.val.run, fermyon, csb.app,
+  x.app.github.dev, pockethost, convex.site, appwrite (cloud + fra.appwrite.run), x.edgeone.app, azurestaticapps, back4app parse, backendless,
+  instantdb, stream. **KAPALI: x.onrender.com (alt alan!)**, railway, fly, heroku, cleverapps, pythonanywhere, replit, wasmer, deno.net, nhost.
+- **Google:** AÇIK x.firebaseapp.com, firebasestorage.googleapis.com, lh3.googleusercontent.com, script.googleusercontent.com, colab, gstatic;
+  KAPALI script.google.com, x.web.app, appspot, run.app, cloudfunctions, firebaseio (RTDB), drive.usercontent.
+- **CDN/bulut:** AÇIK akamai, unpkg, cdnvideo.ru, edgeone.ai, tencentcloud, volcengine, s3.amazonaws.com, Oracle objectstorage, yandex.cloud;
+  KAPALI Cloudflare (cloudflare.com, cdnjs, discord), Gcore, jsdelivr, bunny, kxcdn, fastly. MQTT: broker.emqx.io:8084 AÇIK.
+- **Dosya/paste AÇIK:** krakenfiles, termbin, privatebin; KAPALI pixeldrain, gofile, catbox, mediafire, 4shared, terabox, files.fm, pastebin, rentry.
 
 ## Açılmayan önemli olanlar
 github.com, raw.githubusercontent.com (GitHub `apk` dalı linkleri TM'de VPN'siz açılmaz — VPS'e indirme için sorun yok),
