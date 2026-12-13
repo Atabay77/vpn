@@ -19,6 +19,13 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**102. GitLab yükleme çalıştı (gerçek)**
+
+- Kullanıcı `api` token'ı (13.12.2027'ye kadar) verdi; burada sadece okuyarak kontrol edildi (scope api, proje Owner). Bot: «GitLab ayarlandı» →
+  1.47.93 yüklendi, kontrol HTTP 206. Buradan tam indirme: 200, 36 039 378 bayt, zip sağlam (454 dosya). Bottaki «depo 0 MB» GitLab istatistiğinin gecikmesi.
+- Dikkat: GitLab `Accept-Ranges: bytes` gönderiyor (eski Chrome paralel indirme bozulması — apk_srv'de çözülmüştü). Telefonda Chrome (VPN kapalı)
+  ile gerçek indir + kur testi istendi; sağlamsa link siteye.
+
 **101. GitLab token: yanlış belirteçler + «doğrudan link» kuralı**
 
 - Kullanıcı Kişisel erişim belirteçleri sayfasındaki hazır «Besleme belirteci» (glft-) ve «Gelen e-posta belirteci» (glimt-) yazılarını gönderdi —
