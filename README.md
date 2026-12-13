@@ -19,6 +19,49 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**111. VPN kodları / n/a: kod avı hunisi, büyük kaynaklar, /kodtest, APK 1.48.4 + Mergen süzgeçleri + chat kuralları sabiti (13.12 akşam)**
+- Kullanıcı: «VPN'leri düzeltmedin… daha geniş tarama, daha fazla kod bul, ms kontrolünü düzelt, en baştan kendi bildiğin gibi; Termux'tan
+  da kontrol edelim» (1 aydan uzun süren sorun). Tasarım bana bırakıldı.
+- /natest bulgusu: n/a TM dışı telefonlardan gelmiyor; listedeki her kodu TM telefonlarının sadece ~%16–49'u ms ile görüyor (ortalama ~%37),
+  geniş ms veren hep aynı birkaç telefon → sorun kısmen telefon başına ölçüm sınırı. Telefonun kendi ms'i güvenilir, kendi n/a'sı değil.
+- Bot kod avı hunisi (commit fdab94b):
+  - Sızıntı: kuyruk yaşı / taşması ve havuz zaman aşımı kodları kalıcı `seen` yasağına atıyordu → artık 6 saatlik `_wait` (bellekte,
+    en çok 40000). `seen` sadece VPS testinde ölenler.
+  - Tek telefon hatasında silme yok: hiç çalışmamış kod ancak `pm>=2` (o telefonun kendi kontrol kodları çalıştı) ya da 48 saatte
+    ≥2 farklı telefon başarısız olursa silinir (`v["nf"]`); `nf` kodların denemesi ×0.3 öncelik.
+  - Deneme sırası: yeni kodlar + kanal kodları karışık, 23 parça × 60.
+  - 10 büyük toplayıcı kaynak `HUNT_AGG` (barry-far, MatinGhanbari, mahdibland, SoliSpirit, MhdiTaheri, igareck ×2, zieng2, Kwinshadow,
+    NiREvil — hepsi HTTP 200, vless/ss/hy2 sayıları kontrol edildi), 15 dakikada bir ETag / hash ile; ölü sayılmaz.
+  - Huni sayaçları `S["fn"]` (bulunan / yeni / VPS test / VPS ok / telefon test / ok / listede) → «Kod avı» panelinde 1 sa ve 24 sa;
+    /natest'e 1.48.4+ anlık kontrol (`nt`) satırı.
+- `/kodtest` (sadece sahip): GitLab'a test paketi — k.txt (40 yeni + 10 çalışan + 15 kanal kodu; adlar gizli, Premium yok), tm.py
+  (= tools/tm_ping_test.py), `/kodtest xray` ile Xray-android arm64 1 MB parçalar — ve Termux komutları. Xray indirmesi
+  `releases/latest/download` (api.github.com 403 veriyordu).
+- `tools/tm_ping_test.py`: `--kod` modu (TCP elek 12 paralel → ortak Xray 4 paralel, 3 deneme ayrı yazılır, 10 TCP-kapalı kontrol kodu),
+  xray arama yerleri, sütun düzeltmesi.
+- APK 1.48.4 (versionCode 207, `apk` dalında; SHA-256 dfe50bca…c0e5 indirilip karşılaştırıldı): `Probe.kt` yeniden — TCP elek
+  (refused / RST hemen kapalı, zaman aşımında 1 tekrar), sonra Pinger HTTP ölçümü (PAR=4, TRIES=2) + telefonun en hızlı 2 kendi kodu
+  kontrol olarak (`pm`: 2 = kontroller çalıştı → «açılmadı» raporu güvenilir; kontroller de çalışmadıysa rapor gönderilmez);
+  ölçülemeyen kod raporlanmaz (-1 yazılmaz kuralı korunur). Pinger meşgulken ya da telefon TM dışında görünüyorsa (`Reach.outside`:
+  telegram + github açık) ölçmez. VPN açıkken arka plan denemesi 12 kod / 10 dk. `Reach.maybe`: `reachAt` gönderimden SONRA yazılıyor.
+  `Main.servers`: kendi ms varsa kalabalık ms'inin önünde (kendi n/a ise kalabalık ms görünür). Birim testleri (ProbeTest, CrowdTest,
+  PingerTest, MeasureOrderTest, CfgTest) geçti; release derlendi (38.7 MB, imza doğrulandı). Yayın kararı kullanıcıda (/taze önerilmedi).
+- Mergen (kullanıcının 3 ekranı: «Aloo» → «Men bar, dinleyän»; «nireli» → «Aşgabatly, Parahat 7 etrapça ýaşayaryn»; «Düşündim» →
+  «Gowy, sag bol»; + «fiji chatini tekrar uzun analiz et»):
+  - Fiji analizi (527 bin mesaj, 180 bin yanıt çifti): adıyla çağrılınca «how / hov / ha / he / men / name»; «düşündim / ok / bolya /
+    sag bol» mesajlarının ~%70'ine yanıt yok, %11'ine tepki (❤ 🗿 👍); yanıtların medyanı 2 kelime, %90'ı ≤5; «nireli» → «ag / asgabat».
+  - Kesin süzgeç `gai_fix` (prompt tek başına yetmedi): «Men bar» sadece «kim bar / adam barmy / … barmy» sorusuna, yoksa kalan kısım ya
+    da «How dos»; konum «Asgabat, Parahat 7» (ýaşaýaryn / etrapça / doglup atılır); «düşündim / ok / bolya / sag bol / +» → metin yerine
+    👍 TEPKİ (`app_gai_react`, uygulamanın `re` / `e` biçimi); sadece emoji cevaplar da tepki olur. `GAI_ID`, `GAI_STYLE_TG`,
+    DIŇE EMOJI kuralı güncellendi, fiji sayıları prompt'a eklendi.
+  - «Iň köp çagyranlar» sıralamasında Mergen 4. sırada (sayısı 3.'yle eşit). Sıralama ödül vermiyor (haftalık yarış 1.31'de kaldırılmıştı;
+    ödüller her davet / seviye için ayrı) — gerçek 10 kişi listede kalır, madalyalar gerçek kişilerde.
+- Global chat sabit mesajı: kurallar Mergen'in mesajı olarak yazılıp `gpin` ile sabitlenir (sabit yoksa bot bir kez kendisi yapar;
+  `/kurallar`, `/kurallar kaldir`, `/kurallar <metin>`). Bant: «📌 Chat düzgünleri — Gadagan: sögünç, 18+, TM-kod, VPN kod / link,
+  telefon / ID, satuw, spam. Doly düzgün — basyp oka». Chat balonlarında satır sonu görünmediği için kurallar tek paragraf « · » ile.
+- `APP_AI_RULES`: chat kuralları sabiti + sunucu kontrolü (önce kendi ms) maddeleri (sürüm numarasız).
+- Testler (scratchpad): t_mergen 57/57, t_hunt2 22/22, t_kodtest 6/6, t_natest 39 ✅.
+
 **110. 14–18.12 terbiýeçilik meýilnamaları (VPN dışı; isim/birlik bilgisi Drive gizli klasörde)**
 - Kullanıcının ekran görüntüsündeki raspisanie (9 çäre): her çäre ayrı docx (9 dosya) + 2 ynsanperwerlik dersine proýektor PNG'leri,
   tek zip olarak sohbete gönderildi. Gündelik / agşam / hukuk mevcut Aralık paketinden ayrıldı; agşam saati 17:00–17:50'ye,

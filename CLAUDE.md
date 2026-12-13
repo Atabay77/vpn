@@ -105,6 +105,13 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
 - **Mergen kimliği** (13.12.2026, kullanıcı isteği): sabit kimlik `GAI_ID` / botta `/mergen kimlik` (`gai_id`) — kişisel soruya ondan cevap verir; «kişisel ayrıntı söyleme» kuralına geri dönme.
 - **Mergen'in yazı tarzı** fiji chatinden (`GAI_STYLE_TG`); chat dışa aktarımı depoya KONMAZ. Ad/foto botta `/mergen` (bazada `gai_nm` / `gai_ph`) — koda sabit yazma, `gai_name()/gai_logo()` kullan.
 
+- **Kod avı hunisi + telefon kontrolü (13.12.2026 akşam, README günlüğü 111):** zaman aşımı / taşma → 6 saatlik `_wait` (kalıcı `seen` DEĞİL;
+  `seen` sadece VPS testinde ölen). Hiç çalışmamış kod tek telefonun raporuyla silinmez (`pm>=2` ya da 48 sa'te ≥2 telefon). `HUNT_AGG` toplayıcıları
+  ölü sayılmaz. 1.48.4 Probe: TCP elek → Pinger + kontrol kodları (`pm`), ölçülemeyen kod raporlanmaz; kendi ms kalabalık ms'inin önünde.
+- **Mergen kesin süzgeçleri (13.12.2026 akşam):** `gai_fix` — «Men bar» sadece kim-bar sorusuna; konum «Asgabat, Parahat 7»; düşündim / ok / bolya /
+  sag bol → 👍 tepki (`app_gai_react`). Sadece prompt'a geri bırakma (model kuralı tutmuyor). Raytingde Mergen 4. sırada, sadece görüntü (ödül yok).
+  Chat kuralları sabit mesajı `/kurallar` (`gpin`); Global chat balonunda satır sonu görünmez — tek paragraf yaz.
+
 ## Türkmenistan'da VPN'siz açılan siteler
 - Liste ve test yöntemi: `docs/tm_acik_siteler.md` (kullanıcının telefonundan test). Dosya / site / sunucu seçerken önce ona bak.
 - **13.12.2026 (kullanıcı: «aklında tut»):** baza 23.95.197.251 ve ön VPS 45.92.160.234 TM'de TAMAMEN kapalı (her port RST). 181 adreslik test
