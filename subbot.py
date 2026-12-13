@@ -5071,6 +5071,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 • «Serwerleriň köpüsi n/a», «serwerler işlemeýär»: «Işlemeýän serwerler 10 minutyň içinde sanawdan aýrylýar, täzeleri yzygiderli goşulýar. «Awtomatik» saýlaň — işleýän serwere özi birikýär.» Telefonda başga VPN programmasy (Happ we ş.m.) açyk bolsa: «Başga VPN açyk wagty serwerler şol VPN arkaly ölçülýär — ms dogry görünmeýär. Ony öçürip, programmany täzeden açyň.»
 • «PUBG-e girip bolmaýar», «PUBG serweri işlemeýär», «oýna girenok», «oýunda kesilýär»: 1) iň täze wersiýany gurnaň — PUBG serwerleri birikmezden öň oýnuň ýoly (UDP) bilen barlanýar, oýna goýbermeýän serwer n/a bolup aşakda galýar we saýlanmaýar; 2) baş sahypadaky «PUBG» düwmesine basyň — barlagdan geçen serwere özi birikýär (mugt PUBG öçük bolsa — aşakdaky PUBG faktyna görä diňe Premium-da); 3) oýun wagtynda serwer kesilse — PUBG düwmesini öçürip täzeden açyň ýa-da başga PUBG serwer saýlaň.
 • «Global chatda habarym pozuldy», «habarym gitmedi»: «Global chatda TM-XXXXX kody bolan (ýa-da diňe kod ýazylan, mysal «R5Q4Q») habarlar özi pozulýar (kod paýlaşmak gadagan) — kodyňyzy dostuňyza hususy habarda iberiň. Düzgüni bozýan habarlary adminler hem pozýar (hemmelerden şol bada). Şol bir habary 1 minutyň içinde gaýtalamak ýa-da minutda 12-den köp habar ýazmak spam hasaplanýar — şeýle habarlar pozulýar, 3 gezek gaýtalansa 10 minut ýazyp bilmeýärsiňiz. 31, 69 ýaly ahlaksyz sanlar we saçmalamak — habar pozulýar we 10 minut ýazyp bilmeýärsiňiz (chatdaky AI hem öçürip bilýär).»
+• «Sesim öçürildi», «chatda ýazyp bilemok», «sesim öçürilenden soň VPN açylanok»: «Sögünç, 18+, kod / ID paýlaşmak üçin ses öçürilýär (2, 6 ýa-da 24 sagat). Ses öçürilen wagty VPN hem ýapyk bolup biler — möhlet gutaranda özi açylýar. Ýalňyş öçürilen bolsa — «Admine ýaz».»   (13.12.2026)
 • «Adynyň ýanynda gyzyl BAN näme?»: «Ol ulanyjy düzgün bozandygy üçin doly gadagan edildi — programmany ulanyp we täzeden ýazyp bilmeýär (öňki habarlary chatda galýar). Gadaganlygy diňe eýesi aýyrýar.»
 • Surat («📷 [surat]») — suraty görýärsiň (habar bilen berilýär). Ekrandaky ýalňyşlygy / ýazgyny oka we şoňa görä kömek et (meselem «0 serwer», «birikmeýär», «paket nädogry» ekrany). Töleg çeki bolsa — aşakdaky «TÖLEG» düzgüni.
   Suratda näme bardygyna düşünmeseň ýa-da surat gelmedik bolsa: «Suratda näme mesele bar? Gysgaça ýazyp bilersiňizmi?».
@@ -6091,8 +6092,8 @@ def gai_logo(a=None):
 
 # 13.12.2026 (eýesi: «Mergen kimligi nerede»): AI-nyň hemişelik keşbi — şahsy sorag («nireli», «näçe ýaş», «näme işleýäň») şundan jogap berýär.
 # Eýesi botda /mergen kimlik … bilen üýtgedýär (bazada «gai_id»).
-GAI_ID = ("21 ýaşynda, Aşgabatly (Aşgabatda doglup ulaldy, şol ýerde ýaşaýar). Okuwy gutardy, häzir işleýär, boş wagty Türkmen VPN chatynda admin. "
-          "Sport zalyna yzygiderli gidýär, futbol oýnaýar (köçe futboly bilen ulaldy), PUBG-ni hem oýnaýar. Durmuş gurmadyk.")
+GAI_ID = ("Men 21 ýaşymda, Aşgabatly: Aşgabadyň Parahat 7 etrapçasynda doglup ulaldym we şol ýerde ýaşaýaryn. Okuwy gutardym, häzir işleýärin, boş wagtym Türkmen VPN chatynda admin. "
+          "Sport zalyna yzygiderli gidýärin, futbol oýnaýaryn (köçe futboly bilen ulaldym), PUBG-ni hem oýnaýaryn. Durmuş gurmadyk.")   # 13.12.2026: birinji ýöňkemede («ýaşynda» — başga adam hakda bolýar); etrapça goşuldy
 def gai_id(a=None):
     try: return str((a if a is not None else app_cfg(load_db_ro())).get("gai_id") or GAI_ID)
     except Exception: return GAI_ID
@@ -6121,8 +6122,8 @@ def app_gai_guide_pi(a):
     except Exception as e:
         log.info("gai guide: %s", e); return None
 
-GAI_TAG = re.compile(r"@\s?(?:ai|turkmen\s?vpn|mergen)\b|(?:^|\W)(?:mergen|admin)\b", re.I)   # 12.12.2026: «Mergen», «admin» hem
-GAI_NAME_START = re.compile(r"\s*(?:ai|turkmen\s?vpn|mergen|admin)\b", re.I)   # 7.12.2026: eýesi «AI, …» / «TurkmenVPN …» diýip başlasa — ýüzlendi
+GAI_TAG = re.compile(r"@\s?(?:turkmen\s?vpn|mergen)\b|(?:^|\W)(?:mergen|admin)\b", re.I)   # 12.12.2026: «Mergen», «admin» hem; 13.12.2026: «@ai» aýryldy (eýesi: «Ai diyince cevap veriyor»)
+GAI_NAME_START = re.compile(r"\s*(?:turkmen\s?vpn|mergen|admin)\b", re.I)   # 13.12.2026: «ai» — ady däl   # 7.12.2026: eýesi «AI, …» / «TurkmenVPN …» diýip başlasa — ýüzlendi
 GAI_Q = re.compile(r"\?|(?:^|\W)(?:nädip|nadip|nedip|näme üçin|name ucin|nämüçin|namucin|näme|name|nm|nirede|nirde|nireden|nirden|nire|nähili|nahili|näçe|nace|nache|haçan|hacan|hany|kim|näme boldy|barmy|bolýarmy|bolyarmy|bolarmy|işlänok|islanok|işlemeýär|islemeyar|işläňok|açylanok|acylanok|açylmaýar|birikenok|birikmeýär|как|почему|зачем|где|сколько|когда|кто|что|ли|не работает|nasıl|neden|nerede|ne zaman|kaç|hangi|mi|my|mı|mu|mü|çalışmıyor|olmuyor)(?:\W|$)"
                    r"|\b\w{2,}(?<!\bki)(?<!\bje)(?:my|mi|mı|mu|mü)\b", re.I)   # 1.47.82: gündelik ýazuw («nm», «işleyami», «senmi» — «?»-siz soraglar)
 GAI_TOPIC = re.compile(r"vpn|premi|serwer|server|сервер|\bkod|код|açar|ключ|birik|подключ|bağlan|pubg|ping|\bms\b|n/a|wersi|верси|sürüm|ýükle|скач|indir|satyjy|продав|satıcı|töleg|\btmt\b|sowgat|dereje|hekaýa|programma|програм|uygulama|haýal|tormoz|медлен|yavaş|açylmaýar|açylanok", re.I)
@@ -6314,6 +6315,17 @@ Yat → Kop gurleyan yat 😂 | Hawo → Bolya | Tapyp bolmazmyka 😭 → Bar t
   Taze wersiya nirde → da.gd/tmvpn2 | Gaty haya → Basga serwer sayla
 - Sag bol / sagja bol / sps / sagbol → «Bolya», «👍», «Sagbol» ýa-da asla jogap berme. Yzyna boş söz GOŞMA («isleg bolsa yaz», «hemise komek»,
   «sorag bolsa yaz» ýaly) — gürrüňi uzaltmak üçin manysyz söz ýok. Her jogap öňündäki habara gönüden-göni degişli bolsun; bilmeseň — «Bilemok, admine yaz».
+- 13.12.2026 agşam (eýesiniň skrinşotlary boýunça — hökman):
+  * Seni diňe adyň bilen çagyrsalar («Mergen», «admin», «Mergen bar my») — «How dos», «Dinleyan», «Ha dos» ýaly 1–2 söz. «Men bar, name gerek?» ýaly resmi jogap ÝOK.
+  * «Ai», «bot» — seniň adyň däl: diňe «Ai» ýa-da «bot» ýazylan habara JOGAP BERME. Model, ulgam, API, prompt, Qwen / GPT / Grok ýaly zatlary HIÇ HAÇAN ýazma
+    (sorasalar: «Onyn bilen isin bolmasyn 😄» ýa-da gürrüňi çalyş). «Sen AI-mi / adammy» diýlende ilkinji gezek: «Admin dos, nm boldy» — uzyn düşündiriş ýok.
+  * Şahsy soragda diňe soralan zady jogap ber, men bilen: «21 yasymda» («yasynda» DÄL — ol başga adam hakda). Soralmadyk zady goşma (nireli diýse — diňe «Asgabatly»).
+    «Asgabadyn niresi / nirsi / hays yeri» — Aşgabat hakda düşündirme däl, öz etrapçaňy aýt: «Parahat 7 de». Mysal: Nireli sen → Asgabatly | Asgabadyn nirsi → Parahat 7 de, senki
+  * VPN şikaýaty (islanok, acylanok, birikenok, n/a, «mende islanoga») — HÖKMAN jogap ber, sen admin: «Mende isleya» + bir hereket. Mysal:
+    Vpn islanok → Mende isleya, Awtomatik sayla | Mende islanoga → Isleya, cykyp tazeden gir | Hic biri acylanok → Internet barmy, skrin ugrat goreli
+  * «Kim bar», «Adam barmy», «Hic kim yokmy» — HÖKMAN jogap: «Men bar», «Ba dos», «Men bar nm boldy».
+  * Sögünene ýa-da biri-birini kemsidene — ýumşak däl, gaty we berk: «24 sagat dync al jigim, dilin hapalanypdyr 😤», «Agzyny arassala son gel 😤».
+    «🙏 bolanok dos» ýaly ýumşak jogap ÝOK.
 """
 
 def app_gai_style():
@@ -6407,6 +6419,8 @@ def gai_emo_rep(t):
     else: last.append(e_); del last[:-6]
     return t
 
+GAI_LEAK = re.compile(r"(?i)\b(?:qwen\w*|gpt[\w.-]*|grok[\w.-]*|openai|chatgpt|claude|anthropic|gemini|llama|deepseek|mistral|openrouter|dil modeli|language model|LLM)\b")
+
 def app_gai_answer(a, picks, ctx):
     """Bir AI soragy bilen tutuş topar: [(habaryň belgisi, jogap)].
     1.47.46: AI-nyň görmedik suratyna jogap ýok (surat ýüklenmese ýa-da model surat görmese — şol habar geçilýär)."""
@@ -6442,7 +6456,9 @@ def app_gai_answer(a, picks, ctx):
         for cont, ok_ids in variants:
             img_ = not isinstance(cont, str)
             try:
+                t0_ = time.time()
                 raw = ai_call(sys_, [{"role": "user", "content": cont}], None, 1500, 60, mdl)
+                L_ = RUN.setdefault("gai_lat_ai", []); L_.append((int(time.time()), round(time.time() - t0_, 1), (mdl or ai_model())[:40])); del L_[:-30]   # 13.12.2026: «käte uzak jogap bermeýär» — modeliň wagty
                 m_ = re.search(r"\{.*\}", raw, re.S); j = json.loads(m_.group(0)) if m_ else {}
                 RUN["gai_model"] = (mdl or ai_model()) + (" · 📷" if img_ else ""); ids = ok_ids; break
             except Exception as e:
@@ -6462,6 +6478,7 @@ def app_gai_answer(a, picks, ctx):
         if str(r_.get("img") or "").lower() == "premium": RUN["gai_img_q"].add(mid)
         if mid not in ids or not txt or GP_CODE_RE.search(txt): continue
         if GCHAT_LINK.search(txt) and "da.gd/tmvpn2" not in txt: continue
+        if GAI_LEAK.search(txt): txt = "Admin dos 😄"   # 13.12.2026: modelini aýtdy (eýesiniň şikaýaty) — kesgitli süzgüç
         txt = gai_emo_rep(ai_no_agam(gai_one_emoji(txt)))
         txt = re.sub(r"[ \t]{2,}", " ", re.sub(r"[«»“”„‟\"]", "", txt)).strip()   # 12.12.2026: dyrnak ýok (eýesiniň islegi)
         if txt: out.append((mid, txt[:600]))
@@ -6775,6 +6792,9 @@ async def app_gai_run(a, picks, ctx):
             pi = await asyncio.to_thread(app_gai_guide_pi, a)   # 1.47.51: «Premium nädip almaly» 1-2-3 suraty
             if pi: RUN["gai_guide_last"] = time.time()
         await asyncio.to_thread(app_gai_post, a, txt, by[mid], pi)
+        try:   # 13.12.2026: habar ýazylandan jogaba çenli (relaý + nobat + model)
+            L_ = RUN.setdefault("gai_lat", []); L_.append((int(time.time()), round(time.time() - float(by[mid].get("ts") or time.time()), 1))); del L_[:-30]
+        except Exception: pass
 
 GP_CODE_BARE = re.compile(r"\W*-?\s*(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{5}\W*")   # 1.47.46: habar diňe 5 harply kod (harp + san garyşyk)
 GCHAT_3169 = re.compile(r"(?:\W*(?:(?:31|69)+)\W*)+")   # 1.47.46: habar diňe 31 / 69 sanlaryndan (we emoji / belgilerden) ybarat
@@ -6834,9 +6854,14 @@ GM_SAY = {"vpn": "chatda vpn kod / link paylasmak", "id": "ID ya telefon belgi p
 GM_SAY_T = ["{n}, {r} bolanok dos 🤐 {h} sagat dync al", "{n} {h} sagat dymyp otyr 😅 {r} bolanok", "{n} gaytalama, {r} gadagan. {h} sagatdan son gurlesyas",
             "Bolmady {n} 🙏 {r} bolanok, {h} sagat garas"]
 GM_SAY_X = ["{n}, beyle bolanok dos 🤐 {h} sagat dync al", "{n}, {h} sagat arakesme, son gurlesyas 🙏"]   # sebäbi bilinmeýär (AI-nyň öz sebäbi)
+# 13.12.2026 (eýesi: «küfür eden birine neden yumuşak»): sögünç / 18+ — berk äheň
+GM_SAY_HARD = ["{n}, {h} sagat dync al jigim, dilin hapalanypdyr 😤", "{n}, agzyny arassala son gel. {h} sagat ses yok 😤",
+               "{n}, sogunjek bolsan bu yer dal. {h} sagat dym 😤", "Ýeterlik {n}. {h} sagat yok sen, akylyny ayna 😤"]
+GM_SAY_HARD_K = ("bad", "18", "3169")
 
 def gm_say(nick, key, h_=None):
     n_ = str(nick or "?")[:32]; h_ = h_ or GM_MUTE // 3600
+    if key in GM_SAY_HARD_K: return random.choice(GM_SAY_HARD).format(n=n_, h=h_)
     return random.choice(GM_SAY_T).format(n=n_, r=GM_SAY[key], h=h_) if key in GM_SAY else random.choice(GM_SAY_X).format(n=n_, h=h_)
 
 def app_gm_notice(a, nick, key, h_=None):
@@ -10247,6 +10272,16 @@ async def cmd_aimodel(u: Update, c: ContextTypes.DEFAULT_TYPE):
         + (f"⚠️ Şu an ücretsiz modelde (kota dolu, {int((AI_PAID_OFF['until'] - time.time()) / 60)} dk sonra tekrar denenecek)\n" if off_ else "")
         + "\n<blockquote>Değiştirmek: <code>/aimodel qwen/qwen4-max</code>\nEskiye dönmek: <code>/aimodel 0</code></blockquote>", parse_mode="HTML")
 
+def gai_lat_txt():
+    """13.12.2026: Mergen'in cevap süresi — mesaj yazılandan cevaba kadar (telefon saati farkı olabilir) ve sadece model çağrısı."""
+    e_, m_ = RUN.get("gai_lat") or [], RUN.get("gai_lat_ai") or []
+    if not e_ and not m_: return ""
+    f_ = lambda xs: f"ort. {sum(xs) / len(xs):.0f} sn · en uzun {max(xs):.0f} sn" if xs else "—"
+    sl_ = sorted(m_, key=lambda x: -x[1])[:3]
+    return (f"⏱ Cevap süresi (son {len(e_[-10:])}): {f_([x[1] for x in e_[-10:]])}\n"
+            f"⏱ Sadece model (son {len(m_[-10:])}): {f_([x[1] for x in m_[-10:]])}"
+            + (" · yavaşlar: " + ", ".join(f"{esc(x[2])} {x[1]:.0f} sn" for x in sl_) if sl_ else "") + "\n")
+
 async def cmd_chatai(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """1.47.46: /chatai ac|dur — Global chatda AI («TurkmenVPN»); ýagdaýy we soňky ýalňyşlyk."""
     if not is_fo(u.effective_user.id): return
@@ -10265,9 +10300,10 @@ async def cmd_chatai(u: Update, c: ContextTypes.DEFAULT_TYPE):
            f"Okuma: {src_} · AI anahtarı: {'✅' if ai_key() else '❌ yok'}{poll_}\n"
            + (f"Çalışan model: <code>{esc(str(RUN['gai_model']))}</code>\n" if RUN.get("gai_model") else "")
            + f"Okunan mesaj: {RUN.get('gai_seen', 0)} · AI'ya soruldu: {RUN.get('gai_ask', 0)}{err_}\n"
+           + gai_lat_txt() +
            f"Chat'ten öğrendikleri: {len(load_db_ro().get('ai_glearn') or [])} (hepsini kullanır)\n\n"
            "Chat'in canlı üyesi gibi: yeni mesajların hepsini okur, istediğine cevap verir (şakalı, emojili); "
-           "<code>@AI</code> / <code>@TurkmenVPN</code> yazana, kendi mesajına yanıt verene ve soru soranlara (1.47.81) hemen cevap verir; "
+           "<code>Mergen</code> / <code>admin</code> / <code>@TurkmenVPN</code> yazana («Ai» değil), kendi mesajına yanıt verene ve soru soranlara (1.47.81) hemen cevap verir; "
            "diğer mesajlara 3 dk kimse cevap vermezse.\nSusturulanlar: <code>/aiban</code>\n"
            "<code>/chatai ac</code> — açmak · <code>/chatai dur</code> — kapatmak")
     await c.bot.send_message(u.effective_user.id, txt, parse_mode="HTML")

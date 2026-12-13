@@ -468,6 +468,10 @@ open class Main : Activity() {
     private fun connect() {
         if (Msg.migNeed(this)) { push(JSONObject().put("k", "mig")); return }   // 1.47: ilki köne programmadan göçmek (hökmany)
         if (Lic.banned(this)) { push(JSONObject().put("k", "in").put("m", JSONObject().put("k", "uban").put("on", true))); return }   // 1.47.21: gadagan — VPN ýok
+        if (Lic.muted(this)) {   // 1.48.3: Global chatda sesi öçürildi — möhlet gutarýança VPN ýok (eýesiniň islegi)
+            val m = ((Lic.muteLeft(this) + 59_999L) / 60_000L).toString()
+            toast(t("Sesiňiz öçürildi — VPN $m minutdan soň açylar", "Вы в муте — VPN откроется через $m мин", "Susturuldunuz — VPN $m dakika sonra açılır")); return
+        }
         // 1.47.92: täze wersiýa arka fonda sessiz ýüklenýär — şol wagt VPN adaty işleýär; ýüklenip taýýar bolanda zorunly täzelenme (bir basyş, garaşmak ýok)
         Upd.available(Msg.ver(this))?.let { u ->
             if (!Sub.updSite && Upd.ready(this, u.first) && Upd.tries(this, u.first) >= 3) Upd.drop(this)   // 3 gezek gurnalmady (faýl zaýa?) — täzeden ýüklensin, VPN-e rugsat

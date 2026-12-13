@@ -36,6 +36,11 @@ object Lic {
     private fun p(ctx: Context) = ctx.getSharedPreferences("p", 0)
     fun saved(ctx: Context): String? = p(ctx).getString("key", null)
     fun setBanned(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("uban", on).apply()
+    /** 1.48.3: Global chatda sesi öçürilen — möhlet gutarýança VPN hem ýok (eýesiniň islegi). Bot «mute» habaryny iberýär: until (sek), 0 — aýryldy.
+     *  Iň köp 8 gün (ýalňyş san gelse telefon hemişelik petiklenmesin). */
+    fun muteLeft(ctx: Context): Long = (p(ctx).getLong("muteUntil", 0L) - System.currentTimeMillis()).coerceIn(0L, 8 * 86400_000L)
+    fun muted(ctx: Context) = muteLeft(ctx) > 0L
+    fun setMute(ctx: Context, untilSec: Long) = p(ctx).edit().putLong("muteUntil", if (untilSec > 0) untilSec * 1000 else 0L).apply()
     fun save(ctx: Context, k: String?) {
         val e = p(ctx).edit().putString("key", k?.let { norm(it) })
         if (k != null) {   // 1.44: ulanan açarlaryň taryhy (iň köp 20)

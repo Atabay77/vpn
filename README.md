@@ -19,6 +19,24 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**109. Mergen düzeltmeleri + susturulan VPN kullanamaz — APK 1.48.3 (13.12 akşam, kullanıcının 17 ekranı)**
+- Şikâyetler: «Ai» deyince cevap veriyor, modelini söyledi («Qwen4 Max-da işleýärin»); «işlänok» diyenlere yardım etmiyor; «kim bar»a
+  cevap yok; bazen geç cevap; adıyla çağrılınca resmî («Men bar, näme gerek?»); küfredene yumuşak («🙏 sogunmek bolanok»);
+  «21 ýaşynda» (3. şahıs, soran da yoktu); «Aşgabadyň niresi» → «Aşgabat paýtagt» (yanlış anladı).
+- `subbot.py`: `GAI_TAG` / `GAI_NAME_START`'tan «ai» çıkarıldı (sadece Mergen / admin / @TurkmenVPN). `GAI_ID` 1. şahıs + semt
+  (Parahat 7). `GAI_STYLE_TG` sonuna «13.12.2026 agşam» bloğu: adla çağrılınca «How dos / Dinleyan», model/sistem asla, «sen AI-mi» →
+  «Admin dos», kişisel soruya sadece sorulan, «işlänok» → «Mende isleya» + bir adım, «kim bar» → «Men bar», küfredene sert.
+  Model adı için kesin süzgeç `GAI_LEAK` (qwen/gpt/grok/claude/gemini…) — cevapta geçerse «Admin dos 😄» gider (prompt tek başına yetmez).
+  Sert susturma duyurusu `GM_SAY_HARD` (bad/18/3169). Gecikme ölçümü: `RUN["gai_lat"]` (mesaj→cevap), `RUN["gai_lat_ai"]` (model süresi)
+  → `/chatai`'de «⏱». Neden henüz kanıtlı değil (model başına 60 sn + yedek modeller) — `/chatai` çıktısına göre karar.
+- Susturma → VPN (kullanıcı seçimi: «sadece yeni APK»): bot zaten `{"k":"mute","until":<saniye>}` gönderiyor (açınca 0).
+  1.48.3: `Lic.setMute/muted` (en çok 8 gün), `Msg` mute gelince VPN'i durdurur, `Svc` tick + `onStartCommand` ve `Main.connect`
+  susturulmuşken bağlanmaz (toast: kaç dakika kaldı), chat yazısına «VPN hem ýapyk». Eski sürümler için botta yasak YOK.
+- `APP_AI_RULES` SSS: «Ses öçürilen wagty VPN hem ýapyk bolup biler» (sürüm adı yok — TÄZELENME GIZLIN kuralı).
+- Testler: scratchpad `t_mg2` 13/13, `t_kimlik` 4/4, `t_mergen` 14/14, `tools/test_gchat_bot.py` 36 ✅ / 3 ❌ (3'ü önceden de vardı).
+  APK 1.48.3 (versionCode 206): unit testler geçti, imza 38:D5:…:AE:26, `apk` dalında, indirip SHA-256 karşılaştırıldı (934dc01a…).
+  `/taze` YAPILMADI (kullanıcı «yayınla» demedi).
+
 **108. Mergen kimliği (kullanıcı: «Mergen kimliği nerede», ekran 16:57 «Nireli dos sn» → «Men chatyn icindemen 😄 Sen nirden?»)**
 
 - Neden: `GAI_RULES` KEŞP kişisel ayrıntıları uydurmayı / söylemeyi yasaklıyordu («şahsi soruya şakayla ya da soruyla cevap») → kaçamak, anlamsız cevap.

@@ -503,7 +503,7 @@ class Svc : VpnService() {
             if (want && State.now == State.ON && !hcBusy && now0 - hcAt > 15_000 && now0 - State.onAt > 20_000) {
                 hcAt = now0; hcBusy = true; Thread { try { health() } finally { hcBusy = false } }.start()
             }
-            if (want && Lic.banned(this@Svc)) { stop(); return }   // 1.47.21: birikip durka gadagan edildi — derrew kesilýär
+            if (want && (Lic.banned(this@Svc) || Lic.muted(this@Svc))) { stop(); return }   // 1.48.3: sesi öçürilen hem   // 1.47.21: birikip durka gadagan edildi — derrew kesilýär
             // 1 sagat dolunca (key yoksa) VPN durur; kullanıcı elle yeniden başlatır
             if (want && State.now == State.ON && Lic.left(this@Svc) == 0L) { stop(); expired(); return }
             // 1.47.94: synag Premium gutardy — birikme derrew kesilýär (öň mugt serwere geçip / Premium serwerde açyk galýardy)
@@ -639,7 +639,7 @@ class Svc : VpnService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == STOP) { stop(); return START_NOT_STICKY }
-        if (Lic.banned(this)) { stop(); return START_NOT_STICKY }   // 1.47.21: gadagan — VPN asla açylmaýar (Tile / awtomatik hem)
+        if (Lic.banned(this) || Lic.muted(this)) { stop(); return START_NOT_STICKY }   // 1.48.3: sesi öçürilen — möhlet gutarýança   // 1.47.21: gadagan — VPN asla açylmaýar (Tile / awtomatik hem)
         if (State.now != State.ON && Lic.trialOver(this)) Lic.trialDone(this)   // 1.47.94: gutaran synag açary — täze birikme mugt
         foreground()
         val reconnect = State.now == State.ON && Lic.start(this) > 0   // sunucu değiştirmek süreyi sıfırlamaz
