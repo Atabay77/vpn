@@ -12079,9 +12079,9 @@ async def cb(u: Update, c: ContextTypes.DEFAULT_TYPE):
         if a == "app_dl":
             cfg_ = app_cfg(load_db()); u_ = max((cfg_.get("upd") or {}).values(), key=lambda x: [int(p) if p.isdigit() else 0 for p in str(x.get("ver", "0")).split(".")], default=None)
             if not u_: await safe_edit(q, "ℹ️ Yayında sürüm yok.", back("app_v")); return
-            await c.bot.send_message(uid, f"⬇️ <b>Türkmen VPN {esc(u_.get('ver', ''))} · VPN'siz indirme linki</b>\n<code>{esc(sub_link(u_['fid']))}</code>\n"
-                                     "<i>drive.google.com sayfası Türkmenistan'da açılmıyor; bu link Google'ın başka adresinden (googleapis.com) doğrudan indirir, VPN gerekmez. "
-                                     "İndirilen dosyanın adı «content» gibi çıkabilir; telefonda açınca kurulur.</i>", parse_mode="HTML")
+            l_ = app_dl_link(cfg_)   # 13.12.2026: sitede programmanyň açary görünmesin — diňe aýry dl_key (/indir key)
+            await c.bot.send_message(uid, (f"⬇️ <b>Türkmen VPN · VPN'siz indirme linki</b> (site için)\n<code>{esc(l_)}</code>" if l_ else
+                                     "⚠️ Önce ayrı anahtar gir: <code>/indir key AIza…</code> (programın anahtarı sitede görünmesin). Ayrıntı: /indir"), parse_mode="HTML")
             t, kb = app_view(load_db()); await safe_edit(q, t, kb); return
         if a == "app_up":
             STATE[uid] = {"action": "app_up"}

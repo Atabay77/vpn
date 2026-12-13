@@ -19,6 +19,15 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**91. Site düğmesine konan googleapis linki «Üzgünüz… otomatik sorgular» (Google sorry sayfası)**
+- Kullanıcı botun eski «⬇️ VPN'siz indirme linki» düğmesindeki linki (programın kendi anahtarıyla) sitedeki düğmeye koydu; telefonda Chrome'da Google'ın
+  «Üzgünüz… bilgisayarınız veya ağınız otomatik sorgular gönderiyor olabilir» sayfası çıktı.
+- Buradan aynı link: `206 application/vnd.android.package-archive` (link ve dosya sağlam). Sorun linkte değil, telefonun çıkış IP'sinde (Google o IP'yi
+  şüpheli saymış — TM'de çok kişi aynı IP'yi paylaşıyor ya da o anda açık olan VPN). VPN açık/kapalı ve Wi-Fi/mobil veri ile Termux testi istendi.
+- Güvenlik: eski düğme programın abonelik anahtarını veriyordu → sitede herkese görünür. Düğme artık sadece `/indir key` ile girilen ayrı anahtarlı linki
+  (`app_dl_link`) verir; anahtar yoksa `/indir key AIza…` ister. Kullanıcıya: siteden o linki kaldır, ayrı anahtarla değiştir.
+- Test: `t_indir` 10/0, `t_kopri2` 21/0, `tools/test_gchat_bot.py` 39/0.
+
 **90. da.gd/tmvpn2 VPN'siz açılsın + oradan VPN'siz indirme**
 - Kullanıcı: «da.gd/tmvpn2'yi VPN'siz görsün ve oradan VPN'siz indirsin». Kontrol (buradan): `da.gd/tmvpn2` → 302 → `sites.google.com/view/turkmen-vpn/ana-sayfa`;
   sayfadaki tek düğme «⬇️ Saýta gir / Ýükle» → `http://46.226.167.208` (apk_srv indirme sayfası — depoda/devir.md'de yazılı değildi; buradan 200).
