@@ -19,6 +19,15 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**82. Premium'da sadece ms veren kanal kodları (bot) + chat ⏳ şikâyeti (13 Aralık)**
+- Kullanıcı ekran görüntüsü: Premium sekmesinde «tm · ⚠ TCP: serwere birikip bolmady · n/a» kanal kodları (Fransa, Polonya, İngiltere…).
+  Sebep: 12.12'deki `/kanalkod` açıkken @happvpn / @supervpntm kodlarının HEPSİ `#tvboth` ile Premium'a da konuyordu.
+- Düzeltme (`subbot.py`): `app_ch_ms_ok` — kanal kodu Premium'da sadece son telefon raporu ms > 0 ve 3 saatten yeniyse (`hp_ms`).
+  n/a / ölçülmemiş kanal kodları Free'de kalır (orada ölçülür, ms verince Premium'a geri gelir). `/kanalkod` metni güncellendi (şu an kaç tane).
+  Test: fonksiyon 5 durum (ms / n/a / eski / yok / boş) doğru; `test_gchat_bot.py` 39/0. `APP_AI_RULES` etkilenmez (kanal kodlarından söz etmiyor).
+- Chat: kullanıcı «mesajlarım gitmiyor (⏳), yüklenmiyor, profil fotoğrafları yok» dedi. Konteynerden baza relay'e erişim yok (proxy kapalı) —
+  teşhis için kullanıcıdan botta `/chathiz` ve `/gfire` çıktısı ve VPN açık mı kapalı mı bilgisi istendi.
+
 **81. APK 1.47.98 — akıcılık («yağ gibi»; bağlan basınca / bağlanırken kasma)**
 - Kullanıcı: «bağlan butonuna basınca, bağlanırken kasıyor — her yeri kontrol et». Ölçüm: Playwright + sahte `NB` (150 sunucu), CPU 6×/15× yavaş
   (`tools/perf_ui.js` fps/uzun görev — `PORT`, `NBD`=köprü gecikmesi ms, `settle`=küre durunca; `tools/perf_trace.js` Chrome izi;

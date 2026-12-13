@@ -1264,6 +1264,16 @@ def app_ch_keep(a, v):
     """Kanal kody (happvpn / supervpntm) we /kanalkod açyk — telefonlaryň «işlemeýär» hasabatynda pozulmaýar (kanal täze kod goýanda çalşylýar)."""
     return app_ch_on(a) and v.get("src") in ("tg", "tgs") and str(v.get("ch") or "").lower().lstrip("@") in APP_CH_KEEP
 
+APP_CH_MS_SEC = 3 * 3600   # 13.12.2026: kanal kody Premium-da diňe soňky 3 sagatda telefonda ms beren bolsa görünýär
+
+def app_ch_ms_ok(hm, hp, now=None):
+    """13.12.2026 (eýesiniň islegi): Premium-da kanal kodlarynyň diňe ms berýänleri — soňky hasabat ms > 0 we 3 sagatdan täze.
+    n/a ýa-da ölçelmedik kod Premium-da görünmeýär (Free-de galýar, şol ýerde ölçelip dur; ms berse Premium-a gaýdyp gelýär)."""
+    try:
+        v_ = (hm or {}).get(str(hp)[:80])
+        return bool(v_) and int(v_[0]) > 0 and (now or time.time()) - float(v_[1]) < APP_CH_MS_SEC
+    except Exception: return False
+
 def app_ch_hps(a, codes):
     """/kanalkod açyk: sanawdaky happvpn / supervpntm kodlary (host:port). Mugt PUBG öçük bolsa oýun kodlary goşulmaýar."""
     if not app_ch_on(a): return []
@@ -3098,7 +3108,7 @@ def app_sync(force=False, fast=False):
         except Exception as e: log.info("rank: %s", e)
         codes = app_brand_names(codes)   # 1.29: abunanyň atlary görünmesin
         free_set = set(free_)
-        both_ = [h for h in ch_hp_ if h in free_set]   # 1.47.41: Premium-da diňe VIP abunasy; 12.12.2026: /kanalkod açyk bolsa kanal kodlary hem
+        both_ = [h for h in ch_hp_ if h in free_set and app_ch_ms_ok(cfg.get("hp_ms"), h)]   # 1.47.41: Premium-da diňe VIP abunasy; 12.12.2026: /kanalkod açyk bolsa kanal kodlary hem; 13.12.2026: Premium-da diňe ms berýänler (Free-de hemmesi galýar)
         mv_ = app_min_ver(cfg)
         fv0_ = app_force_ver(cfg) if mv_ and cfg.get("fid") and codes else None
         # 1.47.50: zorunlu täzelenme — daşky (şifrsiz) mugt sanaw hiç serwere gabat gelmeýär: köne wersiýa (sanawy açyp bilmeýär) ýatdaky köne
@@ -10190,7 +10200,8 @@ async def cmd_kanalkod(u: Update, c: ContextTypes.DEFAULT_TYPE):
     await c.bot.send_message(uid,
         f"📡 <b>Kanal kodları (@happvpn, @supervpntm)</b>: {'🟢 AÇIK' if on_ else '⚪️ KAPALI'}\n"
         + "\n".join(f"• @{ch}: {k_} kod" for ch, k_ in n_.items()) + "\n\n"
-        + ("AÇIK: bu kanalların kodları hem <b>Premium</b>'da hem <b>Free</b>'de görünür; telefonlar «çalışmıyor» dese de silinmez "
+        + ("AÇIK: bu kanalların kodları <b>Free</b>'de hep görünür; <b>Premium</b>'da sadece son 3 saatte telefonlarda ms verenler "
+           f"(şu an {sum(1 for v in (a.get('xcodes') or {}).values() if app_ch_keep(a, v) and app_ch_ms_ok(a.get('hp_ms'), app_x_hp(v.get('c') or '')))}). Telefonlar «çalışmıyor» dese de silinmez "
            "(kanal yeni kod koyunca değişir; veri geçmeyen kod 2 saat gizlenir)." if on_ else
            "KAPALI: eski düzen — kanal kodları sadece Free'de, çalışmayanlar telefon raporuyla silinir.")
         + "\n\n<code>/kanalkod ac</code> · <code>/kanalkod kapat</code>", parse_mode="HTML",
