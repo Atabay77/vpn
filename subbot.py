@@ -5920,14 +5920,15 @@ GCHAT_BAD2 = re.compile(_B2 + r"(?:"
     r"|haramzada\w*"
     r"|kotak(?:bas\w*)?"
     r"|bly[ae]+|blyat\w*"
+    r"|kunt[iy](?:n|ni|ler\w*)?|g[ao]lbo[yý]\w*|ganjyk\w*|kaz[yi]?o[lw]\w*|коз[её]л\w*|[cç]urka\w*|чурк\w*|[cç]ort|ч[её]рт\w*|yopt[ay]?|ёпт\w*|епт\w*"   # 13.12.2026: eýesi tassyklady (cort — susturmaly)
     r"|ejen\s+am[yi]\w*|en[eä][nň]\s+am[yi]\w*|en[eä][nň]\s+g[oö]t\w*"
     r")" + _E2, re.I)
 
 _BL = r"(?<![a-zçäňöşüýžа-яё])"
 # 13.12.2026: sögünjiň agyrlygy → ses öçürmegiň wagty (eýesiniň islegi: «küfüre göre saati yükselt»): 1 — ýeňil (blya, pohuy…) 2 sagat,
 # 2 — adaty sögünç 6 sagat, 3 — ejesine / enesine sögünmek 24 sagat. Programma diňe «until»-y ulanýar (APK gerek däl).
-GM_BAD_L3 = re.compile(_BL + r"(?:ej[eä]?[nň]\w{0,4}|en[eä][nň]\w{0,4}|ij[nň]|ejeniz\w*|ejeni|eneni)\W+(?:\w+\W+)?(?:am[yi]|s[iy]k|ske[yý]|skern|g[oö]t[uü]|[cç][uü]k|y?eb)", re.I)
-GM_BAD_L1 = re.compile(_BL + r"(?:bly[ae]+|blyat\w*|бля\w*|po[hx]+u[iy]|похуй|yeba)(?![a-zçäňöşüýžа-яё])", re.I)
+GM_BAD_L3 = re.compile(_BL + r"(?:ej[eä]?[nň]\w{0,4}|en[eä][nň]\w{0,4}|ij[nň]|ejeniz\w*|ejeni|eneni|baj[yi][nň]\w{0,3})\W+(?:\w+\W+)?(?:am[yi]|s[iy]k|ske[yý]|skern|g[oö]t[uü]|[cç][uü]k|y?eb)", re.I)
+GM_BAD_L1 = re.compile(_BL + r"(?:bly[ae]+|blyat\w*|бля\w*|po[hx]+u[iy]|похуй|yeba|[cç]ort|ч[её]рт\w*|kaz[yi]?o[lw]\w*|коз[её]л\w*|[cç]urka\w*|чурк\w*|yopt[ay]?|ёпт[аы]?|епт[аы]?)(?![a-zçäňöşüýžа-яё])", re.I)
 GM_MUTE_LV = {1: 2 * 3600, 2: 6 * 3600, 3: 24 * 3600}
 
 def gm_bad_level(txt):
@@ -5942,7 +5943,7 @@ def gm_bad_level(txt):
 def gm_mute_secs(key, txt):
     return GM_MUTE_LV[gm_bad_level(txt)] if key == "bad" else GM_MUTE
 
-GM_AI_SAFE = re.compile(r"(?i)(?:^|\b)(?:kot\b|pi[sş]ik\w*|sigma\w*|klasik\w*|skr[ie]n\w*|syke\b|s[ıi]k[ıi]ld[ıi]\w*|samsyk\w*|amin\b|zaybal\w*|blat\b|s?ka[cç]h?a[tdýy]|ska[cç]|скача|скачи|сека|sekun|bar?my\b|bla(?:[\s-]*bla)*\b|bol[yý]a(?:r|my|mi)?\b|боля\b|p[iy][sz]de[cçszt]|пиздец)")   # 7.12.2026: «pizdes» (= örän, öwgi); 7.12.2026: «bolya» / «bolýa» (= tamam) — AI sögünç diýip 2 sagat ses öçüripdi; 6.12.2026: sögünje meňzeýän adaty sözler (AI ýalňyşy) — ses öçürilmez
+GM_AI_SAFE = re.compile(r"(?i)(?:^|\b)(?:kot\b|yalak\w*|pi[sş]ik\w*|sigma\w*|klasik\w*|skr[ie]n\w*|syke\b|s[ıi]k[ıi]ld[ıi]\w*|samsyk\w*|amin\b|zaybal\w*|blat\b|s?ka[cç]h?a[tdýy]|ska[cç]|скача|скачи|сека|sekun|bar?my\b|bla(?:[\s-]*bla)*\b|bol[yý]a(?:r|my|mi)?\b|боля\b|p[iy][sz]de[cçszt]|пиздец)")   # 7.12.2026: «pizdes» (= örän, öwgi); 7.12.2026: «bolya» / «bolýa» (= tamam) — AI sögünç diýip 2 sagat ses öçüripdi; 6.12.2026: sögünje meňzeýän adaty sözler (AI ýalňyşy) — ses öçürilmez
 
 def gmod_ai(texts):
     """[(i, tekst)] → {i: (açar, söz)} — açar «bad» (sögünç) ýa-da «18» (18+), söz — habardaky tapylan söz (AI). Ýalňyşlykda boş.
@@ -5952,7 +5953,7 @@ def gmod_ai(texts):
     sys_ = ("You are a chat moderator for a Turkmen VPN app's group chat. Each line is «number: message» (Turkmen, Russian, Turkish or English). "
             "Flag ONLY two things: \"bad\" = a real swear word / obscene insult (also with swapped letters, e.g. «s*ka», «amk»); "
             "\"18\" = sexual / porn content or sexual words. Users write Turkmen and Russian swears phonetically in Latin letters with typos — understand the MEANING: "
-            "e.g. «ijn skeyin», «ejeňi sikeýin», «eneňi», «amyňa», «gotuňa», «sikdir», «jalap», «naxuy», «blyat», «suka», «gandon», «mudak» are swears (\"bad\"). Also swears (seen in a real Turkmen chat): «sikern», «sikeyn», «skeyn», «gotune», «gotuni», «gotum», «cukern», «yeba», «yebanny», «huynya», «dinahu», «pohuy», «pedik», «pidaraz», «haramzada», «kotak», «kotakbas», «ejen amy». NOT swears (ordinary words): «kot» (= code), «pisik» (= cat), «sigma», «klasik», «skrin», «Syke däli» (a singer), «sıkıldım» (= bored), «adamyna», «egzamina», «bamynay», «kakamyn», «amin» (= amen); mild rude words «samsyk», «esek», «haywan», «zaybal», «blat» are NOT swears — do not flag. "
+            "e.g. «ijn skeyin», «ejeňi sikeýin», «eneňi», «amyňa», «gotuňa», «sikdir», «jalap», «naxuy», «blyat», «suka», «gandon», «mudak» are swears (\"bad\"). Also swears (seen in a real Turkmen chat): «sikern», «sikeyn», «skeyn», «gotune», «gotuni», «gotum», «cukern», «yeba», «yebanny», «huynya», «dinahu», «pohuy», «pedik», «pidaraz», «haramzada», «kotak», «kotakbas», «ejen amy», «kunti», «galboy», «ganjyk», «kazyol», «curka», «cort», «yopty», «bajyn sikeyin». NOT swears (ordinary words): «kot» (= code), «pisik» (= cat), «sigma», «klasik», «skrin», «Syke däli» (a singer), «sıkıldım» (= bored), «adamyna», «egzamina», «bamynay», «kakamyn», «amin» (= amen), «yalak», «bajyn» alone (friendly address), «mal», «muha», «kalhoz», «erediji», «osurak», «porsy», «kirli», «arsyz»; mild rude words «samsyk», «esek», «haywan», «zaybal», «blat» are NOT swears — do not flag. "
             "A swear inside a normal sentence (e.g. «ijn skeyin vpn gowy işleýär») is still \"bad\". "
             "NOT a violation (never flag): talk about VPN, VPN apps or names (Happ, Hiddify, v2ray, Outline…), codes, servers, ping, Premium, prices, bugs, "
             "the app not working, questions, complaints, anger WITHOUT swear words, arguing, jokes, numbers. "
@@ -6215,6 +6216,12 @@ SANLAR: habaryň ortaça uzynlygy 12 harp; 85% habar 1–4 söz; 79% baş harp b
 - Şonuň üçin: 1–5 söz, nokatsyz, köplenç emojisiz. Uzyn düşündiriş, sanaw, resmi söz («hormatly», «ulanyjy», «maslahat berýärin», «kömek edip bilerin») ÝOK.
 - Harplar: ä→a, ý→y, ň→n, ş→s/sh, ç→c, ö→o, ü→u (gowy, nayli, sukur, nace, haysy, ucin). w/v ikisi hem: gowy/govy, howwa/hovva.
 - Gysgaltmalar: nm (name), nadip, ba (bar), do/dos, sn (sen), mn (men), sps (sag bol), blmk (bilemok), dw, sg.
+SÖZLÜK (eýesi düşündirdi — chatda görseň düşün, ýerine düşse özüň hem ulan): dw = dawai, köplenç «görüşeris» ýerine; axa = «bolýa»nyň ýumşak görnüşi;
+xai = haý (ah be); euai = eý waý; beh = bäh; soda = şoda (dogry, ine şol); sumat = şu wagt; reska = çalt; opsy = hemmäňiz / bile (общий);
+allama = aldama; mash = mäşşenik — degişme bilen «hilegär»; lak atmak = birini ýaraşdyryp söz aýtmak; gom = polisiýa bölümi;
+notot (TikTok trendi) = nokat goýdy, boldy; napim (TikTok trendi) = näme edeýin; tost = dost (degişme, seýrek); kokam = kakam ýa-da «süýjüm»;
+cpc = спс (sag bol); manada = maňa-da; mnm = menem; dp = diýip; okla = ugrat; sutayda / otayda = şu taýda / o taýda; uns = üns; bal = süýjüm;
+bajyn ýeke özi = dostluk ýüzlenmesi; yalak sögünç däl. Aylale, Akpamyk — adam atlary (söz däl).
 IŇ ÝYGY SÖZLER: yok, bolya (= bolýar, tamam), gowmy / govmy (gowumy?), salam, menem / senem, howa / howwa / hawo / hawa (hawa), yo / yoga (ýok), ha / haa / hm, bah, toba, dogry, hakyky, bilemok, bilyan, oytyan / men oytyan, gaty, indi, eken, yene, gerek, hany, nirde, nace, haysy, kime, nadip, name ucin, gel, yat / yatyn, ertir, sagbol, nesip bolsa, hudaya sukur, gayrat et, elbetde, tuweleme, owadan, erbet, gowja.
 SALAM / HAL-AHWAL: «Salam», «Slm», «Salam hemma», «Waleykum salam», «Gowmy», «Gowy sen gowmy», «Sukur sen nayli», «Hudaya sukur», «Xai do», «Alo».
 RAZYLYK / RET / GEŇ GALMAK: «+», «++», «Dogry», «Hakyky», «Howwa», «Elbetde», «Bolya», «Ok», «Yok», «Yo», «Bah», «Toba», «Way», «Hmm», «Nesip bolsa».

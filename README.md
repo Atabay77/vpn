@@ -19,6 +19,16 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**105. Kullanıcı bilinmeyen chat sözlerini açıkladı → filtre + Mergen sözlüğü**
+
+- Fiji chatinde anlamını çözemediğim ~40 kelimeyi kullanıcıya sordum (kullanıcı: «anlamadığın kelimeleri bana sor»).
+- Küfür (kullanıcı onayı / düzeltmesi): `cort` susturulur (hafif, 2 sa); `yalak` küfür DEĞİL. Tahminlerim kabul: hafif 2 sa — kazyol, curka, yopty;
+  normal 6 sa — kunti, galboy, ganjyk, gandon; `bajyn` + sik… = aile küfrü 24 sa (tek başına «bajyn» dostça hitap, susturulmaz).
+  Susturulmayanlar: mal, muha, kalhoz, erediji, osurak, porsy, kirli, arsyz, yalak. Test 31/31.
+- `GAI_STYLE_TG`'ye SÖZLÜK: dw (dawai = görüşürüz), axa (yumuşak «tamam»), xai, euai (eý waý), beh (bäh), soda (şoda = aynen), sumat (şu wagt),
+  reska (çabuk), opsy (herkes), allama (aldatma), mash (şakayla «hilekâr»), lak atmak (tavlamak), gom (polis karakolu), notot / napim (TikTok trendi),
+  tost, kokam; Aylale ve Akpamyk isim. hgb / hsb / sxo hâlâ bilinmiyor (kullanıcı anlam yazmadı).
+
 **104. Mergen dili (fiji chat), seviyeli susturma, /mergen (ad + foto Telegramdan)**
 
 - Kullanıcı fiji chatinin Telegram dışa aktarımını gönderdi (527 bin mesaj, 1.395 yazar, 06–12.2026). Sadece burada çözümlendi; depoya HİÇBİR
