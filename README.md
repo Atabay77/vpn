@@ -19,6 +19,15 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**110. 14–18.12 terbiýeçilik meýilnamaları (VPN dışı; isim/birlik bilgisi Drive gizli klasörde)**
+- Kullanıcının ekran görüntüsündeki raspisanie (9 çäre): her çäre ayrı docx (9 dosya) + 2 ynsanperwerlik dersine proýektor PNG'leri,
+  tek zip olarak sohbete gönderildi. Gündelik / agşam / hukuk mevcut Aralık paketinden ayrıldı; agşam saati 17:00–17:50'ye,
+  hukuk 16.12 saati raspisanieye göre (17:30–18:50) çekildi. Ynsanperwerlik 15.12 ve 18.12 yeni yazıldı (kaynak: kullanıcının kendi
+  hukuk resminamaları; ezberden bilgi eklenmedi). Sport (woleýbol) ayrı biçim örneği olmadığı için agşam çäre biçiminde.
+- Yabancı ordu fotoğrafları (ABD, Sırbistan…) ve Ruhnama anıtı resimlerden çıkarıldı; sadece Türkmenistan bayrağı / Aşgabat.
+- Kural Drive'daki düzgünler belgesine eklendi (her zaman PNG metin resimleri; sonraki raspisanie bu temaların devamından);
+  araçlar Drive'a zip olarak kondu. Bildirilen tutarsızlıklar: ekranda ay «11» yazılı (12 olmalı), 17.12 Perşembe (Duşenbe değil).
+
 **109. Mergen düzeltmeleri + susturulan VPN kullanamaz — APK 1.48.3 (13.12 akşam, kullanıcının 17 ekranı)**
 - Şikâyetler: «Ai» deyince cevap veriyor, modelini söyledi («Qwen4 Max-da işleýärin»); «işlänok» diyenlere yardım etmiyor; «kim bar»a
   cevap yok; bazen geç cevap; adıyla çağrılınca resmî («Men bar, näme gerek?»); küfredene yumuşak («🙏 sogunmek bolanok»);
