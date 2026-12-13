@@ -105,3 +105,5 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
   Bu tür iş gelince ÖNCE oradaki «Düzgünler — meýilnama, raspisanie, slaýt» belgesini oku (araçlar: `araclar.zip`).
   Bu işin isim / birlik bilgilerini bu depoya yazma (depo açık).
 - **13.12.2026 isteği:** raspisanie yapınca HER ZAMAN o haftanın meýilnamalarını da birlikte yap (ayrıca istenmesini bekleme). Sadece docx.
+- **13.12.2026 isteği (slayt yerine resim):** ynsanperwerlik derslerine pptx/tasarım slaydı YAPMA. Meýilnamanın kendi metni (Tema, Okuw soraglary,
+  Esasy bölüm — sözü sözüne) büyük yazıyla PNG resimler (1920×1080) olur; esgerler projektörde bakıp deftere yazar. Araç: Drive gizli klasörde `surat.py`.

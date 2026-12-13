@@ -19,6 +19,12 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**98. Kullanıcı: «slaytlar olmamış» → ynsanperwerlik için meýilnama metninden resimler**
+- Kullanıcı: esgerler ekrana bakıp deftere yazacak; meýilnamadaki yazılar olmalı; projektörde açılacak jpeg/png lazım, pptx lazım değil.
+- 16.12 (11 resim) ve 19.12 (15 resim) PNG 1920×1080 yapıldı: Tema, Okuw soraglary, Esasy bölüm sözü sözüne, büyük yazı (44 px), kasam metinleri ayrı sayfada.
+- Kontrol: hepsine tek tek bakıldı; madde numarası hatası ve tek satırlık sayfalar düzeltildi.
+- Kural CLAUDE.md'ye ve Drive'daki kurallar belgesine yazıldı; araç (`surat.py`) Drive gizli klasörde.
+
 **97. 14–19 Aralık meýilnamaları + 2 ynsanperwerlik slaydı (VPN dışı iş; ayrıntı Drive'daki gizli klasörde)**
 - Kullanıcının bu haftaki raspisaniesine göre 23 meýilnama (docx) + 2 slayt (pptx) yapıldı ve gönderildi. Biri kaynakta yoktu, yeni yazıldı.
 - Kaynaktaki 2 hata düzeltildi: bir ynsanperwerlik temasının numarası kaynakta yanlış (iki tane «Tema №1»), diğerinde 4 madde iki kez yazılmış.
