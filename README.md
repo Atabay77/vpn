@@ -19,6 +19,13 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**103. Site linki GitLab — kullanıcı onayladı; ders resimleri yeniden**
+
+- Kullanıcı: GitLab linki VPN'siz iniyor, sorunsuz kuruluyor → site «Ýükle» düğmesine kondu (sites.google.com/view/turkmen-vpn). GitLab'daki APK 1.47.93 (aapt ile okundu).
+- Ders resimleri (16.12 T2, 19.12 T40): kullanıcı «her sayfada foto gerekmez, sadece ilgiliyse» dedi → yeni araç `surat3.py` (Drive gizli klasörde; depoya
+  konmadı): foto sadece seçilen satırın düştüğü sayfada (Bitaraplyk anıtı, BMG anıtı, şehir, okul binası, bayrak, harby dabara), diğerleri tam genişlik metin;
+  kısa sayfalar ortalanır; en sonda «Sapak ýolbaşçysy» sayfası. T2 12, T40 15 resim — zip sohbete gönderildi.
+
 **102. GitLab yükleme çalıştı (gerçek)**
 
 - Kullanıcı `api` token'ı (13.12.2027'ye kadar) verdi; burada sadece okuyarak kontrol edildi (scope api, proje Owner). Bot: «GitLab ayarlandı» →
