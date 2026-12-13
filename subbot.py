@@ -3218,6 +3218,18 @@ def apk_bytes(url):
     if data_[:2] != b"PK" or len(data_) < 5 * 1048576 or (n_ and len(data_) != n_): raise RuntimeError(f"APK bozuk/yarım ({len(data_)} bayt)")
     return data_
 
+APK_GH = "https://raw.githubusercontent.com/Atabay77/vpn/apk/"   # 13.12.2026: /taze — APK GitHub «apk» şahasyndan (ön VPS gerek däl)
+
+def gh_apk():
+    """13.12.2026: «apk» şahasyndaky iň täze APK: SHA256.txt-den (sha, faýl ady) → (wersiýa, faýl ady, salgy, sha); tapylmasa None."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(APK_GH + f"SHA256.txt?t={int(time.time())}", headers={"User-Agent": "subbot"}), timeout=20) as r_:
+            t_ = r_.read(4096).decode("utf-8", "ignore")
+        m_ = re.search(r"\b([0-9a-f]{64})\s+\*?(TurkmenVPN-[\w.\-]+\.apk)", t_); mv_ = VER_FIND.search(m_.group(2)) if m_ else None
+        return (mv_.group(1), m_.group(2), APK_GH + urllib.parse.quote(m_.group(2)), m_.group(1)) if mv_ else None
+    except Exception as e:
+        log.info("gh apk: %s", e); return None
+
 def apk_is_latest(url):
     """1.47.17: hemişe iň täze APK berýän sabit salgy (/turkmenvpn.apk, /latest.apk)."""
     return urllib.parse.unquote(str(url or "").split("?")[0].rstrip("/").rsplit("/", 1)[-1]).lower() in ("turkmenvpn.apk", "latest.apk")
@@ -8533,7 +8545,7 @@ async def post_init(app):
     for fo_ in ORIG_ADMINS | OWN2: await fo_cmds(app.bot, fo_)
 
 # 7.12.2026: kurucunun Telegram'daki «/» menüsü (komut yazarken çıkan liste) — önemli komutlar hızlı yazılsın; sadece kurucular görür
-FO_CMDS = [("taze", "Yeni sürümü yayınla (VPS'teki APK)"), ("vpn", "Bütün komutlar"), ("olcum", "Telefonların ms ölçümü"),
+FO_CMDS = [("taze", "Yeni sürümü yayınla (GitHub apk dalındaki APK)"), ("vpn", "Bütün komutlar"), ("olcum", "Telefonların ms ölçümü"),
            ("aiban", "AI'nın susturdukları"), ("chathiz", "Global chat gecikmesi"), ("synaglar", "Deneme Premium alanlar"),
            ("tazelenme", "Zorunlu güncelleme durumu"), ("start", "Ana menü"), ("id", "Telegram ID'n")]
 async def fo_cmds(bot, uid, on=True):
@@ -9899,7 +9911,7 @@ CMD_HELP = {
     "kanalkod": "@happvpn ve @supervpntm kodları her zaman Premium + Free'de (silinmez) — <code>/kanalkod ac</code> / <code>kapat</code>",
     "indirim": "Yeni yıl indirimi: haftalık / aylık / yıllık yeni Premium fiyatı (0 = değiştirme) → uygulamada eski fiyat üstü çizili + «Habarlar» duyurusu + AI",
     "gonder": "VPS'teki en yeni APK'yı Telegram kanala gönderir (altında «Türkmen VPN - 1.47.xx 🎉»); aynı sürüm tekrar: <code>/gonder tekrar</code>",
-    "taze": "VPS'e yeni APK yükledikten sonra yayınla: ilk kez = Final (zorunlu + «Habarlar»), sonrakiler = sessiz (haber yok, arka planda iner)",
+    "taze": "Yeni APK'yı yayınla (GitHub «apk» dalından alır, SHA kontrol, Drive'a koyar — ön VPS gerekmez): ilk kez = Final (zorunlu + «Habarlar»), sonrakiler = sessiz (haber yok, arka planda iner)",
     "tazelenme": "Zorunlu güncelleme aç / durdur · <code>/tazelenme site</code> / <code>program</code> — yeni sürüm nereden insin",
     "sayt": "İndirme sitesi (sabit da.gd/tmvpn2 — bildirimde hep bu link)",
     "vpsip": "Yeni sürümün indirildiği VPS IP'si",
@@ -10156,10 +10168,13 @@ async def cmd_taze(u: Update, c: ContextTypes.DEFAULT_TYPE):
     «Final wersiýa — iň soňky täzelenme». Ondan soňky wersiýalar: habar ýok, zorunly gulp ýok — 1.47.92+ programma arka fonda sessiz ýükleýär."""
     uid = u.effective_user.id
     if not is_fo(uid): return
-    cfg = app_cfg(load_db()); url_ = app_front_apk(cfg)
-    v_, fn_ = await asyncio.to_thread(apk_head_ver, url_, True)
+    cfg = app_cfg(load_db()); gh_ = await asyncio.to_thread(gh_apk)   # 13.12.2026: önce GitHub «apk» şahasy (ön VPS gerek däl)
+    if gh_: v_, fn_, url_, sha_ = gh_
+    else:
+        url_ = app_front_apk(cfg); sha_ = None
+        v_, fn_ = await asyncio.to_thread(apk_head_ver, url_, True)
     if not v_:
-        await c.bot.send_message(uid, f"❌ <code>{esc(url_)}</code> cevap vermedi (ya da dosya adında sürüm yok).\nAPK ön VPS'te <code>/root/apk</code> içinde mi? Site 90 sn sonra yeni dosyayı verir — biraz bekleyip tekrar <code>/taze</code>.", parse_mode="HTML"); return
+        await c.bot.send_message(uid, f"❌ APK bulunamadı: GitHub «apk» dalı (<code>SHA256.txt</code>) okunamadı, yedek <code>{esc(url_)}</code> da cevap vermedi. Biraz sonra tekrar <code>/taze</code>.", parse_mode="HTML"); return
     if _vk(v_) < _vk(APP_SILENT_VER):
         await c.bot.send_message(uid, f"❌ Sunucudaki sürüm <b>{esc(v_)}</b> — {APP_SILENT_VER}'den eski (sessiz indirmeyi bilmiyor). Önce {APP_SILENT_VER} veya yenisini yükle.", parse_mode="HTML"); return
     fin = str(cfg.get("upd_final") or "")
@@ -10177,11 +10192,12 @@ async def cmd_taze(u: Update, c: ContextTypes.DEFAULT_TYPE):
     async def bg_():
         t0_ = time.time(); drv_ = ""
         try:   # 13.12.2026: ön VPS TM'de kapalı — APK Google Drive'a da konur, uygulamalar www.googleapis.com'dan (TM'de açık) VPN'siz indirir (#tvuall)
-            data_ = await asyncio.to_thread(apk_bytes, app_ul_url({"url": url_, "fn": fn_, "ver": v_}))   # sürümlü dosya (sabit link arada değişmesin)
+            data_ = await asyncio.to_thread(apk_bytes, url_ if sha_ else app_ul_url({"url": url_, "fn": fn_, "ver": v_}))   # sürümlü dosya (sabit link arada değişmesin)
+            if sha_ and hashlib.sha256(data_).hexdigest() != sha_: raise RuntimeError("SHA-256 tutmuyor (GitHub'daki SHA256.txt ile)")
             fid_ = await asyncio.to_thread(app_publish, "all", v_, data_)   # içinde app_sync
             ok_ = "✅ Uygulamalara gönderildi"; drv_ = f"\n☁️ Drive'a yüklendi ({len(data_) // 1048576} MB) — uygulamalar VPN'siz indirir. Site linki: <code>/indir</code>"
         except Exception as e:
-            log.info("taze drive: %s", e); drv_ = f"\n⚠️ Drive'a yüklenemedi: {esc(str(e)[:150])} — uygulamalar sadece ön VPS linkini dener (TM'de kapalı)"
+            log.info("taze drive: %s", e); drv_ = f"\n⚠️ Drive'a yüklenemedi: {esc(str(e)[:150])} — uygulamalar VPN'siz indiremez, tekrar <code>/taze</code> yaz"
             try: await asyncio.to_thread(app_sync, True); ok_ = "✅ Uygulamalara gönderildi"
             except Exception as e2: log.info("taze sync: %s", e2); ok_ = f"⚠️ Gönderilemedi: {esc(str(e2)[:120])}"
         try: await c.bot.send_message(uid, f"{ok_} ({int(time.time() - t0_)} sn). Telefonlar birkaç dakika içinde görür.{drv_}", parse_mode="HTML")
@@ -10189,7 +10205,7 @@ async def cmd_taze(u: Update, c: ContextTypes.DEFAULT_TYPE):
     asyncio.create_task(bg_())
     await c.bot.send_message(uid, (f"🏁 <b>Final sürüm {esc(v_)} yayınlanıyor</b>\n• Zorunlu güncelleme AÇIK — eski sürümler sunucu görmez, «Hawa» ile indirir\n"
         f"• «Habarlar»: «Final wersiýa {esc(v_)} — iň soňky täzelenme»\n• AI: 1.47.92 için «Final wersiýa» der\n\n"
-        f"Bundan sonraki sürümlerde VPS'e yükleyip yine <code>/taze</code> yaz — haber ve zorunluluk olmadan, uygulama arka planda sessiz indirir."
+        f"Bundan sonraki sürümlerde yine <code>/taze</code> yaz (APK GitHub «apk» dalından alınır) — haber ve zorunluluk olmadan, uygulama arka planda sessiz indirir."
         if final_ else
         f"🤫 <b>Sessiz sürüm {esc(v_)} yayınlanıyor</b>\n• Haber yok, bildirim yok, zorunlu kilit yok (Final {esc(fin)} ve üstü sunucu görür)\n"
         f"• {APP_SILENT_VER}+ uygulamalar arka planda indirir; inince «Täzele» çıkar\n• {esc(fin)}'den eski uygulamalar eskisi gibi zorunlu indirir")

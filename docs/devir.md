@@ -93,7 +93,8 @@ cd $S/apkwt && git rm -q *.apk && cp /home/user/vpn/android/app/build/outputs/ap
 ```
 - Sonra iki linki curl ile indir, SHA-256'yı karşılaştır (CLAUDE.md'deki iki link). CDN aynı ad yeniden yüklenince birkaç dakika eskisini verebilir: eşleşene kadar bekle.
 - Her program değişikliğinde `subbot.py`'deki `APP_AI_RULES`'ı da güncelle ve `subbot.py`'yi gönder.
-- **Kullanıcılara yayın (7 Aralık 2026'dan):** APK'yı ön VPS `/root/apk`'ya koy (dosya adında sürüm; site 90 sn sonra verir) → botta `/taze`.
+- **Kullanıcılara yayın (13.12.2026'dan):** APK'yı GitHub `apk` dalına koy (her zamanki gibi: APK + `SHA256.txt`) → botta `/taze`. Bot `SHA256.txt`'den
+  sürümü/dosyayı bulur, APK'yı indirip SHA'yı karşılaştırır, Drive'a yükler (`gh_apk`). **Ön VPS gerekmez** (kullanıcı isteği); `apk` dalı okunamazsa eski yol (ön VPS) yedek.
   İlk `/taze` (1.47.92) = **Final**: zorunlu güncelleme + «Habarlar»'da «🏁 Final wersiýa — iň soňky täzelenme» (`upd_final`).
   Sonraki her `/taze` (1.47.93+) = **sessiz**: haber yok, kilit Final'de kalır (1.47.92+ sunucu görür), 1.47.92+ uygulamalar arka planda indirir.
   `upd_final` varken bot VPS'teki yeni APK'yı kendiliğinden yaymaz (`app_upd_link_check`) — yayın sadece `/taze` ile.

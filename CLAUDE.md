@@ -36,7 +36,7 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
 - Ýükleme salgysy: da.gd/tmvpn2 (turkmenvpn.ru ýapyldy — AI-da ýazylmaly däl). Goldawda töleg kabul edilmeýär (diňe Premium → satyjy).
 - **Final (7 Aralık isteği, düzeltilmiş):** AI sadece 1.47.92'ye «Final wersiýa» der. Sonraki sürümler hakkında AI eskisi gibi normal konuşur
   (yeni sürüm maddeleri APP_AI_RULES'a her zamanki gibi eklenir — ama sürüm numarası yazmadan). «Final» yazısı sadece kullanıcıları günde
-  birkaç güncellemeyle kızdırmamak için (Habarlar duyurusu). Yayın: VPS'e APK → botta `/taze` (docs/devir.md §3).
+  birkaç güncellemeyle kızdırmamak için (Habarlar duyurusu). Yayın: GitHub `apk` dalına APK + SHA256.txt → botta `/taze` (13.12.2026: ön VPS gerekmez — kullanıcı isteği; docs/devir.md §3).
   **12.12.2026:** AI Global chatta «Final — indi täzelenme gelmez, arka fonda özi ýüklenýär» deyip «gizli bilgi sızdırdı» (kullanıcı) →
   AI artık Final'den sonra güncellemelerin geldiğini / arka planda sessiz indiğini SÖYLEMEZ («TÄZELENME GIZLIN» kuralı); yeni özellik maddelerinde sürüm numarası yok.
 - Premium töleg usuly (6 Aralık isteği, AI + Global chat AI Premium soraýanlaryň hemmesine aýdýar): satyjy telefon belgisini berýär →

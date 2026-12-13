@@ -19,6 +19,12 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**92. `/taze` ön VPS'siz (kullanıcı: «ön VPS olmadan yapmanın yolunu bul demiştim»)**
+- Önceki cevapta yine «1.48.1'i ön VPS'e koy» demiştim — yanlış, kullanıcı ön VPS'siz istemişti.
+- `/taze` artık APK'yı GitHub `apk` dalından alır: `SHA256.txt` → sürüm + dosya adı (`gh_apk`), APK'yı indirir, SHA-256 tutmazsa Drive'a koymaz,
+  tutarsa `app_publish("all")` → uygulamalar googleapis'ten VPN'siz indirir. `apk` dalı okunamazsa eski yol (ön VPS) yedek.
+- Test: `t_tazegh` 6/0 (GitHub'dan alma, SHA uyuşmazlığı, yedek yol), `t_indir` 10/0; gerçek GitHub'dan 1.48.1: 38 739 936 bayt, SHA tutuyor.
+
 **91. Site düğmesine konan googleapis linki «Üzgünüz… otomatik sorgular» (Google sorry sayfası)**
 - Kullanıcı botun eski «⬇️ VPN'siz indirme linki» düğmesindeki linki (programın kendi anahtarıyla) sitedeki düğmeye koydu; telefonda Chrome'da Google'ın
   «Üzgünüz… bilgisayarınız veya ağınız otomatik sorgular gönderiyor olabilir» sayfası çıktı.
