@@ -19,6 +19,12 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**95. Site dosyası (1.47.93) konuldu ama kontrol «HTTP 403»**
+- Kullanıcı `/indir` yazdı: bot yayındaki 1.47.93'ü site dosyasına koydu, linki verdi, ama kontrol 403. Ekran görüntüsünden okunan dosya kimliğiyle buradan
+  deneme 404 verdi (görüntüden okuma 1 harf yanlış olabilir) — sebep buradan görülemedi.
+- Bot artık Google'ın 403 sebebini (ör. `downloadQuotaExceeded`, `cannotDownloadAbusiveFile`) mesajda yazar; yeni yüklenen dosya için 3 kez 15 sn arayla tekrar dener.
+  Test: `t_site403` 9/0 (sebep görünür), `t_site` 8/0, `t_indir` 10/0.
+
 **94. Site linki eski 1.28.1'i veriyordu → sitenin ayrı Drive dosyası (`dl_site`)**
 - Kullanıcı ayrı anahtarı açtı (Drive API projede kapalıydı → etkinleştirildi; anahtar Drive API ile kısıtlı, sohbette — depoya yazılmadı), `/indir key` yazdı.
   Bot «Drive'daki APK: 1.28.1» dedi: `upd.all` 14 Kasım'dan kalma 1.28.1 dosyası (googleapis ile doğrulandı: `TurkmenVPN-1.28.1.apk`, 28 MB). Siteye konsaydı herkes 1.28.1 indirirdi.

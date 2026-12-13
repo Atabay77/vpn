@@ -10494,10 +10494,16 @@ async def cmd_indir(u: Update, c: ContextTypes.DEFAULT_TYPE):
     def chk_():
         try:
             with urllib.request.urlopen(urllib.request.Request(l_, headers={"Range": "bytes=0-1", "User-Agent": "Mozilla/5.0"}), timeout=20) as r_: return r_.status, r_.read(2)
-        except urllib.error.HTTPError as e: return e.code, b""
-        except Exception: return 0, b""
-    st_, b_ = await asyncio.to_thread(chk_)
-    await c.bot.send_message(uid, f"{'✅' if st_ in (200, 206) and b_ == b'PK' else '❌'} Sitedeki APK: <b>{esc(str(u_.get('ver') or '—'))}</b> (kontrol: HTTP {st_})\n"
+        except urllib.error.HTTPError as e:   # Google-yň sebäbi (reason/message) görünsin
+            try: j_ = json.loads(e.read(4000) or b"{}").get("error") or {}; why_ = ((j_.get("errors") or [{}])[0].get("reason") or "") + " " + str(j_.get("message") or "")
+            except Exception: why_ = ""
+            return e.code, why_.strip()[:200].encode()
+        except Exception as e: return 0, str(e)[:120].encode()
+    for i_ in range(3):   # täze ýüklenen faýl: Google birnäçe sekunt işleýär — gaýtadan synanyş
+        st_, b_ = await asyncio.to_thread(chk_)
+        if st_ in (200, 206): break
+        await asyncio.sleep(15)
+    await c.bot.send_message(uid, f"{'✅' if st_ in (200, 206) and b_ == b'PK' else '❌'} Sitedeki APK: <b>{esc(str(u_.get('ver') or '—'))}</b> (kontrol: HTTP {st_}{(' — ' + esc(b_.decode('utf-8', 'ignore'))) if b_ and b_ != b'PK' else ''})\n"
         f"VPN'siz indirme linki (sitedeki «Ýükle» düğmesine koy — her /taze'de aynı link, içerik yenilenir):\n<code>{esc(l_)}</code>", parse_mode="HTML")
 
 async def cmd_sayt(u: Update, c: ContextTypes.DEFAULT_TYPE):
