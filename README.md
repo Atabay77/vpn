@@ -19,6 +19,15 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**113. Chat kuralları resim oldu (13.12 akşam)**
+- Kullanıcı ekranı: kurallar mesajı tek uzun paragraf (Global chat balonunda satır sonu görünmüyor) — «daha düzgün yazılamaz mı».
+- Çözüm (APK gerektirmez, bütün sürümlerde aynı görünür): kurallar resim (`tools/kural_resim.py`, 1080×1594 WebP 81 KB, Montserrat +
+  Manrope + Noto emoji): başlık, 7 yasak satırı (simgeli kartlar), «Bozana — ses öçürilýär» (2 sa / sögünç 2–6 / ejä-maşgala 24 sa),
+  Premium kutusu. Mesaj: resim + kısa yazı «📜 Global chatyň düzgünleri — suratda. Biri-biriňize hormat goýuň 🤝».
+- `GCHAT_RULES_V = 2`: bot yeniden başlayınca eski uzun kurallar mesajını siler (relay `del` + Firestore), resimli mesajı gönderip
+  sabitler (sabit başka bir mesajsa dokunmaz). Resim yazılamazsa eski metin kullanılır. `/kurallar` resmi Telegram'da da gösterir.
+- Test: t_mergen 71/71.
+
 **112. Kural: VPN sadece TM kullanıcıları için (13.12 akşam)**
 - Kullanıcı: «Yurt dışındakiler ilgilendirmiyor, sadece Türkmenistan'daki kullanıcılar için bu VPN». Kontrol: zaten öyle — 1.48.4 telefonu
   Telegram + GitHub doğrudan açılıyorsa (`Reach.outside`) ölçmüyor ve raporu `nt` ile işaretliyor, bot bunu saymıyor; eski sürümlerde
