@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/:path*", "destination": "http://23.95.197.251:8090/:path*" }
+  ]
+}

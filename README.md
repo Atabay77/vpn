@@ -33,6 +33,11 @@ APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler
   Test: `test_gchat_bot.py` 39/0; `/kopri` mini testi 8/0 (köne http yok sayılır, yanlış baza reddedilir, doğru köprü, düşerse baza, off).
 - Render free (docs okundu): 15 dk trafiksizse uyur (botun dakikalık sağlık kontrolü uyandırır), 750 saat/ay, bant aşılır ve kart yoksa
   ay sonuna kadar askıya alınır; kullanım politikası «ağ kısıtlarını aşma» ve «yüksek giden trafik» için askıya alabilir → risk; yedek: serv00/ct8.
+- Render kayıtta kart istedi (kart bağlıysa trafik aşımı karttan çekilir) → kullanıcı vazgeçti, kartsız yer araştırıldı:
+  Netlify (`_redirects` 200) vekil zaman aşımı 26 sn — uygulama chat/DM'de `wait=25` bekliyor → yetmez. alwaysdata free «proxy» yasağı yazıyor.
+  serv00'da `devil www add … proxy` var ama sadece yerel porta, ToS doğrulanmadı. **Vercel Hobby**: kartsız, dış adrese rewrite (vekil) 120 sn,
+  100 GB/ay aşılınca para değil DURDURMA. → `relay/vercel/vercel.json` (`/:path*` → `http://23.95.197.251:8090/:path*`) + `index.html`.
+  Bilinmeyen: vercel.app TM'de açık mı, http IP hedefi kabul ediliyor mu (olmazsa `23-95-197-251.sslip.io`). Önce Termux testi.
 - Açık: kullanıcı Render'da (VPN ile) kurup Termux'ta (VPN kapalı, mobil + Wi-Fi) `/health` test edecek; ancak o zaman `/kopri`. APP_AI_RULES köprü çalışınca.
 
 **83. APK 1.47.99 — baza açılmayınca Global chat Google'dan okunur**
