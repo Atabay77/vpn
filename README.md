@@ -19,6 +19,16 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**85. Geniş TM erişim testi (194 adres) — `tools/tm_host_test.sh`**
+- Kullanıcı testi (VPN kapalı): vercel.com, *.vercel.app, *.netlify.app, *.hf.space, *.deno.dev, *.workers.dev, *.koyeb.app → hepsi 000 (kapalı).
+  Ayrıca 45.92.160.234 (ön VPS) :80/:8091 artık KAPALI (24.11'de açıktı) → VPN'siz APK indirme (site / uygulama içi güncelleme ön VPS IP'si) etkilenebilir.
+  fastly.com 24.11'de açıktı, bugün kapalı — engeller değişiyor.
+- Kullanıcı isteği: «100–200 adres, az bilinen, başka tarz». `docs/tm_acik_siteler.md`'de zaten denenenler çıkarıldı; 9 grup:
+  tüneller (baza dışarı bağlanır: ngrok, localhost.run, serveo, pinggy, zrok, devtunnels, tailscale, playit…), PaaS alt alan adları
+  (x.onrender.com, railway, fly, zeabur, choreo, serv00/ct8 kullanıcı alanı…), serverless/backend, Google (appspot, run.app, Apps Script,
+  RTDB…), CDN (Gcore, Akamai, Medianova, Tencent/Alibaba…), MQTT, Rus/Asya/Türk/İran bulutları, ücretsiz PHP/statik, dosya/paste.
+  Çıktı tek ekranda: `AÇYK id:kod` + engel türüne göre id (e7 RST, e28 zaman aşımı, e6 DNS, e35 TLS). Script burada sözdizimi için denendi.
+
 **84. VPN'siz köprü (Render + nginx) — VPS satın almadan chat / foto / DM / admin**
 - Kullanıcının Termux testi (VPN kapalı, tek ağ): 23.95.197.251'in tüm portları (8090/80/443/8080/8443) ve 45.92.160.234 (80/8091) ~0,07 sn'de
   exit 7 → IP'nin tamamı engelli. Açık: onrender.com, serv00, ct8, zeabur, choreo, firebaseapp, surge, gitlab, alwaysdata, clever-cloud. Kapalı: render.com paneli.
