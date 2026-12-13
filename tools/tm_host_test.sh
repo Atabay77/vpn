@@ -8,7 +8,7 @@ tmx7q.ngrok-free.app
 tmx7q.ngrok-free.dev
 tmx7q.ngrok.io
 tmx7q.ngrok.app
-tmx7q.trycloudflare.com
+api.trycloudflare.com
 loca.lt
 tmx7q.loca.lt
 serveo.net
@@ -16,8 +16,7 @@ tmx7q.serveousercontent.com
 localhost.run
 tmx7q.lhr.life
 pinggy.io
-tmx7q.a.free.pinggy.link
-tmx7q.a.pinggy.link
+a.pinggy.io
 zrok.io
 tmx7q.share.zrok.io
 tailscale.com
@@ -30,10 +29,10 @@ tmx7q.sharedwithexpose.com
 tmx7q.loclx.io
 tmx7q.localto.net
 playit.gg
-tmx7q.ply.gg
+at.ply.gg
 http://bore.pub/
-tmx7q.pktriot.net
-tmx7q.pagekite.me
+packetriot.com
+pagekite.me
 tmx7q.gradio.live
 portmap.io
 tmx7q.srv.us
@@ -43,14 +42,13 @@ jprq.io
 # 2 PaaS (programma / konteýner)
 tmx7q.onrender.com
 tmx7q.up.railway.app
-tmx7q.fly.dev
+debug.fly.dev
 tmx7q.herokuapp.com
 tmx7q.zeabur.app
 tmx7q.choreoapps.dev
 tmx7q.e1-us-east-azure.choreoapps.dev
 tmx7q.e1-us-east-azure.choreoapis.dev
 tmx7q.cleverapps.io
-tmx7q.alwaysdata.net
 tmx7q.serv00.net
 s1.serv00.com
 s7.serv00.com
@@ -58,12 +56,9 @@ s14.serv00.com
 tmx7q.ct8.pl
 tmx7q.pythonanywhere.com
 tmx7q.replit.app
-tmx7q.leapcell.dev
-tmx7q.code.run
-tmx7q.sevalla.app
 tmx7q.osc-fr1.scalingo.io
 tmx7q.amvera.io
-tmx7q.liara.run
+liara.run
 tmx7q.wasmer.app
 tmx7q.val.run
 tmx7q.web.val.run
@@ -71,7 +66,7 @@ tmx7q.fermyon.app
 tmx7q.csb.app
 tmx7q.app.github.dev
 tmx7q.deno.net
-tmx7q.nhost.run
+app.nhost.io
 tmx7q.pockethost.io
 # 3 serverless / backend
 tmx7q.convex.site
@@ -80,21 +75,14 @@ cloud.appwrite.io
 tmx7q.fra.appwrite.run
 tmx7q.appwrite.global
 tmx7q.edgeone.app
-tmx7q.fcapp.run
 functions.yandexcloud.net
 tmx7q.apigw.yandexcloud.net
 tmx7q.containers.yandexcloud.net
 storage.yandexcloud.net
 website.yandexcloud.net
 tmx7q.lambda-url.us-east-1.on.aws
-tmx7q.execute-api.us-east-1.amazonaws.com
-tmx7q.us-east-1.awsapprunner.com
-tmx7q.amplifyapp.com
-tmx7q.cloudfront.net
-tmx7q.azurewebsites.net
 tmx7q.azurestaticapps.net
 tmx7q.azurefd.net
-tmx7q.azureedge.net
 parseapi.back4app.com
 api.backendless.com
 api.instantdb.com
@@ -131,10 +119,9 @@ unpkg.com
 bunny.net
 tmx7q.b-cdn.net
 cdn77.com
-tmx7q.rsc.cdn77.org
 tmx7q.kxcdn.com
 medianova.com
-tmx7q.mncdn.com
+mncdn.com
 cdnvideo.ru
 ngenix.net
 edgeone.ai
@@ -152,7 +139,7 @@ https://broker.emqx.io:8084/
 https://broker.hivemq.com:8884/
 http://test.mosquitto.org:8080/
 tmx7q.s1.eu.hivemq.cloud
-tmx7q.upstash.io
+console.upstash.com
 # 7 Russiýa / Aziýa / Türkiýe / Eýran bulut
 amvera.ru
 cloud.ru
@@ -173,7 +160,7 @@ ahost.uz
 infinityfree.com
 byet.host
 awardspace.com
-tmx7q.atwebpages.com
+atwebpages.com
 freehostia.com
 profreehost.com
 googiehost.com

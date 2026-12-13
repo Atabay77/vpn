@@ -27,6 +27,13 @@ AÇIK: panel.serv00.com, cache.serv00.com, s2.ct8.pl, hello.zeabur.app, www.chor
 KAPALI: hello.b4a.run, Vultr (Frankfurt, Amsterdam, Varşova), speedtest.lu.buyvm.net (Lüksemburg)
 → Ön VPS adayları: serv00/ct8 (bedava, SSH), Zeabur (*.zeabur.app), BuyVM **Las Vegas** (ücretli, sınırsız trafik), Choreo.
 
+## 4. test (13.12.2026, VPN kapalı, tek ağ)
+KAPALI: 23.95.197.251 (baza; 8090/80/443/8080/8443 hepsi RST, ~0,07 sn), **45.92.160.234 (ön VPS; 80/8091 — 24.11'de açıktı)**,
+render.com (panel), **fastly.com (24.11'de açıktı)**, vercel.com, x.vercel.app, x.netlify.app, x.hf.space, x.deno.dev, x.workers.dev, x.koyeb.app.
+AÇIK (yeniden): googleapis, firestore, da.gd, sites.google.com, onrender.com, panel.serv00.com, s2.ct8.pl, hello.zeabur.app, www.choreoapps.dev,
+firebaseapp.com, surge.sh, gitlab.com, amazonaws.com, oracle.com, alwaysdata.com, clever-cloud.com.
+Sonraki: `tools/tm_host_test.sh` (181 adres: tüneller, PaaS alt alanları, Google, CDN, MQTT, dosya) — sonuç buraya.
+
 ## Açılmayan önemli olanlar
 github.com, raw.githubusercontent.com (GitHub `apk` dalı linkleri TM'de VPN'siz açılmaz — VPS'e indirme için sorun yok),
 ntfy.sh, api.telegram.org, t.me, drive.google.com, docs.google.com, dropbox.com, cdn.jsdelivr.net, workers.dev, pages.dev, vercel.app,
