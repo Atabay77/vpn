@@ -778,12 +778,20 @@ object Msg {
         while (true) {
             if (!(relOn() && visible && watchG) || gcLive()) { runCatching { Thread.sleep(700) }; continue }   // 13.12.2026: Google ýoly işleýär — öňdäki VPS-e chat soragy ýok
             val t0 = System.currentTimeMillis()
-            runCatching { globalRel(25) }
+            if (runCatching { globalRel(25) }.getOrDefault(false) != true) runCatching { gcFallback() }   // 13.12.2026: baza ýetip bolmasa chat Google-dan
             if (System.currentTimeMillis() - t0 < 300) runCatching { Thread.sleep(500) }
         }
     }
 
     // ---- 13.12.2026: Global chat Google-da (Gc.kt) ----
+    @Volatile private var gFbAt = 0L
+    /** 13.12.2026: baza (habar serweri) jogap bermedi — chat gs/last-dan (8 sn-da iň köp 1 gezek; köplenç diňe sq — 1 okalyş). */
+    private fun gcFallback(): Boolean {
+        if (!Gc.on() || Gc.quota()) return false
+        val now = System.currentTimeMillis()
+        if (now - gFbAt < 8_000L) return true
+        gFbAt = now; gcRead(); return true
+    }
     @Volatile private var gcPushAt = 0L        // soňky FCM chat setiri (0 — bu açylyşda entek gelmedi: öňki ýol hem işleýär)
     @Volatile private var gcMiss = 0           // gs/last-da FCM getirmedik setirler tapyldy (yzly-yzyna)
     @Volatile var gcBroken = false             // FCM chat setirlerini ýitirýär — öňki ýol (habar serweri); täze FCM setiri gelse yzyna
@@ -864,6 +872,9 @@ object Msg {
     private fun global() {
         if (gcLive()) { gcRead(); return }   // 13.12.2026
         if (relOn() && globalRel()) return
+        // 13.12.2026: baza ýetip bolmaýar (TM-de VPN-siz «ConnectException») we FCM entek setir getirmedi — chat Google gs/last-dan
+        // (öň bu ýagdaýda hiç ýerden okalmaýardy: habar Google bilen gidýärdi, ýöne ⏳ galýardy, chat täzelenmeýärdi). 8 sn-da 1 okalyş (diňe sq).
+        if (gcFallback()) return
         synchronized(gLock) { if (Fs.on()) { globalFs(); return } }
         // 1.47.56: VPS bar, diňe birnäçe sekunt jogap bermedi — köne «12 sagat» ýoly saklanan chaty boş / ýarym sanaw bilen çalyşýardy
         // (VPN açyp-ýapanda «Entek habar ýok», gutular reňkini ýitirýärdi). VPS bar bolsa garaşylýar.

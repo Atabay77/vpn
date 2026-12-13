@@ -19,6 +19,17 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**83. APK 1.47.99 — baza açılmayınca Global chat Google'dan okunur**
+- Kullanıcının `/gfire` + `/chathiz` ekranı: kendi telefonu (👑a8a342, 1.47.97, VPN kapalı) mesajı Google ile 4,3 sn'de bota ulaştırmış;
+  ama `/gfire` «telefonlarda okamak: topic-e ýazylmadyk 1». Diğer VPN'siz telefonlarda «⚠ ConnectException göni» (bazaya doğrudan bağlanılamıyor).
+- Sebep (kod): Google okuma yolu (`gcLive`) sadece bu açılışta FCM'den en az bir chat satırı geldiyse açılıyor. Gelmediyse chat baza relay'den okunuyor;
+  baza açılmayınca `global()` hiçbir yerden okumuyordu (Fs kapalı, `Sub.relay` dolu → çık). Sonuç: mesaj gidiyor ama ⏳ kalıyor, chat yenilenmiyor.
+- Düzeltme (`Msg.kt`): `gcFallback()` — relay cevap vermezse (hem `global()`, hem `relGLoop`) chat `gs/last`'tan okunur, en çok 8 sn'de bir
+  (çoğu zaman sadece `sq` — 1 okuma; yeni satır varsa tam belge). Firebase kotası dolunca (`Gc.quota`) çalışmaz.
+- Profil fotoğrafları / resimler hâlâ bazadan gelir: baza TM'den açılmıyorsa onlar gelmez (Google'a taşınmadı). Teşhis için kullanıcıdan
+  Termux'ta VPN kapalı `curl http://23.95.197.251:8090/health` istendi.
+- Testler 103/0. APK 1.47.99 (versionCode 202), SHA-256 `f7a310eaed38050934b584fda44a4c9f85b20928843dd09cdb810c7604da928e`.
+
 **82. Premium'da sadece ms veren kanal kodları (bot) + chat ⏳ şikâyeti (13 Aralık)**
 - Kullanıcı ekran görüntüsü: Premium sekmesinde «tm · ⚠ TCP: serwere birikip bolmady · n/a» kanal kodları (Fransa, Polonya, İngiltere…).
   Sebep: 12.12'deki `/kanalkod` açıkken @happvpn / @supervpntm kodlarının HEPSİ `#tvboth` ile Premium'a da konuyordu.
