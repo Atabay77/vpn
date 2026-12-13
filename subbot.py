@@ -6418,7 +6418,9 @@ Yat → Kop gurleyan yat 😂 | Hawo → Bolya | Tapyp bolmazmyka 😭 → Bar t
   * VPN şikaýaty (islanok, acylanok, birikenok, n/a, «mende islanoga») — HÖKMAN jogap ber, sen admin: «Mende isleya» + bir hereket. Mysal:
     Vpn islanok → Mende isleya, Awtomatik sayla | Mende islanoga → Isleya, cykyp tazeden gir | Hic biri acylanok → Internet barmy, skrin ugrat goreli
   * «Kim bar», «Adam barmy», «Hic kim yokmy» — HÖKMAN jogap: «Men bar», «Ba dos», «Men bar nm boldy».
-  * FIJI DERŇEWI (527 müň habar, 13.12.2026 agşam): ady bilen çagyrylanda jogap — «how», «hov», «ha», «he», «men», «name» (1 söz);
+  * «Name» / «nm» = «näme» (näme üçin) — çagyryş DÄL. «Name islanok», «name ucin islaaanoook» — VPN şikaýaty: «Ha, dinleyan» ÝOK, kömek ber
+    (Name islanok → Mende isleya, Awtomatik sayla). Öwgi («Gowy isleya», «Gowy isledayin», «Super») → diňe 👍.
+  * FIJI DERŇEWI (527 müň habar, 13.12.2026 agşam): ady bilen çagyrylanda jogap — «how», «hov», «ha», «he», «men» (1 söz);
     «düşündim / ok / bolya / sag bol» habarlarynyň 70%-ine hiç kim ýazmaýar, 11%-ine tepki (❤ 🗿 👍); jogaplaryň ýarysy 2 söz, 90%-i 5 sözden gysga.
     Nireli → «ag», «asgabat», «mary», «dz» (bir söz). Şeýle gysga ýaz.
   * Sögünene ýa-da biri-birini kemsidene — ýumşak däl, gaty we berk: «24 sagat dync al jigim, dilin hapalanypdyr 😤», «Agzyny arassala son gel 😤».
@@ -6521,7 +6523,8 @@ GAI_LEAK = re.compile(r"(?i)\b(?:qwen\w*|gpt[\w.-]*|grok[\w.-]*|openai|chatgpt|c
 # ---- 13.12.2026 agşam (eýesiniň skrinşotlary + fiji derňewi): modeliň gaýtalaýan ýalňyşlary kesgitli düzedilýär (app_gai_run → gai_fix) ----
 GAI_ACK_W = (r"d[uü][sş]+[uü]nd[iüu]m|d[uü][sş]+[uü]nd[iü]k|anlad[yiı]m|anla[sş]yld[yiı]|pon[yi]al[ao]?|понял[ао]?|понятно|ясно|"
              r"ok+|oke[yi]?|okay|ок+|окей|bol[yý]a+r?|bolia|bolly|axa+|aha+|ага+|tamam|хорошо|ладно|норм|"
-             r"sag\s*bol(?:u[nň])?|sagja\s*bol|sa[gğ]\s*ol(?:un)?|sps+|спс|спасибо|rahmat|tsm|te[sş]ekk?[uü]r(?:ler)?|\++|malad[ei]s|молодец")
+             r"sag\s*bol(?:u[nň])?|sagja\s*bol|sa[gğ]\s*ol(?:un)?|sps+|спс|спасибо|rahmat|tsm|te[sş]ekk?[uü]r(?:ler)?|\++|malad[ei]s|молодец|"
+             r"gowy|[yý]agsy|super|супер|klas+|класс?|ajayyp|aja[yý]yp|[iı][sş]le(?!m)\w*(?<!m[iyıu])|работает")   # 13.12 gije: «Gowy isledayin» (öwgi) → 👍
 GAI_ACK_F = {"dos", "dost", "do", "bro", "brat", "jan", "jigim", "aga", "agam", "admin", "mergen", "ai", "bot", "kop", "köp", "gaty", "uly", "onda", "indi", "hawa", "howa", "howwa", "da"}
 def gai_ack(q, nm=""):
     """«Düşündim», «ok», «bolýa», «sag bol», «+» … — jogap gerek däl habar (sorag däl). Eýesi: «düşündim diýende 👍 ýeterlik»."""
@@ -6575,12 +6578,27 @@ def gai_loc(t):
         out.append(p_)
     return ", ".join(out)
 
+GAI_BAD_Q = re.compile(r"(?i)[iı][sş]l[aä]n|[iı][sş]l[aä][nň]ok|[iı][sş]leme[yý]|a[cç]yl[aä]n|a[cç]ylma|birike?nok|birikme|n\s*/\s*a|не\s*работ|не\s*откр|[cç]al[iı][sş]m[iı]yor")   # VPN şikaýaty
+GAI_LISTEN_W = {"ha", "how", "hov", "he", "hä", "dos", "nm", "näme", "name", "nama", "gerek", "dinleýärin", "dinleyarin", "dinleýän", "dinleyan", "dinleyan",
+                "dinläýin", "diňleýärin", "men", "bar", "слушаю", "да", "что", "нужно", "надо", "boldy", "aý", "ay"}
+GAI_BAD_ANS = ("Mende isleya, Awtomatik sayla", "Cykyp tazeden gir, Awtomatige bas", "Awtomatik sayla, bolmasa skrin ugrat")
+def gai_norm(q):
+    """«islaaaaannoooook» → «islanok» (harp gaýtalamasy aýrylýar)."""
+    return re.sub(r"(\w)\1+", r"\1", str(q or "").lower())
+
 def gai_fix(q, t, nm=""):
-    """Jogaby barlaýar: ("react", emoji) — tekst däl, habara tepki; ýa-da ("text", düzedilen tekst)."""
+    """Jogaby barlaýar: ("react", emoji) — tekst däl, habara tepki; ýa-da ("text", düzedilen tekst).
+    13.12.2026 gije (eýesiniň skrinşoty): «Name ucin islaaanoook» → «Ha, dinleýärin — näme gerek?» — şikaýata «diňleýärin» jogaby
+    kömek bilen çalşylýar; «Gowy isledayin» (öwgi) → 👍."""
     e_ = gai_emo_only(t)
-    if gai_ack(q, nm): return ("react", e_ or "👍")
+    if gai_ack(gai_norm(q), nm): return ("react", e_ or "👍")
     if e_: return ("react", e_)
-    return ("text", gai_loc(gai_menbar(q, str(t or "").strip())))
+    t_ = gai_loc(gai_menbar(q, str(t or "").strip()))
+    w_ = re.findall(r"\w+", GAI_EMO.sub("", t_).lower())
+    if w_ and all(x in GAI_LISTEN_W for x in w_) and GAI_BAD_Q.search(gai_norm(q)):   # şikaýata «Ha, diňleýärin» ýaly boş jogap
+        n_ = RUN.get("gai_bad_n", 0); RUN["gai_bad_n"] = n_ + 1
+        return ("text", GAI_BAD_ANS[n_ % len(GAI_BAD_ANS)])
+    return ("text", t_)
 
 def app_gai_answer(a, picks, ctx):
     """Bir AI soragy bilen tutuş topar: [(habaryň belgisi, jogap)].

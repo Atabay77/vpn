@@ -19,6 +19,14 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**114. Mergen: şikâyete «Ha, dinleýärin», övgüye «Hawa, gowy işledi» (13.12 gece)**
+- Kullanıcının skrinşotu: «name ucin islaaaannoook» / «Name islannoook» (VPN çalışmıyor şikâyeti) → Mergen «Ha, dinleýärin — näme gerek?» (iki kişiye aynı);
+  «Gowy isledayin» (övgü) → «Hawa, gowy işledi». Neden: model «name» (= näme, neden) kelimesini ad çağrısı sandı (prompt'taki fiji listesinde «name» çağrı cevabı olarak geçiyordu).
+- `gai_fix`: soru VPN şikâyetiyse (`GAI_BAD_Q`, uzatılmış harfler `gai_norm` ile tekleşir) ve cevap sadece «ha / dinleýärin / näme gerek» türü boş sözse
+  → sırayla 3 kısa yardım cümlesinden biri (`GAI_BAD_ANS`, iki kişiye aynısı gitmez). Övgü («gowy», «işleýär», «super»…) `GAI_ACK_W`'ye eklendi → 👍 tepki;
+  «işleýärmi / islermi» (soru) hariç. Prompt: «Name/nm = näme — çağrı DEĞİL» kuralı, fiji listesinden «name» çıkarıldı.
+- Testler: yeni 12/12, t_mergen 71/71; test_gchat_bot 36/3 (3 hata değişiklikten önce de aynı — gq testleri, ayrı konu).
+
 **113. Chat kuralları resim oldu (13.12 akşam)**
 - Kullanıcı ekranı: kurallar mesajı tek uzun paragraf (Global chat balonunda satır sonu görünmüyor) — «daha düzgün yazılamaz mı».
 - Çözüm (APK gerektirmez, bütün sürümlerde aynı görünür): kurallar resim (`tools/kural_resim.py`, 1080×1594 WebP 81 KB, Montserrat +
