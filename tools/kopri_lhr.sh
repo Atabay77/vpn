@@ -9,8 +9,7 @@ set -e
 mkdir -p /var/lib/tvrelay
 cat > /usr/local/bin/tmkopri-lhr <<'EOF'
 #!/bin/bash
-F=/var/lib/tvrelay/kopri_lhr.url
-: > "$F"
+F=/var/lib/tvrelay/kopri_lhr.url   # köne salgy täzesi gelýänçä galýar (bot SID bilen barlaýar, öleni 3 minutda çykarýar)
 ssh -T -i /root/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
     -o ExitOnForwardFailure=yes -R 80:localhost:8090 localhost.run < <(sleep infinity) 2>&1 |
 while IFS= read -r l; do
@@ -18,7 +17,6 @@ while IFS= read -r l; do
   u=$(printf '%s' "$l" | grep -o 'https://[a-z0-9.-]*\.lhr\.life' | head -1)
   [ -n "$u" ] && echo "$u" > "$F"
 done
-: > "$F"
 EOF
 chmod +x /usr/local/bin/tmkopri-lhr
 cat > /etc/systemd/system/tmkopri-lhr.service <<'EOF'

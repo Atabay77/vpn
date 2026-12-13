@@ -34,11 +34,18 @@ APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler
   `relCur` artık bazanın SID'ine bakar → köprüler arası geçişte gelen kutusu imleci sıfırlanmaz.
   Admin paneli: köprü son 90 sn'de cevap verdiyse köprü üstünden (Firebase kotası harcanmaz), yoksa Firebase (`relOkAt`; sadece `relOn()` 20 sn sonra yine true olduğu için yetmezdi).
 - Ölü köprü cevapları kontrol edildi: srv.us 503, lhr.life 502 (4xx değil → kuyruktaki mesaj atılmaz, `permFail` sadece 4xx).
-- **Fotoğraf**: köprü üstünden 150 KB gövde buradan sorunsuz (30 KB/s sınırla 4.9 sn, relay cevabı geldi) → köprü boyutu kesmiyor. Olası neden: TM'de yavaş yükleme +
-  15 sn zaman aşımı. `Fs.req1`: 20 KB üstü gövdede okuma süresi +45 sn, `setFixedLengthStreamingMode`. Kesin neden için kullanıcıya Termux testi verildi (sonuç bekleniyor).
+- **Fotoğraf — neden henüz BULUNMADI**: köprü üstünden 150 KB gövde buradan sorunsuz (30 KB/s sınırla 4.9 sn, relay cevabı geldi) → köprü boyutu kesmiyor
+  (veri merkezinden; TM hakkında bir şey söylemez). Önce `Fs.req1` zaman aşımı + `setFixedLengthStreamingMode` denendi, advisor: okuma süresi gövde gittikten sonra
+  sayılır (muhtemelen etkisiz), sabit uzunluk modu Android'de bayat keep-alive bağlantıda sessiz tekrar denemeyi kapatır → GERİ ALINDI (1.48.0'da yok).
+  Kullanıcıya Termux testi verildi (VPN kapalı, köprüye 150 KB POST: kod + süre); ayrıca fotoğraf gönderirken VPN açık mıydı kapalı mı soruldu.
 - **Kendi mesaj kutusu**: `html .gb-me` beyaz cam (`rgba(255,255,255,.12)`) → koyu yeşil cam (`rgba(8,52,34,.62)`, yeşil kenar); karlı gündüz fonunda görünmüyordu.
 - `tools/kopri_lhr.sh`: ikinci otomatik köprü localhost.run (hesapsız) systemd `tmkopri-lhr`; adres değişince dosyaya yazar, bot okur. Buradan ssh yok → bazada kullanıcı kurup test edecek.
-- APP_AI_RULES: kendi kutusu görünür, VPN'siz fotoğraf daha güvenilir, yol engellenirse uygulama kendisi geçer (sürüm numarası yok, «täze wersiýa» denmez).
+- APP_AI_RULES: kendi kutusu görünür, yol engellenirse uygulama kendisi geçer (sürüm numarası yok, «täze wersiýa» denmez; fotoğraf cümlesi doğrulanmadığı için yok).
+- Balon doğrulaması: Chromium'da gerçek Yeni yıl gündüz fonu (`ny_d_c.jpg`) üstünde eski/yeni stil render edildi — eski beyaz cam kullanıcının ekranındaki gibi
+  kayboluyor, yeni koyu-yeşil cam net okunuyor (ad, alıntı, saat).
+- Advisor 2. tur (bot): `#tvrels` artık tek köprüde de çıkar (SID telefonda sabit kalsın; yoksa `relCur` anahtarı SID↔URL gidip gelir); SID `cfg.kopri_sid`'de
+  saklanır (bot yeniden başlayınca da); kurucuya bildirim sadece esas köprü değişince / hiçbiri çalışmayınca; `kopri_lhr.sh` dosyayı boşaltmaz (her yeniden
+  bağlanmada liste titremesin). Test 21/0.
 - Kabul testi (kullanıcıya): bazada `systemctl stop tmkopri`, VPN kapalı → ~1–2 dk içinde chat yeniden çalışmalı (lhr'ye geçiş); sonra `systemctl start tmkopri`.
 
 **87. srv.us köprüsü TM'den çalıştı**

@@ -999,8 +999,8 @@ def app_meta(cfg):
         out.append(f"#tvrole: {GAI_DEV} a " + base64.urlsafe_b64encode(GAI_NAME.encode()).decode().rstrip("="))
     rel = app_relay_pub(cfg)   # 1.42: telefonlar öňdäki VPS-e (bellenen bolsa) — maglumat bazada (botuň VPS-i)
     if rel: out.append(f"#tvrel: {rel}")
-    kok_ = [u_ for u_ in (RUN.get("kopri_ok") or []) if u_ != rel]
-    if rel.startswith("https://") and kok_ and RUN.get("kopri_sid"): out.append(f"#tvrels: {RUN['kopri_sid']} {rel} " + " ".join(kok_))   # 13.12.2026: biri bloklansa telefon özi barlap indikä geçýär
+    kok_ = [u_ for u_ in (RUN.get("kopri_ok") or []) if u_ != rel]; ksid_ = RUN.get("kopri_sid") or cfg.get("kopri_sid") or ""
+    if rel.startswith("https://") and ksid_: out.append(f"#tvrels: {ksid_} " + " ".join([rel] + kok_))   # 13.12.2026: biri bloklansa telefon özi barlap indikä geçýär (bir köpri bolsa hem — SID telefonda durnukly galsyn)
     if cfg.get("fs_mode") == "vps":   # 1.41: Google ýok — täze programa VPS bazasy (#tvdb), köneler habar serweriniň konularyny ulanýar
         if rel and cfg.get("fs_ok"): out.append(f"#tvdb: {rel}")
     elif cfg.get("fs_proj") and cfg.get("fs_key") and cfg.get("fs_ok"): out.append(f"#tvfs: {cfg['fs_proj']} {cfg['fs_key']}" + (f" {cfg['fs_db']}" if cfg.get("fs_db") and cfg["fs_db"] != "(default)" else ""))
@@ -3740,6 +3740,7 @@ def kopri_check():
         st_[u_] = 0 if ok_ else (st_[u_] + 1 if u_ in st_ else KOPRI_FAILS)   # täze salgy ilkinji barlagda işlemese — derrew sanawdan daşda
     for k_ in [k_ for k_ in st_ if k_ not in all_]: st_.pop(k_)
     RUN["kopri_sid"] = bsid_
+    if cfg.get("kopri_sid") != bsid_: app_mut(lambda x: x.__setitem__("kopri_sid", bsid_))   # bot täzeden açylanda hem #tvrels çykar
     new_ = [u_ for u_ in all_ if st_.get(u_, KOPRI_FAILS) < KOPRI_FAILS]
     if new_ != prev_: RUN["kopri_ok"] = new_; return True
     return False
@@ -3748,10 +3749,12 @@ async def kopri_loop(app):
     await asyncio.sleep(20)
     while True:
         try:
+            prim_ = app_relay_pub()
             if await asyncio.to_thread(kopri_check):
                 ok_ = RUN.get("kopri_ok") or []
                 vlog(f"🌉 Köpriler: {len(ok_)} işleýär — {', '.join(ok_) or 'ýok'}")
-                await notify_founders(app, "🌉 <b>Köpriler üýtgedi</b> (VPN-siz):\n" + ("\n".join(f"{i_ + 1}. <code>{esc(u_)}</code>" for i_, u_ in enumerate(ok_)) or "❌ hiç biri jogap bermeýär") + "\n<i>/kopri — ýagdaý</i>")
+                if app_relay_pub() != prim_ or not ok_:   # diňe esasy köpri çalşanda / hiç biri işlemese (localhost.run salgysy üýtgände ýazylmaýar)
+                  await notify_founders(app, "🌉 <b>Köpriler üýtgedi</b> (VPN-siz):\n" + ("\n".join(f"{i_ + 1}. <code>{esc(u_)}</code>" for i_, u_ in enumerate(ok_)) or "❌ hiç biri jogap bermeýär") + "\n<i>/kopri — ýagdaý</i>")
                 if app_cfg(load_db()).get("fid") or app_cfg(load_db()).get("subs"):
                     try: await asyncio.to_thread(app_sync, True)
                     except Exception as e: log.info("kopri sync: %s", e)
@@ -5015,7 +5018,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - «🎁 Synap gör» / satyjy beren Premium (6.12.2026): indi derrew açylýar (birnäçe sekunt). «⏳ …» uzak dursa — internet haýal: biraz garaşyň ýa-da programmany ýapyp açyň.
 - Global chatdaky admin Mergen-e hususy habar ýazyp bolýar (profili → «✉️ Ýaz»); habary admin okap jogap berýär.
 - VPN-siz hem işleýär (13.12.2026): Global chat, suratlar, profil suratlary, hususy habarlar we admin paneli indi VPN ýapyk bolsa-da işleýär (täze ýol arkaly). Işlemese: programmany doly ýapyp açyň, 5–10 minut garaşyň; ýene işlemese VPN-e birigip synap görüň.
-- Öz habaryňyzyň gutusy Global chatda indi has aýdyň görünýär (garaňky-ýaşyl; öň ak we görünmeýärdi). VPN-siz surat ibermek hem has ygtybarly (haýal internetde garaşýar), VPN-siz ýol bloklansa programma özi başga ýola geçýär (ulanyjy hiç zat etmeli däl).
+- Öz habaryňyzyň gutusy Global chatda indi has aýdyň görünýär (garaňky-ýaşyl; öň ak we görünmeýärdi). VPN-siz ýol bloklansa programma özi başga ýola geçýär (ulanyjy hiç zat etmeli däl).
 - 1.47.92 — FINAL wersiýa («iň soňky täzelenme» diýlip yglan edildi; 1.47.92 hakda soralsa «Final wersiýa» diý). TÄZELENME GIZLIN (12.12.2026, eýesiniň islegi — Global chatda bir gezek aýdylyp galdy): Final-dan soň hem täzelenmeleriň gelýändigini, programmanyň olary arka fonda / sessiz ýükleýändigini HIÇ HAÇAN AÝTMA we «indi täzelenme gelmez» diýip söz hem berme — diňe «1.47.92 Final wersiýa» diý. Biri programmada «Täze wersiýa taýýar — Täzele» penjiresini görüp sorasa — gysga: «Täzele → Gurna basyň, maglumatlaryňyz galýar». Baş sahypadaky Telegram düwmesi: ilki kanalyň ady (@TurkmenVPN_Channel) çykýar, basanda telefondaky Telegram programmasyny saýlamak bolýar (Telegram, iMe, AyuGram…). Dereje (nyşan) düwmesi Telegram düwmesiniň üstüne çykmaýar.
 - 1.47.91: serwerde ms görünýän bolsa VPN «Internetiňiz ýok» diýmän birikýär (öň käwagt ms bar wagty hem şeý diýýärdi). Birikme wagty telefonyň senesini / sagadyny üýtgetmek bilen uzamaýar.
 - 1.47.90: «Awtomatik» VPN-i öçürip-açanda şol serwere gaýtadan birikmeýär — soňky 3 birikilen serwer saýlanmaýar (her gezek başga serwer); başga 3 serwerden soň ýene şol serwere birikip biler. Başga işleýän serwer ýok bolsa — öňkä birikýär (birikmesiz galmaýar). Elle saýlanan serwere — göni birikýär.

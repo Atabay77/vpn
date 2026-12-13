@@ -38,10 +38,8 @@ object Fs {
         val u = url + (if (url.contains('?')) "&" else "?") + "key=" + URLEncoder.encode(key(), "UTF-8")
         val port = State.socks
         val c = (if (via && port > 0) URL(u).openConnection(java.net.Proxy(java.net.Proxy.Type.HTTP, java.net.InetSocketAddress("127.0.0.1", port))) else URL(u).openConnection()) as HttpURLConnection
-        val bb = body?.toString()?.toByteArray()
-        // 13.12.2026: uly ýazgy (surat ~150 KB) Türkmen internetinde köpri arkaly 15 sn-dan köp gidip bilýär — garaşma uzaldy
-        c.connectTimeout = to; c.readTimeout = to + 7000 + (if ((bb?.size ?: 0) > 20_000) 45_000 else 0); c.requestMethod = method
-        if (bb != null) { c.doOutput = true; c.setRequestProperty("Content-Type", "application/json; charset=utf-8"); c.setFixedLengthStreamingMode(bb.size); c.outputStream.use { it.write(bb) } }
+        c.connectTimeout = to; c.readTimeout = to + 7000; c.requestMethod = method
+        if (body != null) { c.doOutput = true; c.setRequestProperty("Content-Type", "application/json; charset=utf-8"); c.outputStream.use { it.write(body.toString().toByteArray()) } }
         val code = c.responseCode
         val t = (if (code in 200..299) c.inputStream else c.errorStream)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: ""
         c.disconnect()
