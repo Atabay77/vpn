@@ -19,6 +19,28 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**88. Köprüler arası otomatik geçiş + kendi mesaj kutusu + VPN'siz fotoğraf — APK 1.48.0**
+- Kullanıcı: «srv.us kapanırsa diğer VPN'siz sitelere otomatik geçsin, geçmeden önce kontrol etsin». Kullanıcı ayrıca (ekran görüntüsü, VPN kapalı):
+  «fotoğraf gitmiyor» («Habar gitmedi — biraz soňra…») ve «benim yazı kutum fazla beyaz, neredeyse görünmüyor; diğerlerininki iyi».
+- Advisor'a danışıldı (tasarım): bot dışarıdan sadece *ölü* tüneli görür, TM engelini göremez → engel kontrolünü telefon yapar.
+- **Bot (`subbot.py`)**: `kopri_all` (esasy `/kopri` + `/kopri ekle` listesi + bazadaki `RELAY_DATA/kopri_*.url` otomatik tüneller; `/kopri off` hepsini kapatır),
+  `kopri_check`/`kopri_loop` her 60 sn her köprünün `/health` SID'ini bazayla karşılaştırır (3 hata = listeden çıkar, yeni adres ilk hatada dışarıda).
+  `app_relay_pub`: esas köprü dışarıdan ölürse eski uygulamalar için sıradaki sağlam köprü (baza değil — baza TM'de kapalı).
+  Abonelikte yeni satır `#tvrels: <SID> url1 url2 …` (eski uygulamalar tanımaz: tam `#tvrel:` karşılaştırması, kontrol edildi). `/kopri` görünümü durumlu liste,
+  `/kopri ekle|sil URL`, CMD_HELP güncellendi. Test (sahte health): 20/0; `tools/test_gchat_bot.py` 39/0.
+- **Uygulama**: `Bridge.kt` (saf fonksiyonlar: `choose`, `next`, `healthOk`) + `Msg.bridgeProbe`: VPN kapalıyken relay 3 kez cevap vermezse (en çok dakikada 1,
+  tek iş parçacığı) önce mevcut köprü, sonra listedekiler SIRAYLA `/health` (8 sn) + bazanın SID'i ile denenir; çalışana geçilir (`Sub.relay`/`fsBase`), seçim
+  `relPick` olarak saklanır ve abonelik yenilenince de korunur (listede olduğu sürece). Hiçbiri cevap vermezse (internet yok) yerinde kalır.
+  `relCur` artık bazanın SID'ine bakar → köprüler arası geçişte gelen kutusu imleci sıfırlanmaz.
+  Admin paneli: köprü son 90 sn'de cevap verdiyse köprü üstünden (Firebase kotası harcanmaz), yoksa Firebase (`relOkAt`; sadece `relOn()` 20 sn sonra yine true olduğu için yetmezdi).
+- Ölü köprü cevapları kontrol edildi: srv.us 503, lhr.life 502 (4xx değil → kuyruktaki mesaj atılmaz, `permFail` sadece 4xx).
+- **Fotoğraf**: köprü üstünden 150 KB gövde buradan sorunsuz (30 KB/s sınırla 4.9 sn, relay cevabı geldi) → köprü boyutu kesmiyor. Olası neden: TM'de yavaş yükleme +
+  15 sn zaman aşımı. `Fs.req1`: 20 KB üstü gövdede okuma süresi +45 sn, `setFixedLengthStreamingMode`. Kesin neden için kullanıcıya Termux testi verildi (sonuç bekleniyor).
+- **Kendi mesaj kutusu**: `html .gb-me` beyaz cam (`rgba(255,255,255,.12)`) → koyu yeşil cam (`rgba(8,52,34,.62)`, yeşil kenar); karlı gündüz fonunda görünmüyordu.
+- `tools/kopri_lhr.sh`: ikinci otomatik köprü localhost.run (hesapsız) systemd `tmkopri-lhr`; adres değişince dosyaya yazar, bot okur. Buradan ssh yok → bazada kullanıcı kurup test edecek.
+- APP_AI_RULES: kendi kutusu görünür, VPN'siz fotoğraf daha güvenilir, yol engellenirse uygulama kendisi geçer (sürüm numarası yok, «täze wersiýa» denmez).
+- Kabul testi (kullanıcıya): bazada `systemctl stop tmkopri`, VPN kapalı → ~1–2 dk içinde chat yeniden çalışmalı (lhr'ye geçiş); sonra `systemctl start tmkopri`.
+
 **87. srv.us köprüsü TM'den çalıştı**
 - Bazada `tmkopri` kuruldu → adres `https://yn7ufvrmaxpwen7jwzhkmqskby.srv.us` (SSH anahtarından, sabit). Buradan test: `/health` = bazanın kimliği,
   25 sn bekleme `200 25.9`. **Kullanıcı Termux (VPN kapalı, TM): `ok 1.42 fs d9103d18aca4` ve `200 26.86`** → çalışıyor.

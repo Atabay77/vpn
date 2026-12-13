@@ -147,7 +147,38 @@ object Msg {
     // 1.47.31: bir gezek jogap bermedi diýip 2 minut VPS-den el çekilmeýär (Türkmen internetinde ýeke-tük ýalňyşlyk köp — «5 minut garaşmak» şondan) —
     // 3 gezek yzly-yzyna bolsa 20 sekunt
     @Volatile private var relFails = 0
-    private fun relFail() { if (++relFails >= 3) { relBadUntil = System.currentTimeMillis() + 20_000L; relFails = 0 }; subDue = true }
+    private fun relFail() { if (++relFails >= 3) { relBadUntil = System.currentTimeMillis() + 20_000L; relFails = 0; bridgeProbe() }; subDue = true }
+    @Volatile var relOkAt = 0L   // 13.12.2026: soňky şowly relay jogaby (admin paneli köpri arkaly diňe şu täze bolsa)
+    private fun relOk() { relFails = 0; relOkAt = System.currentTimeMillis() }
+
+    // ---- 13.12.2026: VPN-siz köpriler — biri Türkmenistanda bloklansa (3 gezek jogap bermese) sanawdakylary yzly-yzyna barlap işleýänine geç ----
+    private val probing = java.util.concurrent.atomic.AtomicBoolean(false)
+    @Volatile private var probeAt = 0L
+    private fun bridgeProbe() {
+        if (State.now == State.ON || Sub.rels.none { it != Sub.relay }) return   // VPN açyk — köpri tunel arkaly açylýar; sanaw ýok — çalyşar ýer ýok
+        val now = System.currentTimeMillis()
+        if (now - probeAt < 60_000L || !probing.compareAndSet(false, true)) return
+        probeAt = now
+        Thread {
+            try {
+                val cur = Sub.relay; val sid = Sub.relSid
+                val nx = Bridge.next(Sub.rels, cur) { u -> bridgeOk(u, sid) }
+                if (nx != null && Sub.relay == cur) {
+                    if (Sub.fsBase == cur) Sub.fsBase = nx
+                    Sub.relay = nx; Sub.relPick = nx
+                    app?.let { prefs(it).edit().putString("relPick", nx).apply() }
+                    relBadUntil = 0L; relFails = 0
+                    live.forEach { runCatching { it.disconnect() } }   // köne köprüdäki garaşýan soraglar
+                    events.add(JSONObject().put("k", "srv")); kick()
+                }
+            } finally { probing.set(false) }
+        }.apply { isDaemon = true }.start()
+    }
+    private fun bridgeOk(u: String, sid: String): Boolean = runCatching {
+        val c = URL("$u/health").openConnection() as HttpURLConnection
+        c.connectTimeout = 8000; c.readTimeout = 8000
+        try { c.responseCode == 200 && Bridge.healthOk(c.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8), sid) } finally { c.disconnect() }
+    }.getOrDefault(false)
     // 1.41: abuna faýly (VPS salgysy, baza) — bot üýtgedende programma köne salgyda galmasyn: ekranda 5 minutda bir, VPS jogap bermese 1 minutda
     @Volatile private var subDue = false
     @Volatile private var subTry = 0L
@@ -160,7 +191,12 @@ object Msg {
     /** VPS üýtgese köne kursory (r123 — başga serweriň belgisi) taşla. */
     private fun relCur(c: Context) {
         val p = prefs(c)
-        if (p.getString("relHost", "") != Sub.relay) { p.edit().putString("relHost", Sub.relay).remove("inId").apply(); gRelId = null }
+        // 13.12.2026: kimlik — bazanyň SID-i (köpriler arasynda geçende kursor taşlanmaýar: baza şol bir); köne ýazgy (URL) şol bazanyňky bolsa hem
+        val key = Sub.relSid.ifEmpty { Sub.relay }; val old = p.getString("relHost", "") ?: ""
+        if (old == key) return
+        val same = old == Sub.relay || old in Sub.rels
+        p.edit().putString("relHost", key).apply { if (!same) remove("inId") }.apply()
+        if (!same) gRelId = null
     }
 
     // ---- HTTP: birikende tunel içinden, ýogsa göni ----
@@ -185,7 +221,7 @@ object Msg {
                 c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
                 val code = c.responseCode; c.disconnect(); code in 200..299
             }.getOrDefault(false)
-            if (ok) { lastVia = t; relFails = 0; return true }
+            if (ok) { lastVia = t; relOk(); return true }
         }
         return false
     }
@@ -200,7 +236,7 @@ object Msg {
                 txt.lineSequence().filter { it.isNotBlank() }.mapNotNull { runCatching { JSONObject(it) }.getOrNull() }
                     .filter { it.optString("event") == "message" }.toList()
             }.getOrNull()
-            if (r != null) { lastVia = t; relFails = 0; return r }
+            if (r != null) { lastVia = t; relOk(); return r }
         }
         return null
     }
@@ -451,7 +487,7 @@ object Msg {
             prioTries = (prioN[first] ?: 0) + 1; prioN[first] = prioTries
             prioCode = 0
             val sent = (Sub.relay.isNotEmpty() && (if (gp) postRace(tp, first, tries()) else tries().any { postRace(tp, first, listOf(it)) })) || (Fs.on() && enc(first)?.let { Fs.write("m/" + Fs.newId(), it) } == true)
-            if (sent) { relFails = 0; prioN.remove(first); qRemove(c, first); continue }
+            if (sent) { relOk(); prioN.remove(first); qRemove(c, first); continue }
             relFail()
             if (permFail(prioCode)) { drop(c, first, gp); continue }
             skip.add(first); left = true
@@ -567,7 +603,8 @@ object Msg {
     }
 
     /** 13.12.2026: admin paneli Google arkaly — VPN ýapyk ýa-da habar serweri (baza) jogap bermeýär (Global chat ýaly). */
-    internal fun admGoogle() = Gc.on() && !Gc.quota() && (State.now != State.ON || !relOn())
+    // 13.12.2026: köpri (VPN-siz relay) soňky 90 sn-da jogap beren bolsa admin paneli şonuň arkaly (Google çägi harçlanmaýar); ýogsa Google
+    internal fun admGoogle() = Gc.on() && !Gc.quota() && !(relOn() && System.currentTimeMillis() - relOkAt < 90_000L)
     @Volatile private var gaSeen: String? = null
     @Volatile private var gaUntil = 0L
     private val gaWait = java.util.concurrent.atomic.AtomicInteger(0)

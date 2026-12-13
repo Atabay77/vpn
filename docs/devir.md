@@ -19,6 +19,10 @@ Son güncelleme: 6 Aralık 2026 (APK 1.47.90). Yeni oturumda önce `CLAUDE.md` (
   her zaman bazayı verir (`relay_pub` yok sayılır), ön VPS sadece APK/site. Global chat: önce Firebase (`#tvgc`), o durursa baza relay.
   **Köprü (13.12.2026, `relay/kopru/`, Render free):** TM'de baza IP'si tamamen engelli → VPN'siz telefonlar `https://<ad>.onrender.com` (nginx → baza :8090).
   Botta `/kopri https://…` (https `relay_pub` = köprü; http ön VPS adresi yok sayılır), `/kopri off`. Köprü düşerse `relay_fo` → baza. Render paneli TM'de kapalı (VPN ile). Render kart istiyor → kartsız seçenek `relay/vercel/` (Vercel Hobby rewrite, 120 sn) — ama *.vercel.app TM'de KAPALI (13.12 testi). Geniş test: `tools/tm_host_test.sh`.
+  **Çoklu köprü (1.48.0):** gerçek köprü srv.us (`tools/kopri_tunel.sh`, `tmkopri`) + localhost.run (`tools/kopri_lhr.sh`, `tmkopri-lhr`, adres `/var/lib/tvrelay/kopri_lhr.url`).
+  Bot her dakika hepsini SID ile kontrol eder (`kopri_loop`), abonelikte `#tvrels: SID url…`; TM'de biri engellenirse telefon (`Msg.bridgeProbe`, `Bridge.kt`) sırayla dener, çalışana geçer.
+  Hesaplı tüneller (zrok, playit, devtunnels) `/kopri ekle https://…` ile eklenir. Açık/kapalı adres listesi: `docs/tm_acik_siteler.md` 4. test.
+  Admin paneli 1.48.0+: köprü son 90 sn'de cevap verdiyse köprüden, yoksa Firebase.
   Admin paneli (1.47.97+): VPN kapalı / relay çalışmıyorsa istek Firebase `gq/` (k=adm), cevap `gs/a<telefon>` (bot `GC_ADM`, `app_adm_out`).
 - Relay adresi uygulamaya abonelik dosyasındaki `#tvrel:` satırıyla gelir. Bot yazar, botta ayarı: 📡 Habar serweri →
   🌐 Öňdäki VPS-i çalyş → `http://IP:8090` (ya da 🗄 Baza). Otomatik geçiş KAPALI: `app_relay_fo_loop` (1.47.17) kodda duruyor ama başlatılmıyor.

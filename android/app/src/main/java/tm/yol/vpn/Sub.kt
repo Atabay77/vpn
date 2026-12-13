@@ -70,6 +70,8 @@ object Sub {
     @Volatile var relay = ""                                            // öz habar serweri (VPS); boş bolsa ntfy.sh
     @Volatile var fsProj = ""; @Volatile var fsKey = ""; @Volatile var fsDb = "(default)"                 // Google Firestore (VPN-siz açylýar)
     @Volatile var fsBase = ""                                           // 1.41: Firestore ýerine öz VPS (#tvdb) — Google ulanylmaýar
+    @Volatile var rels: List<String> = emptyList(); @Volatile var relSid = ""   // 13.12.2026: VPN-siz köpriler (#tvrels: SID url…) — biri bloklansa telefon özi barlap indikä geçýär (Bridge.kt)
+    @Volatile var relPick = ""                                          // telefonyň özi saýlan (işleýän) köprüsi — sanawda bolsa botuň esasy salgysyndan öň
     @Volatile var gcProj = ""; @Volatile var gcKey = ""; @Volatile var gcApp = ""; @Volatile var gcDb = "(default)"   // 13.12.2026: Global chat Google-da (#tvgc: taslama açar app) — Gc.kt
     @Volatile var free: Set<String> = emptySet()
     @Volatile var top: List<String> = emptyList()                       // 1.47.78: iň köp ulanylýan mugt kodlar (#tvtop, host:port) — «Awtomatik» şolaryň birine birikýär
@@ -85,7 +87,7 @@ object Sub {
     /** Botun yazdığı gizli satırlar: «#tvk: özet bitiş» ve «#tvu64: sürüm dosya». */
     fun meta(text: String) {
         val k = HashMap<String, Long>(); val u = HashMap<String, Pair<String, String>>(); var a: Pair<String, String>? = null
-        val kd = HashMap<String, String>(); val kn2 = HashMap<String, Int>(); val rl = HashMap<String, Pair<String, String>>(); val sc = HashMap<String, String>(); val ub = HashSet<String>(); val nw = ArrayList<Triple<String, Long, String>>(); var on = 0; var se = 60; var fa = false; var fc = ""; var aiOn = false; val bn = HashSet<String>(); var rel = ""; var fp = ""; var fk = ""; var fd = "(default)"; var fb = ""; var gc3 = Triple("", "", ""); var gcd = "(default)"; val fr = HashSet<String>(); val bo = HashSet<String>(); val tp = ArrayList<String>(); var pk: HashSet<String>? = null; var pn = ""
+        val kd = HashMap<String, String>(); val kn2 = HashMap<String, Int>(); val rl = HashMap<String, Pair<String, String>>(); val sc = HashMap<String, String>(); val ub = HashSet<String>(); val nw = ArrayList<Triple<String, Long, String>>(); var on = 0; var se = 60; var fa = false; var fc = ""; var aiOn = false; val bn = HashSet<String>(); var rel = ""; val rl3 = ArrayList<String>(); var rsid = ""; var fp = ""; var fk = ""; var fd = "(default)"; var fb = ""; var gc3 = Triple("", "", ""); var gcd = "(default)"; val fr = HashSet<String>(); val bo = HashSet<String>(); val tp = ArrayList<String>(); var pk: HashSet<String>? = null; var pn = ""
         var pp2: List<Int> = emptyList(); var ny2 = true
         var os2 = false; var gp2 = false; var rt2 = ""; var pb2 = ""; var um2 = false; var as2 = false; var tr2 = Triple(false, 20, 48); val tu2 = HashMap<String, Long>()
         for (l in body(text).lineSequence()) {
@@ -125,10 +127,13 @@ object Sub {
             if (p.size >= 3 && p[0] == "#tvfs:" && Regex("^[a-z0-9\\-]{4,40}$").matches(p[1]) && Regex("^AIza[\\w\\-]{30,}$").matches(p[2])) { fp = p[1]; fk = p[2]; if (p.size >= 4 && Regex("^[a-z0-9\\-()]{1,63}$").matches(p[3])) fd = p[3] }
             if (p.size >= 2 && p[0] == "#tvrel:" && Regex("^https?://[\\w.:\\-]+/?$").matches(p[1])) rel = p[1].trimEnd('/')
             if (p.size >= 4 && p[0] == "#tvgc:" && Regex("^[a-z0-9\\-]{4,40}$").matches(p[1]) && Regex("^AIza[\\w\\-]{30,}$").matches(p[2]) && Regex("^1:\\d{6,20}:android:[0-9a-f]{8,40}$").matches(p[3])) { gc3 = Triple(p[1], p[2], p[3]); if (p.size >= 5 && Regex("^[a-z0-9\\-()]{1,63}$").matches(p[4])) gcd = p[4] }
+            if (p.size >= 3 && p[0] == "#tvrels:" && Regex("^\\w{4,40}$").matches(p[1])) { rsid = p[1]; rl3.clear(); rl3.addAll(p.drop(2).filter { Regex("^https://[\\w.:\\-]+/?$").matches(it) }.map { it.trimEnd('/') }.distinct().take(12)) }
             if (p.size >= 2 && p[0] == "#tvdb:" && Regex("^https?://[\\w.:\\-]+/?$").matches(p[1])) fb = p[1].trimEnd('/')
             if (p.size >= 3 && p[0].startsWith("#tvu") && p[0].endsWith(":")) u[p[0].removePrefix("#tvu").removeSuffix(":")] = p[1] to p[2]
             if (p.size >= 2 && p[0] == "#tvad:") a = p[1] to Cfg.dec(p.getOrElse(2) { "" })
         }
+        Bridge.choose(rel, rl3, relPick).takeIf { it != rel }?.let { pk2 -> if (fb == rel) fb = pk2; rel = pk2 }   // 13.12.2026: telefonyň barlap saýlan köprüsi
+        rels = rl3; relSid = rsid
         trOn = tr2.first; trMin = tr2.second; trH = tr2.third; trUsed = tu2
         pp = pp2; ny = ny2
         osel = os2; gp = gp2; rt = rt2; pbuy = pb2; updSite = um2; autoSw = as2
@@ -290,6 +295,7 @@ object Sub {
     @Volatile var src = ""   // soňky sanaw nireden: "vps" / "drive"
 
     fun refresh(ctx: Context, timeoutMs: Int = 8000): Boolean {
+        pickLoad(ctx)
         if (fromVps(ctx, timeoutMs)) return true
         val ok = runCatching {
             val c = URL(N.u()).openConnection() as HttpURLConnection
@@ -329,8 +335,10 @@ object Sub {
     /** Aynı Drive anahtarıyla başka bir dosyanın linki (güncelleme APK'sı için). */
     fun fileUrl(fid: String) = N.u().replace(Regex("/files/[\\w-]+"), "/files/$fid")
 
+    fun pickLoad(ctx: Context) { if (relPick.isEmpty()) relPick = ctx.getSharedPreferences("msg", 0).getString("relPick", "") ?: "" }
     fun load(ctx: Context) {
         if (list.isNotEmpty()) return
+        pickLoad(ctx)
         Box.read(ctx)?.let { val exp = decode(it); list = parse(exp); meta(exp) }
     }
 

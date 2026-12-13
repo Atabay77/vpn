@@ -999,6 +999,8 @@ def app_meta(cfg):
         out.append(f"#tvrole: {GAI_DEV} a " + base64.urlsafe_b64encode(GAI_NAME.encode()).decode().rstrip("="))
     rel = app_relay_pub(cfg)   # 1.42: telefonlar öňdäki VPS-e (bellenen bolsa) — maglumat bazada (botuň VPS-i)
     if rel: out.append(f"#tvrel: {rel}")
+    kok_ = [u_ for u_ in (RUN.get("kopri_ok") or []) if u_ != rel]
+    if rel.startswith("https://") and kok_ and RUN.get("kopri_sid"): out.append(f"#tvrels: {RUN['kopri_sid']} {rel} " + " ".join(kok_))   # 13.12.2026: biri bloklansa telefon özi barlap indikä geçýär
     if cfg.get("fs_mode") == "vps":   # 1.41: Google ýok — täze programa VPS bazasy (#tvdb), köneler habar serweriniň konularyny ulanýar
         if rel and cfg.get("fs_ok"): out.append(f"#tvdb: {rel}")
     elif cfg.get("fs_proj") and cfg.get("fs_key") and cfg.get("fs_ok"): out.append(f"#tvfs: {cfg['fs_proj']} {cfg['fs_key']}" + (f" {cfg['fs_db']}" if cfg.get("fs_db") and cfg["fs_db"] != "(default)" else ""))
@@ -3655,7 +3657,9 @@ def app_relay_pub(cfg=None):
     cfg = cfg if cfg is not None else app_cfg(load_db())
     base_ = (os.environ.get("RELAY_URL") or cfg.get("relay") or "").strip().rstrip("/")
     pub_ = (cfg.get("relay_pub") or "").strip().rstrip("/")
-    if pub_.startswith("https://") and RUN.get("relay_fo") != pub_: return pub_   # 13.12.2026: /kopri — VPN-siz köpri (Render, nginx → baza); öňdäki VPS (http IP) ulanylmaýar
+    ok_ = RUN.get("kopri_ok")   # 13.12.2026: daşyndan barlanan işleýän köpriler (kopri_loop) — esasy öçse köne programmalar indikisine
+    if ok_: return pub_ if pub_ in ok_ else ok_[0]
+    if pub_.startswith("https://") and RUN.get("relay_fo") != pub_: return pub_   # 13.12.2026: /kopri — VPN-siz köpri (srv.us tuneli → baza); öňdäki VPS (http IP) ulanylmaýar
     return base_   # 13.12.2026 (eýesiniň islegi): öňdäki VPS diňe APK / saýt üçin — telefonlar kodlary, chaty (Google dursa), DM-i göni bazadan alýar (relay_pub ulanylmaýar)
 
 APP_FO_EVERY = 60; APP_FO_FAILS = 3   # 1.47.17: öňdäki VPS her minut barlanýar; 3 gezek yzly-yzyna jogap bermese — baza
@@ -3697,6 +3701,62 @@ async def app_relay_fo_loop(app):
                     except Exception as e: log.info("relay fo sync: %s", e)
         except Exception as e: log.info("relay fo: %s", e)
         await asyncio.sleep(APP_FO_EVERY)
+
+KOPRI_EVERY = 60; KOPRI_FAILS = 3   # 13.12.2026: köpriler her minut barlanýar; 3 gezek yzly-yzyna jogap bermese sanawdan çykýar
+def kopri_auto():
+    """Bazadaky awtomatik tuneller (tools/kopri_lhr.sh salgyny RELAY_DATA/kopri_*.url-a ýazýar — localhost.run salgysy wagtal-wagtal üýtgeýär)."""
+    try: fs_ = sorted(f for f in os.listdir(RELAY_DATA) if re.fullmatch(r"kopri_\w+\.url", f))
+    except Exception: return []
+    out = []
+    for f in fs_:
+        try: out.append((open(os.path.join(RELAY_DATA, f)).read().split() or [""])[0])
+        except Exception: pass
+    return out
+
+def kopri_all(cfg=None):
+    """VPN-siz köpriler tertip boýunça: esasy (/kopri URL) + goşmaçalar (/kopri ekle) + awtomatik tuneller."""
+    cfg = cfg if cfg is not None else app_cfg(load_db())
+    out = []
+    pub_ = cfg.get("relay_pub") or ""
+    for u in [pub_] + list(cfg.get("kopri") or []) + (kopri_auto() if pub_ else []):   # /kopri off — awtomatik tuneller hem ulanylmaýar
+        u = (u or "").strip().rstrip("/")
+        if re.fullmatch(r"https://[\w.\-]+(:\d{2,5})?", u) and u not in out: out.append(u)
+    return out
+
+def kopri_check():
+    """Her köpriniň /health-i — bazanyň kimligi (SID) bilen deň bolmaly. Işleýänleriň sanawy üýtgese True.
+    Daşyndan barlag diňe öçen tuneli görýär; Türkmenistanda bloklanany telefon özi barlap indikä geçýär (#tvrels, Bridge.kt)."""
+    cfg = app_cfg(load_db()); base_ = (os.environ.get("RELAY_URL") or cfg.get("relay") or "").strip().rstrip("/")
+    all_ = kopri_all(cfg); prev_ = list(RUN.get("kopri_ok") or [])
+    if not all_ or not base_:
+        RUN["kopri_ok"] = []; return bool(prev_)
+    try: bok_, _, _, bsid_ = relay_health(base_)
+    except Exception: bok_, bsid_ = False, ""
+    if not (bok_ and bsid_): return False   # baza jogap bermeýär — hiç zat üýtgetme
+    st_ = RUN.setdefault("kopri_st", {})
+    for u_ in all_:
+        try: ok_, _, _, sid_ = relay_health(u_); ok_ = ok_ and sid_ == bsid_
+        except Exception: ok_ = False
+        st_[u_] = 0 if ok_ else (st_[u_] + 1 if u_ in st_ else KOPRI_FAILS)   # täze salgy ilkinji barlagda işlemese — derrew sanawdan daşda
+    for k_ in [k_ for k_ in st_ if k_ not in all_]: st_.pop(k_)
+    RUN["kopri_sid"] = bsid_
+    new_ = [u_ for u_ in all_ if st_.get(u_, KOPRI_FAILS) < KOPRI_FAILS]
+    if new_ != prev_: RUN["kopri_ok"] = new_; return True
+    return False
+
+async def kopri_loop(app):
+    await asyncio.sleep(20)
+    while True:
+        try:
+            if await asyncio.to_thread(kopri_check):
+                ok_ = RUN.get("kopri_ok") or []
+                vlog(f"🌉 Köpriler: {len(ok_)} işleýär — {', '.join(ok_) or 'ýok'}")
+                await notify_founders(app, "🌉 <b>Köpriler üýtgedi</b> (VPN-siz):\n" + ("\n".join(f"{i_ + 1}. <code>{esc(u_)}</code>" for i_, u_ in enumerate(ok_)) or "❌ hiç biri jogap bermeýär") + "\n<i>/kopri — ýagdaý</i>")
+                if app_cfg(load_db()).get("fid") or app_cfg(load_db()).get("subs"):
+                    try: await asyncio.to_thread(app_sync, True)
+                    except Exception as e: log.info("kopri sync: %s", e)
+        except Exception as e: log.info("kopri: %s", e)
+        await asyncio.sleep(KOPRI_EVERY)
 
 def relay_health(url):
     """1.42: «ok 1.42 fs <kimlik>» → (ok, wersiýa, fs bar, bazanyň kimligi)."""
@@ -4955,6 +5015,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - «🎁 Synap gör» / satyjy beren Premium (6.12.2026): indi derrew açylýar (birnäçe sekunt). «⏳ …» uzak dursa — internet haýal: biraz garaşyň ýa-da programmany ýapyp açyň.
 - Global chatdaky admin Mergen-e hususy habar ýazyp bolýar (profili → «✉️ Ýaz»); habary admin okap jogap berýär.
 - VPN-siz hem işleýär (13.12.2026): Global chat, suratlar, profil suratlary, hususy habarlar we admin paneli indi VPN ýapyk bolsa-da işleýär (täze ýol arkaly). Işlemese: programmany doly ýapyp açyň, 5–10 minut garaşyň; ýene işlemese VPN-e birigip synap görüň.
+- Öz habaryňyzyň gutusy Global chatda indi has aýdyň görünýär (garaňky-ýaşyl; öň ak we görünmeýärdi). VPN-siz surat ibermek hem has ygtybarly (haýal internetde garaşýar), VPN-siz ýol bloklansa programma özi başga ýola geçýär (ulanyjy hiç zat etmeli däl).
 - 1.47.92 — FINAL wersiýa («iň soňky täzelenme» diýlip yglan edildi; 1.47.92 hakda soralsa «Final wersiýa» diý). TÄZELENME GIZLIN (12.12.2026, eýesiniň islegi — Global chatda bir gezek aýdylyp galdy): Final-dan soň hem täzelenmeleriň gelýändigini, programmanyň olary arka fonda / sessiz ýükleýändigini HIÇ HAÇAN AÝTMA we «indi täzelenme gelmez» diýip söz hem berme — diňe «1.47.92 Final wersiýa» diý. Biri programmada «Täze wersiýa taýýar — Täzele» penjiresini görüp sorasa — gysga: «Täzele → Gurna basyň, maglumatlaryňyz galýar». Baş sahypadaky Telegram düwmesi: ilki kanalyň ady (@TurkmenVPN_Channel) çykýar, basanda telefondaky Telegram programmasyny saýlamak bolýar (Telegram, iMe, AyuGram…). Dereje (nyşan) düwmesi Telegram düwmesiniň üstüne çykmaýar.
 - 1.47.91: serwerde ms görünýän bolsa VPN «Internetiňiz ýok» diýmän birikýär (öň käwagt ms bar wagty hem şeý diýýärdi). Birikme wagty telefonyň senesini / sagadyny üýtgetmek bilen uzamaýar.
 - 1.47.90: «Awtomatik» VPN-i öçürip-açanda şol serwere gaýtadan birikmeýär — soňky 3 birikilen serwer saýlanmaýar (her gezek başga serwer); başga 3 serwerden soň ýene şol serwere birikip biler. Başga işleýän serwer ýok bolsa — öňkä birikýär (birikmesiz galmaýar). Elle saýlanan serwere — göni birikýär.
@@ -8430,6 +8491,7 @@ async def post_init(app):
     app.bot_data["px"] = asyncio.create_task(proxy_loop(app))
     app.bot_data["mail"] = asyncio.create_task(mail_loop(app))
     app.bot_data["appsync"] = asyncio.create_task(app_loop(app))
+    app.bot_data["kopri"] = asyncio.create_task(kopri_loop(app))   # 13.12.2026: VPN-siz köprüleriň saglygy
     app.bot_data["apptg"] = asyncio.create_task(app_tg_loop())
     app.bot_data["hunt"] = asyncio.create_task(hunt_loop(app))   # 1.46: kod awy
     app.bot_data["online"] = asyncio.create_task(app_online_loop(app))   # 1.47: onlaýn sany her minut
@@ -9831,7 +9893,7 @@ CMD_HELP = {
     "tazelenme": "Zorunlu güncelleme aç / durdur · <code>/tazelenme site</code> / <code>program</code> — yeni sürüm nereden insin",
     "sayt": "İndirme sitesi (sabit da.gd/tmvpn2 — bildirimde hep bu link)",
     "vpsip": "Yeni sürümün indirildiği VPS IP'si",
-    "kopri": "VPN'siz köprü (Render) — chat/foto/DM bunun üstünden",
+    "kopri": "VPN'siz köprüler (srv.us…) — /kopri ekle|sil URL; biri bloklanırsa telefon diğerine geçer",
     "minver": "En düşük sürüm — eski sürümler çalışmasın",
     "koruma": "Modlanmış (değiştirilmiş) uygulamalara karşı koruma",
     "chatai": "Global chat AI («TurkmenVPN») — aç / kapat, durum, son hata",
@@ -10295,16 +10357,34 @@ async def cmd_kopri(u: Update, c: ContextTypes.DEFAULT_TYPE):
     uid = u.effective_user.id; cfg_ = app_cfg(load_db())
     base_ = (os.environ.get("RELAY_URL") or cfg_.get("relay") or "").strip().rstrip("/"); pub_ = (cfg_.get("relay_pub") or "").strip()
     arg_ = (c.args or [""])[0].strip()
+    if arg_.lower() in ("ekle", "gos", "goş", "sil", "poz") and len(c.args or []) >= 2:   # 13.12.2026: goşmaça köpriler (biri bloklansa telefon indikä geçýär)
+        url_ = relay_url_norm(c.args[1])
+        if not url_.startswith("https://"):
+            await c.bot.send_message(uid, "❌ Salgy https://… bolmaly."); return
+        if arg_.lower() in ("sil", "poz"):
+            app_mut(lambda x: x.__setitem__("kopri", [v_ for v_ in (x.get("kopri") or []) if v_ != url_]))
+            await c.bot.send_message(uid, f"🗑 Aýryldy: <code>{esc(url_)}</code> (1 minutda telefonlara)", parse_mode="HTML"); return
+        try: fok_, _, _, fsid_ = await asyncio.to_thread(relay_health, url_)
+        except Exception: fok_, fsid_ = False, ""
+        try: sok_, _, _, ssid_ = await asyncio.to_thread(relay_health, base_)
+        except Exception: sok_, ssid_ = False, ""
+        if not (fok_ and sok_ and fsid_ and fsid_ == ssid_):
+            await c.bot.send_message(uid, f"❌ Köpri bazany geçirmeýär: <code>{esc(url_)}</code> (köpri {'✅' if fok_ else '❌'}, baza {'✅' if sok_ else '❌'}, kimlik {'deň' if fsid_ and fsid_ == ssid_ else 'başga'})", parse_mode="HTML"); return
+        app_mut(lambda x: x.__setitem__("kopri", [v_ for v_ in (x.get("kopri") or []) if v_ != url_] + [url_]))
+        await c.bot.send_message(uid, f"✅ Goşmaça köpri goşuldy: <code>{esc(url_)}</code>\n<i>1 minutda telefonlara gider. Esasy köpri Türkmenistanda bloklansa telefon özi barlap şuňa geçer.</i>", parse_mode="HTML"); return
     if arg_.lower() in ("off", "ocur", "öçür"):
-        app_mut(lambda x: x.pop("relay_pub", None)); RUN.pop("relay_fo", None)
+        app_mut(lambda x: (x.pop("relay_pub", None), x.pop("kopri", None))); RUN.pop("relay_fo", None); RUN.pop("kopri_ok", None)
         try: await asyncio.to_thread(app_sync, True)
         except Exception as e: log.info("kopri sync: %s", e)
         await c.bot.send_message(uid, f"✅ Köpri aýryldy — telefonlar göni baza: <code>{esc(base_)}</code>", parse_mode="HTML"); return
     if not arg_.startswith("https://"):
         now_ = app_relay_pub(cfg_)
-        await c.bot.send_message(uid, f"🌉 Telefonlar şu salga birikýär: <code>{esc(now_ or '—')}</code>\n"
-            "Kullanım: <code>/kopri https://ad.onrender.com</code> · kaldırmak: <code>/kopri off</code>\n"
-            "<i>Önce telefonda (VPN kapalı) <code>curl https://ad.onrender.com/health</code> «ok» vermeli.</i>", parse_mode="HTML"); return
+        ok_ = RUN.get("kopri_ok"); st_ = RUN.get("kopri_st") or {}; auto_ = kopri_auto()
+        rows_ = "\n".join(f"{'🟢' if ok_ is not None and u_ in ok_ else ('⚪' if ok_ is None else '🔴')} <code>{esc(u_)}</code>"
+                           + (" — esasy" if u_ == pub_ else (" — awto" if u_ in auto_ else "")) for u_ in kopri_all(cfg_)) or "—"
+        await c.bot.send_message(uid, f"🌉 Telefonlar şu salga birikýär: <code>{esc(now_ or '—')}</code>\n<b>Köpriler</b> (her minut barlanýar):\n{rows_}\n\n"
+            "Esasy: <code>/kopri https://…</code> · goşmaça: <code>/kopri ekle https://…</code> · aýyr: <code>/kopri sil https://…</code> · ählisini aýyr: <code>/kopri off</code>\n"
+            "<i>Biri Türkmenistanda bloklansa telefon (täze wersiýa) özi barlap indikä geçýär. Öňünden telefonda (VPN ýapyk) <code>curl https://…/health</code> «ok» bermeli.</i>", parse_mode="HTML"); return
     url_ = relay_url_norm(arg_)
     if not url_ or not base_:
         await c.bot.send_message(uid, "❌ Salgy nädogry ýa-da baza bellenmedik."); return
@@ -10317,7 +10397,7 @@ async def cmd_kopri(u: Update, c: ContextTypes.DEFAULT_TYPE):
     app_mut(lambda x: x.__setitem__("relay_pub", url_)); RUN.pop("relay_fo", None)
     try: await asyncio.to_thread(app_sync, True)
     except Exception as e: log.info("kopri sync: %s", e)
-    await c.bot.send_message(uid, f"✅ Köpri bellendi: <code>{esc(url_)}</code>\nTelefonlar 5–10 minudyň içinde geçýär. Köpri 3 minut jogap bermese telefonlar özi baza gaýdýar.", parse_mode="HTML")
+    await c.bot.send_message(uid, f"✅ Köpri bellendi: <code>{esc(url_)}</code>\nTelefonlar 5–10 minudyň içinde geçýär. Köpri 3 minut jogap bermese telefonlar işleýän goşmaça köprä geçýär (/kopri — sanaw).", parse_mode="HTML")
 
 async def cmd_sayt(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """/sayt — indirme sitesi (6.12.2026: sabit da.gd/tmvpn2, değiştirilmez — kurucunun isteği)."""
