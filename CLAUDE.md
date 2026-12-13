@@ -84,6 +84,10 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
 
 ## Türkmenistan'da VPN'siz açılan siteler
 - Liste ve test yöntemi: `docs/tm_acik_siteler.md` (kullanıcının telefonundan test). Dosya / site / sunucu seçerken önce ona bak.
+- **13.12.2026 (kullanıcı: «aklında tut»):** baza 23.95.197.251 ve ön VPS 45.92.160.234 TM'de TAMAMEN kapalı (her port RST). 181 adreslik test
+  (`tools/tm_host_test.sh`, sonuç `docs/tm_acik_siteler.md` 4. test): açık tüneller srv.us, localhost.run (x.lhr.life), zrok (x.share.zrok.io),
+  playit (at.ply.gg), devtunnels (use), loca.lt; kapalı: x.onrender.com, vercel, netlify, Cloudflare, Gcore, deno, hf.space, koyeb, pinggy, serveo.
+  VPN'siz köprü planı: baza → srv.us tüneli (sabit adres, kartsız) → botta `/kopri`. Yeni adres seçmeden önce o dosyaya bak (aynı adresi tekrar test ettirme).
 - Önemli: github.com ve raw.githubusercontent.com TM'de VPN'siz AÇILMIYOR; turkmenvpn.ru alan adı engelli. İndirme: VPS IP'si (http) ya da `da.gd/tmvpn2` → sites.google.com.
 
 ## Meýilnama (ders planı) / slaýt işleri — VPN dışı
