@@ -19,6 +19,23 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**104. Mergen dili (fiji chat), seviyeli susturma, /mergen (ad + foto Telegramdan)**
+
+- Kullanıcı fiji chatinin Telegram dışa aktarımını gönderdi (527 bin mesaj, 1.395 yazar, 06–12.2026). Sadece burada çözümlendi; depoya HİÇBİR
+  mesaj / isim / takma ad konmadı. İstatistik: mesajların %85'i ≤4 kelime, medyan 12 harf, %79 büyük harfle başlar, %1 noktayla biter, %6,8 emoji (😂🤣🗿😭).
+- `GAI_STYLE_TG` (Mergen'in yazı tarzı) baştan yazıldı: chat imlası (ä/ý/ň çoğu zaman yok), kısaltmalar, sık sözler, selamlaşma, gülme, az Rusça,
+  ~25 isimsiz örnek soru→cevap; kurallar: küfür yok, isim yok, «siz» yok, en çok 1 emoji, insan gibi kısa.
+- Küfür filtresi: yeni `GCHAT_BAD2` (chatte gerçekten geçen biçimler: sikern, sikeyn, gotune, cukern, yeban, huynya, pohuy, pedik, haramzada, kotak, blya…);
+  korpusta +3.007 yakalama. Yanlış pozitif düzeltildi: eski `amyňa|amyna` kelime içinde de yakalıyordu (adamyna, egzamina, bamynay — 227 mesaj) → kelime sınırı.
+  Güvenli kalanlar (test): kot, pisik, sigma, klasik, skrin, sıkıldım, samsyk, esek, haywan, zaybal, blat.
+- **Seviyeli susturma** (kullanıcı: «küfüre göre sessize alma saatini yükselt»): hafif (blya, pohuy) 2 sa, normal 6 sa, anneye / aileye küfür 24 sa
+  (`gm_bad_level`, `GM_MUTE_LV`). Telefon sadece `until`'i kullandığı için APK değişmedi. Bot / AI cevap metinleri chat imlasıyla; `/aiban`, AI kuralları güncellendi.
+- **`/mergen`** (kullanıcı: «AI'nın profil fotoğrafını ve ismini Telegramdan değiştirmemi sağla»): `/mergen ad <ad>` (2–24 harf), `/mergen foto` sonra fotoğraf
+  (ya da fotoğraf + altına `/mergen`), `/mergen sifirla`. Foto 256×256 JPEG (~10–30 KB; relay «p» sınırı 96 KB). Değişince hemen: Firestore `p/<AI>`,
+  relay «p», abonelik `#tvrole` (`gai_republish`). Ad, AI kurallarında (chat + destek) da değişir; eski mesajlarda eski ad kalır. APK değişmedi.
+- Testler: `/mergen` sahte testi 14/14; `test_gchat_bot.py` 36/3 (3 gq hatası değişiklikten önce de vardı); `test_davet_bot.py` eski kodda da aynı yerde düşüyor (KeyError 'keys').
+- Bekleyen: n/a kodlar (kullanıcıdan botta `/olcum` çıktısı istendi), APK sorun listesi, 1.48.2 yayını (kullanıcı «yayınla» demedi).
+
 **103. Site linki GitLab — kullanıcı onayladı; ders resimleri yeniden**
 
 - Kullanıcı: GitLab linki VPN'siz iniyor, sorunsuz kuruluyor → site «Ýükle» düğmesine kondu (sites.google.com/view/turkmen-vpn). GitLab'daki APK 1.47.93 (aapt ile okundu).
