@@ -19,6 +19,14 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**94. Site linki eski 1.28.1'i veriyordu → sitenin ayrı Drive dosyası (`dl_site`)**
+- Kullanıcı ayrı anahtarı açtı (Drive API projede kapalıydı → etkinleştirildi; anahtar Drive API ile kısıtlı, sohbette — depoya yazılmadı), `/indir key` yazdı.
+  Bot «Drive'daki APK: 1.28.1» dedi: `upd.all` 14 Kasım'dan kalma 1.28.1 dosyası (googleapis ile doğrulandı: `TurkmenVPN-1.28.1.apk`, 28 MB). Siteye konsaydı herkes 1.28.1 indirirdi.
+- Çözüm: site için ayrı Drive dosyası `dl_site` (abonelikte yok, programlara dokunmaz; `used_fids`'e eklendi → koda verilmez). `/indir`: site dosyası yoksa / eskiyse
+  şu an yayında olan sürümü (`upd_link`, yeni yayın DEĞİL) bot kendisi indirip oraya koyar, sonra linki verir. `/taze` (kullanıcı isterse) site dosyasını da yeniler — link hep aynı.
+  93'teki «upd'dan en yeni» geri dönüşü kaldırıldı (1.28.1'i seçiyordu).
+- Test: `t_site` 8/0, `t_indir` 10/0, `t_tazegh` 6/0, `tools/test_gchat_bot.py` 39/0.
+
 **93. Yayın acelesi yok (kullanıcı: «daha ben yayınla demedim… bir sürü hata var»)**
 - Kullanıcıya `/taze` yazdırmaya çalışmışım; kullanıcı daha yayın istemiyor. Kural: kullanıcı «yayınla» demeden `/taze` önerme.
 - `/indir` linki yayın olmadan da çalışsın: `app_dl_link` `upd.all` yoksa şu an yayındaki en yeni Drive dosyasını verir (eski düğme gibi). Test: 3 durum + `t_indir` 10/0, `t_tazegh` 6/0.

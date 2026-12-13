@@ -10195,6 +10195,8 @@ async def cmd_taze(u: Update, c: ContextTypes.DEFAULT_TYPE):
             data_ = await asyncio.to_thread(apk_bytes, url_ if sha_ else app_ul_url({"url": url_, "fn": fn_, "ver": v_}))   # sürümlü dosya (sabit link arada değişmesin)
             if sha_ and hashlib.sha256(data_).hexdigest() != sha_: raise RuntimeError("SHA-256 tutmuyor (GitHub'daki SHA256.txt ile)")
             fid_ = await asyncio.to_thread(app_publish, "all", v_, data_)   # içinde app_sync
+            try: await asyncio.to_thread(site_apk_put, v_, data_)   # sitäniň faýly hem (salgy şol bir)
+            except Exception as e: log.info("taze site: %s", e)
             ok_ = "✅ Uygulamalara gönderildi"; drv_ = f"\n☁️ Drive'a yüklendi ({len(data_) // 1048576} MB) — uygulamalar VPN'siz indirir. Site linki: <code>/indir</code>"
         except Exception as e:
             log.info("taze drive: %s", e); drv_ = f"\n⚠️ Drive'a yüklenemedi: {esc(str(e)[:150])} — uygulamalar VPN'siz indiremez, tekrar <code>/taze</code> yaz"
@@ -10434,9 +10436,30 @@ async def cmd_kopri(u: Update, c: ContextTypes.DEFAULT_TYPE):
 
 def app_dl_link(cfg):
     """13.12.2026: sitedeki VPN'siz indirme linki — Drive'daki APK (www.googleapis.com, TM'de açık) + sitede görünen AYRI API anahtarı (dl_key)."""
-    up_ = cfg.get("upd") or {}; k_ = cfg.get("dl_key")   # «all» ýok bolsa (/taze edilmedik) — häzir ýaýradylan iň täze faýl
-    fid_ = (up_.get("all") or max(up_.values(), key=lambda x: [int(p) if p.isdigit() else 0 for p in str(x.get("ver", "0")).split(".")], default={})).get("fid")
+    fid_ = (cfg.get("dl_site") or {}).get("fid"); k_ = cfg.get("dl_key")   # sitäniň aýratyn faýly (upd-dan däl: onda köne 1.28.1 bardy) — salgy hemişe şol
     return f"https://www.googleapis.com/drive/v3/files/{fid_}?alt=media&key={k_}" if fid_ and k_ else ""
+
+def site_apk_put(ver, data):
+    """13.12.2026: sitäniň aýratyn Drive faýly (dl_site) — salgy üýtgemeýär, içi täzelenýär. Programmalara degmeýär (abuna ýazylmaýar)."""
+    svc = new_service()
+    if not svc: raise RuntimeError("drive-sa.json bulunamadı")
+    with db_lock():
+        db = load_db(); a = db.setdefault("app", {}); fid = (a.get("dl_site") or {}).get("fid")
+        if not fid:
+            fid, from_free = alloc_file(svc, db)
+            if not fid: raise RuntimeError("Boş Drive dosyası yok")
+            if from_free: db["free_files"].remove(fid)
+            a["dl_site"] = {"fid": fid}; save_db(db)
+    if not make_public(svc, fid): raise RuntimeError("Drive dosyası herkese açık yapılamadı")
+    media = MediaIoBaseUpload(io.BytesIO(data), mimetype="application/vnd.android.package-archive", resumable=True, chunksize=4 * 1024 * 1024)
+    svc.files().update(fileId=fid, body={"name": f"TurkmenVPN-{ver}.apk"}, media_body=media).execute(num_retries=3)
+    mutate(lambda d: d["app"]["dl_site"].update({"ver": ver, "ts": int(time.time()), "size": len(data)}))
+    return fid
+
+def site_apk_pub(cfg):
+    """Häzir ýaýradylan wersiýa (upd_link) — sitä şu goýulýar (täze wersiýa ýaýratmak däl)."""
+    ul_ = cfg.get("upd_link") or {}
+    return (ul_.get("ver"), app_ul_url(ul_)) if ver_ok(ul_.get("ver")) and ul_.get("url") else (None, None)
 
 async def cmd_indir(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """13.12.2026: /indir — sitedeki VPN'siz APK linki (Google Drive); /indir key AIza… — sadece bu link için ayrı API anahtarı."""
@@ -10447,20 +10470,34 @@ async def cmd_indir(u: Update, c: ContextTypes.DEFAULT_TYPE):
         if not re.fullmatch(r"AIza[\w\-]{30,}", k_):
             await c.bot.send_message(uid, "❌ Anahtar AIza… ile başlamalı."); return
         app_mut(lambda x: x.__setitem__("dl_key", k_))
-    cfg = app_cfg(load_db()); u_ = (cfg.get("upd") or {}).get("all") or {}; l_ = app_dl_link(cfg)
-    if not u_.get("fid"):
-        await c.bot.send_message(uid, "❌ Drive'da APK yok — önce APK'yı ön VPS'e koy, sonra <code>/taze</code> (Drive'a da yükler).", parse_mode="HTML"); return
-    if not l_:
+    cfg = app_cfg(load_db()); u_ = cfg.get("dl_site") or {}
+    if not cfg.get("dl_key"):
         await c.bot.send_message(uid, f"☁️ Drive'daki APK: <b>{esc(str(u_.get('ver') or '—'))}</b>\nSite linki için AYRI bir API anahtarı lazım (programın anahtarı sitede görünmesin):\n"
             "console.cloud.google.com (VPN ile) → aynı proje → APIs &amp; Services → Credentials → Create credentials → API key → "
             "Edit → API restrictions: <b>Google Drive API</b> → Save. Sonra: <code>/indir key AIza…</code>", parse_mode="HTML"); return
+    pv_, pu_ = site_apk_pub(cfg)
+    if pv_ and (not u_.get("ver") or _vk(u_["ver"]) < _vk(pv_)):   # sitede ýaýradylan wersiýa ýok / köne — şony goý (täze wersiýa ýaýratmak däl)
+        await c.bot.send_message(uid, f"⏳ Sitedeki dosya güncel değil ({esc(str(u_.get('ver') or 'yok'))}) — şu an yayında olan <b>{esc(pv_)}</b> Drive'a konuyor (yeni yayın DEĞİL). Bitince link gelir.", parse_mode="HTML")
+        async def bg_():
+            try:
+                d_ = await asyncio.to_thread(apk_bytes, pu_); await asyncio.to_thread(site_apk_put, pv_, d_)
+            except Exception as e:
+                log.info("indir site: %s", e)
+                try: await c.bot.send_message(uid, f"❌ Drive'a konamadı: {esc(str(e)[:150])}", parse_mode="HTML")
+                except Exception: pass
+                return
+            c.args = []; await cmd_indir(u, c)
+        asyncio.create_task(bg_()); return
+    u_ = app_cfg(load_db()).get("dl_site") or {}; l_ = app_dl_link(app_cfg(load_db()))
+    if not l_:
+        await c.bot.send_message(uid, "❌ Sitede APK yok ve yayında sürüm bulunamadı.", parse_mode="HTML"); return
     def chk_():
         try:
             with urllib.request.urlopen(urllib.request.Request(l_, headers={"Range": "bytes=0-1", "User-Agent": "Mozilla/5.0"}), timeout=20) as r_: return r_.status, r_.read(2)
         except urllib.error.HTTPError as e: return e.code, b""
         except Exception: return 0, b""
     st_, b_ = await asyncio.to_thread(chk_)
-    await c.bot.send_message(uid, f"{'✅' if st_ in (200, 206) and b_ == b'PK' else '❌'} Drive'daki APK: <b>{esc(str(u_.get('ver') or '—'))}</b> (kontrol: HTTP {st_})\n"
+    await c.bot.send_message(uid, f"{'✅' if st_ in (200, 206) and b_ == b'PK' else '❌'} Sitedeki APK: <b>{esc(str(u_.get('ver') or '—'))}</b> (kontrol: HTTP {st_})\n"
         f"VPN'siz indirme linki (sitedeki «Ýükle» düğmesine koy — her /taze'de aynı link, içerik yenilenir):\n<code>{esc(l_)}</code>", parse_mode="HTML")
 
 async def cmd_sayt(u: Update, c: ContextTypes.DEFAULT_TYPE):
@@ -12098,7 +12135,7 @@ async def cb(u: Update, c: ContextTypes.DEFAULT_TYPE):
             if not u_: await safe_edit(q, "ℹ️ Yayında sürüm yok.", back("app_v")); return
             l_ = app_dl_link(cfg_)   # 13.12.2026: sitede programmanyň açary görünmesin — diňe aýry dl_key (/indir key)
             await c.bot.send_message(uid, (f"⬇️ <b>Türkmen VPN · VPN'siz indirme linki</b> (site için)\n<code>{esc(l_)}</code>" if l_ else
-                                     "⚠️ Önce ayrı anahtar gir: <code>/indir key AIza…</code> (programın anahtarı sitede görünmesin). Ayrıntı: /indir"), parse_mode="HTML")
+                                     "⚠️ Site linki henüz yok — botta <code>/indir</code> yaz (anahtar yoksa önce <code>/indir key AIza…</code>; programın anahtarı sitede görünmesin)."), parse_mode="HTML")
             t, kb = app_view(load_db()); await safe_edit(q, t, kb); return
         if a == "app_up":
             STATE[uid] = {"action": "app_up"}
@@ -14677,7 +14714,7 @@ def proto_of(c):
 
 def used_fids(db):
     """Şu an bir koda/oturuma bağlı Drive dosyaları (boş dosya seçerken bunlar alınmaz)."""
-    u = {v.get("file_id") for v in db["subs"].values() if v.get("file_id")} | {db.get("tm_fid"), db.get("px_fid"), (db.get("app") or {}).get("fid")} | {u_.get("fid") for u_ in ((db.get("app") or {}).get("upd") or {}).values()} | source_fids(db)
+    u = {v.get("file_id") for v in db["subs"].values() if v.get("file_id")} | {db.get("tm_fid"), db.get("px_fid"), (db.get("app") or {}).get("fid")} | {u_.get("fid") for u_ in ((db.get("app") or {}).get("upd") or {}).values()} | {((db.get("app") or {}).get("dl_site") or {}).get("fid")} | source_fids(db)
     u |= {s.get("fid") for s in db.get("msess", {}).values() if s.get("status") == "on"}
     return u
 
