@@ -3211,6 +3211,13 @@ def apk_head_ver(url, fn=False):
     except Exception as e:
         log.info("apk head %s: %s", url, e); return (None, None) if fn else None
 
+def apk_bytes(url):
+    """13.12.2026: /taze — ön VPS'teki APK'yı bota indir (Drive'a koymak için). Bozuk / yarım dosya kabul edilmez."""
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "subbot"}), timeout=300) as r_:
+        n_ = int(r_.headers.get("Content-Length") or 0); data_ = r_.read(150 * 1048576)
+    if data_[:2] != b"PK" or len(data_) < 5 * 1048576 or (n_ and len(data_) != n_): raise RuntimeError(f"APK bozuk/yarım ({len(data_)} bayt)")
+    return data_
+
 def apk_is_latest(url):
     """1.47.17: hemişe iň täze APK berýän sabit salgy (/turkmenvpn.apk, /latest.apk)."""
     return urllib.parse.unquote(str(url or "").split("?")[0].rstrip("/").rsplit("/", 1)[-1]).lower() in ("turkmenvpn.apk", "latest.apk")
@@ -5075,7 +5082,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Her ulanyjynyň @belgisi we TM-XXXXX ID-si profilde.
 - Derejeler: 20 dereje (Bürünç I … Rowaýat, soňra 5 sany garly Ýeni ýyl derejesi: Gar ýyldyzy, Buz kristaly, Aýaz, Gyş şasy, Aýaz baba — iň ýokarylar); bal ýygnadygyňça dereje ösýär. 15–20-nji derejeleriň her biri +30 gün Premium sowgat berýär.
 - Ýeni ýyl tertibi: baş sahypada Ýeni ýyl arka fon suratlary (ertir / agşam / gijeki arça), ak gar ýagýar, Global chatda awatarlarda Täze ýyl şlýapasy (profilde ýok). Baş sahypanyň sagyndaky ❄️ düwmesi bilen öçürip / açyp bolýar (adaty açyk).
-- Aýdym: programma açylanda pes sesde (30%) aýdym çalýar (Ýeni ýyl tertibinde — Ýeni ýyl aýdymy). Baş sahypadaky aýdym düwmesi açma-ýapma görnüşinde (uzyn düwmejik, içinde aýlanýan plastinka): açyk — sagda we aýlanýar, ýapyk — çepde; basyp öçürip / açyp bolýar.
+- Aýdym: programma açylanda orta sesde (50%) aýdym çalýar (Ýeni ýyl tertibinde — Ýeni ýyl aýdymy). Baş sahypadaky aýdym düwmesi açma-ýapma görnüşinde (uzyn düwmejik, içinde aýlanýan plastinka): açyk — sagda we aýlanýar, ýapyk — çepde; basyp öçürip / açyp bolýar.
 - 20 minutlyk mugt synag Premium wagty gutaran badyna Premium serwerden özi aýrylýar (telefonyň sagadyny üýtgetmek kömek etmeýär) — Free serwere birikiň ýa-da Premium alyň.
 - Premium kodlar has güýçli — 1–2 sekuntda birikýär (Free — adatça 3–5 sekunt).
 - Arka fondan VPN açyk wagty programma açylanda indi doňmaýar / gara ekran bolmaýar. Sazlamalar → diag basylsa telefonyň senesi / wagty we serwer sany görünýär (goldaw üçin skrinşot).
@@ -9896,6 +9903,7 @@ CMD_HELP = {
     "tazelenme": "Zorunlu güncelleme aç / durdur · <code>/tazelenme site</code> / <code>program</code> — yeni sürüm nereden insin",
     "sayt": "İndirme sitesi (sabit da.gd/tmvpn2 — bildirimde hep bu link)",
     "vpsip": "Yeni sürümün indirildiği VPS IP'si",
+    "indir": "VPN'siz APK indirme linki (Google Drive / googleapis — TM'de açık) — site düğmesi için; <code>/indir key AIza…</code> ayrı anahtar",
     "kopri": "VPN'siz köprüler (srv.us…) — /kopri ekle|sil URL; biri bloklanırsa telefon diğerine geçer",
     "minver": "En düşük sürüm — eski sürümler çalışmasın",
     "koruma": "Modlanmış (değiştirilmiş) uygulamalara karşı koruma",
@@ -10167,10 +10175,16 @@ async def cmd_taze(u: Update, c: ContextTypes.DEFAULT_TYPE):
         try: app_upd_news(v_)
         except Exception as e: log.info("taze news: %s", e)
     async def bg_():
-        t0_ = time.time()
-        try: await asyncio.to_thread(app_sync, True); ok_ = "✅ Uygulamalara gönderildi"
-        except Exception as e: log.info("taze sync: %s", e); ok_ = f"⚠️ Gönderilemedi: {esc(str(e)[:120])}"
-        try: await c.bot.send_message(uid, f"{ok_} ({int(time.time() - t0_)} sn). Telefonlar birkaç dakika içinde görür.", parse_mode="HTML")
+        t0_ = time.time(); drv_ = ""
+        try:   # 13.12.2026: ön VPS TM'de kapalı — APK Google Drive'a da konur, uygulamalar www.googleapis.com'dan (TM'de açık) VPN'siz indirir (#tvuall)
+            data_ = await asyncio.to_thread(apk_bytes, app_ul_url({"url": url_, "fn": fn_, "ver": v_}))   # sürümlü dosya (sabit link arada değişmesin)
+            fid_ = await asyncio.to_thread(app_publish, "all", v_, data_)   # içinde app_sync
+            ok_ = "✅ Uygulamalara gönderildi"; drv_ = f"\n☁️ Drive'a yüklendi ({len(data_) // 1048576} MB) — uygulamalar VPN'siz indirir. Site linki: <code>/indir</code>"
+        except Exception as e:
+            log.info("taze drive: %s", e); drv_ = f"\n⚠️ Drive'a yüklenemedi: {esc(str(e)[:150])} — uygulamalar sadece ön VPS linkini dener (TM'de kapalı)"
+            try: await asyncio.to_thread(app_sync, True); ok_ = "✅ Uygulamalara gönderildi"
+            except Exception as e2: log.info("taze sync: %s", e2); ok_ = f"⚠️ Gönderilemedi: {esc(str(e2)[:120])}"
+        try: await c.bot.send_message(uid, f"{ok_} ({int(time.time() - t0_)} sn). Telefonlar birkaç dakika içinde görür.{drv_}", parse_mode="HTML")
         except Exception as e: log.info("taze msg: %s", e)
     asyncio.create_task(bg_())
     await c.bot.send_message(uid, (f"🏁 <b>Final sürüm {esc(v_)} yayınlanıyor</b>\n• Zorunlu güncelleme AÇIK — eski sürümler sunucu görmez, «Hawa» ile indirir\n"
@@ -10401,6 +10415,36 @@ async def cmd_kopri(u: Update, c: ContextTypes.DEFAULT_TYPE):
     try: await asyncio.to_thread(app_sync, True)
     except Exception as e: log.info("kopri sync: %s", e)
     await c.bot.send_message(uid, f"✅ Köpri bellendi: <code>{esc(url_)}</code>\nTelefonlar 5–10 minudyň içinde geçýär. Köpri 3 minut jogap bermese telefonlar işleýän goşmaça köprä geçýär (/kopri — sanaw).", parse_mode="HTML")
+
+def app_dl_link(cfg):
+    """13.12.2026: sitedeki VPN'siz indirme linki — Drive'daki APK (www.googleapis.com, TM'de açık) + sitede görünen AYRI API anahtarı (dl_key)."""
+    fid_ = ((cfg.get("upd") or {}).get("all") or {}).get("fid"); k_ = cfg.get("dl_key")
+    return f"https://www.googleapis.com/drive/v3/files/{fid_}?alt=media&key={k_}" if fid_ and k_ else ""
+
+async def cmd_indir(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """13.12.2026: /indir — sitedeki VPN'siz APK linki (Google Drive); /indir key AIza… — sadece bu link için ayrı API anahtarı."""
+    if not is_fo(u.effective_user.id): return
+    uid = u.effective_user.id; a_ = c.args or []
+    if len(a_) >= 2 and a_[0].lower() == "key":
+        k_ = a_[1].strip()
+        if not re.fullmatch(r"AIza[\w\-]{30,}", k_):
+            await c.bot.send_message(uid, "❌ Anahtar AIza… ile başlamalı."); return
+        app_mut(lambda x: x.__setitem__("dl_key", k_))
+    cfg = app_cfg(load_db()); u_ = (cfg.get("upd") or {}).get("all") or {}; l_ = app_dl_link(cfg)
+    if not u_.get("fid"):
+        await c.bot.send_message(uid, "❌ Drive'da APK yok — önce APK'yı ön VPS'e koy, sonra <code>/taze</code> (Drive'a da yükler).", parse_mode="HTML"); return
+    if not l_:
+        await c.bot.send_message(uid, f"☁️ Drive'daki APK: <b>{esc(str(u_.get('ver') or '—'))}</b>\nSite linki için AYRI bir API anahtarı lazım (programın anahtarı sitede görünmesin):\n"
+            "console.cloud.google.com (VPN ile) → aynı proje → APIs &amp; Services → Credentials → Create credentials → API key → "
+            "Edit → API restrictions: <b>Google Drive API</b> → Save. Sonra: <code>/indir key AIza…</code>", parse_mode="HTML"); return
+    def chk_():
+        try:
+            with urllib.request.urlopen(urllib.request.Request(l_, headers={"Range": "bytes=0-1", "User-Agent": "Mozilla/5.0"}), timeout=20) as r_: return r_.status, r_.read(2)
+        except urllib.error.HTTPError as e: return e.code, b""
+        except Exception: return 0, b""
+    st_, b_ = await asyncio.to_thread(chk_)
+    await c.bot.send_message(uid, f"{'✅' if st_ in (200, 206) and b_ == b'PK' else '❌'} Drive'daki APK: <b>{esc(str(u_.get('ver') or '—'))}</b> (kontrol: HTTP {st_})\n"
+        f"VPN'siz indirme linki (sitedeki «Ýükle» düğmesine koy — her /taze'de aynı link, içerik yenilenir):\n<code>{esc(l_)}</code>", parse_mode="HTML")
 
 async def cmd_sayt(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """/sayt — indirme sitesi (6.12.2026: sabit da.gd/tmvpn2, değiştirilmez — kurucunun isteği)."""
@@ -16890,6 +16934,7 @@ def main():
     app.add_handler(CommandHandler("sayt", cmd_sayt))   # 1.47.27
     app.add_handler(CommandHandler("vpsip", cmd_vpsip))   # 1.47.28
     app.add_handler(CommandHandler("kopri", cmd_kopri))   # 13.12.2026: VPN-siz köpri
+    app.add_handler(CommandHandler("indir", cmd_indir))   # 13.12.2026: VPN-siz APK linki (Drive)
     app.add_handler(CommandHandler("gchat", cmd_gchat))   # 1.47.38: Global chat faýl bolup
     app.add_handler(CommandHandler("pubgfree", cmd_pubgfree))
     app.add_handler(MessageHandler(filters.COMMAND, other_cmd))

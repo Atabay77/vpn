@@ -97,6 +97,9 @@ cd $S/apkwt && git rm -q *.apk && cp /home/user/vpn/android/app/build/outputs/ap
   İlk `/taze` (1.47.92) = **Final**: zorunlu güncelleme + «Habarlar»'da «🏁 Final wersiýa — iň soňky täzelenme» (`upd_final`).
   Sonraki her `/taze` (1.47.93+) = **sessiz**: haber yok, kilit Final'de kalır (1.47.92+ sunucu görür), 1.47.92+ uygulamalar arka planda indirir.
   `upd_final` varken bot VPS'teki yeni APK'yı kendiliğinden yaymaz (`app_upd_link_check`) — yayın sadece `/taze` ile.
+  **13.12.2026 (1.48.1 bot):** ön VPS TM'de kapalı → `/taze` APK'yı ön VPS'ten indirip Google Drive havuz dosyasına da yükler (`app_publish("all")`,
+  `#tvuall: sürüm fid`); uygulamalar `www.googleapis.com/drive/v3/files/<fid>?alt=media&key=<programın anahtarı>` üzerinden VPN'siz indirir (TM'de açık,
+  Range/206 çalışır). Site düğmesi: `/indir` (ayrı, sadece Drive API'ye kısıtlı anahtar `dl_key` — `/indir key AIza…`; programın anahtarı sitede görünmez).
 
 ## 4. Kod haritası
 - `android/app/src/main/assets/ui/main.dc.html` + `app.js`: bütün ekranlar (WebView). Şablon kayıp, doğrudan bu dosyalar düzenlenir.

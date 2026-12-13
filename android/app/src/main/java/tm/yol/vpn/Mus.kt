@@ -25,7 +25,7 @@ object Mus {
         stop()
         mp = runCatching {
             MediaPlayer.create(ctx.applicationContext, res, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build(), 0)?.apply { isLooping = true; setVolume(0.3f, 0.3f); start() }
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build(), 0)?.apply { isLooping = true; setVolume(0.5f, 0.5f); start() }
         }.getOrNull()
         cur = if (mp != null) res else 0
     }

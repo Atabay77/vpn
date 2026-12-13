@@ -19,6 +19,21 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**89. Şarkı sesi %50 + VPN'siz APK indirme Google Drive'dan (www.googleapis.com) — APK 1.48.1**
+- Kullanıcı: «şarkı sesini %50 yapalım» → `Mus.kt` `setVolume(0.3f)` → `0.5f` (önce %30'du); APP_AI_RULES «pes sesde (30%)» → «orta sesde (50%)».
+- Kullanıcı: «site ve indirmeyi de VPN'siz bir siteye bağlayabilir miyiz, yeni VPS almak istemiyorum, Google APIs'ten yapılabilir mi?»
+  Bulgu: uygulama içi güncelleme `#tvul` = ön VPS http linki → TM'de kapalı (VPN kapalıyken güncelleme inmiyordu). `docs/tm_acik_siteler.md`:
+  www.googleapis.com AÇIK; drive.google.com, docs.google.com, drive.usercontent KAPALI. Abonelik zaten googleapis'ten geliyor.
+  Buradan kontrol (anahtar yazdırılmadan): googleapis `alt=media` → `206` + `content-range` (kaldığı yerden devam çalışır), `content-disposition: attachment`.
+- Uygulama zaten Drive dosyasından indirmeyi biliyor (`#tvu<abi>: sürüm fid` → `Sub.fileUrl(fid)`, programın kendi anahtarıyla); bot'ta `app_publish` vardı
+  ama APK 38 MB > Telegram 20 MB olduğu için kullanılmıyordu. **Bot**: `/taze` artık APK'yı ön VPS'ten (sürümlü dosya) indirir (`apk_bytes`: PK + ≥5 MB + tam boy),
+  Drive havuz dosyasına yükler (`app_publish("all")` → `#tvuall`); hata olursa eskisi gibi sadece link. Uygulama aynı sürümde `all`'ı `l`'ye tercih eder
+  (`UpdDriveTest` 2/0). Eski 1.47.92+ uygulamalar da bu yolu bilir → yeni APK gerekmez.
+- **Site**: `/indir` — Drive linki `www.googleapis.com/drive/v3/files/<fid>?alt=media&key=<dl_key>`; `dl_key` = sadece Drive API'ye kısıtlı AYRI anahtar
+  (`/indir key AIza…`, cfg'de; abonelikte/depoda yok), bot linki Range ile kontrol eder (PK). Her `/taze`'de aynı fid, içerik yenilenir → site linki sabit.
+  Doğrulanmadı: TM'de Chrome'un dosyayı `.apk` adıyla kaydedip kurması (Content-Disposition'da dosya adı yok) — kullanıcı test edecek.
+- Testler: bot sahte Drive testi 10/0 (yarım APK Drive'a konmaz, dl_key abonelikte yok), `test_gchat_bot` 39/0, köprü 21/0, Kotlin 111/0.
+
 **88. Köprüler arası otomatik geçiş + kendi mesaj kutusu + VPN'siz fotoğraf — APK 1.48.0**
 - Kullanıcı: «srv.us kapanırsa diğer VPN'siz sitelere otomatik geçsin, geçmeden önce kontrol etsin». Kullanıcı ayrıca (ekran görüntüsü, VPN kapalı):
   «fotoğraf gitmiyor» («Habar gitmedi — biraz soňra…») ve «benim yazı kutum fazla beyaz, neredeyse görünmüyor; diğerlerininki iyi».

@@ -90,7 +90,8 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
   VPN'siz köprü planı: baza → srv.us tüneli (sabit adres, kartsız) → botta `/kopri`.
   **1.48.0: çoklu köprü** — srv.us (`tmkopri`) + localhost.run (`tmkopri-lhr`) + `/kopri ekle`; bot dışarıdan ölü olanı çıkarır, TM engelini telefon kendisi
   kontrol edip (`/health` + SID) sıradakine geçer (`Bridge.kt`, `#tvrels`). Tek köprüye geri indirme; SID kontrolünü kaldırma (başkasının tüneline bağlanır). Yeni adres seçmeden önce o dosyaya bak (aynı adresi tekrar test ettirme).
-- Önemli: github.com ve raw.githubusercontent.com TM'de VPN'siz AÇILMIYOR; turkmenvpn.ru alan adı engelli. İndirme: VPS IP'si (http) ya da `da.gd/tmvpn2` → sites.google.com.
+- Önemli: github.com ve raw.githubusercontent.com TM'de VPN'siz AÇILMIYOR; turkmenvpn.ru alan adı engelli. İndirme: `da.gd/tmvpn2` → sites.google.com;
+  APK artık Google Drive'dan `www.googleapis.com` ile (13.12.2026: `/taze` Drive'a da yükler, site linki `/indir`) — ön VPS IP'si TM'de kapalı. drive.google.com / drive.usercontent KAPALI, link hep googleapis olmalı.
 
 ## Meýilnama (ders planı) / slaýt işleri — VPN dışı
 - Kurallar ve araçlar depoda DEĞİL, Google Drive'da gizli klasörde: «… düzgünler we gurallar (gizli)».
