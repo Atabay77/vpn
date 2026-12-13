@@ -19,6 +19,13 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**97. 14–19 Aralık meýilnamaları + 2 ynsanperwerlik slaydı (VPN dışı iş; ayrıntı Drive'daki gizli klasörde)**
+- Kullanıcının bu haftaki raspisaniesine göre 23 meýilnama (docx) + 2 slayt (pptx) yapıldı ve gönderildi. Biri kaynakta yoktu, yeni yazıldı.
+- Kaynaktaki 2 hata düzeltildi: bir ynsanperwerlik temasının numarası kaynakta yanlış (iki tane «Tema №1»), diğerinde 4 madde iki kez yazılmış.
+- Kontroller: sayfa/yazı tipi/kutu (`check.py`) hepsi temiz, süreler slotlarla tutuyor, LibreOffice ile görsel kontrol, slaytlarda taşan yazı yok, `validate.py` geçti.
+- Bu haftanın derleme betikleri Drive'daki gizli klasöre ayrı zip olarak kaydedildi (araçlar kaybolmasın diye).
+- Drive indirme sınırı sorusu cevaplandı (ayrıntı 96. maddede); `/indir` 403 sebebi için kullanıcıdan yeni ekran görüntüsü bekleniyor.
+
 **96. 403 devam — sebep görünmüyordu; kalıcı notlar; meýilnama kuralı**
 - Yeni bot yine «HTTP 403» dedi ama sebep boş: cevap JSON değil (büyük ihtimalle Google'ın HTML «sorry» sayfası). Bot artık JSON değilse metnin başını yazar
   ve Drive'dan dosyanın adı/boyutu/izinlerini (`anyone:reader` var mı) gösterir. Test: `t_site403` 10/0.
