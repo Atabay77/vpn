@@ -1270,10 +1270,12 @@ APP_CH_MS_SEC = 3 * 3600   # 13.12.2026: kanal kody Premium-da diňe soňky 3 sa
 
 def app_ch_ms_ok(hm, hp, now=None):
     """13.12.2026 (eýesiniň islegi): Premium-da kanal kodlarynyň diňe ms berýänleri — soňky 3 sagatda iň az bir telefonda ms beren (işlän).
-    n/a ýa-da ölçelmedik kod Premium-da görünmeýär (Free-de galýar, şol ýerde ölçelip dur; ms berse Premium-a gaýdyp gelýär)."""
+    n/a ýa-da ölçelmedik kod Premium-da görünmeýär (Free-de galýar, şol ýerde ölçelip dur; ms berse Premium-a gaýdyp gelýär).
+    13.12.2026 (n/a kodlar): 10 minut düzgüni hem (app_dead10 — iň az 2 telefon n/a, 10 minut hiç ýerde işlemedi) — öň bloklanan kanal kody
+    soňky ms-den soň 3 sagat Free-de we Premium-da n/a bolup durýardy (beýleki mugt kodlar üçin bu düzgün 1.47.36-dan bäri bar)."""
     try:
-        v_ = (hm or {}).get(str(hp)[:80])
-        return bool(v_) and len(v_) > 2 and (now or time.time()) - float(v_[2] or 0) < APP_CH_MS_SEC   # 13.12.2026: soňky IŞLÄN wagty (v[2]) — öň soňky hasabat: bir telefonyň n/a-sy gowy ms berýän kody Premium-dan aýyrýardy
+        now = now or time.time(); v_ = (hm or {}).get(str(hp)[:80])
+        return bool(v_) and len(v_) > 2 and now - float(v_[2] or 0) < APP_CH_MS_SEC and not app_dead10(v_, now)   # 13.12.2026: soňky IŞLÄN wagty (v[2]) — öň soňky hasabat: bir telefonyň n/a-sy gowy ms berýän kody Premium-dan aýyrýardy
     except Exception: return False
 
 APP_FREE_NEW = 6   # 13.12.2026: Free-de entek ölçelmedik täze kodlaryň iň köp sany (telefonlar ölçäp bilsin diýip)
@@ -1348,6 +1350,32 @@ def app_fail_ok(ver):
     if ver and app_ver_ge(ver, "1.47.72") and not app_ver_ge(ver, "1.47.74"): return False
     return not ver or not app_ver_ge(ver, "1.47.31") or app_ver_ge(ver, APP_DEAD_VER)
 
+# 13.12.2026 (n/a kodlar): daşary ýurtdaky ýa-da başga VPN (Happ…) açyk telefon kodlary şol ýoldan ölçýär — Türkmenistanda bloklanan kod hem
+# «ms» bolýar. Şeýle telefonyň bir habary kody «işleýär» edip (hp_ms, kod awy tassyklamasy) n/a kody sanawda saklaýardy (10 minut düzgüni hem işlemeýärdi).
+# Telefonyň günlük erişim barlagynda (reach, 1.37) Türkmenistanda ýapyk hyzmatlardan APP_NOTM_MIN-den köpüsi açylan bolsa — Türkmen interneti däl:
+# onuň ping habarlary hasaba alynmaýar. Ätiýaç: barlag iberenleriň ýarysyndan köpüsi şeýle bolsa (Türkmenistanda bir zat üýtgän) — gorag öçýär.
+APP_NOTM_KEYS = ("telegram", "ntfy", "gh_raw", "gh_api", "gh_pages", "jsdelivr", "vk", "cf", "cf_dev", "vercel",
+                 "g_drive", "g_docs", "web_app", "appspot", "gcf", "rtdb", "g_script", "supabase")   # docs/tm_acik_siteler.md — TM-de ýapyk
+APP_NOTM_MIN, APP_NOTM_DAYS = 5, 3
+
+def app_notm_scan(a, now=None):
+    """Dönüş: ({telefon: açylan ýapyk hyzmat sany} — Türkmen internetinde däl, soňky 3 günde barlag iberen telefon sany, gorag işleýärmi)."""
+    now = now or time.time(); bad = {}
+    rows = {d_: v for d_, v in (a.get("reach") or {}).items() if now - float(v.get("t") or 0) < APP_NOTM_DAYS * 86400}
+    for d_, v in rows.items():
+        n_ = sum(1 for k_ in APP_NOTM_KEYS if isinstance((v.get("r") or {}).get(k_), int))
+        if n_ >= APP_NOTM_MIN: bad[d_] = n_
+    return bad, len(rows), not a.get("notm_off") and not (len(rows) >= 10 and len(bad) * 2 > len(rows))
+
+def app_notm_devs(now=None):
+    """Ping habary hasaba alynmaýan telefonlar (5 minut ýatda)."""
+    now = now or time.time(); c_ = RUN.get("notm")
+    if c_ and now - c_[0] < 300: return c_[1]
+    try: bad, _, on = app_notm_scan(app_cfg(load_db_ro()), now); s_ = set(bad) if on else set()
+    except Exception as e: log.info("notm: %s", e); s_ = set()
+    RUN["notm"] = (now, s_)
+    return s_
+
 APP_CM_WIN = 20 * 60   # 1.47.81: ortaça ms — telefonlaryň soňky 20 minutdaky netijeleri (telefon 10 minutda bir iberýär)
 CM_LOCK = threading.Lock()
 def app_cm_add(dev, pr, fok=True):
@@ -1419,6 +1447,8 @@ def app_x_report(dev, pr, ver=None, why=None):
     """Programdan ping netijeleri: {host:port: ms (-1 = jogap ýok)}.
     why="dl" (1.47.49+): birikip durka maglumat geçmedi (ping bar, ýükleme ýok) — «ms bar, hiç zat açylmaýar» serwer."""
     if not isinstance(pr, dict): return
+    if dev in app_notm_devs():   # 13.12.2026: Türkmen internetinde däl telefon (daşary ýurt / başga VPN açyk) — ölçegi hasaba alynmaýar (/natest)
+        C_ = RUN.setdefault("notm_n", {}); C_[dev] = C_.get(dev, 0) + len(pr); return
     fok_ = app_fail_ok(ver)   # 1.47.31–1.47.35 işleýän serweri hem n/a görkezýärdi — olaryň n/a-sy hiç ýerde hasaba alynmaýar
     if why in (None, "", "chk"):   # 1.47.81: ortaça ms (ähli telefonlar) — «dl» / «dns» (birikip durka) ping däl
         try: app_cm_add(dev, pr, fok_)
@@ -3124,6 +3154,7 @@ def app_sync(force=False, fast=False):
         codes = app_brand_names(codes)   # 1.29: abunanyň atlary görünmesin
         free_set = set(free_)
         both_ = [h for h in ch_hp_ if h in free_set and app_ch_ms_ok(cfg.get("hp_ms"), h)]   # 1.47.41: Premium-da diňe VIP abunasy; 12.12.2026: /kanalkod açyk bolsa kanal kodlary hem; 13.12.2026: Premium-da diňe ms berýänler (Free-de hemmesi galýar)
+        RUN["fin_lists"] = (list(free_), list(both_), list(ch_hp_))   # 13.12.2026: /natest
         mv_ = app_min_ver(cfg)
         fv0_ = app_force_ver(cfg) if mv_ and cfg.get("fid") and codes else None
         # 1.47.50: zorunlu täzelenme — daşky (şifrsiz) mugt sanaw hiç serwere gabat gelmeýär: köne wersiýa (sanawy açyp bilmeýär) ýatdaky köne
@@ -5014,7 +5045,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
   — Täze wersiýany NIREDEN ýüklemeli: 1) programmanyň özi ýükleýär (köne wersiýada «Hawa» basyň); 2) bolmasa brauzerde da.gd/tmvpn2 açyň (VPN-siz açylýar) → Türkmen VPN faýlyny ýükläň → açyp «Gurna» basyň. Köne wersiýaly ulanyja (meselem v1.28) HEMIŞE şu ýeri hem aýt.
 • «Dostum nädip ýükläp alýar», «programmany nireden alyp bolýar», «ssylka beriň»: «Dostuňyz brauzerde da.gd/tmvpn2 açsyn (VPN-siz açylýar) → Türkmen VPN faýlyny ýüklesin → açyp «Gurna» bassyn. Gurnanda «Näbelli çeşmelerden gurnamaga rugsat» soralsa — rugsat bersin.»
 • «Birikmeýär», «hiç zat açylmaýar», «haýal»: 1) interneti barlaň; 2) VPN-i öçürip täzeden açyň — «Awtomatik» režimde (baş sahypada «⚡ Auto» ýa-da Serwerler → «Awtomatik»; elle saýlanan serwer bolsa — ilki «Awtomatik» saýlaň); 4) baş sahypada gyzyl duýduryş bolsa — «Başga serwer» basyň; 5) 3–5 minut garaşyp gaýtadan synanyň (serwerler täzelenýär).
-• «Serwerleriň köpüsi n/a», «serwerler işlemeýär»: «Işlemeýän serwerler 10 minutyň içinde sanawdan aýrylýar, täzeleri yzygiderli goşulýar. «Awtomatik» saýlaň — işleýän serwere özi birikýär.»
+• «Serwerleriň köpüsi n/a», «serwerler işlemeýär»: «Işlemeýän serwerler 10 minutyň içinde sanawdan aýrylýar, täzeleri yzygiderli goşulýar. «Awtomatik» saýlaň — işleýän serwere özi birikýär.» Telefonda başga VPN programmasy (Happ we ş.m.) açyk bolsa: «Başga VPN açyk wagty serwerler şol VPN arkaly ölçülýär — ms dogry görünmeýär. Ony öçürip, programmany täzeden açyň.»
 • «PUBG-e girip bolmaýar», «PUBG serweri işlemeýär», «oýna girenok», «oýunda kesilýär»: 1) iň täze wersiýany gurnaň — PUBG serwerleri birikmezden öň oýnuň ýoly (UDP) bilen barlanýar, oýna goýbermeýän serwer n/a bolup aşakda galýar we saýlanmaýar; 2) baş sahypadaky «PUBG» düwmesine basyň — barlagdan geçen serwere özi birikýär (mugt PUBG öçük bolsa — aşakdaky PUBG faktyna görä diňe Premium-da); 3) oýun wagtynda serwer kesilse — PUBG düwmesini öçürip täzeden açyň ýa-da başga PUBG serwer saýlaň.
 • «Global chatda habarym pozuldy», «habarym gitmedi»: «Global chatda TM-XXXXX kody bolan (ýa-da diňe kod ýazylan, mysal «R5Q4Q») habarlar özi pozulýar (kod paýlaşmak gadagan) — kodyňyzy dostuňyza hususy habarda iberiň. Düzgüni bozýan habarlary adminler hem pozýar (hemmelerden şol bada). Şol bir habary 1 minutyň içinde gaýtalamak ýa-da minutda 12-den köp habar ýazmak spam hasaplanýar — şeýle habarlar pozulýar, 3 gezek gaýtalansa 10 minut ýazyp bilmeýärsiňiz. 31, 69 ýaly ahlaksyz sanlar we saçmalamak — habar pozulýar we 10 minut ýazyp bilmeýärsiňiz (chatdaky AI hem öçürip bilýär).»
 • «Adynyň ýanynda gyzyl BAN näme?»: «Ol ulanyjy düzgün bozandygy üçin doly gadagan edildi — programmany ulanyp we täzeden ýazyp bilmeýär (öňki habarlary chatda galýar). Gadaganlygy diňe eýesi aýyrýar.»
@@ -9913,6 +9944,53 @@ async def cmd_donma(u: Update, c: ContextTypes.DEFAULT_TYPE):
                    f"<blockquote expandable>{esc(chr(10).join(st)) or '—'}</blockquote>")
     await c.bot.send_message(u.effective_user.id, "\n".join(out)[:4000], parse_mode="HTML")
 
+async def cmd_natest(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """13.12.2026: /natest — n/a kodlaryň sebäbi: Türkmen internetinde däl telefonlar (ölçegi hasaba alynmaýar), sanawdaky kodlaryň soňky
+    20 minutdaky netijesi (operatorlar boýunça). /natest kapat | ac — goragy öçür / aç."""
+    uid = u.effective_user.id
+    if not is_fo(uid): return
+    arg = ((c.args or [""])[0] or "").lower()
+    if arg in ("kapat", "off", "ac", "aç", "on"):
+        off_ = arg in ("kapat", "off")
+        app_mut(lambda a_: a_.__setitem__("notm_off", True) if off_ else a_.pop("notm_off", None)); RUN.pop("notm", None)
+        audit(uid, f"natest {'kapat' if off_ else 'ac'}")
+    a = app_cfg(load_db_ro()); now = time.time()
+    bad, nrow, on = app_notm_scan(a, now)
+    devs_ = a.get("devs") or {}; rc_ = a.get("reach") or {}; nn_ = RUN.get("notm_n") or {}
+    if a.get("notm_off"): st_ = "❌ <b>kapalı</b> (açmak: /natest ac)"
+    elif not on: st_ = f"⚠️ <b>kendiliğinden kapalı</b> — testi gönderenlerin yarısından fazlası TM dışı görünüyor ({len(bad)}/{nrow}); TM'de engeller değişmiş olabilir"
+    else: st_ = "✅ <b>açık</b> — bu telefonların ölçümü sayılmıyor (kapatmak: /natest kapat)"
+    out = ["🩺 <b>n/a teşhisi</b>",
+           f"📡 Son {APP_NOTM_DAYS} günde erişim testi gönderen: <b>{nrow}</b> telefon · TM interneti dışında (yurt dışı / başka VPN açık): <b>{len(bad)}</b>",
+           f"🛡 Koruma: {st_}"]
+    if bad:
+        rows_ = []
+        for d_, n_ in sorted(bad.items(), key=lambda kv: -nn_.get(kv[0], 0))[:25]:
+            r_ = rc_.get(d_) or {}
+            rows_.append(f"{app_ref_code(d_)} · v{esc((devs_.get(d_) or {}).get('ver') or '?')} · {esc(r_.get('op') or '?')} {esc(r_.get('net') or '')} · "
+                         f"{n_}/{len(APP_NOTM_KEYS)} kapalı site açık · {nn_.get(d_, 0)} ölçüm sayılmadı")
+        out.append("<blockquote expandable>" + "\n".join(rows_) + "</blockquote>")
+    fl_ = RUN.get("fin_lists")
+    if fl_:
+        fr_, bo_, ch_ = fl_; hm_ = a.get("hp_ms") or {}; frs_ = set(fr_)
+        hid_ = [h for h in ch_ if h not in frs_]
+        out.append(f"📋 Şu an liste: Free <b>{len(fr_)}</b> kod · Premium'da kanal kodu <b>{len(bo_)}</b> · listeden gizlenen kanal kodu <b>{len(hid_)}</b> "
+                   f"(10 dk n/a: {sum(1 for h in hid_ if app_dead10(hm_.get(h) or [], now))})")
+        cm_ = RUN.get("cm") or {}; ok_n = na_n = no_n = 0; per = {}
+        lst_ = list(dict.fromkeys(list(fr_) + list(bo_) + list(RUN.get("prem_hps") or [])))
+        for h in lst_:
+            e = {d_: v for d_, v in dict(cm_.get(h) or {}).items() if now - v[1] < APP_CM_WIN}
+            ok = sum(1 for v in e.values() if v[0] > 0)
+            if not e: no_n += 1
+            elif ok >= len(e) - ok: ok_n += 1
+            else: na_n += 1
+            for d_, v in e.items():
+                p_ = per.setdefault(str((rc_.get(d_) or {}).get("op") or "?")[:14], [0, 0]); p_[0 if v[0] > 0 else 1] += 1
+        out.append(f"📊 Son 20 dk (sayılan ölçümler), listedeki {len(lst_)} kod: ms veren <b>{ok_n}</b> · çoğunda n/a <b>{na_n}</b> · ölçülmemiş <b>{no_n}</b>")
+        if per: out.append("📶 Operatöre göre (ms / n/a): " + " · ".join(f"{esc(k)} {v[0]}/{v[1]}" for k, v in sorted(per.items(), key=lambda kv: -sum(kv[1]))[:6]))
+    else: out.append("📋 Liste henüz kurulmadı (bot yeni açıldı) — 1–2 dk sonra tekrar yaz.")
+    await c.bot.send_message(uid, html_cut("\n".join(out)), parse_mode="HTML")
+
 async def cmd_chathiz(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """1.47.53: /chathiz — soňky Global chat habarlarynyň gijikmesi (telefon → relay → bot → chat)."""
     if not is_fo(u.effective_user.id): return
@@ -9982,6 +10060,7 @@ CMD_HELP = {
     "aimodel": "<code>/aimodel qwen/qwen4-max</code> — programın AI'sının ana modelini değiştir (kota dolarsa ücretsiz Qwen'e geçer); <code>/aimodel 0</code> — eskisi",
     "donma": "Uygulama donma raporları (1.47.96+): ana iş parçacığı / JS köprüsü / JS — takıldığı kod ve süresi",
     "olcum": "Telefonların ms ölçüm zaman çizelgesi (Premium / Free ayrı, 1.47.78+) + son bağlanmalar: top koda mı, kaç sn (1.47.87+)",
+    "natest": "n/a kod teşhisi: TM dışı / başka VPN'li telefonlar (ölçümü sayılmıyor), listedeki kodların son 20 dk sonucu, operatöre göre; <code>/natest kapat</code> | <code>ac</code>",
     "aiban": "Global chat'te bot / AI'nın susturdukları (sebep, mesaj) — yanlışsa «🔊 Kaldır»",
     "mergen": "AI'nın adı ve fotoğrafı: /mergen ad <ad>, /mergen foto (veya fotoğraf + altına /mergen), /mergen sifirla",
     "start": "Ana menü",
@@ -17255,6 +17334,7 @@ def main():
     app.add_handler(CommandHandler("chathiz", cmd_chathiz))   # 1.47.53
     app.add_handler(CommandHandler("olcum", cmd_olcum))   # 1.47.78
     app.add_handler(CommandHandler("donma", cmd_donma))   # 13.12.2026
+    app.add_handler(CommandHandler("natest", cmd_natest))   # 13.12.2026: n/a kodlar
     app.add_handler(CommandHandler("satyjylink", cmd_satyjylink))   # 1.47.53
     app.add_handler(CommandHandler("synag", cmd_synag))   # 1.47.57
     app.add_handler(CommandHandler("synaglar", cmd_synaglar))   # 6.12.2026
