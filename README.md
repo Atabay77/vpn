@@ -19,6 +19,16 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**108. Mergen kimliği (kullanıcı: «Mergen kimliği nerede», ekran 16:57 «Nireli dos sn» → «Men chatyn icindemen 😄 Sen nirden?»)**
+
+- Neden: `GAI_RULES` KEŞP kişisel ayrıntıları uydurmayı / söylemeyi yasaklıyordu («şahsi soruya şakayla ya da soruyla cevap») → kaçamak, anlamsız cevap.
+- Düzeltme: sabit kimlik `GAI_ID` (21 yaş, Aşgabatlı, okulu bitirmiş, çalışıyor, boş vakitte chat admini, spor salonu / futbol / PUBG, bekâr —
+  önceki karakter tarifiyle uyumlu) → `gai_rules()` `{KIMLIK}` yerine koyar. Kişisel soruya bu kimlikten kısa ve düz cevap (örnekler: Nireli → Asgabatly,
+  sen nireli); kimlikte olmayanı (soyadı, sokak, okul, iş yeri, telefon, foto, aile) uydurmaz; «chatyn icindemen» gibi kaçamak yok.
+  «Ciddi olarak bot musun» sorusundaki dürüstlük kuralı aynı kaldı.
+- `/mergen kimlik <metin>` (en çok 600 harf) / `/mergen kimlik` (göster) / `/mergen kimlik sifirla` — bazada `gai_id`. CMD_HELP güncellendi.
+- Test: kimlik testi 4/4 (varsayılan kurallarda, değiştir, sıfırla, göster), Mergen testi 14/14. Canlı model denenmedi.
+
 **107. Mergen cevapları «resmi ve anlamsız», «tor değil internet» (kullanıcı ekranı 16:55)**
 
 - Örnek: «pubg server nm» sorusuna SSS metnini neredeyse aynen kopyaladı («PUBG serwerleri kâwagt barlagdan geçmän n/a galýar — …

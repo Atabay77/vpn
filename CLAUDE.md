@@ -100,6 +100,7 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
   Karar `/natest` çıktısına göre: n/a kodlara ms diyenler 🌍 değilse korumayı değil başka nedeni ara; şüphede `/natest kapat`.
 - **Global chat küfür susturması seviyeli (13.12.2026, kullanıcı isteği):** hafif 2 sa, normal 6 sa, anneye/aileye 24 sa (`gm_bad_level`). Tek süreye geri indirme.
   `amyňa/amyna` kelime sınırlı — sınırı kaldırma (adamyna, egzamina yanlış susturuluyordu). Hafif hakaret (samsyk, esek, haywan) susturulmaz.
+- **Mergen kimliği** (13.12.2026, kullanıcı isteği): sabit kimlik `GAI_ID` / botta `/mergen kimlik` (`gai_id`) — kişisel soruya ondan cevap verir; «kişisel ayrıntı söyleme» kuralına geri dönme.
 - **Mergen'in yazı tarzı** fiji chatinden (`GAI_STYLE_TG`); chat dışa aktarımı depoya KONMAZ. Ad/foto botta `/mergen` (bazada `gai_nm` / `gai_ph`) — koda sabit yazma, `gai_name()/gai_logo()` kullan.
 
 ## Türkmenistan'da VPN'siz açılan siteler
