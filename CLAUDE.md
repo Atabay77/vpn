@@ -4,6 +4,13 @@
 VPS komutları, derleme ortamı (`tools/android_ortam.sh`), imza anahtarı + SUB_URL'nin yeri (Drive gizli klasörü; depoda yok),
 yayın adımları, kod haritası ve açık işler var. Altyapı değişince o dosyayı da güncelle.
 
+## Kullanıcıyla konuşma (13.12.2026 — kullanıcı: «unutmayacağın şekilde kaydet»)
+- **Her zaman Türkçe** ve kısa yaz (kullanıcı İngilizce bilmiyor; bir kez İngilizce cevap verdim, kızdı).
+- **Kullanıcı «yayınla» demeden `/taze` önerme / yazdırma** («daha bir sürü hata var»). Önce hataları düzelt; yayın kararı kullanıcının.
+- Kullanıcı «ön VPS olmadan» dedi: çözümlerde kullanıcıya ön VPS'te iş yaptırma (bot sunucudan sunucuya alabilir).
+- Sitenin VPN'siz indirme linki: `/indir` → ayrı Drive dosyası `dl_site` + ayrı anahtar `dl_key` (Drive API kısıtlı, botta kayıtlı; anahtar depoya yazılmaz).
+  13.12 durumu: dosya 1.47.93 kondu ama kontrol HTTP 403 — sebep `/indir` çıktısında (Google'ın metni + Drive izinleri). Çözülmeden linki siteye koydurma.
+
 ## Çalışma günlüğü (6 Aralık 2026 isteği)
 - Her oturumda yapılan HER ŞEY (küçük / gereksiz görünse bile: inceleme, bulgu, değişiklik, commit, açık soru) `README.md` → «Çalışma günlüğü»
   bölümüne ayrıntılı yazılır (en yeni en üstte) ve commit + push edilir. Gizli bilgi (API anahtarı, tam Drive kimliği, şifre) yazılmaz.
@@ -97,3 +104,4 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
 - Kurallar ve araçlar depoda DEĞİL, Google Drive'da gizli klasörde: «… düzgünler we gurallar (gizli)».
   Bu tür iş gelince ÖNCE oradaki «Düzgünler — meýilnama, raspisanie, slaýt» belgesini oku (araçlar: `araclar.zip`).
   Bu işin isim / birlik bilgilerini bu depoya yazma (depo açık).
+- **13.12.2026 isteği:** raspisanie yapınca HER ZAMAN o haftanın meýilnamalarını da birlikte yap (ayrıca istenmesini bekleme). Sadece docx.

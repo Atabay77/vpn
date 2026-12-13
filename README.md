@@ -19,6 +19,13 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**96. 403 devam — sebep görünmüyordu; kalıcı notlar; meýilnama kuralı**
+- Yeni bot yine «HTTP 403» dedi ama sebep boş: cevap JSON değil (büyük ihtimalle Google'ın HTML «sorry» sayfası). Bot artık JSON değilse metnin başını yazar
+  ve Drive'dan dosyanın adı/boyutu/izinlerini (`anyone:reader` var mı) gösterir. Test: `t_site403` 10/0.
+- Kullanıcı «20 MB sınırı yüzünden mi?» diye sordu: 20 MB sınırı Telegram botunun dosya indirme sınırı; Drive'da yok (1.28.1 de 28 MB ve çalışıyor).
+- Kullanıcı isteği: bağlam dolmadan her şeyi kaydet → CLAUDE.md'ye «Kullanıcıyla konuşma» bölümü (Türkçe, /taze önermeme, ön VPS'siz, site linki durumu),
+  meýilnama kuralı (raspisanie ile birlikte her zaman meýilnamalar).
+
 **95. Site dosyası (1.47.93) konuldu ama kontrol «HTTP 403»**
 - Kullanıcı `/indir` yazdı: bot yayındaki 1.47.93'ü site dosyasına koydu, linki verdi, ama kontrol 403. Ekran görüntüsünden okunan dosya kimliğiyle buradan
   deneme 404 verdi (görüntüden okuma 1 harf yanlış olabilir) — sebep buradan görülemedi.

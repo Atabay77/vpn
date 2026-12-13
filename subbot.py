@@ -10495,16 +10495,28 @@ async def cmd_indir(u: Update, c: ContextTypes.DEFAULT_TYPE):
         try:
             with urllib.request.urlopen(urllib.request.Request(l_, headers={"Range": "bytes=0-1", "User-Agent": "Mozilla/5.0"}), timeout=20) as r_: return r_.status, r_.read(2)
         except urllib.error.HTTPError as e:   # Google-yň sebäbi (reason/message) görünsin
-            try: j_ = json.loads(e.read(4000) or b"{}").get("error") or {}; why_ = ((j_.get("errors") or [{}])[0].get("reason") or "") + " " + str(j_.get("message") or "")
+            raw_ = e.read(4000) or b""
+            try: j_ = json.loads(raw_).get("error") or {}; why_ = ((j_.get("errors") or [{}])[0].get("reason") or "") + " " + str(j_.get("message") or "")
             except Exception: why_ = ""
+            if not why_.strip():   # JSON däl (meselem Google-yň «sorry» HTML sahypasy) — tekstiň başy
+                why_ = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", raw_.decode("utf-8", "ignore"))).strip()[:160] or "(boş cevap)"
             return e.code, why_.strip()[:200].encode()
         except Exception as e: return 0, str(e)[:120].encode()
     for i_ in range(3):   # täze ýüklenen faýl: Google birnäçe sekunt işleýär — gaýtadan synanyş
         st_, b_ = await asyncio.to_thread(chk_)
         if st_ in (200, 206): break
         await asyncio.sleep(15)
+    dg_ = ""
+    if not (st_ in (200, 206) and b_ == b"PK"):   # Drive tarapdan: faýl hemmä açykmy, ululygy, eýesi
+        def dg():
+            try:
+                svc_ = new_service(); f_ = svc_.files().get(fileId=u_.get("fid"), fields="name,size,permissions(type,role)", supportsAllDrives=True).execute()
+                pm_ = ",".join(f"{p_.get('type')}:{p_.get('role')}" for p_ in f_.get("permissions") or []) or "?"
+                return f"\n🔎 Drive: {f_.get('name')} · {int(f_.get('size') or 0) // 1048576} MB · izin: {pm_}"
+            except Exception as e: return f"\n🔎 Drive okunamadı: {str(e)[:150]}"
+        dg_ = esc(await asyncio.to_thread(dg))
     await c.bot.send_message(uid, f"{'✅' if st_ in (200, 206) and b_ == b'PK' else '❌'} Sitedeki APK: <b>{esc(str(u_.get('ver') or '—'))}</b> (kontrol: HTTP {st_}{(' — ' + esc(b_.decode('utf-8', 'ignore'))) if b_ and b_ != b'PK' else ''})\n"
-        f"VPN'siz indirme linki (sitedeki «Ýükle» düğmesine koy — her /taze'de aynı link, içerik yenilenir):\n<code>{esc(l_)}</code>", parse_mode="HTML")
+        f"VPN'siz indirme linki (sitedeki «Ýükle» düğmesine koy — her /taze'de aynı link, içerik yenilenir):\n<code>{esc(l_)}</code>{dg_}", parse_mode="HTML")
 
 async def cmd_sayt(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """/sayt — indirme sitesi (6.12.2026: sabit da.gd/tmvpn2, değiştirilmez — kurucunun isteği)."""
