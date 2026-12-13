@@ -785,11 +785,12 @@ object Msg {
 
     // ---- 13.12.2026: Global chat Google-da (Gc.kt) ----
     @Volatile private var gFbAt = 0L
-    /** 13.12.2026: baza (habar serweri) jogap bermedi — chat gs/last-dan (8 sn-da iň köp 1 gezek; köplenç diňe sq — 1 okalyş). */
+    /** 13.12.2026: baza (habar serweri) jogap bermedi — chat gs/last-dan (köplenç diňe sq — 1 okalyş).
+     *  Aralyk: soňky 2 minutda täze habar bar — 8 sn, ýogsa 20 sn (chat açyk bir telefon sagatda ~180–450 okalyş; gündelik mugt çäk 50 000). */
     private fun gcFallback(): Boolean {
         if (!Gc.on() || Gc.quota()) return false
         val now = System.currentTimeMillis()
-        if (now - gFbAt < 8_000L) return true
+        if (now - gFbAt < (if (now - gNewAt < 120_000L) 8_000L else 20_000L)) return true
         gFbAt = now; gcRead(); return true
     }
     @Volatile private var gcPushAt = 0L        // soňky FCM chat setiri (0 — bu açylyşda entek gelmedi: öňki ýol hem işleýär)
