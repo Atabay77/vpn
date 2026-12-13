@@ -19,6 +19,10 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**86. srv.us tüneli kalıcı servis — `tools/kopri_tunel.sh`**
+- Kullanıcı: «bazada nasıl açık tutacağım VPN'siz?» → pencere açık tutmaya gerek yok: systemd servisi `tmkopri` (ssh srv.us -R 1:localhost:8090,
+  stdin `sleep infinity` ile açık tutulur, kopunca 10 sn'de yeniden, açılışta otomatik). Kurulum bir kez (Termius, VPN ile). Adres SSH anahtarından sabit.
+
 **85. Geniş TM erişim testi (194 adres) — `tools/tm_host_test.sh`**
 - Kullanıcı testi (VPN kapalı): vercel.com, *.vercel.app, *.netlify.app, *.hf.space, *.deno.dev, *.workers.dev, *.koyeb.app → hepsi 000 (kapalı).
   Ayrıca 45.92.160.234 (ön VPS) :80/:8091 artık KAPALI (24.11'de açıktı) → VPN'siz APK indirme (site / uygulama içi güncelleme ön VPS IP'si) etkilenebilir.
