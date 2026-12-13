@@ -19,6 +19,22 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**84. VPN'siz köprü (Render + nginx) — VPS satın almadan chat / foto / DM / admin**
+- Kullanıcının Termux testi (VPN kapalı, tek ağ): 23.95.197.251'in tüm portları (8090/80/443/8080/8443) ve 45.92.160.234 (80/8091) ~0,07 sn'de
+  exit 7 → IP'nin tamamı engelli. Açık: onrender.com, serv00, ct8, zeabur, choreo, firebaseapp, surge, gitlab, alwaysdata, clever-cloud. Kapalı: render.com paneli.
+- `relay/kopru/` (yeni): Dockerfile (`nginx:1.27-alpine`) + `default.conf.template` — sadece nginx ters vekil → `UPSTREAM` (varsayılan baza :8090).
+  Tamponsuz (uzun bekleme ≤30 sn hemen geçer), gövde 4 MB'a kadar, 90 sn zaman aşımı. Python yönlendirici kullanılmadı (ön VPS'te tıkanmıştı).
+- Yerel test (apt nginx 1.24 + yerel relay.py): `/health` aynı kimlik; 25 sn bekleme 3 sn'de post ile bırakıldı; boş bekleme 25 sn tutuldu;
+  1 MB yazı aynen döndü; 1,9 MB `/v1/` nginx'te 413 almadı. Docker Hub 429 verdiği için Dockerfile'ın kendisi burada derlenmedi (Render derler).
+- relay.py değişmedi: hız sınırı IP başına dakikada 300 000 — köprü arkasında herkes tek IP olsa da sorun yok.
+- `subbot.py`: `relay_url_norm` https adresini portsuz kabul eder (önce `:8090` ekleyip bozuyordu); `app_relay_pub` `relay_pub` SADECE https ise
+  (köprü) kullanır — eski http ön VPS adresi yine yok sayılır (13.12 kuralı); köprü 3 dk cevap vermezse (`relay_fo`) telefonlar bazaya.
+  Yeni `/kopri https://ad.onrender.com` (köprü + baza aynı kimliği vermezse kabul etmez) / `/kopri off`; `CMD_HELP` + habar serweri görünümünde köprü satırı.
+  Test: `test_gchat_bot.py` 39/0; `/kopri` mini testi 8/0 (köne http yok sayılır, yanlış baza reddedilir, doğru köprü, düşerse baza, off).
+- Render free (docs okundu): 15 dk trafiksizse uyur (botun dakikalık sağlık kontrolü uyandırır), 750 saat/ay, bant aşılır ve kart yoksa
+  ay sonuna kadar askıya alınır; kullanım politikası «ağ kısıtlarını aşma» ve «yüksek giden trafik» için askıya alabilir → risk; yedek: serv00/ct8.
+- Açık: kullanıcı Render'da (VPN ile) kurup Termux'ta (VPN kapalı, mobil + Wi-Fi) `/health` test edecek; ancak o zaman `/kopri`. APP_AI_RULES köprü çalışınca.
+
 **83. APK 1.47.99 — baza açılmayınca Global chat Google'dan okunur**
 - Kullanıcının `/gfire` + `/chathiz` ekranı: kendi telefonu (👑a8a342, 1.47.97, VPN kapalı) mesajı Google ile 4,3 sn'de bota ulaştırmış;
   ama `/gfire` «telefonlarda okamak: topic-e ýazylmadyk 1». Diğer VPN'siz telefonlarda «⚠ ConnectException göni» (bazaya doğrudan bağlanılamıyor).

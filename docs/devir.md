@@ -17,6 +17,8 @@ Son güncelleme: 6 Aralık 2026 (APK 1.47.90). Yeni oturumda önce `CLAUDE.md` (
 ### Akış
 - Telefon → `http://23.95.197.251:8090` (relay, doğrudan baza) ↔ bot (aynı VPS). 13.12.2026'ya kadar ön VPS DNAT ile geçiriyordu; artık `app_relay_pub`
   her zaman bazayı verir (`relay_pub` yok sayılır), ön VPS sadece APK/site. Global chat: önce Firebase (`#tvgc`), o durursa baza relay.
+  **Köprü (13.12.2026, `relay/kopru/`, Render free):** TM'de baza IP'si tamamen engelli → VPN'siz telefonlar `https://<ad>.onrender.com` (nginx → baza :8090).
+  Botta `/kopri https://…` (https `relay_pub` = köprü; http ön VPS adresi yok sayılır), `/kopri off`. Köprü düşerse `relay_fo` → baza. Render paneli TM'de kapalı (VPN ile).
   Admin paneli (1.47.97+): VPN kapalı / relay çalışmıyorsa istek Firebase `gq/` (k=adm), cevap `gs/a<telefon>` (bot `GC_ADM`, `app_adm_out`).
 - Relay adresi uygulamaya abonelik dosyasındaki `#tvrel:` satırıyla gelir. Bot yazar, botta ayarı: 📡 Habar serweri →
   🌐 Öňdäki VPS-i çalyş → `http://IP:8090` (ya da 🗄 Baza). Otomatik geçiş KAPALI: `app_relay_fo_loop` (1.47.17) kodda duruyor ama başlatılmıyor.

@@ -3655,6 +3655,7 @@ def app_relay_pub(cfg=None):
     cfg = cfg if cfg is not None else app_cfg(load_db())
     base_ = (os.environ.get("RELAY_URL") or cfg.get("relay") or "").strip().rstrip("/")
     pub_ = (cfg.get("relay_pub") or "").strip().rstrip("/")
+    if pub_.startswith("https://") and RUN.get("relay_fo") != pub_: return pub_   # 13.12.2026: /kopri — VPN-siz köpri (Render, nginx → baza); öňdäki VPS (http IP) ulanylmaýar
     return base_   # 13.12.2026 (eýesiniň islegi): öňdäki VPS diňe APK / saýt üçin — telefonlar kodlary, chaty (Google dursa), DM-i göni bazadan alýar (relay_pub ulanylmaýar)
 
 APP_FO_EVERY = 60; APP_FO_FAILS = 3   # 1.47.17: öňdäki VPS her minut barlanýar; 3 gezek yzly-yzyna jogap bermese — baza
@@ -3706,8 +3707,8 @@ def relay_url_norm(t):
     """«1.2.3.4» / «1.2.3.4:8090» / «http://1.2.3.4:8090/» → «http://1.2.3.4:8090»."""
     t = t.strip().rstrip("/")
     if not re.match(r"^https?://", t): t = "http://" + t
-    if not re.search(r":\d{2,5}$", t): t += ":8090"
-    return t if re.fullmatch(r"https?://[\w.\-]+:\d{2,5}", t) else ""
+    if not re.search(r":\d{2,5}$", t) and not t.startswith("https://"): t += ":8090"   # 13.12.2026: https köpri (onrender.com) — port ýok (443)
+    return t if re.fullmatch(r"https?://[\w.\-]+(:\d{2,5})?", t) else ""
 
 RELAY_KUR = "curl -fsSL https://raw.githubusercontent.com/Atabay77/vpn/claude/inceleme-aagn5q/relay/kur.sh"
 
@@ -3717,7 +3718,8 @@ def app_relay_view(a):
     up_ = re.sub(r"^https?://", "", st_) or "BAZA_IP:8090"
     t = ("📡 <b>Habar serweri</b>\n<blockquote>"
          f"🗄 <b>Baza</b> (hemme zat şu ýerde saklanýar): <code>{esc(st_ or '—')}</code>\n"
-         "📱 Telefonlar göni baza birikýär (kodlar, DM, Global chat — Google dursa)."
+         + (f"🌉 <b>Köpri</b> (VPN-siz): <code>{esc(pub_)}</code>{' — ❌ jogap bermeýär, telefonlar baza' if RUN.get('relay_fo') == pub_ else ''}\n" if pub_.startswith("https://") else "")
+         + "📱 Telefonlar " + ("köpri arkaly baza birikýär" if pub_.startswith("https://") else "göni baza birikýär") + " (kodlar, DM, Global chat — Google dursa). Köpri: <code>/kopri</code>"
          + "</blockquote>\n"
          "<i>Öňdäki VPS diňe APK ýüklemek we saýt üçin (13.12.2026): täze VPS-de <code>on_vps_kur.sh</code> → <code>/vpsip IP</code>.</i>")
     rows = [[B("🗄 Baza (botuň VPS-i)", "arelay_st")]]
@@ -9828,6 +9830,7 @@ CMD_HELP = {
     "tazelenme": "Zorunlu güncelleme aç / durdur · <code>/tazelenme site</code> / <code>program</code> — yeni sürüm nereden insin",
     "sayt": "İndirme sitesi (sabit da.gd/tmvpn2 — bildirimde hep bu link)",
     "vpsip": "Yeni sürümün indirildiği VPS IP'si",
+    "kopri": "VPN'siz köprü (Render) — chat/foto/DM bunun üstünden",
     "minver": "En düşük sürüm — eski sürümler çalışmasın",
     "koruma": "Modlanmış (değiştirilmiş) uygulamalara karşı koruma",
     "chatai": "Global chat AI («TurkmenVPN») — aç / kapat, durum, son hata",
@@ -10284,6 +10287,36 @@ async def cmd_vpsip(u: Update, c: ContextTypes.DEFAULT_TYPE):
     except Exception as e: log.info("vpsip sync: %s", e)
     await c.bot.send_message(u.effective_user.id, f"✅ VPS kaydedildi: <code>{esc(url_)}</code> · sunucudaki sürüm <b>{esc(v_)}</b>\n"
         + ("Kullanıcılara 🟡 <b>YAYINLANMADI</b>. Herkese yaymak için: <code>/tazelenme ac</code>" if hold_ else "🟢 Yayında — kullanıcılar uygulamanın içinde indiriyor. Durdurmak: <code>/tazelenme dur</code>"), parse_mode="HTML")
+
+async def cmd_kopri(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """13.12.2026: /kopri https://ad.onrender.com — VPN-siz telefonlar relaýa (chat, surat, DM, admin) şu köpri arkaly; /kopri off — göni baza."""
+    if not is_fo(u.effective_user.id): return
+    uid = u.effective_user.id; cfg_ = app_cfg(load_db())
+    base_ = (os.environ.get("RELAY_URL") or cfg_.get("relay") or "").strip().rstrip("/"); pub_ = (cfg_.get("relay_pub") or "").strip()
+    arg_ = (c.args or [""])[0].strip()
+    if arg_.lower() in ("off", "ocur", "öçür"):
+        app_mut(lambda x: x.pop("relay_pub", None)); RUN.pop("relay_fo", None)
+        try: await asyncio.to_thread(app_sync, True)
+        except Exception as e: log.info("kopri sync: %s", e)
+        await c.bot.send_message(uid, f"✅ Köpri aýryldy — telefonlar göni baza: <code>{esc(base_)}</code>", parse_mode="HTML"); return
+    if not arg_.startswith("https://"):
+        now_ = app_relay_pub(cfg_)
+        await c.bot.send_message(uid, f"🌉 Telefonlar şu salga birikýär: <code>{esc(now_ or '—')}</code>\n"
+            "Kullanım: <code>/kopri https://ad.onrender.com</code> · kaldırmak: <code>/kopri off</code>\n"
+            "<i>Önce telefonda (VPN kapalı) <code>curl https://ad.onrender.com/health</code> «ok» vermeli.</i>", parse_mode="HTML"); return
+    url_ = relay_url_norm(arg_)
+    if not url_ or not base_:
+        await c.bot.send_message(uid, "❌ Salgy nädogry ýa-da baza bellenmedik."); return
+    try: fok_, _, _, fsid_ = await asyncio.to_thread(relay_health, url_)
+    except Exception: fok_, fsid_ = False, ""
+    try: sok_, _, _, ssid_ = await asyncio.to_thread(relay_health, base_)
+    except Exception: sok_, ssid_ = False, ""
+    if not (fok_ and sok_ and fsid_ and fsid_ == ssid_):
+        await c.bot.send_message(uid, f"❌ Köpri bazany geçirmeýär: <code>{esc(url_)}</code> (köpri {'✅' if fok_ else '❌'}, baza {'✅' if sok_ else '❌'}, kimlik {'deň' if fsid_ and fsid_ == ssid_ else 'başga'})", parse_mode="HTML"); return
+    app_mut(lambda x: x.__setitem__("relay_pub", url_)); RUN.pop("relay_fo", None)
+    try: await asyncio.to_thread(app_sync, True)
+    except Exception as e: log.info("kopri sync: %s", e)
+    await c.bot.send_message(uid, f"✅ Köpri bellendi: <code>{esc(url_)}</code>\nTelefonlar 5–10 minudyň içinde geçýär. Köpri 3 minut jogap bermese telefonlar özi baza gaýdýar.", parse_mode="HTML")
 
 async def cmd_sayt(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """/sayt — indirme sitesi (6.12.2026: sabit da.gd/tmvpn2, değiştirilmez — kurucunun isteği)."""
@@ -16772,6 +16805,7 @@ def main():
     app.add_handler(CommandHandler("otogecis", cmd_otogecis))   # 1.47.47: awtomatik serwer çalyşmak
     app.add_handler(CommandHandler("sayt", cmd_sayt))   # 1.47.27
     app.add_handler(CommandHandler("vpsip", cmd_vpsip))   # 1.47.28
+    app.add_handler(CommandHandler("kopri", cmd_kopri))   # 13.12.2026: VPN-siz köpri
     app.add_handler(CommandHandler("gchat", cmd_gchat))   # 1.47.38: Global chat faýl bolup
     app.add_handler(CommandHandler("pubgfree", cmd_pubgfree))
     app.add_handler(MessageHandler(filters.COMMAND, other_cmd))
