@@ -1358,13 +1358,28 @@ APP_NOTM_KEYS = ("telegram", "ntfy", "gh_raw", "gh_api", "gh_pages", "jsdelivr",
                  "g_drive", "g_docs", "web_app", "appspot", "gcf", "rtdb", "g_script", "supabase")   # docs/tm_acik_siteler.md — TM-de ýapyk
 APP_NOTM_MIN, APP_NOTM_DAYS = 5, 3
 
+def app_notm_n(r):
+    """Erişim barlagynda (reach «r») açylan, Türkmenistanda ýapyk hyzmatlaryň sany."""
+    return sum(1 for k_ in APP_NOTM_KEYS if isinstance((r or {}).get(k_), int))
+
+APP_REACH_N_MAX = 5000
+def app_notm_rows(a, now=None):
+    """{telefon: (wagt, açylan ýapyk hyzmat sany)} — soňky 3 gün. «reach» (doly netije) diňe iň täze 600 telefony saklaýar — şonuň üçin
+    ähli telefonlaryň gysga ýazgysy aýratyn («reach_n», iň köp APP_REACH_N_MAX)."""
+    now = now or time.time(); lim = APP_NOTM_DAYS * 86400; out = {}
+    for d_, v in (a.get("reach") or {}).items():
+        t_ = float(v.get("t") or 0)
+        if now - t_ < lim: out[d_] = (t_, app_notm_n(v.get("r")))
+    for d_, v in (a.get("reach_n") or {}).items():
+        try:
+            if now - float(v[0]) < lim and float(v[0]) >= out.get(d_, (0, 0))[0]: out[d_] = (float(v[0]), int(v[1]))
+        except Exception: pass
+    return out
+
 def app_notm_scan(a, now=None):
     """Dönüş: ({telefon: açylan ýapyk hyzmat sany} — Türkmen internetinde däl, soňky 3 günde barlag iberen telefon sany, gorag işleýärmi)."""
-    now = now or time.time(); bad = {}
-    rows = {d_: v for d_, v in (a.get("reach") or {}).items() if now - float(v.get("t") or 0) < APP_NOTM_DAYS * 86400}
-    for d_, v in rows.items():
-        n_ = sum(1 for k_ in APP_NOTM_KEYS if isinstance((v.get("r") or {}).get(k_), int))
-        if n_ >= APP_NOTM_MIN: bad[d_] = n_
+    rows = app_notm_rows(a, now)
+    bad = {d_: n_ for d_, (_, n_) in rows.items() if n_ >= APP_NOTM_MIN}
     return bad, len(rows), not a.get("notm_off") and not (len(rows) >= 10 and len(bad) * 2 > len(rows))
 
 def app_notm_devs(now=None):
@@ -1448,7 +1463,15 @@ def app_x_report(dev, pr, ver=None, why=None):
     why="dl" (1.47.49+): birikip durka maglumat geçmedi (ping bar, ýükleme ýok) — «ms bar, hiç zat açylmaýar» serwer."""
     if not isinstance(pr, dict): return
     if dev in app_notm_devs():   # 13.12.2026: Türkmen internetinde däl telefon (daşary ýurt / başga VPN açyk) — ölçegi hasaba alynmaýar (/natest)
-        C_ = RUN.setdefault("notm_n", {}); C_[dev] = C_.get(dev, 0) + len(pr); return
+        C_ = RUN.setdefault("notm_n", {}); C_[dev] = C_.get(dev, 0) + len(pr)
+        if why in (None, "", "chk"):   # /natest: haýsy kodlara «ms» diýdi (hasaba alynmadyk) — gipotezany barlamak üçin
+            now_ = time.time(); X_ = RUN.setdefault("cm_x", {})
+            for hp, ms in list(pr.items())[:400]:
+                try:
+                    if int(ms) > 0: X_.setdefault(str(hp)[:80], {})[str(dev)[:12]] = (int(ms), now_)
+                except Exception: pass
+            if len(X_) > 1500: RUN["cm_x"] = {h_: e for h_, e in X_.items() if any(now_ - v[1] < APP_CM_WIN for v in e.values())}
+        return
     fok_ = app_fail_ok(ver)   # 1.47.31–1.47.35 işleýän serweri hem n/a görkezýärdi — olaryň n/a-sy hiç ýerde hasaba alynmaýar
     if why in (None, "", "chk"):   # 1.47.81: ortaça ms (ähli telefonlar) — «dl» / «dns» (birikip durka) ping däl
         try: app_cm_add(dev, pr, fok_)
@@ -5810,6 +5833,11 @@ async def app_on_msg(app, fid, o):
                 rc[dev] = {"t": int(time.time()), "op": str(o.get("op") or "?")[:24], "net": str(o.get("net") or "?")[:8], "vpn": bool(o.get("vpn")), "r": clean_}
                 if len(rc) > 600:
                     for d_ in sorted(rc, key=lambda x: rc[x].get("t", 0))[:len(rc) - 600]: rc.pop(d_, None)
+                rn = a__.setdefault("reach_n", {}); now_ = int(time.time())   # 13.12.2026: n/a kodlar — ähli telefonlaryň gysga ýazgysy (app_notm_rows)
+                rn[dev] = [now_, app_notm_n(clean_)]
+                if len(rn) > APP_REACH_N_MAX:
+                    for d_ in [d_ for d_, v in rn.items() if now_ - int(v[0]) > APP_NOTM_DAYS * 86400]: rn.pop(d_, None)
+                    for d_ in sorted(rn, key=lambda x: rn[x][0])[:max(0, len(rn) - APP_REACH_N_MAX)]: rn.pop(d_, None)
             app_mut(f_)
     elif k == "lvof":   # 1.30.2: başga ulanyjylaryň derejesi (Global chatda / profilde nyşan üçin)
         ds_ = [str(x_) for x_ in (o.get("d") or []) if DEV_RE.match(str(x_))][:60]
@@ -9909,11 +9937,14 @@ async def cmd_olcum(u: Update, c: ContextTypes.DEFAULT_TYPE):
     if not L and not CS:
         await c.bot.send_message(u.effective_user.id, "Bot açylandan bäri ölçeg habary gelmedi (1.47.78+ gerek, 10 minutda bir).", parse_mode="HTML"); return
     def sec(v): return f"{float(v) / 1000:.0f} sn" if v else "—"
-    out = ["📶 <b>Ölçeg wagt çyzgysy</b> (soňky 10)\n<i>topar: sany · Pinger ms / n/a / jogapsyz · ilkinji ms · Pinger gutardy · gaýtadan +ms · gutardy</i>"]
+    try: a_ = app_cfg(load_db_ro()); nb_ = app_notm_scan(a_)[0]; nr_ = app_notm_rows(a_)   # 13.12.2026: 🌍 TM dışı (ölçümü sayılmıyor) · ❔ erişim testi kaydı yok
+    except Exception: nb_, nr_ = {}, {}
+    def cls(d_): return " 🌍" if d_ in nb_ else ("" if d_ in nr_ else " ❔")
+    out = ["📶 <b>Ölçeg wagt çyzgysy</b> (soňky 10)\n<i>topar: sany · Pinger ms / n/a / jogapsyz · ilkinji ms · Pinger gutardy · gaýtadan +ms · gutardy · 🌍 TM dışı (sayılmıyor) · ❔ erişim testi kaydı yok</i>"]
     for r in reversed(L):
         ts, dev, ver, pr, g, late, t, e = r
         seq_ = (" · yzly-yzyna, ilki " + ("Premium" if pr else "Free")) if _vk(str(ver)) >= _vk("1.47.80") else " · bir wagtda"   # 1.47.80
-        s_ = [f"{datetime.datetime.fromtimestamp(ts):%H:%M} <code>{esc(dev)}</code> v{esc(ver)} {'👑' if pr else ''} jemi {sec(t)}{seq_}" + (f" · soň gelen {late}" if late else "")]
+        s_ = [f"{datetime.datetime.fromtimestamp(ts):%H:%M} <code>{esc(dev)}</code>{cls(dev)} v{esc(ver)} {'👑' if pr else ''} jemi {sec(t)}{seq_}" + (f" · soň gelen {late}" if late else "")]
         for i, a in enumerate(g or []):
             if not a or not a[0]: continue
             nm = "Premium+PUBG" if i == 0 else "Free"
@@ -9946,7 +9977,7 @@ async def cmd_donma(u: Update, c: ContextTypes.DEFAULT_TYPE):
 
 async def cmd_natest(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """13.12.2026: /natest — n/a kodlaryň sebäbi: Türkmen internetinde däl telefonlar (ölçegi hasaba alynmaýar), sanawdaky kodlaryň soňky
-    20 minutdaky netijesi (operatorlar boýunça). /natest kapat | ac — goragy öçür / aç."""
+    20 minutdaky netijesi (operatorlar boýunça), köpüsi n/a kodlara kimiň «ms» diýýändigi. /natest kapat | ac — goragy öçür / aç."""
     uid = u.effective_user.id
     if not is_fo(uid): return
     arg = ((c.args or [""])[0] or "").lower()
@@ -9955,40 +9986,47 @@ async def cmd_natest(u: Update, c: ContextTypes.DEFAULT_TYPE):
         app_mut(lambda a_: a_.__setitem__("notm_off", True) if off_ else a_.pop("notm_off", None)); RUN.pop("notm", None)
         audit(uid, f"natest {'kapat' if off_ else 'ac'}")
     a = app_cfg(load_db_ro()); now = time.time()
-    bad, nrow, on = app_notm_scan(a, now)
-    devs_ = a.get("devs") or {}; rc_ = a.get("reach") or {}; nn_ = RUN.get("notm_n") or {}
+    bad, nrow, on = app_notm_scan(a, now); rows = app_notm_rows(a, now)
+    devs_ = a.get("devs") or {}; rc_ = a.get("reach") or {}; nn_ = RUN.get("notm_n") or {}; own_ = set(app_founder_devs(a))
+    def cls(d_): return "🌍" if d_ in bad else ("✅TM" if d_ in rows else "❔")   # 🌍 TM dışı · ✅TM TM interneti · ❔ erişim testi kaydı yok
+    def who(d_): return f"{app_ref_code(d_)}{' 👑' if d_ in own_ else ''} {cls(d_)} v{esc((devs_.get(d_) or {}).get('ver') or '?')} {esc(((rc_.get(d_) or {}).get('op') or '?')[:12])}"
     if a.get("notm_off"): st_ = "❌ <b>kapalı</b> (açmak: /natest ac)"
     elif not on: st_ = f"⚠️ <b>kendiliğinden kapalı</b> — testi gönderenlerin yarısından fazlası TM dışı görünüyor ({len(bad)}/{nrow}); TM'de engeller değişmiş olabilir"
-    else: st_ = "✅ <b>açık</b> — bu telefonların ölçümü sayılmıyor (kapatmak: /natest kapat)"
-    out = ["🩺 <b>n/a teşhisi</b>",
-           f"📡 Son {APP_NOTM_DAYS} günde erişim testi gönderen: <b>{nrow}</b> telefon · TM interneti dışında (yurt dışı / başka VPN açık): <b>{len(bad)}</b>",
+    else: st_ = "✅ <b>açık</b> — 🌍 telefonların ölçümü sayılmıyor (kapatmak: /natest kapat)"
+    out = ["🩺 <b>n/a teşhisi</b> <i>(🌍 TM dışı / başka VPN · ✅TM TM interneti · ❔ erişim testi kaydı yok · 👑 sen)</i>",
+           f"📡 Son {APP_NOTM_DAYS} günde erişim testi gönderen: <b>{nrow}</b> telefon · 🌍 TM interneti dışında (yurt dışı / başka VPN açık): <b>{len(bad)}</b>",
            f"🛡 Koruma: {st_}"]
     if bad:
-        rows_ = []
-        for d_, n_ in sorted(bad.items(), key=lambda kv: -nn_.get(kv[0], 0))[:25]:
-            r_ = rc_.get(d_) or {}
-            rows_.append(f"{app_ref_code(d_)} · v{esc((devs_.get(d_) or {}).get('ver') or '?')} · {esc(r_.get('op') or '?')} {esc(r_.get('net') or '')} · "
-                         f"{n_}/{len(APP_NOTM_KEYS)} kapalı site açık · {nn_.get(d_, 0)} ölçüm sayılmadı")
-        out.append("<blockquote expandable>" + "\n".join(rows_) + "</blockquote>")
+        out.append("<blockquote expandable>" + "\n".join(f"{who(d_)} · {n_}/{len(APP_NOTM_KEYS)} kapalı site açık · {nn_.get(d_, 0)} ölçüm sayılmadı"
+                                                        for d_, n_ in sorted(bad.items(), key=lambda kv: -nn_.get(kv[0], 0))[:25]) + "</blockquote>")
     fl_ = RUN.get("fin_lists")
-    if fl_:
-        fr_, bo_, ch_ = fl_; hm_ = a.get("hp_ms") or {}; frs_ = set(fr_)
-        hid_ = [h for h in ch_ if h not in frs_]
-        out.append(f"📋 Şu an liste: Free <b>{len(fr_)}</b> kod · Premium'da kanal kodu <b>{len(bo_)}</b> · listeden gizlenen kanal kodu <b>{len(hid_)}</b> "
-                   f"(10 dk n/a: {sum(1 for h in hid_ if app_dead10(hm_.get(h) or [], now))})")
-        cm_ = RUN.get("cm") or {}; ok_n = na_n = no_n = 0; per = {}
-        lst_ = list(dict.fromkeys(list(fr_) + list(bo_) + list(RUN.get("prem_hps") or [])))
-        for h in lst_:
-            e = {d_: v for d_, v in dict(cm_.get(h) or {}).items() if now - v[1] < APP_CM_WIN}
-            ok = sum(1 for v in e.values() if v[0] > 0)
-            if not e: no_n += 1
-            elif ok >= len(e) - ok: ok_n += 1
-            else: na_n += 1
-            for d_, v in e.items():
-                p_ = per.setdefault(str((rc_.get(d_) or {}).get("op") or "?")[:14], [0, 0]); p_[0 if v[0] > 0 else 1] += 1
-        out.append(f"📊 Son 20 dk (sayılan ölçümler), listedeki {len(lst_)} kod: ms veren <b>{ok_n}</b> · çoğunda n/a <b>{na_n}</b> · ölçülmemiş <b>{no_n}</b>")
-        if per: out.append("📶 Operatöre göre (ms / n/a): " + " · ".join(f"{esc(k)} {v[0]}/{v[1]}" for k, v in sorted(per.items(), key=lambda kv: -sum(kv[1]))[:6]))
-    else: out.append("📋 Liste henüz kurulmadı (bot yeni açıldı) — 1–2 dk sonra tekrar yaz.")
+    if not fl_:
+        out.append("📋 Liste henüz kurulmadı (bot yeni açıldı) — 1–2 dk sonra tekrar yaz.")
+        await c.bot.send_message(uid, html_cut("\n".join(out)), parse_mode="HTML"); return
+    fr_, bo_, ch_ = fl_; hm_ = a.get("hp_ms") or {}; frs_ = set(fr_); src_ = RUN.get("hp_src") or {}
+    hid_ = [h for h in ch_ if h not in frs_]
+    out.append(f"📋 Şu an liste: Free <b>{len(fr_)}</b> kod · Premium'da kanal kodu <b>{len(bo_)}</b> · listeden gizlenen kanal kodu <b>{len(hid_)}</b> "
+               f"(10 dk n/a: {sum(1 for h in hid_ if app_dead10(hm_.get(h) or [], now))})")
+    cm_ = RUN.get("cm") or {}; cx_ = RUN.get("cm_x") or {}; ok_n = no_n = 0; per = {}; nal = []
+    lst_ = list(dict.fromkeys(list(fr_) + list(bo_) + list(RUN.get("prem_hps") or [])))
+    for h in lst_:
+        e = {d_: v for d_, v in dict(cm_.get(h) or {}).items() if now - v[1] < APP_CM_WIN}
+        x = [d_ for d_, v in dict(cx_.get(h) or {}).items() if now - v[1] < APP_CM_WIN]
+        ok = [d_ for d_, v in e.items() if v[0] > 0]
+        for d_, v in e.items():
+            p_ = per.setdefault(str((rc_.get(d_) or {}).get("op") or "?")[:14], [0, 0]); p_[0 if v[0] > 0 else 1] += 1
+        if not e: no_n += 1
+        elif len(ok) >= len(e) - len(ok): ok_n += 1
+        else: nal.append((h, ok, len(e) - len(ok), x))
+    out.append(f"📊 Son 20 dk (sayılan ölçümler), listedeki {len(lst_)} kod: ms veren <b>{ok_n}</b> · çoğunda n/a <b>{len(nal)}</b> · ölçülmemiş <b>{no_n}</b>")
+    if per: out.append("📶 Operatöre göre (ms / n/a): " + " · ".join(f"{esc(k)} {v[0]}/{v[1]}" for k, v in sorted(per.items(), key=lambda kv: -sum(kv[1]))[:6]))
+    if nal:
+        out.append(f"🔍 Çoğunda n/a olan {len(nal)} koddan: sayılan bir telefonda ms veren <b>{sum(1 for z in nal if z[1])}</b> · "
+                   f"sadece 🌍 telefonlarda ms (sayılmadı) <b>{sum(1 for z in nal if not z[1] and z[3])}</b> · hiç ms yok <b>{sum(1 for z in nal if not z[1] and not z[3])}</b>")
+        out.append("<blockquote expandable>" + "\n".join(
+            f"<code>{esc(h)}</code> {esc(src_.get(h, ''))} · ms {len(ok)} / n/a {na}" + (f" · 🌍 ms {len(x)}" if x else "")
+            + (" — ms: " + "; ".join(who(d_) for d_ in ok[:3]) if ok else "")
+            for h, ok, na, x in sorted(nal, key=lambda z: (-len(z[1]), -len(z[3])))[:12]) + "</blockquote>")
     await c.bot.send_message(uid, html_cut("\n".join(out)), parse_mode="HTML")
 
 async def cmd_chathiz(u: Update, c: ContextTypes.DEFAULT_TYPE):

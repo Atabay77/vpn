@@ -31,20 +31,30 @@ APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler
   Düzeltme: `app_ch_ms_ok` artık `app_dead10`'u da sayar (en az 2 telefon n/a + 10 dk hiçbir yerde çalışmadı + son rapor n/a) — diğer Free
   kodlarda 1.47.36'dan beri olan kural. Kod silinmez (xcodes'ta kalır), telefonlar denemeye devam eder (`hunt_probe_docs` acil listesi),
   çalışırsa listeye geri döner. Tek telefonun n/a'sı yetmez (günlük 99'daki sorun geri gelmesin).
-- **Neden 2:** uygulama kendini sadece KENDİ VPN'inden hariç tutuyor; telefonda başka VPN (Happ…) açıkken veya kullanıcı yurt dışındayken
+- **Neden 2 (varsayım — kodla uyumlu ama veriyle henüz kanıtlanmadı; `/natest` gösterecek):** uygulama kendini sadece KENDİ VPN'inden hariç tutuyor; telefonda başka VPN (Happ…) açıkken veya kullanıcı yurt dışındayken
   ölçüm o yoldan gidiyor → TM'de engelli kod da «ms» görünüyor. Böyle tek bir rapor `hp_ms`'i sıfırlıyor (n/a listesi silinir, «son çalıştı»
   yenilenir), kod awy kodunu «TM'de onaylandı» sayıyor ve ortalama ms'e giriyordu → engelli kod listede kalıyordu. Düzeltme: telefonun günlük
   erişim testinde (reach, 1.37) TM'de kapalı 18 siteden (`APP_NOTM_KEYS`: telegram, github, jsdelivr, cloudflare, vk, drive/docs, web.app,
   appspot, firebaseio…) en az 5'i açılıyorsa o telefon «TM interneti dışında» sayılır ve ping raporu hiç sayılmaz (`app_notm_devs`,
   `app_x_report` başı; kod awy + ortalama ms de bu yoldan). Güvenlik: son 3 günde test gönderenlerin yarısından fazlası böyle çıkarsa
   (TM'de engeller değişmiş olabilir) koruma kendiliğinden kapanır; elle `/natest kapat` | `ac`.
-- Yeni komut `/natest` (CMD_HELP'te): TM dışı telefonlar (TM-kod, sürüm, operatör, açılan kapalı site sayısı, sayılmayan ölçüm),
-  koruma durumu, şu anki liste (Free / Premium'daki kanal kodu / gizlenen kanal kodu), listedeki kodların son 20 dk sonucu ve operatöre göre ms / n/a.
+- Yeni komut `/natest` (CMD_HELP'te): TM dışı telefonlar (TM-kod, sürüm, operatör, açılan kapalı site sayısı, sayılmayan ölçüm; 👑 = sahibin telefonu),
+  koruma durumu, şu anki liste (Free / Premium'daki kanal kodu / gizlenen kanal kodu), listedeki kodların son 20 dk sonucu, operatöre göre ms / n/a
+  ve **çoğunda n/a olan kodlara kimin ms dediği** (sayılan telefon: ✅TM / ❔ test kaydı yok; sayılmayan 🌍 telefonların ms'i ayrıca `RUN["cm_x"]`'te).
+  Varsayımı bu ayırır: n/a kodlara ms diyenler 🌍 ise koruma doğru yerde; ✅TM / ❔ ise kod bazı TM telefonlarında gerçekten çalışıyor
+  (o zaman sorun «tek ms bütün n/a'yı siliyor» kuralı — sonraki adım) ya da test kaydı olmayan telefonlar (APK bayrağı gerekir).
+- `/olcum` satırlarına sınıf eklendi (🌍 TM dışı · ❔ test kaydı yok) — Premium/Free ms dağılımı hangi telefonlardan, görülsün.
+- Erişim testi deposu (`reach`) sadece en yeni 600 telefonu tutuyor; günlük testle 3 günde daha fazlası gelirse çoğu telefon kayıtsız kalırdı →
+  her telefonun kısa kaydı ayrıca `reach_n` = {telefon: [zaman, açılan kapalı site sayısı]} (en çok 5000, 3 günden eskisi silinir).
 - `APP_AI_RULES` «Serwerleriň köpüsi n/a» sorusuna: başka VPN açıksa ms o VPN üzerinden ölçülür, kapatıp programı yeniden açın.
 - Test (sahte veritabanı, `scratchpad/tm/t_natest.py`): 29/29 — TM / yurt dışı ayrımı, güvenlik eşiği (7/12 kapanır, 5/12 açık), eski test
   sayılmaz, dead10'lu kanal kodu Free+Premium'dan çıkar / tek telefon n/a'sı ve 5 dk yetmez, yurt dışı raporu hp_ms / ortalama / kod awy'yi
-  değiştirmez, TM telefonu ms verince kod geri gelir, kanal kodu silinmez, `/natest` + kapat/ac. `tools/test_gchat_bot.py` 36/3 (öncekiyle aynı),
-  Mergen testi 14/14.
+  değiştirmez, TM telefonu ms verince kod geri gelir, kanal kodu silinmez, `/natest` + kapat/ac; ek 6: reach_n kaydı, 600 dışı telefon yine
+  sınıflanır, yeni temiz kayıt eskiyi ezer, 🌍 ms'i ayrı tutulur ve `/natest`'te «sadece 🌍 telefonlarda ms» görünür, `/olcum` işaretleri → 35/35.
+  `tools/test_gchat_bot.py` 36/3 (öncekiyle aynı), Mergen testi 14/14.
+- Beklenti (kullanıcıya söylendi): kanal kodu ancak ≥2 telefon n/a + 10 dk hiçbir sayılan telefonda ms yoksa gizlenir; Premium sekmesi kısalır,
+  Premium aboneliğinin (Drive) kodları hiç filtrelenmez (n/a olan Drive kodu kalır). Bot yeniden başlayınca ortalama ms boş, `hp_ms` 10–30 dk'da
+  oturur → ~30 dk sonra bakılmalı. Yüklemeden ÖNCE `/olcum` ve `/reach` (bellekteki veri yeniden başlatmada silinir).
 - Açık: uygulamanın kendisi de başka VPN açıkken ölçüm göndermemeli (sonraki APK önerisi; eski sürümler için bot koruması yeterli).
 
 **105. Kullanıcı bilinmeyen chat sözlerini açıkladı → filtre + Mergen sözlüğü**

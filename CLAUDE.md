@@ -95,8 +95,9 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
   1.47.78+: telefon ölçüm zaman çizelgesini bota gönderir — önce botta `/olcum` çıktısına bak (Premium / Free ayrı, Xray hataları).
 
 - **n/a kodlar (13.12.2026, README günlüğü 106):** kanal kodları da 10 dk kuralına tabi (`app_ch_ms_ok` içinde `app_dead10`) — «son 3 saatte ms»
-  tek başına yetmez, engelli kod 3 saat listede kalıyordu. TM dışı telefonların (reach testinde TM'de kapalı sitelerden ≥5'i açık: yurt dışı / başka VPN)
-  ping raporu sayılmaz (`app_notm_devs`) — tek sahte «ms» bütün n/a kanıtını siliyordu. Geri alma; teşhis `/natest`, gerekirse `/natest kapat`.
+  tek başına yetmez, engelli kod 3 saat listede kalıyordu (koddan kanıtlı — geri alma). Ek koruma (VARSAYIM, veriyle doğrulanacak): TM dışı
+  telefonların (reach testinde TM'de kapalı sitelerden ≥5'i açık: yurt dışı / başka VPN) ping raporu sayılmaz (`app_notm_devs`, `reach_n`).
+  Karar `/natest` çıktısına göre: n/a kodlara ms diyenler 🌍 değilse korumayı değil başka nedeni ara; şüphede `/natest kapat`.
 - **Global chat küfür susturması seviyeli (13.12.2026, kullanıcı isteği):** hafif 2 sa, normal 6 sa, anneye/aileye 24 sa (`gm_bad_level`). Tek süreye geri indirme.
   `amyňa/amyna` kelime sınırlı — sınırı kaldırma (adamyna, egzamina yanlış susturuluyordu). Hafif hakaret (samsyk, esek, haywan) susturulmaz.
 - **Mergen'in yazı tarzı** fiji chatinden (`GAI_STYLE_TG`); chat dışa aktarımı depoya KONMAZ. Ad/foto botta `/mergen` (bazada `gai_nm` / `gai_ph`) — koda sabit yazma, `gai_name()/gai_logo()` kullan.
