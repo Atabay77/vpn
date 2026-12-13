@@ -19,6 +19,11 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**112. Kural: VPN sadece TM kullanıcıları için (13.12 akşam)**
+- Kullanıcı: «Yurt dışındakiler ilgilendirmiyor, sadece Türkmenistan'daki kullanıcılar için bu VPN». Kontrol: zaten öyle — 1.48.4 telefonu
+  Telegram + GitHub doğrudan açılıyorsa (`Reach.outside`) ölçmüyor ve raporu `nt` ile işaretliyor, bot bunu saymıyor; eski sürümlerde
+  bot reach testinden yurt dışı telefonları ayıklıyor (`app_notm_devs`). Kod değişmedi; kural CLAUDE.md'ye kalıcı yazıldı.
+
 **111. VPN kodları / n/a: kod avı hunisi, büyük kaynaklar, /kodtest, APK 1.48.4 + Mergen süzgeçleri + chat kuralları sabiti (13.12 akşam)**
 - Kullanıcı: «VPN'leri düzeltmedin… daha geniş tarama, daha fazla kod bul, ms kontrolünü düzelt, en baştan kendi bildiğin gibi; Termux'tan
   da kontrol edelim» (1 aydan uzun süren sorun). Tasarım bana bırakıldı.
