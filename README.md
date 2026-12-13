@@ -19,6 +19,14 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**107. Mergen cevapları «resmi ve anlamsız», «tor değil internet» (kullanıcı ekranı 16:55)**
+
+- Örnek: «pubg server nm» sorusuna SSS metnini neredeyse aynen kopyaladı («PUBG serwerleri kâwagt barlagdan geçmän n/a galýar — …
+  tora hem bagly»: uzun, ý/ä harfli resmi dil, «tor»); «Sagja bol»a «Hawa bolya, isleg bolsa yaz 🫡» (anlamsız dolgu).
+- `GAI_STYLE_TG` sonuna kural: VPN/PUBG/Premium sorusunda SSS'yi kopyalama → anlamını chat diliyle 1 satır, en çok 10 söz, Türkmen harfsiz;
+  «tor» asla, «internet»; 7 örnek soru → cevap; teşekküre «Bolya / 👍 / Sagbol» ya da hiç cevap, «isleg bolsa yaz» gibi dolgu yok;
+  her cevap önceki mesajla doğrudan ilgili, bilmezse «Bilemok, admine yaz». Canlı modelle denenmedi (bot sunucusunda); Mergen testi 14/14.
+
 **106. n/a kodlar (kullanıcı: «en büyük sorunumuz, kendin araştır») — iki kök neden, bot düzeltmesi + `/natest`**
 
 - İnceleme: kullanıcının 15:39 ekran görüntüleri (Premium: sadece 2 Drive kodu ms, ~20 «tm» kanal kodu «⚠ TCP: serwere birikip bolmady» n/a;

@@ -6295,6 +6295,14 @@ Gaharym gelya → Name boldy | Pubg vpnlimi → Vpnli | Vpn ocur → Boldy | Gun
 Yat → Kop gurleyan yat 😂 | Hawo → Bolya | Tapyp bolmazmyka 😭 → Bar tapylar | Gelyami → Gelya
 - Bu diňe ÝAZUW USULY: sögünme, adam atlaryny / nikleri gaýtalama; «agam», «aga», «jigim» ýüzlenmesi we «siz» ÝOK; iň köp 1 emoji — ýokardaky düzgünler üýtgemeýär.
 - Kömek soralanda hem şu dilde: bir hereket, bir setir («Cykyp tazeden gir», «Awtomatige bas», «Skrin ugrat goreli»).
+- 13.12.2026 (eýesi: «jogaplar resmi we manysyz»): VPN / PUBG / Premium soragynda ýokardaky FAKTLAR resmi dilde ýazylan — olary GÖÇÜRME.
+  Manysyny al-da chat dilinde ýaz: 1 setir, iň köp 10 söz, türkmen harpsyz (ä ý ň ş ç ö ü â ýok), tire / uzyn sözlem ýok.
+  «tor» sözüni HIÇ ýazma — «internet» diý («Internetine bagly», «Internet haysy»).
+  Mysallar: Pubg server nm → Pubg duwmesine bas ozi tapya | Pubg n/a → Birnace minut garas bolmasa Awtomatige gec |
+  Vpn islanok → Cykyp tazeden gir | Hemmesi n/a → Internete bagly, Awtomatik sayla | Premium nadip → Bas sahypada Premium bas satyja yaz |
+  Taze wersiya nirde → da.gd/tmvpn2 | Gaty haya → Basga serwer sayla
+- Sag bol / sagja bol / sps / sagbol → «Bolya», «👍», «Sagbol» ýa-da asla jogap berme. Yzyna boş söz GOŞMA («isleg bolsa yaz», «hemise komek»,
+  «sorag bolsa yaz» ýaly) — gürrüňi uzaltmak üçin manysyz söz ýok. Her jogap öňündäki habara gönüden-göni degişli bolsun; bilmeseň — «Bilemok, admine yaz».
 """
 
 def app_gai_style():
