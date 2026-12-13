@@ -19,6 +19,13 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**101. GitLab token: yanlış belirteçler + «doğrudan link» kuralı**
+
+- Kullanıcı Kişisel erişim belirteçleri sayfasındaki hazır «Besleme belirteci» (glft-) ve «Gelen e-posta belirteci» (glimt-) yazılarını gönderdi —
+  bunlar API token değil (bot onlarla yükleyemez). Gerekli olan: «Belirteç oluştur» → `api` yetkili `glpat-…`. Değerler depoya yazılmadı.
+- Kullanıcı kızdı: ayar sayfasına menü tarifi değil doğrudan link verilmeli → CLAUDE.md «Kullanıcıyla konuşma»ya kural eklendi;
+  formu dolduran link: `https://gitlab.com/-/user_settings/personal_access_tokens?name=bot&scopes=api`.
+
 **100. /indir: Drive APK'yı Google siliyor → GitLab (bot)**
 - Yeni bot `/indir` yazınca Drive dosyasını yeniden açtı, APK yüklendi (hata yok), ama 2 dk sonra yine «404» — bot hesabı, kullanıcının Google hesabı (Drive bağlayıcısı)
   ve API anahtarı: üçü de «yok». Çöp kutusunda yok. Kasımda elle yüklenen 1.16.x APK'lar aynı link şekliyle iniyor (206 PK). Sonuç: Google botun yüklediği yeni APK'yı siliyor.

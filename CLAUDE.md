@@ -6,6 +6,7 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
 
 ## Kullanıcıyla konuşma (13.12.2026 — kullanıcı: «unutmayacağın şekilde kaydet»)
 - **Her zaman Türkçe** ve kısa yaz (kullanıcı İngilizce bilmiyor; bir kez İngilizce cevap verdim, kızdı).
+- **Ayar sayfasına HER ZAMAN doğrudan link ver** (13.12.2026, kullanıcı kızdı: «direk linki varsa neden beni uğraştırıyorsun»): menüde «şuraya git, şuna bas» tarif etme; mümkünse formu dolduran link (ör. GitLab token: `https://gitlab.com/-/user_settings/personal_access_tokens?name=bot&scopes=api`).
 - **Kullanıcı «yayınla» demeden `/taze` önerme / yazdırma** («daha bir sürü hata var»). Önce hataları düzelt; yayın kararı kullanıcının.
 - Kullanıcı «ön VPS olmadan» dedi: çözümlerde kullanıcıya ön VPS'te iş yaptırma (bot sunucudan sunucuya alabilir).
 - Sitenin VPN'siz indirme linki: `/indir` → ayrı Drive dosyası `dl_site` + ayrı anahtar `dl_key` (Drive API kısıtlı, botta kayıtlı; anahtar depoya yazılmaz).
