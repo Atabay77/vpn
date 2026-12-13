@@ -19,6 +19,13 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**90. da.gd/tmvpn2 VPN'siz açılsın + oradan VPN'siz indirme**
+- Kullanıcı: «da.gd/tmvpn2'yi VPN'siz görsün ve oradan VPN'siz indirsin». Kontrol (buradan): `da.gd/tmvpn2` → 302 → `sites.google.com/view/turkmen-vpn/ana-sayfa`;
+  sayfadaki tek düğme «⬇️ Saýta gir / Ýükle» → `http://46.226.167.208` (apk_srv indirme sayfası — depoda/devir.md'de yazılı değildi; buradan 200).
+  da.gd ve sites.google.com TM'de açık (24.11 + 13.12 testleri) → sayfa VPN'siz görünür; sorun düğmenin hosting IP'sine gitmesi (TM'de hosting IP'leri RST).
+- Çözüm: düğmeyi `/indir` linkine (googleapis Drive) çevirmek. Google Sites'ın API'si yok → düğmeyi kullanıcı kendisi düzenler (adımlar verildi).
+  Kullanıcıya Termux testi verildi: da.gd, 46.226.167.208 ve googleapis linki (ilk 2 bayt «PK»).
+
 **89. Şarkı sesi %50 + VPN'siz APK indirme Google Drive'dan (www.googleapis.com) — APK 1.48.1**
 - Kullanıcı: «şarkı sesini %50 yapalım» → `Mus.kt` `setVolume(0.3f)` → `0.5f` (önce %30'du); APP_AI_RULES «pes sesde (30%)» → «orta sesde (50%)».
 - Kullanıcı: «site ve indirmeyi de VPN'siz bir siteye bağlayabilir miyiz, yeni VPS almak istemiyorum, Google APIs'ten yapılabilir mi?»

@@ -99,7 +99,8 @@ cd $S/apkwt && git rm -q *.apk && cp /home/user/vpn/android/app/build/outputs/ap
   `upd_final` varken bot VPS'teki yeni APK'yı kendiliğinden yaymaz (`app_upd_link_check`) — yayın sadece `/taze` ile.
   **13.12.2026 (1.48.1 bot):** ön VPS TM'de kapalı → `/taze` APK'yı ön VPS'ten indirip Google Drive havuz dosyasına da yükler (`app_publish("all")`,
   `#tvuall: sürüm fid`); uygulamalar `www.googleapis.com/drive/v3/files/<fid>?alt=media&key=<programın anahtarı>` üzerinden VPN'siz indirir (TM'de açık,
-  Range/206 çalışır). Site düğmesi: `/indir` (ayrı, sadece Drive API'ye kısıtlı anahtar `dl_key` — `/indir key AIza…`; programın anahtarı sitede görünmez).
+  Range/206 çalışır). İndirme sayfası `da.gd/tmvpn2` → sites.google.com/view/turkmen-vpn (düğme 13.12'de `http://46.226.167.208` = apk_srv sayfası).
+  Site düğmesi: `/indir` (ayrı, sadece Drive API'ye kısıtlı anahtar `dl_key` — `/indir key AIza…`; programın anahtarı sitede görünmez).
 
 ## 4. Kod haritası
 - `android/app/src/main/assets/ui/main.dc.html` + `app.js`: bütün ekranlar (WebView). Şablon kayıp, doğrudan bu dosyalar düzenlenir.
