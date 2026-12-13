@@ -19,6 +19,19 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**100. /indir: Drive APK'yı Google siliyor → GitLab (bot)**
+- Yeni bot `/indir` yazınca Drive dosyasını yeniden açtı, APK yüklendi (hata yok), ama 2 dk sonra yine «404» — bot hesabı, kullanıcının Google hesabı (Drive bağlayıcısı)
+  ve API anahtarı: üçü de «yok». Çöp kutusunda yok. Kasımda elle yüklenen 1.16.x APK'lar aynı link şekliyle iniyor (206 PK). Sonuç: Google botun yüklediği yeni APK'yı siliyor.
+  Uygulamaların Drive'daki güncelleme dosyası (`#tvuall`) da aynı yolla gidiyor olabilir; `#tvul` GitHub (TM'de kapalı) → TM'deki telefonlar güncelleyemiyor olabilir.
+- Kullanıcı: «her seferinde elle yükleyemem» → GitLab (TM testinde açık). Kullanıcı grup + proje açtı, Genel yaptı; Termux (VPN kapalı) `…/-/raw/main/README.md` → `200 0`.
+- Bot: `gl_api`, `gl_put` (commits API, base64, sonra HEAD `X-Gitlab-Size` ile boyut kontrolü — forumda büyük dosya sessiz yazılmıyor denmişti),
+  `gl_links` (site: `/-/raw/main/TurkmenVPN.apk`; uygulama: `/-/raw/<commit>/…` — yarım indirme başka sürümle karışmaz), `/indir gitlab <token> <link>`
+  (token mesajı silinir, proje Genel değilse reddedilir), `indir_gitlab` (yayındaki sürüm yoksa koyar, linki VPS'ten Range 0-1 «PK» ile dener, depo boyutu MB / 10240).
+  `/taze`: GitLab ayarlıysa Drive'a hiç koymaz. GitLab varken `#tvu<abi>` (Drive) yazılmaz — uygulama aynı sürümde Drive'ı seçiyordu.
+- Test (scratchpad `t_gl.py`, sahte GitLab): 13/0; `t_gone` 11/0, `test_gchat_bot` 39/0, `t_indir` 10/0, `t_site` 8/0, `t_site403` 10/0, `t_tazegh` 6/0.
+- Açık: gerçek 30 MB yüklemeyi kullanıcı token verince bot deneyecek (GitLab tek dosya sınırı ~300 MB). Depo her sürümde ~30 MB büyür (ücretsiz 10 GB ≈ 300 sürüm).
+- Meýilnama fotoğrafları: kullanıcı «boş ver, durdur» dedi — indirici durduruldu (Wikimedia/Openverse çok sınırlıyordu).
+
 **99. /indir 404, Mergen rugsat, Premium/Free kod kuralı, şapka, hikâye videosu 1 dk — APK 1.48.2 (yayın YOK, sadece `apk` dalı)**
 - `/indir` ekranı: Drive «404» — site dosyası (`dl_site`) Drive'da artık yok (bot hesabı + Drive bağlayıcısı + anahtar: üçü de 404; çöp kutusunda / Gmail'de Google bildirimi yok, sebep bilinmiyor).
   Bot: `site_apk_gone` — dosya kesin 404 ise `dl_site` silinir, yeni dosya açılıp yayındaki APK tekrar konur (link DEĞİŞİR, kullanıcıya söylenir). VPS'ten kontrolde Google «Sorry» sayfası =

@@ -10,6 +10,10 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
 - Kullanıcı «ön VPS olmadan» dedi: çözümlerde kullanıcıya ön VPS'te iş yaptırma (bot sunucudan sunucuya alabilir).
 - Sitenin VPN'siz indirme linki: `/indir` → ayrı Drive dosyası `dl_site` + ayrı anahtar `dl_key` (Drive API kısıtlı, botta kayıtlı; anahtar depoya yazılmaz).
   13.12 durumu: dosya 1.47.93 kondu ama kontrol HTTP 403 — sebep `/indir` çıktısında (Google'ın metni + Drive izinleri). Çözülmeden linki siteye koydurma.
+  **13.12 akşam: Drive bırakıldı → GitLab.** Botun Drive'a yüklediği APK 2 dakikada «404» oluyor (Google siliyor; sahibi de göremiyor;
+  elle yüklenen eski 1.16 APK'lar duruyor). gitlab.com TM'de VPN'siz AÇIK (Termux: raw → 200). Proje: gitlab.com/atabayllc-group/AtabayLLC-project
+  (Genel). Bot: `/indir gitlab <token> <proje linki>` (token sadece botta) → `/taze` ve `/indir` APK'yı GitLab'a koyar; site linki
+  `…/-/raw/main/TurkmenVPN.apk` (sabit), uygulamalar `#tvul` = `…/-/raw/<commit>/TurkmenVPN.apk` (Drive `#tvuall` GitLab varken yazılmaz). Drive'a geri dönme.
 
 ## Çalışma günlüğü (6 Aralık 2026 isteği)
 - Her oturumda yapılan HER ŞEY (küçük / gereksiz görünse bile: inceleme, bulgu, değişiklik, commit, açık soru) `README.md` → «Çalışma günlüğü»

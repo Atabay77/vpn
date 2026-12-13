@@ -1009,7 +1009,7 @@ def app_meta(cfg):
     # Täze wersiýa «Habarlar»-da yglan edilýär (VPN-e birigip saýtdan ýüklemek). /tazelenme ac — yglan etmek.
     if not cfg.get("upd_hold", True):
         for abi, u in sorted((cfg.get("upd") or {}).items()):
-            if u.get("fid") and u.get("ver"): out.append(f"#tvu{abi}: {u['ver']} {u['fid']}")
+            if u.get("fid") and u.get("ver") and not (cfg.get("gl") or {}).get("sha"): out.append(f"#tvu{abi}: {u['ver']} {u['fid']}")   # 13.12.2026: GitLab bar — Drive däl (Google APK-ny pozýar; programma deň wersiýada Drive-y saýlaýar)
         ul_ = cfg.get("upd_link") or {}
         if ul_.get("ver") and ul_.get("url"): out.append(f"#tvul: {ul_['ver']} {app_ul_url(ul_)}")   # 1.44.3: göni salgy (köne programmalar okamaýar)
     out.append(f"#tvsite: {app_site(cfg)}")
@@ -9930,7 +9930,7 @@ CMD_HELP = {
     "tazelenme": "Zorunlu güncelleme aç / durdur · <code>/tazelenme site</code> / <code>program</code> — yeni sürüm nereden insin",
     "sayt": "İndirme sitesi (sabit da.gd/tmvpn2 — bildirimde hep bu link)",
     "vpsip": "Yeni sürümün indirildiği VPS IP'si",
-    "indir": "VPN'siz APK indirme linki (Google Drive / googleapis — TM'de açık) — site düğmesi için; <code>/indir key AIza…</code> ayrı anahtar",
+    "indir": "VPN'siz APK indirme linki (GitLab — TM'de açık) — site düğmesi için; ilk kurulum: <code>/indir gitlab &lt;token&gt; &lt;proje linki&gt;</code>",
     "kopri": "VPN'siz köprüler (srv.us…) — /kopri ekle|sil URL; biri bloklanırsa telefon diğerine geçer",
     "minver": "En düşük sürüm — eski sürümler çalışmasın",
     "koruma": "Modlanmış (değiştirilmiş) uygulamalara karşı koruma",
@@ -10209,12 +10209,16 @@ async def cmd_taze(u: Update, c: ContextTypes.DEFAULT_TYPE):
         try:   # 13.12.2026: ön VPS TM'de kapalı — APK Google Drive'a da konur, uygulamalar www.googleapis.com'dan (TM'de açık) VPN'siz indirir (#tvuall)
             data_ = await asyncio.to_thread(apk_bytes, url_ if sha_ else app_ul_url({"url": url_, "fn": fn_, "ver": v_}))   # sürümlü dosya (sabit link arada değişmesin)
             if sha_ and hashlib.sha256(data_).hexdigest() != sha_: raise RuntimeError("SHA-256 tutmuyor (GitHub'daki SHA256.txt ile)")
-            fid_ = await asyncio.to_thread(app_publish, "all", v_, data_)   # içinde app_sync
-            try: await asyncio.to_thread(site_apk_put, v_, data_)   # sitäniň faýly hem (salgy şol bir)
-            except Exception as e: log.info("taze site: %s", e)
-            ok_ = "✅ Uygulamalara gönderildi"; drv_ = f"\n☁️ Drive'a yüklendi ({len(data_) // 1048576} MB) — uygulamalar VPN'siz indirir. Site linki: <code>/indir</code>"
+            if (app_cfg(load_db()).get("gl") or {}).get("tok"):   # 13.12.2026: GitLab — programmalar we saýt şondan (Drive-a goýulmaýar: Google pozýar)
+                await asyncio.to_thread(gl_put, v_, data_); await asyncio.to_thread(app_sync, True)
+                ok_ = "✅ Uygulamalara gönderildi"; drv_ = f"\n🦊 GitLab'a yüklendi ({len(data_) // 1048576} MB) — uygulamalar ve site VPN'siz indirir. Kontrol: <code>/indir</code>"
+            else:
+                fid_ = await asyncio.to_thread(app_publish, "all", v_, data_)   # içinde app_sync
+                try: await asyncio.to_thread(site_apk_put, v_, data_)   # sitäniň faýly hem (salgy şol bir)
+                except Exception as e: log.info("taze site: %s", e)
+                ok_ = "✅ Uygulamalara gönderildi"; drv_ = f"\n☁️ Drive'a yüklendi ({len(data_) // 1048576} MB) — uygulamalar VPN'siz indirir. Site linki: <code>/indir</code>"
         except Exception as e:
-            log.info("taze drive: %s", e); drv_ = f"\n⚠️ Drive'a yüklenemedi: {esc(str(e)[:150])} — uygulamalar VPN'siz indiremez, tekrar <code>/taze</code> yaz"
+            log.info("taze drive: %s", e); drv_ = f"\n⚠️ {'GitLab' if (app_cfg(load_db()).get('gl') or {}).get('tok') else 'Drive'}'a yüklenemedi: {esc(str(e)[:150])} — uygulamalar VPN'siz indiremez, tekrar <code>/taze</code> yaz"
             try: await asyncio.to_thread(app_sync, True); ok_ = "✅ Uygulamalara gönderildi"
             except Exception as e2: log.info("taze sync: %s", e2); ok_ = f"⚠️ Gönderilemedi: {esc(str(e2)[:120])}"
         try: await c.bot.send_message(uid, f"{ok_} ({int(time.time() - t0_)} sn). Telefonlar birkaç dakika içinde görür.{drv_}", parse_mode="HTML")
@@ -10449,8 +10453,49 @@ async def cmd_kopri(u: Update, c: ContextTypes.DEFAULT_TYPE):
     except Exception as e: log.info("kopri sync: %s", e)
     await c.bot.send_message(uid, f"✅ Köpri bellendi: <code>{esc(url_)}</code>\nTelefonlar 5–10 minudyň içinde geçýär. Köpri 3 minut jogap bermese telefonlar işleýän goşmaça köprä geçýär (/kopri — sanaw).", parse_mode="HTML")
 
+GL_FILE = "TurkmenVPN.apk"   # 13.12.2026: GitLab — Google bot ýükleýän APK-ny Drive-dan pozýar (404); gitlab.com TM-de VPN-siz açyk (Termux synagy 200)
+
+def gl_api(cfg, path, data=None, method=None, timeout=60):
+    """GitLab API (gitlab.com/api/v4) — açar diňe botuň bazasynda (gl.tok), depoda däl."""
+    g_ = cfg.get("gl") or {}
+    rq_ = urllib.request.Request("https://gitlab.com/api/v4" + path, data=json.dumps(data).encode() if data is not None else None, method=method,
+                                 headers={"PRIVATE-TOKEN": g_.get("tok") or "", "Content-Type": "application/json", "User-Agent": "subbot"})
+    with urllib.request.urlopen(rq_, timeout=timeout) as r_: return json.loads(r_.read() or b"null")
+
+def gl_links(cfg):
+    """(sitäniň sabit salgysy — hemişe iň täze, programmanyň salgysy — şol commit: ýarym ýükleme başga wersiýa bilen garylmaz)."""
+    g_ = cfg.get("gl") or {}
+    if not (g_.get("web") and g_.get("br")): return "", ""
+    return f"{g_['web']}/-/raw/{g_['br']}/{GL_FILE}", (f"{g_['web']}/-/raw/{g_['sha']}/{GL_FILE}" if g_.get("sha") else "")
+
+def gl_put(ver, data):
+    """APK GitLab-a (bir commit). Dönüş: commit sha. Soňra programmalar (#tvul) we saýt şondan ýükleýär."""
+    cfg = app_cfg(load_db()); g_ = cfg.get("gl") or {}
+    if not g_.get("tok"): raise RuntimeError("GitLab ayarlı değil (/indir gitlab …)")
+    pid_ = g_["pid"]
+    try: gl_api(cfg, f"/projects/{pid_}/repository/files/{urllib.parse.quote(GL_FILE, safe='')}?ref={urllib.parse.quote(g_['br'])}"); act_ = "update"
+    except urllib.error.HTTPError as e:
+        if e.code != 404: raise
+        act_ = "create"
+    r_ = gl_api(cfg, f"/projects/{pid_}/repository/commits", {"branch": g_["br"], "commit_message": f"TurkmenVPN {ver}",
+                "actions": [{"action": act_, "file_path": GL_FILE, "content": base64.b64encode(data).decode(), "encoding": "base64"}]}, "POST", 900)
+    sha_ = r_.get("id")
+    if not sha_: raise RuntimeError(f"GitLab cevabı: {str(r_)[:150]}")
+    rq_ = urllib.request.Request(f"https://gitlab.com/api/v4/projects/{pid_}/repository/files/{urllib.parse.quote(GL_FILE, safe='')}?ref={sha_}",
+                                 method="HEAD", headers={"PRIVATE-TOKEN": g_["tok"], "User-Agent": "subbot"})
+    with urllib.request.urlopen(rq_, timeout=60) as h_: n_ = int(h_.headers.get("X-Gitlab-Size") or -1)   # forumda: uly faýl ýalňyşsyz «ýazylmaýar» — ululyk barlanýar
+    if n_ != len(data): raise RuntimeError(f"GitLab'daki dosya {n_} bayt, olması gereken {len(data)}")
+    def f(x):
+        x.setdefault("gl", {}).update({"ver": ver, "sha": sha_, "ts": int(time.time()), "size": len(data)})
+        ul_ = x.get("upd_link") or {}
+        if ul_.get("ver") == ver:   # şu wersiýa ýaýradylan — programmalar indi GitLab-dan (Drive / GitHub TM-de ýok)
+            x["upd_link"] = dict(ul_, url=f"{x['gl']['web']}/-/raw/{sha_}/{GL_FILE}", fn="")
+    app_mut(f); RUN["app_dirty"] = True
+    return sha_
+
 def app_dl_link(cfg):
-    """13.12.2026: sitedeki VPN'siz indirme linki — Drive'daki APK (www.googleapis.com, TM'de açık) + sitede görünen AYRI API anahtarı (dl_key)."""
+    """13.12.2026: sitedeki VPN'siz indirme linki — GitLab bar bolsa şol (Drive-daky APK-ny Google pozýar), ýogsa Drive (www.googleapis.com) + AYRI API anahtarı (dl_key)."""
+    if (cfg.get("gl") or {}).get("ver"): return gl_links(cfg)[0]
     fid_ = (cfg.get("dl_site") or {}).get("fid"); k_ = cfg.get("dl_key")   # sitäniň aýratyn faýly (upd-dan däl: onda köne 1.28.1 bardy) — salgy hemişe şol
     return f"https://www.googleapis.com/drive/v3/files/{fid_}?alt=media&key={k_}" if fid_ and k_ else ""
 
@@ -10485,6 +10530,37 @@ def site_apk_pub(cfg):
     ul_ = cfg.get("upd_link") or {}
     return (ul_.get("ver"), app_ul_url(ul_)) if ver_ok(ul_.get("ver")) and ul_.get("url") else (None, None)
 
+async def indir_gitlab(u, c, uid, cfg):
+    """/indir (GitLab bar): ýaýradylan wersiýa GitLab-da ýok / köne bolsa goýýar, soň sitäniň salgysyny barlaýar (VPS-den Range 0-1 → «PK»)."""
+    g_ = cfg.get("gl") or {}; pv_, pu_ = site_apk_pub(cfg)
+    if pv_ and (not g_.get("ver") or _vk(g_["ver"]) < _vk(pv_)):
+        await c.bot.send_message(uid, f"⏳ GitLab'daki APK güncel değil ({esc(str(g_.get('ver') or 'yok'))}) — şu an yayında olan <b>{esc(pv_)}</b> GitLab'a konuyor (yeni yayın DEĞİL, ~30 MB). Bitince link gelir.", parse_mode="HTML")
+        async def bg_():
+            try: d_ = await asyncio.to_thread(apk_bytes, pu_); await asyncio.to_thread(gl_put, pv_, d_); await asyncio.to_thread(app_sync, True)
+            except Exception as e:
+                log.info("indir gitlab: %s", e)
+                try: await c.bot.send_message(uid, f"❌ GitLab'a konamadı: {esc(str(e)[:200])}", parse_mode="HTML")
+                except Exception: pass
+                return
+            await indir_gitlab(u, c, uid, app_cfg(load_db()))
+        asyncio.create_task(bg_()); return
+    l_, la_ = gl_links(cfg)
+    if not l_:
+        await c.bot.send_message(uid, "❌ GitLab'da APK yok ve yayında sürüm bulunamadı.", parse_mode="HTML"); return
+    def chk_():
+        try:
+            with urllib.request.urlopen(urllib.request.Request(l_, headers={"Range": "bytes=0-1", "User-Agent": "Mozilla/5.0"}), timeout=30) as r_: return r_.status, r_.read(2)
+        except urllib.error.HTTPError as e: return e.code, b""
+        except Exception as e: return 0, str(e)[:120].encode()
+    st_, b_ = await asyncio.to_thread(chk_); ok_ = st_ in (200, 206) and b_ == b"PK"
+    try:
+        pj_ = await asyncio.to_thread(gl_api, cfg, "/projects/%s?statistics=true" % g_["pid"])
+        mb_ = f" · depo {int((pj_.get('statistics') or {}).get('repository_size') or 0) // 1048576} MB / 10240"
+    except Exception: mb_ = ""
+    await c.bot.send_message(uid, f"{'✅' if ok_ else '❌'} GitLab'daki APK: <b>{esc(str(g_.get('ver') or '—'))}</b> (kontrol: HTTP {st_}{mb_})\n"
+        f"VPN'siz indirme linki (sitedeki «Ýükle» düğmesine koy — her /taze'de aynı link, içerik yenilenir):\n<code>{esc(l_)}</code>\n"
+        f"<i>Uygulamalar da güncellemeyi buradan (GitLab) alıyor.</i>", parse_mode="HTML")
+
 async def cmd_indir(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """13.12.2026: /indir — sitedeki VPN'siz APK linki (Google Drive); /indir key AIza… — sadece bu link için ayrı API anahtarı."""
     if not is_fo(u.effective_user.id): return
@@ -10494,7 +10570,25 @@ async def cmd_indir(u: Update, c: ContextTypes.DEFAULT_TYPE):
         if not re.fullmatch(r"AIza[\w\-]{30,}", k_):
             await c.bot.send_message(uid, "❌ Anahtar AIza… ile başlamalı."); return
         app_mut(lambda x: x.__setitem__("dl_key", k_))
+    if a_ and a_[0].lower() == "gitlab":   # 13.12.2026: /indir gitlab <açar> <taslama salgysy> — APK GitLab-da (Drive-daky APK-ny Google pozýar)
+        try: await c.bot.delete_message(uid, u.effective_message.message_id)   # açar söhbetde galmasyn
+        except Exception: pass
+        if len(a_) < 3:
+            await c.bot.send_message(uid, "Kullanım: <code>/indir gitlab &lt;token&gt; https://gitlab.com/grup/proje</code>", parse_mode="HTML"); return
+        tok_, path_ = a_[1].strip(), re.sub(r"^https?://gitlab\.com/", "", a_[2].strip()).split("/-/")[0].strip("/")
+        try: pj_ = await asyncio.to_thread(gl_api, {"gl": {"tok": tok_}}, f"/projects/{urllib.parse.quote(path_, safe='')}")
+        except urllib.error.HTTPError as e:
+            await c.bot.send_message(uid, f"❌ GitLab: HTTP {e.code} — " + ("token yanlış / süresi dolmuş" if e.code == 401 else "proje bulunamadı (linki kontrol et)" if e.code == 404 else "hata"), parse_mode="HTML"); return
+        except Exception as e:
+            await c.bot.send_message(uid, f"❌ GitLab'a bağlanılamadı: {esc(str(e)[:120])}", parse_mode="HTML"); return
+        if pj_.get("visibility") != "public":
+            await c.bot.send_message(uid, "❌ Proje herkese açık (Genel / Public) değil — site linki açılmaz. Ayarlar → Genel → Görünürlük → Genel.", parse_mode="HTML"); return
+        app_mut(lambda x: x.__setitem__("gl", {"tok": tok_, "pid": pj_["id"], "web": pj_["web_url"], "br": pj_.get("default_branch") or "main"}))
+        await c.bot.send_message(uid, f"✅ GitLab ayarlandı: <code>{esc(pj_['web_url'])}</code> (token mesajını sildim). Şimdi yayındaki APK oraya konuyor…", parse_mode="HTML")
+        c.args = []; a_ = []
     cfg = app_cfg(load_db()); u_ = cfg.get("dl_site") or {}
+    if (cfg.get("gl") or {}).get("tok"):   # 13.12.2026: GitLab — Drive ýoly ulanylmaýar
+        await indir_gitlab(u, c, uid, cfg); return
     if not cfg.get("dl_key"):
         await c.bot.send_message(uid, f"☁️ Drive'daki APK: <b>{esc(str(u_.get('ver') or '—'))}</b>\nSite linki için AYRI bir API anahtarı lazım (programın anahtarı sitede görünmesin):\n"
             "console.cloud.google.com (VPN ile) → aynı proje → APIs &amp; Services → Credentials → Create credentials → API key → "
