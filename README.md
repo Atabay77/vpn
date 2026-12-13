@@ -19,6 +19,11 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**93. Yayın acelesi yok (kullanıcı: «daha ben yayınla demedim… bir sürü hata var»)**
+- Kullanıcıya `/taze` yazdırmaya çalışmışım; kullanıcı daha yayın istemiyor. Kural: kullanıcı «yayınla» demeden `/taze` önerme.
+- `/indir` linki yayın olmadan da çalışsın: `app_dl_link` `upd.all` yoksa şu an yayındaki en yeni Drive dosyasını verir (eski düğme gibi). Test: 3 durum + `t_indir` 10/0, `t_tazegh` 6/0.
+- Google Cloud'da «Credentials» yeri soruldu (☰ → API'ler ve Hizmetler → Kimlik bilgileri).
+
 **92. `/taze` ön VPS'siz (kullanıcı: «ön VPS olmadan yapmanın yolunu bul demiştim»)**
 - Önceki cevapta yine «1.48.1'i ön VPS'e koy» demiştim — yanlış, kullanıcı ön VPS'siz istemişti.
 - `/taze` artık APK'yı GitHub `apk` dalından alır: `SHA256.txt` → sürüm + dosya adı (`gh_apk`), APK'yı indirir, SHA-256 tutmazsa Drive'a koymaz,

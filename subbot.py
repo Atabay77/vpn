@@ -10434,7 +10434,8 @@ async def cmd_kopri(u: Update, c: ContextTypes.DEFAULT_TYPE):
 
 def app_dl_link(cfg):
     """13.12.2026: sitedeki VPN'siz indirme linki — Drive'daki APK (www.googleapis.com, TM'de açık) + sitede görünen AYRI API anahtarı (dl_key)."""
-    fid_ = ((cfg.get("upd") or {}).get("all") or {}).get("fid"); k_ = cfg.get("dl_key")
+    up_ = cfg.get("upd") or {}; k_ = cfg.get("dl_key")   # «all» ýok bolsa (/taze edilmedik) — häzir ýaýradylan iň täze faýl
+    fid_ = (up_.get("all") or max(up_.values(), key=lambda x: [int(p) if p.isdigit() else 0 for p in str(x.get("ver", "0")).split(".")], default={})).get("fid")
     return f"https://www.googleapis.com/drive/v3/files/{fid_}?alt=media&key={k_}" if fid_ and k_ else ""
 
 async def cmd_indir(u: Update, c: ContextTypes.DEFAULT_TYPE):
