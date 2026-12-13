@@ -5181,7 +5181,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - 1.47.75: dost kody ýazylanda «Barlanýar…» asylyp galmaýar — 45 sekuntda jogap gelmese «Jogap gelmedi» çykýar: interneti barlap täzeden basyň (kod bir gezek kabul edilýär, gaýtadan basmak zyýansyz; dosta baýrak bir gezek).
 - «🎁 Synap gör» / satyjy beren Premium (6.12.2026): indi derrew açylýar (birnäçe sekunt). «⏳ …» uzak dursa — internet haýal: biraz garaşyň ýa-da programmany ýapyp açyň.
 - Global chatdaky admin Mergen-e hususy habar ýazyp bolýar (profili → «✉️ Ýaz»); habary admin okap jogap berýär.
-- Global chatyň düzgünleri (13.12.2026): chatyň ýokarsyndaky 📌 berkidilen habarda — «Chat düzgünleri» (basaňda doly ýazgy açylýar). Gadagan: sögünç, 18+, TM-kodlar, VPN kody / linki, telefon / ID, VPN ýa-da kod satmak, spam we linkler. Biri düzgün sorasa — şol berkidilen habary okamagy maslahat ber.
+- Global chatyň düzgünleri (13.12.2026): chatyň ýokarsyndaky 📌 berkidilen habarda — «Chat düzgünleri». Gadagan: sögünç, ahlaksyz sözler, TM-kodlar, VPN kody / linki, telefon / ID, VPN ýa-da kod satmak, spam we linkler. Biri düzgün sorasa — şol berkidilen habary okamagy maslahat ber.
 - Serwer barlagy (13.12.2026): täze kodlar has köp çeşmeden gözlenýär we telefonlaryň özünde barlanýar (VPN açyk wagty hem 10 minutdan); TM-de işlemeýän kod sanawdan has çalt aýrylýar. Sanawdaky ms — ilki öz telefonyňyzyň ölçegi; öz ölçegiňiz ýok bolsa beýleki ulanyjylaryň ortaça ms-i. Sanawda n/a köp bolsa: biraz garaşyň ýa-da «Awtomatik» saýlaň.
 - VPN-siz hem işleýär (13.12.2026): Global chat, suratlar, profil suratlary, hususy habarlar we admin paneli indi VPN ýapyk bolsa-da işleýär (täze ýol arkaly). Işlemese: programmany doly ýapyp açyň, 5–10 minut garaşyň; ýene işlemese VPN-e birigip synap görüň.
 - Öz habaryňyzyň gutusy Global chatda indi has aýdyň görünýär (garaňky-ýaşyl; öň ak we görünmeýärdi). VPN-siz ýol bloklansa programma özi başga ýola geçýär (ulanyjy hiç zat etmeli däl).
@@ -6543,23 +6543,33 @@ GAI_KIMBAR = re.compile(r"(?i)\b(?:kim|kimler|adam|hi[cç]\s*kim(?:se)?|kimse|bi
                         r"\bonla[yý]n\w*|\bonline\b|кто\s*(?:тут|здесь|есть|онлайн)|есть\s*кто|\bkimse\s*(?:var|yok)\b|\bvarm[ıi]s[ıi]n")
 GAI_MENBAR = re.compile(r"(?i)^\W*(?:men|mn)\s+(?:bar|ba|[sş]u\s*[yý]erde|bu\s*[yý]erde|[sş]u\s*ta[yý]da)\b[\s,.!:;—–-]*|^\W*я\s+(?:тут|здесь|на\s+месте)\b[\s,.!:;—–-]*")
 GAI_FILL = {"dos", "dost", "do", "bro", "brat", "jan", "ha", "haa", "hä", "da"}
+GAI_MENBAR_IN = re.compile(r"(?i)[\s,.;!–—-]*\b(?:men|mn)\s+(?:bar|[sş]u\s*[yý]erde|bu\s*[yý]erde|[sş]u\s*ta[yý]da)\b(?!\s*m[yi])")
 def gai_menbar(q, t):
-    """«Men bar» diňe «kim bar / adam barmy» soragyna (eýesi: «Aloo» → «Men bar, dinleyän» bolmaly däl). Galany galýar, boş bolsa — «How dos»."""
-    m_ = GAI_MENBAR.search(t or "")
-    if not m_ or GAI_KIMBAR.search(str(q or "")): return t
-    rest = t[m_.end():].strip()
-    if not [w_ for w_ in re.findall(r"\w+", GAI_EMO.sub("", rest).lower()) if w_ not in GAI_FILL]:
-        return "Слушаю" if (gai_is_ru(q) or re.match(r"^\W*я\s", t)) else "How dos"
+    """«Men bar» diňe «kim bar / adam barmy» soragyna (eýesi: «Aloo» → «Men bar, dinleyän» bolmaly däl). Galany galýar, boş bolsa — «How dos».
+    Sözlemiň ortasynda / ahyrynda hem («Ha dos, men bar» → «Ha dos»)."""
+    t = str(t or "")
+    if GAI_KIMBAR.search(str(q or "")): return t
+    fb_ = "Слушаю" if (gai_is_ru(q) or re.match(r"^\W*я\s", t)) else "How dos"
+    m_ = GAI_MENBAR.search(t)
+    if m_:
+        rest = GAI_MENBAR_IN.sub("", t[m_.end():]).strip(" ,.;!–—-")
+        if not [w_ for w_ in re.findall(r"\w+", GAI_EMO.sub("", rest).lower()) if w_ not in GAI_FILL]: return fb_   # «Men bar dos» → «How dos»
+    elif GAI_MENBAR_IN.search(t):
+        rest = GAI_MENBAR_IN.sub("", t).strip(" ,.;!–—-")
+        if not re.search(r"\w", GAI_EMO.sub("", rest)): return fb_
+    else: return t
     return rest[:1].upper() + rest[1:]
 
-GAI_LOC_CL = re.compile(r"(?i)a[sş]ga?bat|a[sş]h?gabat|ашхабад|parahat|парахат|[yý]a(?:s|ş|sh)a[yý]a|etrap|doglup|ulald|mikro|\bmkr")
+GAI_LOC_PL = re.compile(r"(?i)a[sş]ga?bat|a[sş]h?gabat|ашхабад|parahat|парахат|etrap|mikro|\bmkr")   # ýer ady
+GAI_LOC_LV = re.compile(r"(?i)[yý]a(?:s|ş|sh)a[yý]a|doglup|ulald|живу|вырос")   # «ýaşaýaryn», «doglup ulaldym» — men hakda bolsa aýrylýar
+GAI_LOC_YOU = re.compile(r"(?i)\?|\b(?:sen|sn|siz|senki|seni|ты|вы)\b")   # yzky sorag («sen nirde ýaşaýaň») galýar
 def gai_loc(t):
     """Ýeri sorasalar — diňe «Asgabat, Parahat 7» (eýesi: «ýaşaýaryn, etrapça ýaly sözler gerek däl»)."""
     if not re.search(r"(?i)parahat|парахат", t or ""): return t
     out, done = [], False
     for p_ in re.split(r"\s*[,.;!\n]+\s*", t.strip()):
         if not p_: continue
-        if GAI_LOC_CL.search(p_):
+        if GAI_LOC_PL.search(p_) or (GAI_LOC_LV.search(p_) and not GAI_LOC_YOU.search(p_)):
             if not done: out.append("Ашхабад, Парахат 7" if re.search(r"[а-яё]", t, re.I) else "Asgabat, Parahat 7"); done = True
             continue
         out.append(p_)
@@ -7040,12 +7050,13 @@ def gm_say(nick, key, h_=None):
     return random.choice(GM_SAY_T).format(n=n_, r=GM_SAY[key], h=h_) if key in GM_SAY else random.choice(GM_SAY_X).format(n=n_, h=h_)
 
 # 13.12.2026 (eýesi: «global chatde berkidilen habarda chatde yasak olan kurallari yaz»): düzgünler Mergeniň habary bolup ýazylýar we berkidilýär.
-# Global chatda setir arasy görünmeýär (.gb — pre-line ýok) — şonuň üçin bir abzas, « · » bilen.
-GCHAT_RULES = ("📜 Global chatyň düzgünleri — gadagan: 🤬 sögünç we kemsitmek · 🔞 18+ we 31 / 69 degişmeleri · 🔑 TM-kodlary (çagyryş kody) · "
+# Global chatda setir arasy görünmeýär (.gb — pre-line ýok) — şonuň üçin bir abzas, « · » bilen. «18+» / «31 / 69» ýazylmaýar (ulanyjy gaýtalasa
+# ses öçürilýär); berkidilen ýazgy özbaşdak (programma diňe soňky 400 habary saklaýar — düzgün habary gidensoň basmak işlemeýär).
+GCHAT_RULES = ("📜 Global chatyň düzgünleri — gadagan: 🤬 sögünç we kemsitmek · 🔞 ahlaksyz sözler we degişmeler · 🔑 TM-kodlary (çagyryş kody) · "
                "🌐 VPN kody / linki (vless, happ…) · 📞 telefon belgisi, ID · 💰 VPN / kod satmak, «liçka ýaz» · 🔁 spam we başga linkler. "
-               "Bozsaň habaryň goýulmaýar; sögünç, 18+, kod, ID, satuw üçin ses hem öçürilýär: 2 sagat (sögünç 2–6 sagat, ejä-maşgala degse 24 sagat). "
+               "Bozsaň habaryň goýulmaýar; sögünç, ahlaksyz söz, kod, ID, satuw üçin ses hem öçürilýär: 2 sagat (sögünç 2–6 sagat, ejä-maşgala degse 24 sagat). "
                "👑 Premium diňe baş sahypadaky «👑 Premium» → satyjy; chatda satyn alma — aldaw bolup biler.")
-GCHAT_RULES_PIN = "Gadagan: sögünç, 18+, TM-kod, VPN kod / link, telefon / ID, satuw, spam. Doly düzgün — basyp oka"
+GCHAT_RULES_PIN = "Gadagan: sögünç, ahlaksyz söz, TM-kod, VPN kod/link, telefon/ID, satuw, spam — ses öçürilýär"
 def app_rules_pin(a, text=None):
     """Düzgünleri Global chata (Mergen) ýazýar we berkidýär (gpin → #tvpin). Dönüş: habaryň belgisi ýa-da ""."""
     gid = app_gai_post(a, text or GCHAT_RULES, {})

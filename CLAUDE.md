@@ -110,8 +110,8 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
   ölü sayılmaz. 1.48.4 Probe: TCP elek → Pinger + kontrol kodları (`pm`), ölçülemeyen kod raporlanmaz; kendi ms kalabalık ms'inin önünde.
 - **Mergen kesin süzgeçleri (13.12.2026 akşam):** `gai_fix` — «Men bar» sadece kim-bar sorusuna; konum «Asgabat, Parahat 7»; düşündim / ok / bolya /
   sag bol → 👍 tepki (`app_gai_react`). Sadece prompt'a geri bırakma (model kuralı tutmuyor). Raytingde Mergen 4. sırada, sadece görüntü (ödül yok).
-  Chat kuralları sabit mesajı `/kurallar` (`gpin`); Global chat balonunda satır sonu görünmez — tek paragraf yaz.
-
+  Chat kuralları sabit mesajı `/kurallar` (`gpin`); Global chat balonunda satır sonu görünmez — tek paragraf yaz; bant kendi başına okunmalı
+  (uygulama son 400 mesajı tutar); kurallarda «18+» yazma (yazan susturulur).
 ## Türkmenistan'da VPN'siz açılan siteler
 - Liste ve test yöntemi: `docs/tm_acik_siteler.md` (kullanıcının telefonundan test). Dosya / site / sunucu seçerken önce ona bak.
 - **13.12.2026 (kullanıcı: «aklında tut»):** baza 23.95.197.251 ve ön VPS 45.92.160.234 TM'de TAMAMEN kapalı (her port RST). 181 adreslik test

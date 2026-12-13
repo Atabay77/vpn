@@ -51,16 +51,20 @@ APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler
   - Fiji analizi (527 bin mesaj, 180 bin yanıt çifti): adıyla çağrılınca «how / hov / ha / he / men / name»; «düşündim / ok / bolya /
     sag bol» mesajlarının ~%70'ine yanıt yok, %11'ine tepki (❤ 🗿 👍); yanıtların medyanı 2 kelime, %90'ı ≤5; «nireli» → «ag / asgabat».
   - Kesin süzgeç `gai_fix` (prompt tek başına yetmedi): «Men bar» sadece «kim bar / adam barmy / … barmy» sorusuna, yoksa kalan kısım ya
-    da «How dos»; konum «Asgabat, Parahat 7» (ýaşaýaryn / etrapça / doglup atılır); «düşündim / ok / bolya / sag bol / +» → metin yerine
+    da «How dos» (cümle ortası / sonu da: «Ha dos, men bar» → «Ha dos»); konum «Asgabat, Parahat 7» (ýaşaýaryn / etrapça / doglup atılır,
+    «sen nirde ýaşaýaň?» gibi karşı soru kalır); «düşündim / ok / bolya / sag bol / +» → metin yerine
     👍 TEPKİ (`app_gai_react`, uygulamanın `re` / `e` biçimi); sadece emoji cevaplar da tepki olur. `GAI_ID`, `GAI_STYLE_TG`,
     DIŇE EMOJI kuralı güncellendi, fiji sayıları prompt'a eklendi.
   - «Iň köp çagyranlar» sıralamasında Mergen 4. sırada (sayısı 3.'yle eşit). Sıralama ödül vermiyor (haftalık yarış 1.31'de kaldırılmıştı;
     ödüller her davet / seviye için ayrı) — gerçek 10 kişi listede kalır, madalyalar gerçek kişilerde.
-- Global chat sabit mesajı: kurallar Mergen'in mesajı olarak yazılıp `gpin` ile sabitlenir (sabit yoksa bot bir kez kendisi yapar;
-  `/kurallar`, `/kurallar kaldir`, `/kurallar <metin>`). Bant: «📌 Chat düzgünleri — Gadagan: sögünç, 18+, TM-kod, VPN kod / link,
-  telefon / ID, satuw, spam. Doly düzgün — basyp oka». Chat balonlarında satır sonu görünmediği için kurallar tek paragraf « · » ile.
+- Global chat sabit mesajı: kurallar Mergen'in mesajı olarak yazılıp `gpin` ile sabitlenir (sabit yoksa bot yeniden başlayınca bir kez
+  kendisi yapar; `/kurallar`, `/kurallar kaldir`, `/kurallar <metin>`). Bant: «📌 Chat düzgünleri — Gadagan: sögünç, ahlaksyz söz, TM-kod,
+  VPN kod/link, telefon/ID, satuw, spam — ses öçürilýär». Bant kendi başına okunur: uygulama sadece son 400 mesajı tutuyor, kurallar mesajı
+  gidince banda basmak işe yaramaz. «18+» / «31 / 69» yazılmadı (kullanıcı tekrar yazarsa susturuluyor). Chat balonlarında satır sonu
+  görünmediği için kurallar tek paragraf « · » ile. Bant artık Premium ipucu yerine kuralları gösteriyor (Premium tam mesajda).
 - `APP_AI_RULES`: chat kuralları sabiti + sunucu kontrolü (önce kendi ms) maddeleri (sürüm numarasız).
-- Testler (scratchpad): t_mergen 57/57, t_hunt2 22/22, t_kodtest 6/6, t_natest 39 ✅.
+- Testler (scratchpad): t_mergen 66/66 (süzgeçler, tepki, rayting, sabit + #tvpin, gözetim AI mesajını silmiyor), t_hunt2 22/22,
+  t_kodtest 6/6, t_natest 39 ✅. Süzgeçler sahte model cevaplarıyla denendi; telefonda Mergen tepkisi henüz görülmedi.
 
 **110. 14–18.12 terbiýeçilik meýilnamaları (VPN dışı; isim/birlik bilgisi Drive gizli klasörde)**
 - Kullanıcının ekran görüntüsündeki raspisanie (9 çäre): her çäre ayrı docx (9 dosya) + 2 ynsanperwerlik dersine proýektor PNG'leri,
