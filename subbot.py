@@ -968,7 +968,7 @@ def app_meta(cfg):
     if tu_: out.append("#tvtu: " + ",".join(tu_[-1500:]))
     if RUN.get("app_on"): out.append(f"#tvon: {int(RUN['app_on'])}")
     if (cfg.get("gpin") or {}).get("id"):   # 1.46.4: Global chatda berkidilen habar
-        g_ = cfg["gpin"]; out.append("#tvpin: " + base64.urlsafe_b64encode(json.dumps({"id": g_["id"], "n": g_.get("n", ""), "t": g_.get("t", ""), **({"pi": g_["pi"]} if g_.get("pi") else {})}, ensure_ascii=False).encode()).decode().rstrip("="))   # 14.12.2026: pi — 1.48.5+ basylanda suraty açýar
+        g_ = cfg["gpin"]; out.append("#tvpin: " + base64.urlsafe_b64encode(json.dumps({"id": g_["id"], "n": g_.get("n", ""), "t": g_.get("t", ""), **({"pi": g_["pi"]} if g_.get("pi") else {}), **({"f": g_["f"]} if g_.get("f") else {})}, ensure_ascii=False).encode()).decode().rstrip("="))   # 14.12.2026: pi — 1.48.5+ basylanda suraty açýar
     out.append(f"#tvsess: {app_sess(cfg)}")
     if cfg.get("fs_fast"): out.append("#tvfast: 1")
     if cfg.get("fcm_app"): out.append(f"#tvfcm: {cfg['fcm_app']}")
@@ -4565,24 +4565,53 @@ def app_key_devs(v):
     """Açara baglanan telefonlar (köne ýazgylarda diňe «dev»)."""
     return list(v.get("devs") or ([v["dev"]] if v.get("dev") else []))
 
+def app_prem_left(x, dev, now=None):
+    """14.12.2026: telefonyň Premium-ynyň galan wagty (sek): 0 — Premium ýok, -1 — çäksiz."""
+    now = now or time.time(); left = 0
+    for v in (x.get("keys") or {}).values():
+        if dev in app_key_devs(v) and app_key_prem(v):
+            e_ = int(v.get("exp") or 0)
+            if e_ == 0: return -1
+            if e_ > now: left = max(left, int(e_ - now))
+    return left
+
 def app_key_make(days, dev, by, n=1):
-    """days=0 — möhletsiz; n — näçe telefon ulanyp biler."""
+    """days=0 — möhletsiz; n — näçe telefon ulanyp biler.
+    14.12.2026: telefonyň Premium-y bar bolsa täze adaty açar Premium gutarýança «durýar» (möhletine Premium-yň galan wagty goşulýar)."""
     k = app_key_new(); exp = int(time.time() + days * 86400) if days else 0
     rec = {"exp": exp, "ts": int(time.time()), "by": by, "dev": dev}
     if int(n) > 1: rec.update({"n": int(n), "devs": [dev] if dev else []})
-    app_mut(lambda a: a.setdefault("keys", {}).__setitem__(k, rec))
-    return k, exp
+    def f(a):
+        if dev and exp and int(n) == 1:
+            pl_ = app_prem_left(a, dev)
+            if pl_ > 0: rec["exp"] = int(rec["exp"] + pl_); rec["pz"] = pl_
+        a.setdefault("keys", {})[k] = rec
+    app_mut(f)
+    return k, rec["exp"]
+
+def app_key_pause(x, dev, secs, now=None):
+    """14.12.2026 (eýesi: «Premium alandan soň açar ulanmak gadagan — Premium wagtyny açar bilen uzaldýarlar; açyk açary bar bolsa durýar,
+    Premium gutarandan soň dowam edýär»): telefonyň Premium däl, möhletli açarlary Premium wagty (secs) goşulyp «saklanýar» —
+    Premium gutaranda galan wagty öňküsi ýaly. Programma (1.48.6+) şol açary Premium wagtynda saklaýar we soň özi gaýtaryp goýýar."""
+    now = now or time.time()
+    if secs <= 0: return
+    for v in (x.get("keys") or {}).values():
+        if app_key_devs(v) == [dev] and int(v.get("n") or 1) == 1 and not v.get("prem") and v.get("exp") and v["exp"] > now:
+            v["exp"] = int(v["exp"] + secs); v["pz"] = int(v.get("pz") or 0) + int(secs)
 
 def app_prem_give(dev, days, who, sold=False):
-    """1.43: Premium = telefona baglanan açar. Bar bolsa möhleti uzaldylýar, ýok bolsa täze açar. Dönüş: (açar, möhlet; 0 = çäksiz)."""
+    """1.43: Premium = telefona baglanan açar. Bar bolsa möhleti uzaldylýar, ýok bolsa täze açar. Dönüş: (açar, möhlet; 0 = çäksiz).
+    14.12.2026: diňe Premium açar uzaldylýar — adaty (sowgat / satyn alnan) açar Premium-a öwrülmeýär (öň açaryň ähli galan wagty Premium bolýardy);
+    adaty açar Premium wagtynda «durýar» (app_key_pause)."""
     now = time.time(); res = {}
     def f(x):
         ks = x.setdefault("keys", {}); cur = None
         for k_, v in ks.items():
-            if app_key_devs(v) == [dev] and int(v.get("n") or 1) == 1 and (not v.get("exp") or v["exp"] > now): cur = k_; break
+            if app_key_devs(v) == [dev] and int(v.get("n") or 1) == 1 and v.get("prem") and not v.get("trial") and (not v.get("exp") or v["exp"] > now): cur = k_; break
         dup_ = cur and any(q.get("dev") == dev and q.get("d") == days and q.get("by") == who and now - float(q.get("ts") or 0) < 300 for q in (x.get("prem_log") or []))
         if dup_:   # 1.47: şol bir bermek 5 minutda gaýtalandy (programma jogap gijä galanda gaýtadan iberýär) — goşulmaýar
             res.update(k=cur, exp=ks[cur].get("exp") or 0); return
+        if days: app_key_pause(x, dev, days * 86400, now)   # adaty açar Premium wagtynda durýar
         if cur:
             v = ks[cur]
             v["exp"] = 0 if (days == 0 or not v.get("exp")) else int(max(v["exp"], now) + days * 86400)
@@ -4612,6 +4641,7 @@ def app_prem_trial(dev, by_dev, who, owner=False):
         for k_, v in ks.items():
             if app_key_devs(v) == [dev] and v.get("trial") and int(v.get("exp") or 0) > now: cur = k_; break
         exp = int(now + APP_TRIAL_MIN * 60)
+        app_key_pause(x, dev, max(0, exp - max(int(now), int(ks[cur]["exp"]) if cur else 0)), now)   # 14.12.2026: adaty açar synag wagtynda durýar (diňe goşulan wagt)
         if cur: ks[cur]["exp"] = exp; k_ = cur
         else:
             k_ = app_key_new(); ks[k_] = {"exp": exp, "ts": int(now), "by": f"trial:{who}", "dev": dev, "prem": 1, "trial": 1}
@@ -4713,6 +4743,7 @@ def app_self_trial(dev):
                 if d2 != dev and now - int(t2) < per and u2.get("hw") == hw and f0 - 6 * 3600 <= int(u2.get("l") or 0) <= f0 + 120:   # köne telefon täzesi peýda bolmazdan az öň ýitdi
                     res.update(err="wait", left=int(int(t2) + per - now)); return
         ks = x.setdefault("keys", {}); exp = int(now + int(cf["m"]) * 60)
+        app_key_pause(x, dev, int(cf["m"]) * 60, now)   # 14.12.2026: adaty açar synag wagtynda durýar
         k_ = app_key_new(); ks[k_] = {"exp": exp, "ts": int(now), "by": "trial:self", "dev": dev, "prem": 1, "trial": 1}
         lg[dev] = int(now)
         x["st_hist"] = ((x.get("st_hist") or []) + [{"d": dev, "t": int(now), "e": exp}])[-300:]   # 6.12.2026: /synaglar
@@ -5208,6 +5239,8 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - 1.47.78: «Awtomatik» Free-de ulanyjylaryň iň köp hakykatdan ulanýan (internet geçýän) mugt kodlaryna birikýär — birnäçesi saklanýar we tötänleýin biri saýlanýar (hemmeler bir koda dykylmasyn); ol kodlar işlemese öňki ýaly iň çalt kod saýlanýar. Hususy hatda «Yza» düwmesi profil bilen hatyň arasynda aýlanyp galýardy — düzedildi. Premium ms-i gijä galýan bolsa — täze wersiýany da.gd/tmvpn2-den guruň.
 - 1.47.77: Serwerler sahypasynda ms ölçegi düzedildi — Free we Premium aýry-aýry we bir wagtda ölçülýär, her serwer 3 gezege çenli synalýar (Türkmen internetinde ilkinji synanyşyk köplenç boşa gidýär). Öňki wersiýalarda Premium-da «n/a» ýa-da ms gijä galýardy — täze wersiýany da.gd/tmvpn2-den guruň.
 - «Günlük sowgat»: 7 gün yzygiderli — 2 gün wagt çäksiz. 2 günlük açar ÖZI goşulýar — hiç zat ýazmak gerek däl; nireden görmeli: Menýu → «Açar ýaz» sahypasynyň aşagynda «Häzirki açar: N gün galdy». Telefonda öňden möhletli açar bar bolsa täze açar berilmeýär — şol açaryň möhleti +2 gün uzalýar (şol ýerde görünýär). «7 gün doldy, açar gelmedi» diýse: interneti barlap programmany açyk saklasyn; iki sowgadyň arasy iň az 6 gün; ýene gelmese — şu ýerde adminlere ID-sini ýazsyn (eýesi /sowgatlar bilen barlaýar).
+- Premium wagtynda açar ýazyp BOLMAÝAR («Premium wagtynda açar ýazyp bolmaýar» diýen ýazgy çykýar). Öňki adaty açar (sowgat / dost / satyn alnan gün) Premium wagtynda DURÝAR — galan günleri ýitmeýär, Premium gutaranda özi dowam edýär. Premium wagtynda gelen sowgat açary hem Premium gutarandan soň işleýär. Dostuňa gün sowgat etmek diňe adaty açardan (Premium günleri sowgat edilmeýär).
+- VPN birikende 3 sekuntlyk ýazgy: «Eger hiç zat açylmasa — VPN-i öçürip täzeden ýakyň, özi başga ýurda birikýär». Chatdaky berkidilen düzgünlere bassaň — düzgünler doly ýarym-dury penjirede açylýar (✕ bilen ýapylýar).
 - «Nähili täzelikler bar / VPN nähili üýtgedi» diýip soralsa (14.12.2026, eýesiniň islegi) — gysga we ýönekeý: uly üýtgeşik ýok; VPN-ler gowy işläp başlady; Free-däki kodlar hem indi Premium ýaly göni birikýär (garaşman); işlemeýän (n/a) kodlar sanawda görünmeýär. Wersiýa belgisini ýazma, täzelenmeleriň nädip gelýändigi barada gürrüň açma.
 - Täze wersiýa: köne wersiýada programma özi soraýar — «Hawa» basyň: programmanyň içinde ýüklenýär ýa-da ýükleme sahypasy (da.gd/tmvpn2) brauzerde açylýar — şol ýerden ýükläň (VPN gerek däl). Köne programmany pozmaň — üstünden gurnalýar, maglumatlar galýar.
 - Programmany ýükläp almak (täze ulanyjy, dost, pozulan programma, täze wersiýa): brauzerde da.gd/tmvpn2 (VPN-siz açylýar). Ätiýaçlyk: tkmvpnn@gmail.com salgysyna «vpn» diýip hat ýazyň — ýükläp almak linki geler.
@@ -5426,13 +5459,23 @@ def app_order_img(oid):
         log.info("order img %s: %s", oid, e); return None
 
 def app_grant_days(dev, days, by):
-    """Telefona gün goşmak: işjeň (1 adamlyk) açary bar bolsa uzaldylýar, ýogsa täze açar. Dönüş: açar."""
-    a = app_cfg(load_db()); now_ = time.time(); kk = None
-    for k_, v in (a.get("keys") or {}).items():
-        if dev in app_key_devs(v) and int(v.get("n") or 1) == 1 and (int(v.get("exp") or 0) == 0 or v.get("exp") > now_): kk = k_; break
-    if kk and int(a["keys"][kk].get("exp") or 0) > 0: app_mut(lambda x: x["keys"][kk].__setitem__("exp", int(x["keys"][kk]["exp"]) + days * 86400))
-    elif not kk: kk, _ = app_key_make(days, dev, by)
-    return kk
+    """Telefona gün goşmak. Dönüş: açar. 14.12.2026 (eýesi: «Premium wagtyny açar bilen uzaldýarlar»): öň islendik işjeň açar uzaldylýardy —
+    dostuň beren günleri (kgift) Premium-y uzaldýardy, satyn alnan Premium günleri bolsa sowgat açaryna gidýärdi. Indi:
+    «buy» (satyn alnan — Premium): diňe Premium açar uzaldylýar ýa-da täze Premium açar; adaty açar şol günler durýar (app_key_pause);
+    galanlary (kgift…): diňe adaty açar uzaldylýar ýa-da täze adaty açar (Premium bar bolsa Premium gutarýança durýar — app_key_make)."""
+    now_ = time.time(); res = {}; prem_ = by == "buy"
+    def f(x):
+        ks = x.setdefault("keys", {}); kk = None
+        for k_, v in ks.items():
+            if dev in app_key_devs(v) and int(v.get("n") or 1) == 1 and app_key_prem(v) == prem_ and not v.get("trial") and (int(v.get("exp") or 0) == 0 or v.get("exp") > now_): kk = k_; break
+        if prem_ and days: app_key_pause(x, dev, days * 86400, now_)
+        if kk:
+            if int(ks[kk].get("exp") or 0) > 0: ks[kk]["exp"] = int(ks[kk]["exp"]) + days * 86400
+            res["k"] = kk
+        elif prem_:
+            kk = app_key_new(); ks[kk] = {"exp": int(now_ + days * 86400) if days else 0, "ts": int(now_), "by": by, "dev": dev}; res["k"] = kk
+    app_mut(f)
+    return res.get("k") or app_key_make(days, dev, by)[0]
 
 # 1.19: derejeler — her işjeň gün 10 bal, her çagyrylan dost 50 bal; käbir derejede mugt gün
 APP_LVL = [0, 100, 300, 600, 1000, 1500, 2200, 3000, 4000, 5500, 7500, 10000, 14000, 20000, 30000, 40000, 55000, 75000, 100000, 140000]   # 1.47.94: +5 Ýeni ýyl derejesi (16–20)   # 1.47: 15 dereje (has kyn — köpüsi eýýäm iň ýokarda)
@@ -5892,6 +5935,8 @@ async def app_on_msg(app, fid, o):
             if rk and rk in keys and keys[rk].get("exp", 0) > time.time():
                 keys[rk]["exp"] += 86400; return rk, keys[rk]["exp"], cnt
             k_ = app_key_new(); exp = int(time.time() + 86400)
+            pl_ = app_prem_left(a_, inv)
+            if pl_ > 0: exp += pl_   # 14.12.2026: dostuň Premium-y bar — täze açar Premium gutarýança durýar
             keys[k_] = {"exp": exp, "ts": int(time.time()), "by": "ref", "dev": inv}
             a_.setdefault("refkey", {})[inv] = k_
             return k_, exp, cnt
@@ -5957,7 +6002,7 @@ async def app_on_msg(app, fid, o):
         if not tgt: await no_("notfound"); return
         if tgt == dev: await no_("self"); return
         now_ = time.time()
-        kk = next((k_ for k_, v in (a.get("keys") or {}).items() if dev in app_key_devs(v) and (int(v.get("exp") or 0) == 0 or v["exp"] > now_)), None)
+        kk = next((k_ for k_, v in (a.get("keys") or {}).items() if dev in app_key_devs(v) and not app_key_prem(v) and (int(v.get("exp") or 0) == 0 or v["exp"] > now_)), None)   # 14.12.2026: Premium günleri sowgat edilmeýär
         v_ = (a.get("keys") or {}).get(kk) or {}
         if not kk or int(v_.get("exp") or 0) == 0: await no_("nokey"); return
         if int(v_.get("n") or 1) > 1 or len(app_key_devs(v_)) > 1: await no_("shared"); return
@@ -7607,7 +7652,8 @@ def app_rules_pin(a, text=None):
     pi = None if text else app_rules_img_pi(a)
     gid = app_gai_post(a, text or (GCHAT_RULES_CAP if pi else GCHAT_RULES), {}, pi)
     if not gid: return ""
-    pin_ = {"id": gid, "n": "Chat düzgünleri", "t": (str(text)[:200] if text else GCHAT_RULES_PIN), "ts": int(time.time()), "rules": 1, **({"pi": pi} if pi else {})}
+    pin_ = {"id": gid, "n": "Chat düzgünleri", "t": (str(text)[:200] if text else GCHAT_RULES_PIN), "ts": int(time.time()), "rules": 1, **({"pi": pi} if pi else {}),
+            "f": str(text or (GCHAT_RULES_CAP if pi else GCHAT_RULES))[:1500]}   # 14.12.2026: doly tekst — 1.48.6+ basanda ýarym-dury penjirede
     rp_ = dict(pin_, **({"x": str(text)[:700]} if text else {}))   # x — eýesiniň öz teksti (täzeden ýazylanda şol)
     app_mut(lambda x: (x.__setitem__("gpin", pin_), x.__setitem__("gpin_rules", GCHAT_RULES_V), x.__setitem__("rules_pin", rp_)))
     RUN["app_dirty"] = True; RUN["rules_n"] = 0

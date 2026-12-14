@@ -391,10 +391,11 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
         r.nbS = tx.nb_s.replace('{a}', hrsT(s.lang, SESS)).replace('{b}', hrsT(s.lang, SESS + 30));
         const hide = () => { LS.set('nbAt', Date.now()); this.setState({ nbShow: false }); };
         r.nbGo = () => { hide(); this.setState({ page: 'profile' }); }; r.nbX = hide; }
-      // 14.12.2026 (eýesi: birikenden soň Premium-da we Free-de görünsin): «hiç zat açylmasa — öçürip täzeden birikdiriň» kartasy, 15 sn ýa-da ✕
-      r.tipOn = on && !s.dead && !!s.tipAt && now - s.tipAt < 15000; r.tipX = () => this.setState({ tipAt: 0 });
+      // 14.12.2026 (eýesi: birikenden soň Premium-da we Free-de görünsin): «hiç zat açylmasa — öçürip täzeden ýakyň» kartasy;
+      // 14.12 agşam (eýesi: «2-3 saniye görünüp kaybolsun»): 3 sn ýa-da ✕
+      r.tipOn = on && !s.dead && !!s.tipAt && now - s.tipAt < 3000; r.tipX = () => this.setState({ tipAt: 0 });
       r.tipT = ({ ru: 'Подключено', tr: 'Bağlandı' }[s.lang] || 'Birikdi');
-      r.tipS = ({ ru: 'Если ничего не открывается — выключите VPN и подключитесь снова.', tr: 'Hiçbir şey açılmıyorsa VPN\'i kapatıp yeniden bağlanın.' }[s.lang] || 'Eger hiç zat açylmasa — VPN-i öçürip, täzeden birikdiriň.');
+      r.tipS = ({ ru: 'Если ничего не открывается — выключите и снова включите VPN: он сам подключится к другой стране.', tr: 'Hiçbir şey açılmıyorsa VPN\'i kapatıp yeniden açın — kendisi başka bir ülkeye bağlanır.' }[s.lang] || 'Eger hiç zat açylmasa — VPN-i öçürip täzeden ýakyň, özi başga ýurda birikýär.');
       if (admMe().o2 && Array.isArray(r.botTiles)) r.botTiles = r.botTiles.filter((t) => t.go !== this.sysToggle);   // 1.47: owner 2 — «Ulgamy duruz» ýok
       if (Array.isArray(r.botTiles) && A && A.pgf != null) {   // 1.47: mugt PUBG serwerini öçürmek / açmak (trafik köp bolanda)
         const pgf = !!A.pgf; r.botTiles = r.botTiles.concat([{ i: '🎮', t: (({ ru: 'Free PUBG: ', tr: 'Free PUBG: ' })[s.lang] || 'Mugt PUBG: ') + (pgf ? '🟢' : '🔴'), st: pgf ? 'border-color:rgba(111,219,156,.7)' : 'border-color:rgba(255,138,120,.6)',
@@ -457,6 +458,11 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       r.keyCur = !s.hasKey ? tx.k_none : kexp <= 0 ? tx.k_unl : tx.k_daysL.replace('{n}', String(Math.ceil(keyLeft / 86400)));
       if (s.keyMsg === 'ok') r.keyMsg = '✓ ' + (kexp <= 0 ? tx.k_okU : tx.k_okN.replace('{n}', String(Math.ceil(keyLeft / 86400))));
       if (s.keyMsg === 'wait') { r.keyMsg = tx.k_wait; r.keyMsgCls = 'ok'; }
+      if (s.keyMsg === 'prem') {   // 14.12.2026 (eýesiniň islegi): Premium wagtynda açar ýok — öňki açar durýar, Premium gutarandan soň dowam edýär
+        r.keyMsg = ({ tk: '👑 Premium wagtynda açar ýazyp bolmaýar. Öňki açaryňyz bar bolsa — Premium gutarandan soň özi dowam eder.',
+          ru: '👑 Во время Premium ключ ввести нельзя. Прежний ключ (если есть) продолжится сам после окончания Premium.',
+          tr: '👑 Premium sırasında anahtar girilemez. Önceki anahtarınız (varsa) Premium bitince kendiliğinden devam eder.' })[s.lang] || '👑 Premium';
+        r.keyMsgCls = 'bad'; }
       r.refLeftText = keyTxt;
       // tizlik
       r.totalText = on ? '↓ ' + szKB(s.tot) + '  ↑ ' + szKB(s.totUp) : '—';
@@ -532,13 +538,13 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       { const am4 = admMe(), PN = GPIN && Date.now() - GPIN.at < 15 * 60000 ? (GPIN.id ? GPIN : null) : (INFO.gpin && INFO.gpin.id ? INFO.gpin : null);
         const canP = !!s.admOn && (am4.role === 'f' || am4.perm === 'all' || am4.perm === 'chat');
         r.gPinH = PN ? '📌 ' + (PN.n || tx.g_pinT) : tx.g_pinT; r.gPinTxt = PN ? PN.t : tx.g_pin; r.gPinGo = PN ? () => {   // 14.12.2026: suratly berkidilen habar (düzgünler) — habar köne bolsa hem suraty özi açylýar
-          if (!PN.pi) { rpJump(PN.id); return; }
-          if (GI[PN.pi]) { this.setState({ zoom: GI[PN.pi] }); return; }
-          const pz = PN.pi, pid = PN.id; PZ = pz; askImg('g', pz); this.say('⏳ ' + ({ ru: 'Загрузка картинки…', tr: 'Resim yükleniyor…' }[s.lang] || 'Surat ýüklenýär…'));
-          setTimeout(() => { if (PZ !== pz) return; PZ = null;   // 15 sn-da gelmedi — garaşmak gutarýar (soňra gelse özi açylmaýar)
-            if (document.querySelector('.tgc [data-rp="' + String(pid).replace(/["\\]/g, '') + '"]')) { rpJump(pid); return; }
-            try { window.C.say('⚠️ ' + ({ ru: 'Картинка не загрузилась — интернет медленный, нажмите ещё раз позже', tr: 'Resim yüklenemedi — internet yavaş, biraz sonra tekrar basın' }[window.C.state.lang] || 'Surat ýüklenmedi — internet haýal, biraz soň täzeden basyň')); } catch (e2) {} }, 15000); } : null;
+          // 14.12 agşam (eýesi: «düzgünler hâlâ yazı halinde — basınca başka şeffaf ekranda X basana kadar görünsün»): ýarym-dury penjire
+          this.setState({ pinOv: PN.id }); if (PN.pi && !GI[PN.pi]) askImg('g', PN.pi); } : null;   // surat gelende penjirede özi görünýär
         r.gPinX = !!PN && canP;
+        { const ov = !!PN && s.pinOv === PN.id, pm = ov ? (G.find((q) => q.id === PN.id) || {}) : {};
+          r.pinOvOn = ov; r.pinOvH = '📌 ' + ((PN && PN.n) || tx.g_pinT); r.pinOvX = () => this.setState({ pinOv: '' });
+          r.pinOvT = ov ? String(PN.f || (pm.t && pm.t.length > String(PN.t || '').length ? pm.t : '') || PN.t || '').replace(/\s+·\s+/g, '\n• ') : '';
+          r.pinOvImg = ov && PN.pi ? (GI[PN.pi] || '') : ''; r.pinOvHasImg = !!r.pinOvImg; r.pinOvWait = ov && !!PN.pi && !GI[PN.pi]; }
         r.gPinUn = (e) => { if (e && e.stopPropagation) e.stopPropagation(); act('gpin', { id: '' }); GPIN = { id: '', at: Date.now() }; this.say('📌 ' + tx.g_pinOff); this.setState({ gTick: (this.state.gTick || 0) + 1 }); };
         this._canPin = canP;   // 1.46.5: 📌 — habary basyp saklanda menýuda
         this.pinMsg = (id) => { const m = G.find((q) => q.id === id) || {}, n = m.i === me ? this.meName : (m.n || '?'), t = (m.t || (m.st ? m.st : m.pi ? '📷' : '')).slice(0, 200), pi = m.pi || '';
@@ -1677,7 +1683,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
           UH[hk] = (UH[hk] || 0) + d; up.usageH = UH;
         }
         if (lastSt !== 'on') lastOn = n.onAt || now;
-        if (lastSt === 'wait') { up.tipAt = now; setTimeout(() => { try { C.setState({ tipTick: Date.now() }); } catch (e2) {} }, 15500); }   // 14.12.2026: birikdi — maslahat kartasy (15 sn soň özi gizlenýär)
+        if (lastSt === 'wait') { up.tipAt = now; setTimeout(() => { try { C.setState({ tipTick: Date.now() }); } catch (e2) {} }, 3100); }   // 14.12.2026: birikdi — maslahat kartasy (3 sn soň özi gizlenýär)
       } else up.hist = [];
       if (lastSt === 'on' && st !== 'on' && lastOn) {
         const sv = SV[s.si] || {}, rec = { at: lastOn, f: sv.f || '🌐', n: (sv.n || {})[s.lang] || '', dur: Math.round((now - lastOn) / 1000), kb: Math.round(sessKB) };

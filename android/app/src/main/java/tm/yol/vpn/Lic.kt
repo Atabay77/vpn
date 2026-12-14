@@ -67,8 +67,35 @@ object Lic {
     /** Synag gutardy we VPN kesildi — açar pozulýar (soň mugt serwere adaty birikip bolýar). */
     fun trialDone(ctx: Context) { if (saved(ctx)?.let { norm(it) } == p(ctx).getString("trKey", null)) p(ctx).edit().remove("key").apply(); p(ctx).edit().remove("trKey").apply() }
 
+    /** 14.12.2026 (eýesiň islegi): Premium wagtynda adaty açar ulanyp bolmaýar — öňki adaty açar şu ýerde «durýar»
+     *  (bot onuň möhletine Premium wagtyny goşýar) we Premium gutaranda özi yzyna goýulýar (resume). */
+    fun paused(ctx: Context): String? = p(ctx).getString("pkey", null)
+    fun pause(ctx: Context, k: String?) {
+        if (k == null) { p(ctx).edit().remove("pkey").apply(); return }
+        val nk = norm(k); val h = hist(ctx).filter { it.first != nk } + (nk to System.currentTimeMillis() / 1000)   // «Ulanan açarlarym»-da hem görünsin
+        p(ctx).edit().putString("pkey", nk).putString("khist", h.takeLast(20).joinToString("\n") { "${it.first} ${it.second}" }).apply()
+    }
+    /** Häzirki açar işleýän Premium açarmy (exp()-siz — aýlaw bolmasyn). */
+    private fun premLive(ctx: Context): Boolean {
+        val k = saved(ctx) ?: return false; val h = hash(k); val e = Sub.keys[h] ?: return false
+        if (trialOver(ctx) || full(ctx, h)) return false
+        return (Sub.pkeys?.contains(h) ?: true) && (e == 0L || e * 1000 > System.currentTimeMillis())
+    }
+    /** Premium gutardy — duran adaty açar yzyna. Abuna sanawy heniz ýüklenmedik bolsa garaşýar; açar sanawda ýok bolsa (täze) — garaşýar. */
+    fun resume(ctx: Context) {
+        val pk = paused(ctx) ?: return
+        if (Sub.keys.isEmpty() || premLive(ctx)) return
+        val h = hash(pk)
+        when {
+            Sub.keys[h] == null -> return
+            status(ctx, pk) == "ok" -> p(ctx).edit().putString("key", pk).remove("pkey").apply()
+            else -> pause(ctx, null)   // möhleti geçen / başga telefonda
+        }
+    }
+
     /** Geçerli keyin bitişi (ms, 0 = süresiz) ya da null (key yok / iptal / süresi dolmuş). */
     fun exp(ctx: Context): Long? {
+        resume(ctx)
         val k = saved(ctx) ?: return null
         if (banned(ctx)) return null
         if (trialOver(ctx)) return null

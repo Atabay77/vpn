@@ -549,7 +549,14 @@ object Msg {
             if (s in 1..seq) continue      // öň gelen habar (bot gaýtadan iberdi)
             if (s > 0) seq = s
             p.edit().putInt("seq", seq).apply()
-            o.optString("key").takeIf { it.isNotEmpty() }?.let { k -> if (Lic.exp(c) == null || o.optString("k") == "buy" || o.optString("k") == "lvl" || o.optString("k") == "prem") Lic.save(c, k) }   // sowgat / çagyryş / satyn alnan açar / 1.43: Premium
+            o.optString("key").takeIf { it.isNotEmpty() }?.let { k ->   // sowgat / çagyryş / satyn alnan açar / 1.43: Premium
+                val kd = o.optString("k"); val pk = kd == "prem" || kd == "buy" || kd == "lvl"   // Premium açarlary (bot: app_prem_give / app_grant_days «buy»)
+                when {
+                    pk -> { Lic.saved(c)?.let { old -> if (Lic.norm(old) != Lic.norm(k) && Lic.exp(c) != null && !Lic.prem(c)) Lic.pause(c, old) }; Lic.save(c, k) }   // 14.12.2026: adaty açar Premium wagtynda durýar
+                    Lic.exp(c) != null && Lic.prem(c) -> if (Lic.paused(c) == null) Lic.pause(c, k)   // Premium wagtynda gelen adaty açar — Premium gutarandan soň
+                    Lic.exp(c) == null -> Lic.save(c, k)
+                }
+            }
             if (o.optString("k") == "prem" && o.optLong("tr") > 0) {   // 1.47.57: synag Premium alyndy
                 p.edit().putLong("trAt", o.optLong("tr") * 1000).apply()
                 o.optString("key").takeIf { it.isNotEmpty() }?.let { Lic.setTrial(c, it, o.optInt("m", 20).coerceIn(1, 240), o.optLong("exp") * 1000) }   // 1.47.94

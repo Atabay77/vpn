@@ -453,6 +453,7 @@ open class Main : Activity() {
     private fun checkKey(raw: String): String {
         val k = Lic.norm(raw)
         if (k.length != 14) return "bad"
+        if (Lic.exp(this) != null && Lic.prem(this) && Lic.saved(this)?.let { Lic.norm(it) } != k) return "prem"   // 14.12.2026: Premium wagtynda açar ýok (öňki açar durýar, soň dowam edýär)
         var st = Lic.status(this, k)
         if (st == "bad") { Sub.refresh(this); st = Lic.status(this, k) }
         if (st == "ok") {

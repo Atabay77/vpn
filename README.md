@@ -20,6 +20,22 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**129. Premium varken açar yasak + açar «durur»; bağlanınca 3 sn yazı; kurallar penceresi — bot + uygulama 1.48.6 (14.12.2026).**
+- İstek: «20 dk Premium ya da satın aldıktan sonra key kullanımını yasakla — Premium zamanını yükseltiyorlar; açık keyi varsa durur, Premium bitince devam eder».
+- Bulunan açıklar (koddan): (1) `app_prem_give` telefondaki HERHANGİ bir açarı (sowgat / dost açarı dahil) Premium'a çevirip süresini topluyordu —
+  7 günlük sowgat açarı + 1 gün Premium = 8 gün Premium. (2) `app_grant_days` (satın alma + dostuna gün hediyesi `kgift`) herhangi bir açarı uzatıyordu —
+  dost hediyesi Premium'u uzatıyordu, satın alınan Premium günleri bazen sowgat açarına gidiyordu. (3) `kgift` gönderen Premium günlerini de verebiliyordu.
+- Bot: Premium sadece Premium açarı uzatır; normal açar Premium süresi kadar uzatılır = «durur» (`app_key_pause`, synag 15/20 dk dahil).
+  `app_grant_days`: «buy» → Premium açar, diğerleri → normal açar. Premium varken gelen yeni normal açar (sowgat / dost / kgift) Premium bitene kadar bekler
+  (`app_prem_left` + `app_key_make`). `kgift` sadece normal açardan.
+- Uygulama 1.48.6: Premium (açarla) varken «Açar ýaz» → «👑 Premium wagtynda açar ýazyp bolmaýar…» (`checkKey` → `prem`). Premium gelince eski normal açar
+  `pkey`'de saklanır, Premium bitince kendisi geri konur (`Lic.resume`, abonelik listesi yüklenmeden / açar listede yokken dokunmaz).
+- Bağlanınca kart: 15 sn → 3 sn; metin «Eger hiç zat açylmasa — VPN-i öçürip täzeden ýakyň, özi başga ýurda birikýär» (RU/TR de).
+- Kurallar sabiti: basınca yarı saydam pencere (bulanık fon), tam metin (bot `#tvpin` içine `f` = tam kurallar; « · » maddeleri alt alta), resim varsa
+  pencerede; sadece ✕ kapatır (fona basmak kapatmaz).
+- APP_AI_RULES: Premium'da açar kuralı + 3 sn yazı + kurallar penceresi (sürüm numarasız).
+- Testler: bot senaryoları (kgift / buy / trial / gift sırasında Premium) ✓; `tools/test_ui_1486.js` 18/0 (3 sn kart, pencere, ✕, resim, Premium mesajı).
+
 **128. Mergen API cevaplarından öğreniyor + «Komutlar» düğmesinin 2. sebebi (14.12.2026).**
 - İstek: «API'li AI'nın her cevabını kaydetsin, aynı cevaptan 2-3 tane üretsin; API yokken farklı yazılmış benzer sorulara bunlardan cevap versin» (sahibi 1 gün API'yi açıp test edecek).
 - Kayıt: API açıkken Mergen'in Mergen'e yazılan / soru mesajlarına verdiği her yazılı cevap `gai_learn.json`'a (baza yanında, ana veritabanında değil;
