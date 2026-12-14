@@ -41,9 +41,20 @@ TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
   «Surat ýüklenýär…»); programdan sabitlerken `pinMsg` resim kimliğini (`pi`) de gönderir. `pi` yoksa eskisi gibi `rpJump`.
 - Bot: `/olcum` etiketleri (`free`, `cache`); `APP_AI_RULES`: n/a gizli + fonda kontrol, Free göni birikme (eski «5 sekuntlyk ýükleme barlagy» satırı
   düzeltildi), «Birikdi» kartı, 📌 basınca kurallar resmi. Sürüm numarası yazılmadı (TÄZELENME GIZLIN). CLAUDE.md + docs/devir.md güncellendi.
+- Gözden geçirme sonrası düzeltmeler (ilk 1.48.5 derlemesi `a0241488…` `apk` dalına konmuştu, yerine yenisi kondu): n/a süzgeci ms'i sayıyla
+  kontrol eder (`parseInt(ms) > 0`, birim yazısına bağlı değil); «Kodlar barlanýar…» yazısı sadece süzgeç bütün satırları gizlediğinde çıkar (hiç kod
+  yoksa eski yazı; PUBG'de kod yoksa yazı yok); kurallar resmi 15 sn'de gelmezse bekleme biter: mesaj ekrandaysa ona gider, yoksa «Surat ýüklenmedi —
+  internet haýal, biraz soň täzeden basyň» (geç gelen resim kendiliğinden açılmaz). `APP_AI_RULES` satırları eski sürümlerde de doğru olacak şekilde
+  yazıldı (n/a «fonda barlanýar, ms berse goşulýar»; «Birikdi» yazısı «çykyp biler»; 1.47.87 ve PUBG satırları). Mergen'in API'siz hazır cevapları
+  (`gai_rule`: «Awtomatik saýla», «çykyp täzeden gir») yeni davranışla çelişmiyor — değişmedi. `avoidRecent` `best()`'te `bestIn`'den önce uygulanıyor
+  (Free göni birikmede de son 3 kod atlanır) — kontrol edildi.
+- Arayüz testi (yeni `tools/test_ui_1485.js`, headless Chromium, sahte `NB`): 38/0 — Premium / Free / PUBG sekmelerinde ms'li satır görünür, n/a ve
+  ölçülmeyen gizli, seçili ve 🔒 satırlar kalır, ms gelince satır kendisi çıkar; hepsi n/a → «Kodlar barlanýar…»; «Birikdi» kartı wait→on'da çıkar,
+  ✕ ile kapanır, 15 sn sonra kaybolur, uygulama açılırken zaten bağlıysa çıkmaz; 📌 resimli sabit resmi ister ve gelince açar, ikinci basış önbellekten,
+  15 sn'de gelmezse açıklama; `pi`'siz sabit eskisi gibi. Sayfa hatası (pageerror) yok. Sunucu seçilince uygulama ana ekrana döner — kart orada görünür.
 - Sürüm 1.48.5 (versionCode 208). Testler 118/0 (yeni `FreeFirstTest` 4: taze en hızlı / test yok, top önce + dağılım, bad / RU / n/a atlanır,
   ping zamanı; `PremFirstTest.freeNeedsBigCheck` → `freeDirectManual`). Bot: t_pin 24/0, t_pinloop 9/0, t_mergen 76/0. JS sözdizimi OK.
-  İmza `38d53222…ae26` (öncekiyle aynı), SHA-256 `a0241488…ca12`. Telefonda deneme bekleniyor; yayın kararı kullanıcının (`/taze` önerilmedi).
+  İmza `38d53222…ae26` (öncekiyle aynı), SHA-256 `18d18f6e…4e65`. Telefonda deneme bekleniyor; yayın kararı kullanıcının (`/taze` önerilmedi).
 
 **116. Bot: Mergen raytingde derejesine göre + kurallar sabitine her zaman ulaşılsın (14.12 sabah)**
 - Rayting: `app_top` — Mergen kendinden düşük dereceli ilk kişinin önünde (hepsi yüksekse en sonda); sayısı öndekiyle aynı (ilk sıradaysa

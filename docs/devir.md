@@ -153,7 +153,7 @@ kullan (`send` / `take` / `state` / `info`). Bot mesajı arayüze `{k:'in', m:{.
   taze (≤2 dk, `State.fresh` / `pingTs`) kendi ms'i olan kod (önce top kodlar, yoksa en hızlı), yoksa canlı ping (`PAR`, 2 deneme, ilk ms'te durur).
   `freeOk`: Free (PUBG dışı) = taze ms ya da tek ping; PUBG oyun sunucusu eski büyük testte. Güvenlik: bağlandıktan ~20 sn sonra `health()` 100 KB `dlOk`
   (bozuk kod `bad`; yeniden bağlanınca `avoidRecent`). Bağlanınca 15 sn yeşil kart (`app.js` `tipAt`). Free 3–5 sn bekleme (1.47.94) duruyor.
-  Serwer listesinde n/a satırları gizli (`app.js` `vis` — sadece görüntü; ölçüm, rapor, -1 kuralları değişmedi).
+  Serwer listesinde n/a satırları gizli (`app.js` `vis` — sadece görüntü; ölçüm, rapor, -1 kuralları değişmedi). Arayüz testi: `tools/test_ui_1485.js`.
 - (1.48.5'te `freeFirst` ile değişti) 1.47.86 Free bağlanma ~10–15 sn: bağlanma testi `Pinger.dlKbps(winMs)` — başlık ≤`DL_HEAD` 5 sn, sonra `DL_WIN` 5 sn okuma (500 KB beklenmez),
   pencerede `DL_STALL` 3 sn veri yoksa donma (0); `fullCheck(big)` DNS/ülke/UDP indirme ile aynı anda; `topFirst` 3 kod ms verince durur (≤5 sn,
   retry yok); `Svc.start` liste <10 dk ise Free de abonelik beklemez. Testten geçmeyen Free'ye yine bağlanılmaz. Telefonda süre onayı bekleniyor.

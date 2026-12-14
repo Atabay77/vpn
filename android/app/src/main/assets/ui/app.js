@@ -534,7 +534,10 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
         r.gPinH = PN ? '📌 ' + (PN.n || tx.g_pinT) : tx.g_pinT; r.gPinTxt = PN ? PN.t : tx.g_pin; r.gPinGo = PN ? () => {   // 14.12.2026: suratly berkidilen habar (düzgünler) — habar köne bolsa hem suraty özi açylýar
           if (!PN.pi) { rpJump(PN.id); return; }
           if (GI[PN.pi]) { this.setState({ zoom: GI[PN.pi] }); return; }
-          PZ = PN.pi; askImg('g', PN.pi); this.say('⏳ ' + ({ ru: 'Загрузка картинки…', tr: 'Resim yükleniyor…' }[s.lang] || 'Surat ýüklenýär…')); } : null;
+          const pz = PN.pi, pid = PN.id; PZ = pz; askImg('g', pz); this.say('⏳ ' + ({ ru: 'Загрузка картинки…', tr: 'Resim yükleniyor…' }[s.lang] || 'Surat ýüklenýär…'));
+          setTimeout(() => { if (PZ !== pz) return; PZ = null;   // 15 sn-da gelmedi — garaşmak gutarýar (soňra gelse özi açylmaýar)
+            if (document.querySelector('.tgc [data-rp="' + String(pid).replace(/["\\]/g, '') + '"]')) { rpJump(pid); return; }
+            try { window.C.say('⚠️ ' + ({ ru: 'Картинка не загрузилась — интернет медленный, нажмите ещё раз позже', tr: 'Resim yüklenemedi — internet yavaş, biraz sonra tekrar basın' }[window.C.state.lang] || 'Surat ýüklenmedi — internet haýal, biraz soň täzeden basyň')); } catch (e2) {} }, 15000); } : null;
         r.gPinX = !!PN && canP;
         r.gPinUn = (e) => { if (e && e.stopPropagation) e.stopPropagation(); act('gpin', { id: '' }); GPIN = { id: '', at: Date.now() }; this.say('📌 ' + tx.g_pinOff); this.setState({ gTick: (this.state.gTick || 0) + 1 }); };
         this._canPin = canP;   // 1.46.5: 📌 — habary basyp saklanda menýuda
@@ -987,13 +990,15 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
         // 14.12.2026 (eýesi: «n/a beren tek serwer görmek islemeýärin — arka fonda barlasyn, ms berse görünsin»): sanawda diňe ms beren kodlar.
         // n/a we entek ölçenmedikler gizlin — fon ölçegi dowam edýär (serwerler sahypasy açyk bolsa 30 sn-da bir), ms beren badyna özi görünýär.
         // Gulply (Premium-syz), saýlanan we bagly serwer gizlenmeýär.
-        { const actId = s.st === 'on' && SV[s.si] ? SV[s.si].id : '', vis = (o) => !!o.tag || / ms$/.test(String(o.ms || '')) || o.selCls === 'sv-sel' || (!!actId && o.sid === actId);
+        { const actId = s.st === 'on' && SV[s.si] ? SV[s.si].id : '', vis = (o) => !!o.tag || parseInt(o.ms, 10) > 0 || o.selCls === 'sv-sel' || (!!actId && o.sid === actId);
+          const n0 = ((tab === 'pubg' ? r.gList : r.srvList) || []).length;   // süzgüçden öň
           if (Array.isArray(r.srvList)) r.srvList = r.srvList.filter(vis);
           if (Array.isArray(r.gList)) r.gList = r.gList.filter(vis);
           r.gKeepH = tab === 'pubg';   // PUBG bölüminde sözbaşy (täzele düwmesi, «jogap bermeýär» belligi) galýar
           const nl = (tab === 'pubg' ? r.gList : r.srvList) || [];
-          r.svEmpty = !nl.length && !(tab === 'pubg' && r.gAllNa);
-          r.svEmptyT = ({ ru: '⏳ Коды проверяются… Рабочие (с ms) появятся здесь сами', tr: '⏳ Kodlar kontrol ediliyor… Çalışanlar (ms) burada kendiliğinden görünecek' }[s.lang] || '⏳ Kodlar barlanýar… Işleýänleri (ms) şu ýerde özi peýda bolar'); }
+          if (n0 > 0 && !nl.length && !(tab === 'pubg' && r.gAllNa)) {   // diňe süzgüç hemme setiri gizlände (kod asla ýok bolsa — öňki ýazgy)
+            r.svEmpty = true;
+            r.svEmptyT = ({ ru: '⏳ Коды проверяются… Рабочие (с ms) появятся здесь сами', tr: '⏳ Kodlar kontrol ediliyor… Çalışanlar (ms) burada kendiliğinden görünecek' }[s.lang] || '⏳ Kodlar barlanýar… Işleýänleri (ms) şu ýerde özi peýda bolar'); } }
         if (tab === 'free' && FHID) { r.srvList = []; r.gList = []; r.svEmpty = false; }
         r.svOwnNote = tab === 'free' && FHID ? ({ ru: '👁 Бесплатные серверы видите только вы (владелец). Пользователи видят только «Авто».', tr: '👁 Ücretsiz sunucuları sadece siz (sahip) görüyorsunuz. Kullanıcılar sadece «Otomatik» görür.' }[s.lang]
           || '👁 Mugt serwerleri diňe siz (eýesi) görýärsiňiz. Ulanyjylar diňe «Awtomatik» görýär.') : '';   // 1.46.7: mugt serwerler görünmeýär — diňe «Awtomatik» (basanda iň gowusyna birikýär)
