@@ -20,6 +20,12 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**139. `/synag dur` cevap vermiyordu (14.12.2026).**
+- Ekran görüntüsü: iki kez `/synag dur`, cevap yok. Neden (koddan, VARSAYIM — botun logunu görmedim): ayar kaydedildikten SONRA cevaptan önce
+  `app_sync(True)` bekleniyordu; tam yayın `APP_LOCK`'u bekler (başka yayın sürerken dakikalarca).
+- Çözüm: ayar kaydedilir, cevap HEMEN gider, yayın arka planda (`create_task`). Test: 3 sn süren sahte sync ile cevap 0.0 sn'de, ayar `on: False`, sync arkada bitti.
+  Not: ilk `/synag dur` büyük ihtimalle ayarı zaten kaydetti (cevap gecikti).
+
 **138. 20 dakikalık deneme Premium'u kapatma (14.12.2026).**
 - Soru: «20 dakikalık testi kapatabilir miyiz?» Bulgu: zaten var — botta `/synag dur` (açmak `/synag ac`). Kapalıyken `#tvtr: 0` → uygulamada
   «🎁 … mugt synap gör» düğmesi görünmez (app.js `trOn`), bot `trialme` isteğini reddeder (`app_self_trial` → off). Satıcının 15 dk denemesi ayrı, etkilenmez.

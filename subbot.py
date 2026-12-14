@@ -10700,13 +10700,15 @@ async def cmd_synag(u: Update, c: ContextTypes.DEFAULT_TYPE):
         except Exception: pass
     if upd:
         app_mut(lambda x: x.setdefault("st_cfg", {}).update(upd)); RUN["app_dirty"] = True
-        try: await asyncio.to_thread(app_sync, True)
-        except Exception as e: log.info("synag sync: %s", e)
+        async def sync_():   # 14.12.2026: jogap garaşmasyn — app_sync APP_LOCK-a garaşyp minutlap durýardy (eýesi: «/synag dur jogap bermedi»)
+            try: await asyncio.to_thread(app_sync, True)
+            except Exception as e: log.info("synag sync: %s", e)
+        asyncio.create_task(sync_())
     a = app_cfg(load_db()); cf = app_st_cfg(a); now = time.time()
     n_ = sum(1 for t_ in (a.get("st_log") or {}).values() if now - int(t_) < 86400)
     await c.bot.send_message(u.effective_user.id,
         f"🎁 <b>Synag Premium</b>: {'🟢 açık' if cf['on'] else '🔴 kapalı'} · <b>{cf['m']} dk</b> / her <b>{cf['h']} saat</b>\nSon 24 saatte alan: <b>{n_}</b>\n"
-        "<code>/synag dur</code> · <code>/synag ac</code> · <code>/synag 20 48</code> (dakika, saat)\n<i>1.47.57 ve üstü sürümlerde görünür.</i>", parse_mode="HTML")
+        "<code>/synag dur</code> · <code>/synag ac</code> · <code>/synag 20 48</code> (dakika, saat)\n<i>1.47.57 ve üstü sürümlerde görünür." + (" Telefonlara birkaç dakikada gider." if upd else "") + "</i>", parse_mode="HTML")
 
 async def cmd_synaglar(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """6.12.2026: /synaglar — 20 minutlyk synag Premium alanlaryň sanawy we möhletden soň Premium ulananlar (mod)."""
