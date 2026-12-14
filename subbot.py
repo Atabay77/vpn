@@ -6153,7 +6153,7 @@ GMOD_AI = ["google/gemini-3.8-flash", "qwen/qwen3.8-omni-flash:free", "mistralai
 _B2 = r"(?<![a-zçäňöşüýžа-яё])"; _E2 = r"(?![a-zçäňöşüýžа-яё])"
 # 13.12.2026: Telegram «fiji» toparyndan (467 müň habar) tapylan sögünçler — diňe sanalyp ýazylan görnüşler (kök däl: «sigma», «klasik», «pisik», «cukur» tutulmasyn)
 GCHAT_BAD2 = re.compile(_B2 + r"(?:"
-    r"s[iy]k(?:ern\w*|er[iy]n\w*|e[yý][iy]?n\w*|in|ip|ya|yan|jek|ik|ilen\w*|dim|di|aysen|meli|ern?ow|enok)"   # sik-
+    r"s[iy]k(?:ern\w*|er[iy]n\w*|e[yý][iy]?n\w*|[iy][yý][iy]n\w*|in|ip|ya|yan|jek|ik|ilen\w*|dim|di|aysen|meli|ern?ow|enok)"   # sik-
     r"|ske[yý]i?n\w*|skern\w*|sikdr"
     r"|g[oö]t(?:[uü][nň][eaei]?|[uü][nň](?:den|de|i|u|em)|[uü]m(?:e|i|u)?)"            # göt-: götüne, götüň … («götür», «göter» däl)
     r"|[cç][uü]k(?:ern\w*|er[iy]n\w*)"
@@ -7040,7 +7040,7 @@ def app_gai_rules_answer(a, picks, ctx=None):
         n_ = RUN.get("gai_r_n", 0)
         t_ = gai_rule(o, tag, nm, n_, ctx, rc_, own_)
         if (t_ is None or t_ in GAI_R_ANS["dunno"][0] + GAI_R_ANS["dunno"][1]) and tag is True and not a.get("glrn_off") \
-                and not ("_fu" in o or o.get("pi") or o.get("_old") or (isinstance(o.get("rp"), dict) and o["rp"].get("i"))):   # diňe kontekstsiz soraglar
+                and not ("_fu" in o or o.get("pi") or (o.get("_old") and gai_is_bad(o.get("t"))) or (isinstance(o.get("rp"), dict) and o["rp"].get("i"))):   # diňe kontekstsiz soraglar
             try: L_, sc_ = glrn_find(o.get("t"), gai_is_ru(o.get("t")), nm)   # 14.12.2026: API-li döwürde öwrenilen jogap
             except Exception as e: L_, sc_ = None, 0; log.info("glrn find: %s", e)
             if L_: t_ = L_[n_ % len(L_)]; RUN["glrn_hit"] = RUN.get("glrn_hit", 0) + 1
@@ -7152,6 +7152,10 @@ def app_gai_post(a, text, o, pi=None):
             except Exception as e: log.info("gai ph: %s", e)
     if ok_:
         GAUTH[gid] = GAI_DEV; RUN["g_last_ai"] = now
+        if o.get("id"):   # 14.12.2026: haýsy habara jogap — ýazan ses öçürilse jogap hem pozulýar (app_g_purge)
+            rp_ = RUN.setdefault("gai_rp", {}); rp_[str(o["id"])] = gid
+            if len(rp_) > 400:
+                for k_ in list(rp_)[:200]: rp_.pop(k_, None)
         st = RUN.setdefault("gai", {"at": [], "ids": []}); st["ids"] = (st.get("ids", []) + [gid])[-200:]
         app_mut(lambda x: x.__setitem__("gai_ids", ((x.get("gai_ids") or []) + [gid])[-300:]))   # bot täzeden açylsa hem AI-a jogap tanalsyn
         st["at"] = [x for x in st.get("at", []) if now - x[0] < 600] + [(now, "r")]
@@ -7775,8 +7779,10 @@ async def app_gai_run(a, picks, ctx):
             log.info("gai mute: harpsyz habar (%s) — öçürilmedi", str(by[mid].get("t") or "")[:20]); continue   # 7.12.2026: «—» / «--» «VPN kody» diýip ses öçürilipdi
         if mid in by and await asyncio.to_thread(app_gai_mute, app_cfg(load_db()), by[mid], why): muted_.add(mid)
     img_q = RUN.pop("gai_img_q", set()) or set()
+    gm_ = app_cfg(load_db_ro()).get("gmutes") or {}
     for mid, txt in reps:
         if mid not in by or mid in muted_: continue
+        if mid in (RUN.get("gai_skip") or set()) or float(gm_.get(str(by[mid].get("i") or "")) or 0) > time.time(): continue   # 14.12.2026: sögünip ses öçürilen — Mergen oňa jogap bermeýär
         q_ = str(by[mid].get("t") or "")
         kind_, txt = gai_fix(q_, txt, gai_name(a))   # 13.12.2026 agşam: «Men bar» / ýer / düşündim → 👍 tepki
         if kind_ == "react":
@@ -7832,6 +7838,10 @@ def gm_refin(t):
         if w.upper() in rs_: return True
     return False
 
+# 14.12.2026 (eýesi: «küfür edince mesajını silmiyor»): ejesine + sik- islendik ýazgyda («Ejen sikiyin», «ejeň sıkeýin») — GM_BAD_L3-iň
+#   «göt / am / eb» bölegi bu ýerde ýok («ejem ebemlere gitdi» ýalňyş tutulmasyn); «syk» (sykmak) hem ýok.
+GM_BAD_MOM = re.compile(_BL + r"(?:ej[eä]?[nň]\w{0,4}|en[eä][nň]\w{0,4}|ij[nň]|ejeniz\w*|ejeni|eneni)\W+(?:\w+\W+)?(?:s[iı]k|ske[yý]|skern)", re.I)
+
 def gm_hard(txt):
     """1.47.81: habarda derrew ses öçürilýän zat bar bolsa — sebäbiň açary (GM_WHY), ýogsa None."""
     t = str(txt or ""); t1 = t.strip()
@@ -7841,7 +7851,7 @@ def gm_hard(txt):
     if GCHAT_IDK.search(t) or GCHAT_HEX.search(t) or GCHAT_NUM.search(t): return "id"
     if GCHAT_3169.fullmatch(t1): return "3169"
     if GCHAT_18.search(t): return "18"
-    if GCHAT_BAD.search(t) or GCHAT_BAD2.search(t): return "bad"   # 13.12.2026: fiji sögünçleri
+    if GCHAT_BAD.search(t) or GCHAT_BAD2.search(t) or GM_BAD_MOM.search(t): return "bad"   # 13.12.2026: fiji sögünçleri; 14.12.2026: «ejen sikiyin» ýaly ýazgylar
     if GCHAT_SELL.search(t): return "sell"   # 12.12.2026
     return None
 
@@ -7940,8 +7950,32 @@ def app_gm_mute(a, dv, nick, txt, key, src="bot", why=None, word=None):
     app_mut(f)
     try: app_send(dv, {"k": "mute", "until": until, "why": why})
     except Exception: pass
+    if key in GM_SAY_HARD_K:
+        try: app_g_purge(a, dv)
+        except Exception as e: log.info("g purge: %s", e)
     app_gm_notice(a, nick, key, secs_ // 3600)
     return until
+
+G_PURGE_SEC = 180
+def app_g_purge(a, dv):
+    """14.12.2026 (eýesi: «küfür edince mesajını silmiyor, sadece susturdu»): sögünç / 18+ üçin ses öçürilende — şol adamyň soňky 3 minutdaky
+    habarlary (süzgüçden geçen ýazgysy hem) we Mergeniň olara beren jogaplary pozulýar; Mergen olara indi jogap bermeýär. Dönüş: pozulan sany."""
+    fid = a.get("fid"); now = time.time()
+    mids = [m_ for m_, t_ in (RUN.get("g_recent") or {}).pop(str(dv), []) if now - t_ < G_PURGE_SEC]
+    if not fid or not mids: return 0
+    sk_ = RUN.setdefault("gai_skip", set()); sk_.update(mids)
+    RUN["gai_wait"] = [w for w in RUN.get("gai_wait") or [] if str(w[0].get("i") or "") != str(dv)]
+    rp_ = RUN.get("gai_rp") or {}
+    dl_ = mids + [rp_[m_] for m_ in mids if rp_.get(m_)]
+    if app_relay():
+        for m_ in dl_:
+            try: ntfy_pub(app_topic(fid) + "g", app_enc(fid, json.dumps({"del": m_})))
+            except Exception as e: log.info("g purge del: %s", e)
+    if a.get("fs_ok") and (a.get("fs_proj") or FSV.get("url")):
+        try: fs_delete(a.get("fs_proj") or "", ["g/" + m_ for m_ in dl_])
+        except Exception as e: log.info("g purge fs: %s", e)
+    RUN["g_purged"] = RUN.get("g_purged", 0) + len(dl_)
+    return len(dl_)
 
 def app_gauth_load(fid):
     """Soňky 7 günüň Global chat setirleriniň ýazyjylary (bir gezek; soň bot özi goşýar)."""
@@ -8211,6 +8245,13 @@ async def app_gmod_after(a, kept, notes, mutes, strikes, now, extra=None):
         if str(o_.get("t") or "").strip() and not any(o_.get(f_) for f_ in ("re", "dl", "ed", "sty")): ctx_.append((gai_name(a) if str(o_.get("i") or "") == GAI_DEV else str(o_.get("n") or "?")[:32], str(o_.get("t"))[:200]))
         if str(o_.get("i") or "") not in ("", GAI_DEV) and not any(o_.get(f_) for f_ in ("re", "dl", "ed", "sty")): RUN["g_last_h"] = now   # 12.12.2026: chat dymdy-my (app_gai_idle)
     del ctx_[:-30]
+    rc_ = RUN.setdefault("g_recent", {})   # 14.12.2026: soňky 3 minutyň habarlary (ses öçürilse pozulýar — app_g_purge)
+    for o_, ts_ in kept:
+        dv_ = str(o_.get("i") or "")
+        if DEV_RE.match(dv_) and o_.get("id") and not any(o_.get(f_) for f_ in ("re", "dl", "ed", "sty")): rc_.setdefault(dv_, []).append((str(o_["id"]), now))
+    for dv_ in list(rc_):
+        rc_[dv_] = [x for x in rc_[dv_] if now - x[1] < G_PURGE_SEC][-20:]
+        if not rc_[dv_]: rc_.pop(dv_, None)
     try:
         picks_ = app_gai_queue(kept, a, now)
         if picks_: asyncio.create_task(app_gai_run(a, picks_, list(ctx_)))
@@ -11418,7 +11459,7 @@ async def cmd_chatai(u: Update, c: ContextTypes.DEFAULT_TYPE):
            f"Son 10 dakikada cevap: {n10} (sınır yok)\n"
            f"Okuma: {src_} · AI anahtarı: {'✅' if ai_key() else '❌ yok'}{poll_}\n"
            + (f"Çalışan model: <code>{esc(str(RUN['gai_model']))}</code>\n" if RUN.get("gai_model") else "")
-           + f"Okunan mesaj: {RUN.get('gai_seen', 0)} · AI'ya soruldu: {RUN.get('gai_ask', 0)}{err_}\n"
+           + f"Okunan mesaj: {RUN.get('gai_seen', 0)} · AI'ya soruldu: {RUN.get('gai_ask', 0)} · küfür susturmasında silinen: {RUN.get('g_purged', 0)}{err_}\n"
            + gai_lat_txt() +
            f"Chat'ten öğrendikleri: {len(load_db_ro().get('ai_glearn') or [])} (hepsini kullanır)\n\n"
            "Chat'in canlı üyesi gibi: yeni mesajların hepsini okur, istediğine cevap verir (şakalı, emojili); "

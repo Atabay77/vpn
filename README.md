@@ -20,6 +20,19 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**144.** (14.12.2026) Kullanıcı: «API'siz bot küfür edince mesajını silmiyor, sadece susturdu; çok yavaş; çoğu mesaja cevap vermiyor; eski kayıtları okuyor mu?»
+  - Teşhis (koddan): ekrandaki küfür mesajı süzgeçten geçmiş (yazılış farkı — ör. «sikiyin» `gm_hard`'da yoktu; test: `Ejen sikiyin` → None). Mergen onu
+    normal mesaj sanıp (eski sürüm + «işlänok») cevap verdi; «6 sagat» susturması aynı kişinin ikinci mesajından (seviye 2 küfür, anne yok) — o mesaj zaten
+    yayınlanmadı, ama ilk mesaj chatte kaldı. Tam metin doğrulanmadı (VARSAYIM) — `/aiban` satırı istenecek.
+  - `GCHAT_BAD2` sik- köküne `[iy][yý][iy]n` («sikiyin»); yeni `GM_BAD_MOM`: anne kelimesi + `s[iı]k|ske[yý]|skern` («Ejeň sıkeýin»).
+    `GM_BAD_L3` bilerek `gm_hard`'a konmadı: «ejem ebemlere gitdi» yanlış tutulurdu. Zararsız 14 cümle test edildi (ejem götürip, ejem sykdy, skacat…) — hepsi temiz.
+  - `app_g_purge`: sögünç / 18+ / 31-69 susturmasında o kişinin son 3 dk mesajları + Mergen'in onlara cevabı silinir (relay `del` + Firestore),
+    Mergen'in bekleyen cevapları düşer (`gai_skip`, `gai_wait`). `app_gai_post` hangi mesaja cevap verdiğini `RUN["gai_rp"]`'de tutar.
+  - `app_gai_run`: gönderirken yazarı susturulmuşsa cevap yok.
+  - Öğrenilen cevaplar (API'siz): eski sürümlü telefonda HER soru dışlanıyordu; artık sadece şikâyette (`gai_is_bad`) dışlanır (orada «täzele» cevabı var).
+  - `/chatai`: «küfür susturmasında silinen» sayacı. Yavaşlık: koddan kesin neden yok — döngü 10 sn'de bir okuyor; `/chatai`'deki «⏱ Cevap süresi» istenecek.
+  - Test: regex (7 küfür / 14 zararsız), purge akışı (son 3 dk + Mergen cevabı silinir, 5 dk önceki silinmez, başka kişinin kuyruğu kalır; ID susturmasında silme yok),
+    susturulana cevap yok. Gerçek botta denenmedi.
 **143.** (14.12.2026) Kullanıcı: «hâlâ ana bota geliyor AI'ye yazılanlar» (ekranda eski biçim: «7b968e için cevabını yaz», ⚠️ satırı yok).
 Muhtemel nedenler: yeni subbot.py yüklenmedi / `/aibot TOKEN TG_ID` yazılmadı / ayrı bota gönderim hata verdi (ör. o hesap botu hiç başlatmadı → «bot can't initiate
 conversation»). Sonuncuyu görünür yaptım: ayrı bota gidemezse ana bot mesajında «⚠️ Ayrı AI botuna gidemedi: <sebep> — /aibot», `/aibot` durumunda da son hata.

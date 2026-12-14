@@ -109,6 +109,8 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
   Karar `/natest` çıktısına göre: n/a kodlara ms diyenler 🌍 değilse korumayı değil başka nedeni ara; şüphede `/natest kapat`.
 - **Global chat küfür susturması seviyeli (13.12.2026, kullanıcı isteği):** hafif 2 sa, normal 6 sa, anneye/aileye 24 sa (`gm_bad_level`). Tek süreye geri indirme.
   `amyňa/amyna` kelime sınırlı — sınırı kaldırma (adamyna, egzamina yanlış susturuluyordu). Hafif hakaret (samsyk, esek, haywan) susturulmaz.
+  14.12.2026: sögünç / 18+ / 31-69 susturmasında o kişinin son 3 dk mesajları + Mergen'in onlara cevabı da silinir, Mergen ona cevap vermez (`app_g_purge`);
+  «ejen + sik-» her yazılışta (`GM_BAD_MOM`) — `GM_BAD_L3`'ü `gm_hard`'a koyma («ejem ebemlere gitdi» yanlış tutulur).
 - **Mergen çağrısı / model** (13.12.2026 akşam): «Ai» / «bot» Mergen'i çağırmaz (`GAI_TAG`); model adı cevapta çıkarsa `GAI_LEAK` süzgeci keser — kaldırma.
   Susturulan VPN kullanamaz: uygulama tarafı (1.48.3, `Lic.muted`); bot `until` SANİYE gönderir.
 - **Mergen kimliği** (13.12.2026, kullanıcı isteği): sabit kimlik `GAI_ID` / botta `/mergen kimlik` (`gai_id`) — kişisel soruya ondan cevap verir; «kişisel ayrıntı söyleme» kuralına geri dönme.
