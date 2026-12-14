@@ -6617,7 +6617,7 @@ GAI_R_NA = re.compile(r"n\s*/\s*a|hemmes[iy]|hic\s*bir[iy]|hicbir[iy]|ahl?ys[iy]
 GAI_R_SLOW = re.compile(r"\bha[yi]a?l|yuwas|gowsak|\blag\b|haya\b|медлен|тормоз|лаг")
 GAI_R_PUBG = re.compile(r"pubg|pabg|пабг|пубг")
 GAI_R_DL = re.compile(r"taze\s*wers|taze\s*vers|wersi[yý]a|versi[yý]a|\bapk\b|yukle|ykle|skac|скач|обнов|tazelen")
-GAI_R_LOC = re.compile(r"\bnireli|\bnirel[iy]|\bnirden\s*sen|\bnirede\s*ya[sş]|\bnirde\s*ya[sş]|haysy\s*(?:sahar|welayat|etrap)|откуда\s*ты")
+GAI_R_LOC = re.compile(r"\bnireli|\bnirel[iy]|\bnir(?:e)?den\s*(?:sen|sn)\b|\bnirede\s*ya[sş]|\bnirde\s*ya[sş]|haysy\s*(?:sahar|welayat|etrap)|откуда\s*ты")
 GAI_R_AGE = re.compile(r"ya[sş]\w*\s*(?:nace|name)|nace\s*ya[sş]|сколько\s*тебе\s*лет")
 GAI_R_HI = re.compile(r"^\W*(?:salam|slm|salom|privet|привет|салам|hel+o|selam|hi|hey)\b")   # 14.12.2026: gai_norm «hello» → «helo»
 GAI_R_HOW = re.compile(r"\b(?:nahili|naxyly|yagdaylar|yagda[yi]n|iSler\s*nahili|как\s*дела|как\s*ты)\b", re.I)
@@ -6654,6 +6654,14 @@ GAI_R_VPNW = re.compile(r"bolano\w*|bolmay\w*|\blag|ping|\bms\b|serwer|server|\b
 GAI_R_HELP = re.compile(r"\b(?:yardam|komek)\w*\s*(?:et|ber)\w*|\bsoragym\s+bar|помоги|помогите|вопрос\s+есть")
 GAI_R_CONG = re.compile(r"\b(?:imtihan\w*|ekzamen\w*|ekzam\w*|sinag\w*)\b.{0,30}\b(?:tabsyr\w*|gecdim|gecdik|bas\w*\s+aldym|aldym)|\b(?:doglan\s+gun\w*|dogluw\w*)\b|день\s+рожден\w*")
 GAI_R_GOAT = re.compile(r"\b(?:mes+i\w*|ronaldo\w*|cr7)\b|мес+и|роналдо")
+# 14.12.2026 (eýesiniň skrinşoty: «Maryda bolup gördüňmi» → «Düşünmedim», «Mara gidip gördüňmi» → «Bilemok»): Mergene «…dyňmy / …ýaňmy /
+# …jakmy» (sen — geçen / häzirki / geljek) soraglary — adam ýaly gysga jogap we yzyndan sorag.
+GAI_R_Q_GOT = re.compile(r"\bdusund(?:in|yn|un)\w*")
+GAI_R_Q_PAST = re.compile(r"\b(?!bil)\w{2,}(?:d|t)(?:yn|in|un)(?:yz|iz|uz)?\s?m[yiu]\b")
+GAI_R_Q_NOW = re.compile(r"\b(?!bil|isl|bol|gerek)\w{2,}(?:yan|yar|yarsyn|yarsin|yon)\s?m[yiu]\b")
+GAI_R_Q_FUT = re.compile(r"\b\w{2,}(?:jak|jek)\s?m[yiu]\b")
+GAI_R_PLACE = re.compile(r"\b(?:mar[yi]\w*|mara|balkan\w*|dasoguz\w*|lebap\w*|ahal\w*|turkmenbas\w*|awaza\w*|turkmenabat\w*|carjew\w*|baharly\w*|"
+                         r"tejen\w*|abadan\w*|gokdepe\w*|derweze\w*|kopetdag\w*|turki\w*|turkiye\w*|stambul\w*|istanbul\w*|moskwa\w*|rus\w*|dubay\w*|hytay\w*|eyran\w*)\b")
 GAI_R_NEWS = re.compile(r"\b(?:name|nm)\s+(?:habar\w*|taze\w*|tazelik\w*)|что\s+нового")
 GAI_R_BYE = re.compile(r"\b(?:hos\s*gal\w*|hos|gitdim|gidyan|gaytdym|gaydyan|poka|bye|gorusyas\w*|gorusyar\w*)\b|пока|до\s+встречи")
 GAI_R_YN = {"howa", "hawa", "hawo", "howo", "yok", "yo", "yoh", "da", "ha", "oa", "bolya", "bolyar", "dogry", "elbetde", "yes", "no", "net", "нет", "да", "ага", "hm"}
@@ -6693,12 +6701,17 @@ GAI_R_ANS = {   # niýet → (türkmençe jogaplar, orsça jogaplar)
     "news": (["Hic, asuda. Sende nm taze?", "Kone zatlar 😄 sende nm bar", "Asuda dos, sende?"], ["Да ничего, у тебя что нового?"]),
     "bye": (["Sag bol, gowy gal", "Hos, yene gel 👋", "Gorusyas dos"], ["Пока 👋"]),
     "call": (["How", "How dos", "Ha, nm boldy", "Dinleyan"], ["Слушаю"]),
-    "dunno": (["Bilemok dos 🤷", "Hm, bilemok bu barada", "Dusunmedim, anygrak yaz"], ["Не знаю 🤷", "Не понял, напиши точнее"]),
+    "dunno": (["Bilemok dos 🤷", "Hm, bilemok bu barada", "Bilemok, sen nahili pikir edyan?"], ["Не знаю 🤷", "Хз, а ты как думаешь?"]),   # 14.12.2026: «Düşünmedim, anygrak ýaz» aýryldy — düşnükli soraga ýazyjyny günäkärleýärdi
+    "q_past": (["Yok heniz, sen?", "Heniz yok 😄", "Yok dos, heniz yok"], ["Пока нет, а ты?"]),
+    "q_place": (["Heniz yok, gowymy ol yer?", "Yok, bir gun gitjek nesip bolsa", "Heniz barmadym, sen boldunmy?"], ["Пока не был, как там?"]),
+    "q_now": (["Kawagt 😄", "Howa, kate", "Kate-kate 😄"], ["Иногда 😄"]),
+    "q_fut": (["Belki 😄", "Nesip bolsa", "Gorjek, belki"], ["Может быть 😄"]),
+    "q_got": (["Howa, dusundim", "Dusundim 👍"], ["Да, понял 👍"]),
 }
 GAI_R_WAIT_OK = {"hi_all", "aleyk", "night", "morn", "bored"}   # ýüzlenmedik umumy habara (wait) hem — GAI_R_WAIT_GAP-da bir gezek
 GAI_R_SOCIAL = GAI_R_WAIT_OK | {"hi", "howru", "news", "joke"}   # ýüzlenmedik soraga («q») hem şol çäk bilen (iki adamyň salamlaşmasyna her gezek goşulmaz)
 GAI_R_OWNID = {"job", "marry", "sport", "goat", "play"}   # GAI_ID-e bagly — eýesi /mergen kimlik bilen başga keşp goýsa, bu jogaplar berilmez
-GAI_R_PERS = {"doing", "job", "where", "name", "marry", "love", "rude", "sport", "goat", "play", "wish", "bye", "fine", "fine_how", "help", "cong"}   # VPN / programma sözi bolsa — däl
+GAI_R_PERS = {"q_past", "q_place", "q_now", "q_fut", "q_got", "doing", "job", "where", "name", "marry", "love", "rude", "sport", "goat", "play", "wish", "bye", "fine", "fine_how", "help", "cong"}   # VPN / programma sözi bolsa — däl
 GAI_R_FINE_W = {"gowy", "gowja", "gowlay", "yagsy", "sukur", "hudaya", "alhamdulilah", "alhamdulillah", "elhamdulilah", "erbet", "yaman", "dal", "normal", "normalno", "norm",
                 "horoso", "menem", "men", "mnm", "dos", "sen", "sn", "ozun", "ozin", "a", "da", "hem", "gaty", "hemise", "bizem", "allah", "alla", "hudaya", "sag", "bol", "sagbol",
                 "gowmy", "gowumy", "nahili", "nali", "naili", "nayli", "хорошо", "норм", "нормально", "отлично", "а", "ты", "как", "сам", "тоже", "и"}
@@ -6748,7 +6761,7 @@ def gai_intent0(q, tag, nm="", rules_ctx=False, rp_t=""):
     if GAI_R_FINE.search(s2_) and fine_ and n_ <= 6:
         if me: return "fine_how" if GAI_R_HOWRU.search(s2_) else "fine"
         return None   # başga biriniň «gowy sen gowmy» jogaby — Mergen gatyşmaýar
-    if GAI_R_HOWRU.search(s2_) and n_ <= 5 and not GAI_R_VPNW.search(s2_) and (me or GAI_R_ALL.search(s2_)): return "howru"   # chatda ýeke «gowmy» — başga birine
+    if GAI_R_HOWRU.search(s2_) and n_ <= 5 and not GAI_R_VPNW.search(s2_) and not GAI_R_SPORT.search(s2_) and (me or GAI_R_ALL.search(s2_)): return "howru"   # chatda ýeke «gowmy» — başga birine
     if GAI_R_NEWS.search(s2_) and n_ <= 5 and (me or GAI_R_ALL.search(s2_) or n_ <= 3): return "news"
     if not me: return None
     if GAI_R_JOKE.search(s2_) and n_ <= 7: return "joke"   # şahsy soraglar — diňe Mergene ýüzlenende (chatda başga birine berlen bolmagy mümkin)
@@ -6767,6 +6780,10 @@ def gai_intent0(q, tag, nm="", rules_ctx=False, rp_t=""):
     if GAI_R_CONG.search(s2_): return "cong"
     if GAI_R_WISH.search(s2_) and n_ <= 5: return "wish"
     if GAI_R_BYE.search(s2_) and n_ <= 5 and not re.search(r"\bnir[ae]\w*|\bhacan\b|\bname\b|\bnm\b|куда|когда", s2_): return "bye"
+    if GAI_R_Q_GOT.search(s2_): return "q_got"
+    if GAI_R_Q_PAST.search(s2_): return "q_place" if GAI_R_PLACE.search(s2_) else "q_past"
+    if GAI_R_Q_FUT.search(s2_): return "q_fut"
+    if GAI_R_Q_NOW.search(s2_): return "q_now"
     if all(x in GAI_R_YN for x in w_): return "👍"
     if all(x in GAI_R_CALL or x == gai_ph(str(nm or "").lower().translate(GAI_TRL)) for x in w_): return "call"
     return None
@@ -6792,7 +6809,7 @@ def gai_rule(o, tag, nm="", n_=0, ctx=None, rules_ctx=False, own_id=True):
     now_ = time.time()
     if tag is not True and now_ - float((RUN.get("gai_to") or {}).get(str(o.get("i") or ""), 0)) < GAI_R_FU and not rp.get("i"):
         k_ = gai_intent(q, True, nm, rules_ctx, rp_t, own_id)   # 14.12.2026: Mergen ýaňy şu adama jogap berdi — alyntysyz dowamy hem oňa
-        if k_ and k_ not in ("👍", "😂", "call") and not GAI_BAD_Q.search(s_) and not GAI_R_VPNW.search(gai_ph(s_)): return gai_rpick(k_, ru_, nm)
+        if k_ and k_ not in ("👍", "😂", "call") and not k_.startswith("q_") and not GAI_BAD_Q.search(s_) and not GAI_R_VPNW.search(gai_ph(s_)): return gai_rpick(k_, ru_, nm)
     k_ = gai_intent(q, tag, nm, rules_ctx, rp_t, own_id)
     if tag != True and k_ in GAI_R_SOCIAL:   # ýüzlenmedik umumy salam / ýagdaý — GAI_R_WAIT_GAP-da bir gezek
         if tag == "wait" and k_ not in GAI_R_WAIT_OK: return None
@@ -6811,6 +6828,7 @@ def gai_rule(o, tag, nm="", n_=0, ctx=None, rules_ctx=False, own_id=True):
     if GAI_R_AGE.search(s_): return "21 yasymda"
     if k_: return gai_rpick(k_, ru_, nm)
     if tag is True:   # Mergene ýüzlendi, niýet tapylmady — dymmaýar (ýaramaz habara 👍 goýulmaz)
+        if GAI_Q.search(q) and re.search(r"serwer|server|\bvpn|isle|islan|birik|acyl|сервер|впн|работа", gai_ph(s_)): return "У меня работает, выбери Авто" if ru_ else "Mende isleya, Awtomatik sayla"
         if GAI_Q.search(q): return gai_rpick("dunno", ru_, nm)
         return None if GAI_R_NEG.search(gai_ph(s_)) or GAI_R_VPNW.search(gai_ph(s_)) else "👍"
     return None

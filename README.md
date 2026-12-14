@@ -20,6 +20,17 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**120. Mergen'e «…dyňmy / …jakmy» soruları — «Düşünmedim» yerine insan gibi cevap (14.12 akşam, sadece bot)**
+- Skrinşot (yazısız): «Maryda bolup gördüňmi» → «Dusunmedim, anygrak yaz», «Mara gidip gördüňmi» → «Bilemok dos 🤷». Açık soruya «anlamadım» demek
+  yazanı suçluyor gibi — insan böyle demez.
+- `subbot.py`: Mergen'e yazılan 2. tekil şahıs soruları: geçmiş («…dyňmy»: iýdiňmi, gördüňmi) → «Yok heniz, sen?»; yer adıyla (Mary, Balkan, Türkiýe…)
+  → «Heniz yok, gowymy ol yer?»; gelecek («…jakmy») → «Nesip bolsa»; şimdiki («…ýaňmy») → «Kawagt 😄»; «düşündiňmi» → «Howa, dusundim».
+  «bilýäňmi / işleýärmi / bolýamy» bu kalıba girmez. «Düşünmedim, anygrak ýaz» cevabı tamamen kaldırıldı (yerine «Bilemok, sen nahili pikir edyan?»).
+  Ayrıca: «nireden sen» → «Asgabat, Parahat 7» (önce sadece «nirden»); «Messi gowumy» → hal hatır değil, futbol cevabı; Mergen'e «serwer işleýärmi»
+  → «Mende isleya, Awtomatik sayla». Bu sorular alıntısız devam mesajlarında (2 dk) kullanılmaz — sadece Mergen'e doğrudan yazılınca.
+- Test: `tools/test_mergen_rules.py` 59/0; t_pinloop 9/0, t_fix 12/0; sohbet ölçümü değişmedi (%1.5). t_pin/t_mergen'deki 6 ❌ = 119'da
+  değiştirilen eski rayting kuralının (öndekinin sayısı) eski scratchpad testleri — beklenen.
+
 **119. Raytingde Mergen'in dost sayısı balına göre (14.12 akşam, sadece bot)**
 - İstek (skrinşot «Iň köp dost çagyranlar»: Mergen 264, sahip 264): «neden aynı — bal kaçsa ona göre insan sayısı yazılsın, bot bile olsa admin bile olsa».
 - Sebep: 117'de Mergen'in sayısı öndeki kişiden kopyalanıyordu. Şimdi `app_top`: sayı = derejesinin alt bal sınırı / 50 (her çağrılan dost +50 bal),

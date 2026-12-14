@@ -68,6 +68,17 @@ r = S.gai_rule({"t": "men bu gun geldim", "i": "u7", "id": "7"}, "wait", "Mergen
 S.RUN.pop("gai_to", None)
 for _ in range(5): S.gai_rpick("aleyk", True)
 check("bir jogaply sanaw ösmeýär", len(S.RUN["gai_rlast"]["aleyk_ru"]) <= 1, S.RUN["gai_rlast"]["aleyk_ru"])
+# 14.12.2026 skrinşot: «Maryda bolup gördüňmi» → «Düşünmedim», «Mara gidip gördüňmi» → «Bilemok» bolýardy
+r = ans("Maryda bolup gördüňmi", True, ME); check("Maryda bolup gördüňmi", r in S.GAI_R_ANS["q_place"][0], r)
+r = ans("Mara gidip gördüňmi", True, ME); check("Mara gidip gördüňmi", r in S.GAI_R_ANS["q_place"][0], r)
+r = ans("nahar iýdiňmi", True, ME); check("nahar iýdiňmi", r in S.GAI_R_ANS["q_past"][0], r)
+r = ans("düşündiňmi", True, ME); check("düşündiňmi", r in S.GAI_R_ANS["q_got"][0], r)
+r = ans("ertir zala gitjekmi", True, ME); check("gitjekmi", r in S.GAI_R_ANS["q_fut"][0], r)
+r = ans("bilýäňmi", True, ME); check("bilýäňmi — «käwagt» däl", r not in S.GAI_R_ANS["q_now"][0], r)
+r = ans("serwer işleýärmi", True, ME); check("serwer işleýärmi — VPN jogaby", r == "Mende isleya, Awtomatik sayla", r)
+r = ans("Mergen nireden sen", True); check("nireden sen", r == "Asgabat, Parahat 7", r)
+r = ans("Messi gowumy", True, ME); check("Messi gowumy — ýagdaý soragy däl", r in S.GAI_R_ANS["goat"][0], r)
+check("«Düşünmedim» jogaby ýok", not any("Dusunmedim" in x for x in S.GAI_R_ANS["dunno"][0]))
 # köne düzgünler
 r = ans("vpn işlänok", "q"); check("şikaýat", r in S.GAI_BAD_ANS, r)
 r = ans("kim bar", "wait"); check("kim bar", r in ("Men bar", "Ba dos", "Men bar nm boldy"), r)
