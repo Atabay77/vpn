@@ -145,6 +145,13 @@ allr = [x for L in S.GAI_R_ANS.values() for side in L for x in side]
 check("jogaplarda «» ýok", not any("«" in x or "»" in x for x in allr))
 seen = [ans("Mergen salam", True) for _ in range(3)]
 check("yzly-yzyna gaýtalanmaýar", seen[0] != seen[1] and seen[1] != seen[2], seen)
+# 14.12.2026 (eýesi: «çoğu yerde lazım değil o emojiler, bazen kullan»): 4 tekst jogabyň diňe birinde emoji
+S.RUN.pop("gai_emo_n", None)
+em_ = [S.gai_emo_thin("Chaty okap otyryn 😄 sen nm edyan") for _ in range(8)]
+check("emoji 4-den birinde", sum("😄" in x for x in em_) == 2, em_)
+check("emoji aýrylanda sözlem bölünýär", "Chaty okap otyryn, sen nm edyan" in em_, em_)
+check("diňe emoji (tepki) üýtgemeýär", S.gai_emo_thin("👍") == "👍" and S.gai_emo_thin("😂😂") == "😂😂")
+check("ses öçürme habarlarynda 😤 ýok", not any("😤" in x for x in S.GM_SAY_HARD))
 # gai_fix: 👍 / 😂 — tepki, tekst — tekst
 check("gai_fix 👍 → tepki", S.gai_fix("howa", "👍", "Mergen") == ("react", "👍"))
 check("gai_fix tekst", S.gai_fix("Yokarkyň näme", "Chat duzgunleri 📜 bir okap cyk", "Mergen")[0] == "text")

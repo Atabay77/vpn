@@ -20,6 +20,13 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**124. Mergen emojileri seyrek — 4 yazılı cevabın sadece birinde (14.12 akşam, sadece bot)**
+- Kullanıcı: «Çoğu yerde lazım değil o emojiler, bazen kullan».
+- `subbot.py`: `gai_emo_thin` — Mergen'in yazılı cevabından (API'li ve API'siz, chat sessizken yazdıkları, susturma mesajları) emojiler silinir,
+  her `GAI_EMO_EVERY`=4 cevabın birinde kalır (sayaçla, rastgele değil). Cümle ortasındaki emoji virgüle döner («okap otyryn 😄 sen» → «okap otyryn, sen»).
+  Sadece emoji olan cevap (👍 / 😂 tepkisi) değişmez. API modu için kurallara: «köp jogapda emoji ÝOK, käte bir emoji».
+- Test: `tools/test_mergen_rules.py` 102/0 (+4 emoji testi); e2e `app_gai_run`, t_fix 12/0, t_pinloop 9/0, `/mergen bilgi` 8/0.
+
 **123. Küfür susturma mesajının sonundaki 😤 kaldırıldı (14.12 akşam, sadece bot)**
 - Kullanıcı: «Bezzim 93, 24 sagat dync al jigim, dilin hapalanypdyr 😤 — bu sondaki emoji lazım değil».
 - `subbot.py`: `GM_SAY_HARD` 4 şablonun sonundaki 😤 silindi; AI kurallarındaki aynı örnekler (sögünç / GAHAR) de emojisiz — model kopyalamasın.
