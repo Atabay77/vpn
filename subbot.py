@@ -6291,7 +6291,8 @@ def app_gai_pick(rows, a, now):
         rp = o.get("rp") if isinstance(o.get("rp"), dict) else {}
         to_ai = bool(rp.get("i")) and (rp.get("i") in st["ids"] or rp.get("i") in ids_db)   # ady däl (eýesiniň ady hem «TurkmenVPN») — AI habarynyň belgisi
         tag = bool(GAI_TAG.search(txt)) or to_ai
-        if not tag and not rp.get("i") and now - float((RUN.get("gai_to") or {}).get(dv, 0)) < GAI_R_FU: tag = True   # 14.12.2026 (eýesi: «illa ismini yada alıntı ile yazınca mı cevap veriyor»): Mergen ýaňy jogap berdi — dowamy oňa
+        if not tag and not rp.get("i") and now - float((RUN.get("gai_to") or {}).get(dv, 0)) < GAI_R_FU:   # 14.12.2026 (eýesi: «illa ismini yada alıntı ile yazınca mı cevap veriyor»): Mergen ýaňy jogap berdi — dowamy oňa
+            tag = True; o["_fu"] = str((RUN.get("gai_to_t") or {}).get(dv) or "")   # diňe niýet / VPN jogaby («bilemok», ýönekeý 👍 ýok — gai_rule)
         if rp.get("i") and not tag and not (dv in fo_ and GAI_FO_ANS.search(txt)): continue   # 12.12.2026: eýesiniň «jogap ber» alyntysy geçýär; 1.47.46: başga adama alynty bilen jogap — AI gatyşmaýar (eýesiniň islegi)
         if dv in fo_:
             if not tag and GAI_NAME_START.match(txt): tag = True
@@ -6669,14 +6670,14 @@ GAI_R_WISH = re.compile(r"\b(?:hemise\s+(?:seyle|gowy)\s*bol\w*|gowy\s+bol\w*|se
 GAI_R_NIGHT = re.compile(r"\b(?:gij[ae]\w*\s+rahat|rahat\s+gij\w*|rahat\s+yat\w*|spokoyn\w*|spok\w*\s+noc\w*|go+d\s*night|men\s+yatyan|yatjak\s*men|yatyan\s+men)\b|спокойн\w*|споки|сладких")
 GAI_R_MORN = re.compile(r"\b(?:ertiri\w*\s+hay\w*|hay+rly\s+ir\w*|irden\w*\s+hay\w*|dobr\w*\s+utr\w*|go+d\s*morning)\b|доброе\s+утро|утречко")
 GAI_R_DOING = re.compile(r"\b(?:name|nm|na)\s*(?:edyan\w*|etyan\w*|edyas\w*|etyas\w*|edip\s*otyr\w*|bilen\s+mesgul\w*)\b|что\s+делаешь|чем\s+занят")
-GAI_R_JOB = re.compile(r"\b(?:name|nm)\s+is\s*(?:edyan|isleyan)\w*|\bisleyanmi\w*|\bokayanm[yi]\w*|\bnirde\s+(?:okayan|isleyan|okadyn|okan|okadyn\w*)\w*|\bokuw\w*\s+(?:gutard\w*|nirde)|\bisin\s+(?:name|nm)|кем\s+работаешь|ты\s+учишься")
-GAI_R_JOBW = re.compile(r"\b(?:nirde|nirede|nirda|haysy|nahili)\s+(?:\w+\s+)?(?:isleyan|is\s*edyan|islyan)\w*|\bhaysy\s+is\w*|\bisin\s+(?:nirde|haysy|nahili)|\bnamede\s+isleyan\w*|\bis\w*\s+(?:barmy|barmi)|где\s+работаешь")
-GAI_R_STUDY = re.compile(r"\b(?:nirde|nirede|haysy|name|nm)\s+(?:\w+\s+)?(?:okadyn|okan|okayan|okuw\w*)|\bokuwyn\w*|\bhaysy\s+ugur\w*|\bugrun\s+(?:name|nm)|где\s+учил")
+GAI_R_JOB = re.compile(r"\b(?:name|nm)\s+is\s*(?:edyan|isleyan)\w*|\b(?:sen\w*|sn)\s+(?:\w+\s+)?isleyanmi\w*|^\W*isleyanmi\w*\W*$|\w+d[ae]\s+isleyanmi\w*|\bokayanm[yi]\w*|\bnirde\s+(?:okayan|isleyan|okadyn|okan|okadyn\w*)\w*|\bokuw\w*\s+(?:gutard\w*|nirde)|\bisin\s+(?:name|nm)|кем\s+работаешь|ты\s+учишься")
+GAI_R_JOBW = re.compile(r"\b(?:nirde|nirede|nirda)\s+(?:\w+\s+)?(?:isleyan|is\s*edyan|islyan)(?:sin|sn|mi|my)?\b|\bhaysy\s+is(?:de|da|i)\b|\bisin\s+(?:nirde|haysy|nahili)|\bnamede\s+isleyan\w*|\bisin\s+barm[yi]|где\s+работаешь")
+GAI_R_STUDY = re.compile(r"\b(?:nirde|nirede|haysy|name|nm)\s+(?:\w+\s+)?(?:okadyn|okan|okayan|okuw|uniwer|ugur)\w*|\bokuwyn\s+(?:nirde|name|nm|haysy)|\bugrun\s+(?:name|nm)|\bokayanm[yi]\b|где\s+учил|где\s+учишься")
 GAI_R_TEAM = re.compile(r"\b(?:haysy|name|nm)\s+(?:komanda|klub|topar)\w*|\b(?:komanda|klub|topar)\w*\s+(?:haysy|name|nm)|\bjankoyer\w*|\breal\s+(?:ya|yada|или)\s+bars\w*|\bbars\w*\s+(?:ya|yada)\s+real|за\s+какой\s+клуб")
-GAI_R_FOOD = re.compile(r"\b(?:nahar|nahary|nahar\w*|iymegi|iymek)\b.{0,25}\b(?:halayan|gowy\s*goryan|name|nm|haysy)\w*|\b(?:halayan|gowy\s*goryan)\s+nahar\w*|любимая\s+еда")
-GAI_R_MUSIC = re.compile(r"\b(?:aydym\w*|muzyka\w*|muzik\w*|musiki\w*|pesn\w*)\b.{0,25}\b(?:halayan|dinleyan|name|nm|haysy)\w*|\b(?:name|nm)\s+dinleyan\w*|какую\s+музыку")
+GAI_R_FOOD = re.compile(r"\b(?:name|nm|haysy)\s+nahar\w*|\bnahar\w*\s+(?:\w+\s+)?(?:name|nm|haysy)\b|\b(?:halayan|gowy\s*goryan)\s+nahar\w*|\bnahar\w*\s+halayan(?:yn|sn|sin|in|myn|mi|my)?\b|любимая\s+еда")
+GAI_R_MUSIC = re.compile(r"\b(?:name|nm|haysy|nahili)\s+(?:\w+\s+)?(?:aydym|muzyka|muzik|musiki|pesn)\w*|\b(?:aydym|muzyka|muzik|musiki)\w*\s+(?:\w+\s+)?(?:name|nm|haysy)\b|\b(?:name|nm)\s+dinleyan\w*|какую\s+музыку")
 GAI_R_HOBBY = re.compile(r"\bbos\s+wagt\w*\s+(?:name|nm)|\bhobbi\w*|\bhobby\w*|\b(?:name|nm)\s+(?:gowy\s+goryan|halayan)\b|хобби")
-GAI_R_ABOUT = re.compile(r"\bozun\s+(?:barada|hakda|hakynda)\b|\btanysal\w*|\btanys\s+bol\w*|\bozuni?\s+tanysdyr\w*|расскажи\s+о\s+себе|о\s+себе")
+GAI_R_ABOUT = re.compile(r"\bozun\s+(?:barada|hakda|hakynda)\s+(?:ayt|gurru|yaz|gep)\w*|\bozuni?\s+tanysdyr\w*|^\W*tanysal[yi]\w*\W*$|^\W*tanys\s+bolal[yi]\w*\W*$|расскажи\s+о\s+себе")
 GAI_R_WHERE = re.compile(r"\b(?:nirde|nirede)\s*(?:sen|sn|sin|sun)\b|\b(?:nirde|nirede)\s*$|где\s+ты")
 GAI_R_NAME = re.compile(r"\b(?:adyn|adin|adyny)\s*(?:name|nm|kim)\b|\bsen\s+kim\b|\bkim\s*sen\b|\bkimsin\b|как\s+тебя\s+зовут|ты\s+кто|кто\s+ты")
 GAI_R_MARRY = re.compile(r"\b(?:oylen\w*|durmus\s*gur\w*|ayalyn\s*bar\w*|gyzyn\s*bar\w*|gyz\s*dost\w*|askyn\s*bar\w*)\b|женат|девушк\w*\s+есть")
@@ -6818,9 +6819,11 @@ def gai_intent0(q, tag, nm="", rules_ctx=False, rp_t=""):
     if GAI_R_PLAY.search(s2_): return "play"
     if GAI_R_DOING.search(s2_): return "doing"
     if GAI_R_ABOUT.search(s2_): return "about"
-    if GAI_R_JOBW.search(s2_): return "jobw"
-    if GAI_R_STUDY.search(s2_) and not GAI_R_JOB.search(s2_.replace("okadyn", "")): return "study"
-    if GAI_R_JOB.search(s2_): return "jobw" if re.search(r"\b(?:nirde|nirede|haysy)\b", s2_) else "job"
+    jw_, j_, st_ = GAI_R_JOBW.search(s2_), GAI_R_JOB.search(s2_), GAI_R_STUDY.search(s2_)
+    if jw_ or j_ or st_:   # «nirde okaýaň» — okuw, «nirde işleýäň» — iş
+        if re.search(r"\bokay|\bokad|\bokuw|\bokan\b|\buniwer|\bugur|\bugr|учи", s2_) and not re.search(r"\bisle|\bis\s*edy|\bisin\b|\bisde\b|работа", s2_): return "study"
+        if jw_ or (j_ and re.search(r"\b(?:nirde|nirede|haysy)\b", s2_)): return "jobw"
+        return "job" if j_ else "study"
     if GAI_R_TEAM.search(s2_): return "team"
     if GAI_R_FOOD.search(s2_): return "food"
     if GAI_R_MUSIC.search(s2_): return "music"
@@ -6839,7 +6842,7 @@ def gai_intent0(q, tag, nm="", rules_ctx=False, rp_t=""):
     if GAI_R_HELP.search(s2_): return "help"
     if GAI_R_CONG.search(s2_): return "cong"
     if GAI_R_WISH.search(s2_) and n_ <= 5: return "wish"
-    if GAI_R_BYE.search(s2_) and n_ <= 5 and not re.search(r"\bnir[ae]\w*|\bhacan\b|\bname\b|\bnm\b|куда|когда", s2_): return "bye"
+    if GAI_R_BYE.search(s2_) and n_ <= 5 and not re.search(r"\bnir[ae]\w*|\bhacan\b|\bname\b|\bnm\b|\bertir\w*|\bbirigun\w*|\bagsam\w*|\bhepde\w*|куда|когда|завтра", s2_): return "bye"   # «men ertir gidýän» — hoşlaşmak däl
     if GAI_R_Q_GOT.search(s2_): return "q_got"
     if GAI_R_Q_PAST.search(s2_): return "q_place" if GAI_R_PLACE.search(s2_) else "q_past"
     if GAI_R_Q_FUT.search(s2_): return "q_fut"
@@ -6857,7 +6860,8 @@ def gai_rule(o, tag, nm="", n_=0, ctx=None, rules_ctx=False, own_id=True):
     pick = lambda L: L[n_ % len(L)]
     asked = tag is True or tag == "q"
     rp = o.get("rp") if isinstance(o.get("rp"), dict) else {}
-    rp_t = str(rp.get("t") or "")
+    fu_ = "_fu" in o   # alyntysyz dowam (app_gai_pick): Mergeniň soňky jogaby — alynty ýaly
+    rp_t = str(rp.get("t") or o.get("_fu") or "")
     if not rules_ctx: rules_ctx = any(str(t_).startswith("📜") for _, t_ in (ctx or [])[-30:])
     if gai_ack(gai_norm(q), nm): return "👍" if tag is True else None
     if GAI_BAD_Q.search(s_):
@@ -6867,10 +6871,9 @@ def gai_rule(o, tag, nm="", n_=0, ctx=None, rules_ctx=False, own_id=True):
         return pick(GAI_BAD_ANS)
     if GAI_R_KIM.search(s_): return "Я тут" if ru_ else pick(["Men bar", "Ba dos", "Men bar nm boldy"])
     now_ = time.time()
-    if tag is not True and now_ - float((RUN.get("gai_to") or {}).get(str(o.get("i") or ""), 0)) < GAI_R_FU and not rp.get("i"):
-        k_ = gai_intent(q, True, nm, rules_ctx, rp_t, own_id)   # 14.12.2026: Mergen ýaňy şu adama jogap berdi — alyntysyz dowamy hem oňa
-        if k_ and k_ not in ("👍", "😂", "call") and not k_.startswith("q_") and not GAI_BAD_Q.search(s_) and not GAI_R_VPNW.search(gai_ph(s_)): return gai_rpick(k_, ru_, nm)
     k_ = gai_intent(q, tag, nm, rules_ctx, rp_t, own_id)
+    if fu_ and k_ and (k_ in ("👍", "call") or k_.startswith("q_")): k_ = None
+    if fu_ and k_ == "where" and len(re.findall(r"\w+", s_)) > 1 and not re.search(r"\b(?:sen|sn|sin|sun)\b|ты", s_): k_ = None   # «Ahmet nirde» — başga adam hakda   # dowamda «iýdiňmi» ýaly soraglar başga birine bolup biler
     if tag != True and k_ in GAI_R_SOCIAL:   # ýüzlenmedik umumy salam / ýagdaý — GAI_R_WAIT_GAP-da bir gezek
         if tag == "wait" and k_ not in GAI_R_WAIT_OK: return None
         if now_ - float(RUN.get("gai_w_at") or 0) < GAI_R_WAIT_GAP: return None
@@ -6890,6 +6893,7 @@ def gai_rule(o, tag, nm="", n_=0, ctx=None, rules_ctx=False, own_id=True):
     if k_: return gai_rpick(k_, ru_, nm)
     if tag is True:   # Mergene ýüzlendi, niýet tapylmady — dymmaýar (ýaramaz habara 👍 goýulmaz)
         if GAI_Q.search(q) and re.search(r"serwer|server|\bvpn|isle|islan|birik|acyl|сервер|впн|работа", gai_ph(s_)): return "У меня работает, выбери Авто" if ru_ else "Mende isleya, Awtomatik sayla"
+        if fu_: return None   # alyntysyz dowam: belli däl habar başga birine bolup biler — «bilemok» / 👍 ýok
         if GAI_Q.search(q): return gai_rpick("dunno", ru_, nm)
         return None if GAI_R_NEG.search(gai_ph(s_)) or GAI_R_VPNW.search(gai_ph(s_)) else "👍"
     return None
@@ -6907,8 +6911,8 @@ def app_gai_rules_answer(a, picks, ctx=None):
         t_ = gai_rule(o, tag, nm, n_, ctx, rc_, own_)
         if t_:
             out.append((str(o.get("id")), t_)); RUN["gai_r_n"] = n_ + 1
-            if t_ not in ("👍", "😂") or tag is True: to_[str(o.get("i") or "")] = time.time()   # «Ok» → 👍 hem gürrüňi dowam etdirýär
-    for k_ in [k for k, v in to_.items() if time.time() - v > GAI_R_FU]: to_.pop(k_, None)
+            if t_ not in ("👍", "😂"): to_[str(o.get("i") or "")] = time.time(); RUN.setdefault("gai_to_t", {})[str(o.get("i") or "")] = t_[:200]
+    for k_ in [k for k, v in to_.items() if time.time() - v > GAI_R_FU]: to_.pop(k_, None); (RUN.get("gai_to_t") or {}).pop(k_, None)
     RUN["gai_model"] = "API ýok (taýýar jogaplar)"; RUN.pop("gai_err", None)
     return out
 

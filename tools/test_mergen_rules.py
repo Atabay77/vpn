@@ -67,12 +67,23 @@ for q in ("gowy serwer haysy", "satyjy nirde", "kod nirde", "nira gidyan", "sen 
     r = ans(q, True, ME); check(f"«{q}» — şahsy jogap däl", r not in sum((S.GAI_R_ANS[k][0] for k in ("fine", "where", "bye", "love")), []), r)
 r = ans("telefonym döwüldi", True, ME); check("ýaramaz habara 👍 ýok", r != "👍", r)
 r = S.gai_rule({"t": "futbol gorýänmi", "i": "x", "id": "1", "rp": ME}, True, "Mergen", 0, CTX, True, False); check("başga keşp — futbol jogaby ýok", r not in S.GAI_R_ANS["sport"][0], r)
-# alyntysyz dowam: Mergen ýaňy jogap berdi
-S.RUN["gai_to"] = {"u7": __import__("time").time()}
-r = S.gai_rule({"t": "nm edyan", "i": "u7", "id": "7"}, "q", "Mergen", 0, CTX, True); check("alyntysyz dowam — jogap", r in S.GAI_R_ANS["doing"][0], r)
-r = S.gai_rule({"t": "nm edyan", "i": "u8", "id": "8"}, "q", "Mergen", 0, CTX, True); check("başga adam — dymýar", r is None, r)
-r = S.gai_rule({"t": "men bu gun geldim", "i": "u7", "id": "7"}, "wait", "Mergen", 0, CTX, True); check("dowamda 👍 / bilemok ýok", r is None, r)
-S.RUN.pop("gai_to", None)
+# alyntysyz dowam: Mergen ýaňy jogap berdi (app_gai_pick → gai_rule, hakyky ýol)
+import time as _t
+def fu(q, dv="u7", last="Chatda otyryn, sen?"):
+    S.RUN["gai_to"] = {"u7": _t.time()}; S.RUN["gai_to_t"] = {"u7": last}
+    pk = S.app_gai_pick([({"t": q, "i": dv, "id": "7", "n": "A"}, _t.time())], {}, _t.time())
+    if not pk: return "—"
+    o_, tg_ = pk[0]; S.RUN.pop("gai_w_at", None)
+    return S.gai_rule(o_, tg_, "Mergen", 0, CTX, True)
+r = fu("nm edyan"); check("alyntysyz dowam — jogap", r in S.GAI_R_ANS["doing"][0], r)
+r = fu("nm edyan", "u8"); check("başga adam — dymýar", r in (None, "—"), r)
+for q in ("men bu gun geldim", "men ertir gidyan", "sen hacan geljek", "iydinmi", "Ahmet nirde", "kim bilyar"):
+    r = fu(q); check(f"dowamda «{q}» — dymýar (bilemok / 👍 ýok)", r is None, r)
+r = fu("Nirde", last="Okuwy gutardym, isleyan"); check("alyntysyz «Nirde» Mergeniň «isleyan»-yndan soň → iş ýeri", r in fill("jobw"), r)
+r = fu("ok"); check("dowamda «ok» → 👍", r == "👍", r)
+S.RUN.pop("gai_to", None); S.RUN.pop("gai_to_t", None)
+for q in ("haysy isleyan", "isleyani barmy", "nahili isleyan", "haysy serwer isleyar"):
+    r = ans(q, True, ME); check(f"«{q}» — iş ýeri däl", r not in fill("jobw") + fill("job"), r)
 for _ in range(5): S.gai_rpick("aleyk", True)
 check("bir jogaply sanaw ösmeýär", len(S.RUN["gai_rlast"]["aleyk_ru"]) <= 1, S.RUN["gai_rlast"]["aleyk_ru"])
 # 14.12.2026 skrinşot: «Maryda bolup gördüňmi» → «Düşünmedim», «Mara gidip gördüňmi» → «Bilemok» bolýardy
