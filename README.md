@@ -20,6 +20,20 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**128. Mergen API cevaplarından öğreniyor + «Komutlar» düğmesinin 2. sebebi (14.12.2026).**
+- İstek: «API'li AI'nın her cevabını kaydetsin, aynı cevaptan 2-3 tane üretsin; API yokken farklı yazılmış benzer sorulara bunlardan cevap versin» (sahibi 1 gün API'yi açıp test edecek).
+- Kayıt: API açıkken Mergen'in Mergen'e yazılan / soru mesajlarına verdiği her yazılı cevap `gai_learn.json`'a (baza yanında, ana veritabanında değil;
+  yedeğe girer) — soru, cevap, alıntı / devam / foto / sahip komutu / eski sürüm / isim geçiyor mu işaretleriyle.
+- Varyant: arka planda (en sık 2 dakikada bir, 12'lik paket) AI her soruya 3 farklı yazılış + cevaba 2 farklı söyleyiş üretir (`glrn_vary_job`).
+- Kullanım (API kapalı): elle yazılmış kurallar önce; onlar «bilemok» ya da sessizlik verirse ve mesaj Mergen'e yazıldıysa (alıntısız, devam değil)
+  en benzer kayıtlı soru aranır (`glrn_sim`: 3-harf + kelime Jaccard, eşik `GLRN_MIN`=0.65). Sadece bağlamsız cevaplar: alıntı/devam/foto/sahip/eski sürüm yok,
+  cevapta kişi adı, rakam, @ yok; aynı dil (TM/RU).
+- Eşik ölçümü: fiji korpusunda 400 «öğrenilmiş» soru × 8000 test sorusu — 0.55–0.60 aralığında yanlış çiftler var («Name ucin aldylar» ↔ «Name ucin»), 0.65+ temiz.
+- Sahip: `/mergen ogren` (sayılar), `gor` (son 15), `sil <kimlik>` (yanlışı kapat), `kapat` / `ac` (API'siz kullanım).
+- Komutlar düğmesi: uzunluğa ek olarak `/mergen` açıklamasındaki ham `<ad>`, `<metin>`, `<alan>` Telegram HTML'de «unsupported tag» hatası veriyordu → `&lt;…&gt;`;
+  ayrıca HTML hatası olursa parça etiketsiz gönderilir (düğme artık hiç sessiz kalmaz). Test: CMD_HELP'te HTML dışı etiket yok.
+- Test: `tools/test_mergen_rules.py` 127/0 (sahte AI ile kayıt → varyant → API'siz cevap); `app_gai_run` uçtan uca (kayıt + arka plan varyant).
+
 **127. Mergen / «Admine ýaz» AI: ulanyjynyň wersiýasy (14.12.2026).**
 - İstek: «eski sürümü kullanıp benim VPN çalışmıyor diyenler var — AI profilinden sürümünü bilsin, önce onu kontrol etsin».
 - `app_dev_old(a, dev)`: telefonun sürümü (`devs[dev].ver`) son sürümden (`upd_link.ver`) eskiyse True; biri bilinmiyorsa False (hiçbir şey demez).

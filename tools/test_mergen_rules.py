@@ -1,6 +1,6 @@
 """API-siz Mergen (/apikapat) — gündelik niýetler we skrinşot ýagdaýlary (14.12.2026).
 Ulanylyşy: python3 tools/test_mergen_rules.py <boş iş katalogy>"""
-import os, sys, random
+import os, sys, random, re
 os.chdir(sys.argv[1]); sys.argv = ["x"]; os.environ.setdefault("BOT_TOKEN", "1:x")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import subbot as S
@@ -170,5 +170,36 @@ check("app_dev_old", S.app_dev_old(a_, "o") and not S.app_dev_old(a_, "n") and n
 r = S.gai_rule({"t": "vpn işlänok", "_old": True}, "q", "Mergen"); check("köne wersiýa + işlänok → täzele", "da.gd/tmvpn2" in str(r) and "kone" in str(r).lower(), r)
 r = S.gai_rule({"t": "vpn işlänok"}, "q", "Mergen"); check("täze wersiýa + işlänok → adaty", r in S.GAI_BAD_ANS, r)
 r = S.gai_rule({"t": "Mergen salam", "_old": True}, True, "Mergen"); check("köne wersiýa, salam → täzele diýmeýär", "tmvpn2" not in str(r), r)
+# 14.12.2026 (eýesi: «API-li AI-nyň jogaplaryny ýazsyn, 2-3 görnüşini hem, API ýok wagty şolardan jogap bersin»)
+import tempfile, asyncio, json as _js
+S.GLRN_FILE = os.path.join(tempfile.mkdtemp(), "gl.json"); S._GLRN["d"] = None
+a_ = {"gai_api": True}
+S.glrn_record(a_, {"id": "m1", "t": "Mergen haysy telefon ulanyan", "n": "Aman"}, True, "Samsung ulanyan dos", [("Aman", "x")])
+S.glrn_record(a_, {"id": "m2", "t": "Aman sen nirde", "n": "Ali"}, True, "Aman oyde otyr", [("Aman", "x")])   # adam ady — ulanylmaz
+S.glrn_record(a_, {"id": "m3", "t": "Mergen sagat nace", "n": "Ali"}, True, "Sagat 5", [])   # san — ulanylmaz
+S.glrn_record(a_, {"id": "m4", "t": "Mergen nahili kino gorya", "n": "Ali", "rp": {"i": "9", "t": "x"}}, True, "Komediya", [])   # alynty — ulanylmaz
+S.glrn_record(a_, {"id": "m5", "t": "Mergen 👍", "n": "Ali"}, True, "👍", [])   # diňe emoji — ýazylmaz
+L_ = S.glrn_load(); check("ýazgy: 4 (emoji ýok)", len(L_) == 4, len(L_))
+check("diňe kontekstsiz ulanylýar", [e["q"] for e in L_ if S.glrn_ok(e)] == ["Mergen haysy telefon ulanyan"], [(e["q"], S.glrn_ok(e)) for e in L_])
+_old_call, _old_live = S.ai_call, S.ai_models_live
+S.ai_models_live = lambda: [None]
+S.ai_call = lambda *a__, **k__: _js.dumps({"items": [{"id": L_[0]["id"], "qv": ["Telefonyn name", "haysy telda otyrsyn", "Nm telefon ulanyan sen"], "av": ["Samsung dos", "Samsungda otyryn"]}]})
+check("görnüşler döredildi", S.glrn_vary_job() == 1 and len(L_[0]["qv"]) == 3 and len(L_[0]["av"]) == 2, L_[0])
+S.ai_call, S.ai_models_live = _old_call, _old_live
+S.glrn_save(); S._GLRN["d"] = None; check("faýldan okalýar", len(S.glrn_load()) == 4)
+r, sc = S.glrn_find("Mergen haysy telefon ulanyan", False, "Mergen"); check("şol sorag tapylýar", r and r[0] == "Samsung ulanyan dos", (r, sc))
+r, sc = S.glrn_find("Mergen nm telefon ulanyan sen", False, "Mergen"); check("başgaça ýazylan sorag (görnüş) tapylýar", bool(r), (r, sc))
+r, sc = S.glrn_find("Mergen name iyyan", False, "Mergen"); check("başga sorag tapylmaýar", r is None, (r, sc))
+r, sc = S.glrn_find("Mergen haysy telefon ulanyan", True, "Mergen"); check("rusça soraga türkmen jogaby ýok", r is None)
+ar_ = {"gai_api": False}
+out_ = S.app_gai_rules_answer(ar_, [({"id": "z1", "t": "Mergen nm telefon ulanyan sen", "i": "dd"}, True)], [])
+check("API-siz: öwrenilen jogap", out_ and out_[0][1] in ["Samsung ulanyan dos", "Samsung dos", "Samsungda otyryn"], out_)
+out_ = S.app_gai_rules_answer(ar_, [({"id": "z2", "t": "nm telefon ulanyan sen", "i": "dd"}, "q")], [])
+check("API-siz: Mergene ýüzlenmedik sorag — öwrenilen jogap ýok", not out_, out_)
+out_ = S.app_gai_rules_answer({"glrn_off": True}, [({"id": "z3", "t": "Mergen nm telefon ulanyan sen", "i": "dd"}, True)], [])
+check("/mergen ogren kapat — ulanylmaýar", not out_ or out_[0][1] not in ["Samsung ulanyan dos", "Samsung dos", "Samsungda otyryn"], out_)
+out_ = S.app_gai_rules_answer(ar_, [({"id": "z4", "t": "Mergen vpn islanok", "i": "dd"}, True)], [])
+check("API-siz: elle ýazylan düzgün öňde", out_ and out_[0][1] in S.GAI_BAD_ANS, out_)
+check("CMD_HELP-de HTML däl teg ýok", not [t for v in S.CMD_HELP.values() for t in re.findall(r"</?([a-zA-Z][\w-]*)", v) if t.lower() not in ("b", "i", "u", "s", "code", "pre", "a", "blockquote", "tg-spoiler")])
 print(f"\n{ok} ✅ / {bad} ❌")
 sys.exit(1 if bad else 0)

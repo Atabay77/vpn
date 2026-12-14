@@ -6951,6 +6951,11 @@ def app_gai_rules_answer(a, picks, ctx=None):
     for o, tag in picks:
         n_ = RUN.get("gai_r_n", 0)
         t_ = gai_rule(o, tag, nm, n_, ctx, rc_, own_)
+        if (t_ is None or t_ in GAI_R_ANS["dunno"][0] + GAI_R_ANS["dunno"][1]) and tag is True and not a.get("glrn_off") \
+                and not ("_fu" in o or o.get("pi") or o.get("_old") or (isinstance(o.get("rp"), dict) and o["rp"].get("i"))):   # diňe kontekstsiz soraglar
+            try: L_, sc_ = glrn_find(o.get("t"), gai_is_ru(o.get("t")), nm)   # 14.12.2026: API-li döwürde öwrenilen jogap
+            except Exception as e: L_, sc_ = None, 0; log.info("glrn find: %s", e)
+            if L_: t_ = L_[n_ % len(L_)]; RUN["glrn_hit"] = RUN.get("glrn_hit", 0) + 1
         if t_:
             out.append((str(o.get("id")), t_)); RUN["gai_r_n"] = n_ + 1
             if t_ not in ("👍", "😂"): to_[str(o.get("i") or "")] = time.time(); RUN.setdefault("gai_to_t", {})[str(o.get("i") or "")] = t_[:200]
@@ -7345,13 +7350,128 @@ def app_dev_old(a, dv):
     v_ = str(((a.get("devs") or {}).get(str(dv or "")) or {}).get("ver") or ""); l_ = str((a.get("upd_link") or {}).get("ver") or "")
     return bool(v_ and l_ and re.fullmatch(r"[\d.]+", v_) and _vk(v_) < _vk(l_))
 
+# ---- 14.12.2026 (eýesi: «API-li AI-nyň her jogabyny ýazsyn, 2-3 görnüşini hem; API ýok wagty meňzeş soraga şolardan jogap bersin»):
+#      API-li Mergeniň jogaplary GLRN_FILE-a ýazylýar (bazada däl — uly bolmasyn; ätiýaçlyga girýär). Fonda AI her soragyň 3 başga ýazylyşyny
+#      we jogabyň 2 başga görnüşini döredýär. API-siz wagtda: elle ýazylan düzgün jogap tapmasa («bilemok» / dym) — iň meňzeş sorag (GLRN_MIN)
+#      tapylsa onuň jogaby. Diňe kontekstsiz jogaplar (alyntysyz, dowam däl, suratsyz, eýesiniň buýrugy däl, köne wersiýa däl, adsyz, sansyz).
+GLRN_FILE = os.path.join(os.path.dirname(DB_FILE) or ".", "gai_learn.json")
+GLRN_MAX = 4000      # iň köp ýazgy (köneleri pozulýar)
+GLRN_MIN = 0.65      # meňzeşlik çägi (0..1) — fiji korpusynda barlanan: 0.55–0.60-da ýalňyş jübütler bar (README günlük 128)
+GLRN_VAR_GAP = 120   # görnüş döretmek — iň az 2 minutda bir (API harjy)
+_GLRN = {"d": None}; _GLRN_LOCK = threading.RLock()
+
+def glrn_load():
+    with _GLRN_LOCK:
+        if _GLRN["d"] is None:
+            try:
+                with open(GLRN_FILE, encoding="utf-8") as f: _GLRN["d"] = json.load(f)
+                if not isinstance(_GLRN["d"], list): _GLRN["d"] = []
+            except Exception: _GLRN["d"] = []
+        return _GLRN["d"]
+
+def glrn_save():
+    with _GLRN_LOCK:
+        L = _GLRN["d"] or []
+        del L[:-GLRN_MAX]
+        try:
+            with open(GLRN_FILE + ".tmp", "w", encoding="utf-8") as f: json.dump(L, f, ensure_ascii=False, separators=(",", ":"))
+            os.replace(GLRN_FILE + ".tmp", GLRN_FILE)
+        except Exception as e: log.info("glrn save: %s", e)
+
+def glrn_norm(t, nm=""):
+    """Deňeşdirmek üçin: gai_norm + GAI_TRL + gai_ph, AI-nyň ady we belgiler aýrylýar."""
+    s_ = gai_ph(gai_norm(str(t or "")).translate(GAI_TRL)).lower()
+    for n_ in {gai_ph(gai_norm(x)).lower() for x in (nm, GAI_NAME) if x}:
+        if n_: s_ = re.sub(r"\b" + re.escape(n_) + r"\w{0,3}\b", " ", s_)
+    return re.sub(r"\s+", " ", re.sub(r"[^\w\s]|_", " ", s_)).strip()
+
+def glrn_sim(x, y):
+    """Iki normal tekstiň meňzeşligi: 3-harp bölekleriň we sözleriň Jaccard ortaçasy."""
+    if not x or not y: return 0.0
+    tri = lambda s_: {s_[i:i + 3] for i in range(max(1, len(s_) - 2))}
+    a_, b_ = tri(" " + x + " "), tri(" " + y + " "); wa, wb = set(x.split()), set(y.split())
+    return 0.5 * len(a_ & b_) / len(a_ | b_) + 0.5 * len(wa & wb) / len(wa | wb)
+
+def glrn_ok(e):
+    """Ýazgy API-siz gaýtadan ulanylyp bilermi (kontekstsiz)."""
+    if e.get("x") or e.get("rp") or e.get("fu") or e.get("pi") or e.get("fo") or e.get("old") or e.get("nmh"): return False
+    a0 = re.sub(r"da\.gd/tmvpn2", "", str((e.get("a") or [""])[0]))
+    return bool(a0.strip()) and not re.search(r"\d|@|«|»", a0) and len(str(e.get("qn") or "").split()) >= 2
+
+def glrn_record(a, o, tag, txt, ctx=None):
+    """API-li jogaby ýazýar (app_gai_run, gai_fix-den soň). Ýalňyşlyk jogaby bozmaly däl — çagyryjy try bilen."""
+    q_ = re.sub(r"\s+", " ", str(o.get("t") or "")).strip()
+    if not q_ or not txt or gai_emo_only(txt) or GAI_LEAK.search(txt): return
+    rp = o.get("rp") if isinstance(o.get("rp"), dict) else {}
+    nms_ = {str(n_).strip().lower() for n_, _ in (ctx or [])[-30:] if len(str(n_).strip()) >= 3} | ({str(o.get("n")).strip().lower()} if len(str(o.get("n") or "").strip()) >= 3 else set())
+    nms_ -= {gai_name(a).lower(), GAI_NAME.lower()}
+    tl_ = txt.lower()
+    e = {"id": hashlib.sha1(f"{o.get('id')}|{q_}".encode()).hexdigest()[:8], "ts": int(time.time()), "q": q_[:300], "qn": glrn_norm(q_, gai_name(a))[:300],
+         "a": [txt[:400]], "tag": "T" if tag is True else str(tag or ""), "ru": bool(gai_is_ru(q_)),
+         "rp": str(rp.get("t") or "")[:120] if rp.get("i") else "", "fu": "_fu" in o, "pi": bool(o.get("pi")),
+         "fo": bool(o.get("_fo") or o.get("_fo_ans")), "old": bool(o.get("_old")), "nmh": any(n_ in tl_ for n_ in nms_), "qv": [], "av": [], "v": 0}
+    L = glrn_load()
+    with _GLRN_LOCK:
+        if any(x.get("id") == e["id"] for x in L[-200:]): return
+        L.append(e)
+    glrn_save(); RUN["glrn_n"] = RUN.get("glrn_n", 0) + 1
+
+GLRN_VAR_SYS = ("Sen türkmen ýaşlarynyň Global chatyndaky dili bilýärsiň (latyn harplary, gysga, ýalňyş ýazuw, rusça sözler garyşyk). "
+    "Her ýazgy üçin: (1) «qv» — şol soragyň 3 BAŞGA ýazylyşy (ýaşlar nähili ýazsa şeýle: gysgaldylan, harp ýalňyşly, başga sözler bilen, MANYSY ŞOL BIR); "
+    "(2) «av» — jogabyň 2 başga görnüşi (manysy şol bir, gysga, sada, «» goýma, wersiýa belgisi ýazma, adam ady goşma). "
+    "Rusça sorag bolsa — rusça. Diňe JSON: {\"items\":[{\"id\":\"…\",\"qv\":[\"…\",\"…\",\"…\"],\"av\":[\"…\",\"…\"]}]}")
+
+def glrn_vary_job():
+    """Fonda: görnüşi ýok ýazgylara (iň köp 12) AI bilen 3 sorag + 2 jogap görnüşi. Dönüş: täzelenen sany."""
+    L = glrn_load()
+    with _GLRN_LOCK: todo = [e for e in L if not e.get("v") and glrn_ok(e)][-12:]
+    if not todo: return 0
+    user_ = json.dumps([{"id": e["id"], "sorag": e["q"], "jogap": e["a"][0]} for e in todo], ensure_ascii=False)
+    raw = None
+    for mdl in ai_models_live():
+        try: raw = ai_call(GLRN_VAR_SYS, [{"role": "user", "content": user_}], None, 2500, 90, mdl); break
+        except Exception as ex: ai_mark_bad(mdl, ex); log.info("glrn vary %s: %s", mdl, ex)
+    if raw is None: return 0
+    m_ = re.search(r"\{.*\}", raw, re.S)
+    try: items = {str(it.get("id")): it for it in (json.loads(m_.group(0)) if m_ else {}).get("items") or [] if isinstance(it, dict)}
+    except Exception: items = {}
+    n = 0; nm_ = gai_name()
+    clean = lambda L_, k: [re.sub(r"[«»]", "", re.sub(r"\s+", " ", str(x))).strip()[:k] for x in (L_ or []) if str(x).strip()]
+    with _GLRN_LOCK:
+        for e in todo:
+            it = items.get(e["id"]); e["v"] = 1
+            if not it: continue
+            e["qv"] = [x for x in clean(it.get("qv"), 300)[:3]]; e["qvn"] = [glrn_norm(x, nm_) for x in e["qv"]]
+            e["av"] = [x for x in clean(it.get("av"), 400)[:2] if not GAI_LEAK.search(x) and not re.search(r"\d", x.replace("da.gd/tmvpn2", ""))]; n += 1
+    glrn_save(); return n
+
+async def glrn_vary_safe():
+    if RUN.get("glrn_busy") or time.time() - float(RUN.get("glrn_var_at") or 0) < GLRN_VAR_GAP: return
+    RUN["glrn_busy"] = True; RUN["glrn_var_at"] = time.time()
+    try: RUN["glrn_var_n"] = RUN.get("glrn_var_n", 0) + await asyncio.to_thread(glrn_vary_job)
+    except Exception as e: log.info("glrn vary: %s", e)
+    finally: RUN["glrn_busy"] = False
+
+def glrn_find(q, ru=False, nm=""):
+    """API-siz: iň meňzeş öwrenilen sorag → (jogaplar, baha) ýa-da (None, baha)."""
+    qn = glrn_norm(q, nm)
+    if len(qn.split()) < 2: return None, 0.0
+    best, bs = None, 0.0
+    with _GLRN_LOCK: L = list(glrn_load())
+    for e in L:
+        if bool(e.get("ru")) != bool(ru) or not glrn_ok(e): continue
+        sc = max([glrn_sim(qn, e.get("qn") or "")] + [glrn_sim(qn, x) for x in e.get("qvn") or []])
+        if sc > bs: best, bs = e, sc
+    if best is None or bs < GLRN_MIN: return None, bs
+    return [best["a"][0]] + list(best.get("av") or []), bs
+
 async def app_gai_run(a, picks, ctx):
     for o_, _ in picks:   # 14.12.2026: köne wersiýa — «işlänok» diýse ilki täzelemegi aýdýar (API-li we API-siz)
         if app_dev_old(a, o_.get("i")): o_["_old"] = True
         else: o_.pop("_old", None)
     if a.get("gai_api"): reps = await asyncio.to_thread(app_gai_answer, a, picks, ctx)
     else: reps = app_gai_rules_answer(a, picks, ctx)   # 13.12.2026 gije: /apikapat — API-siz
-    by = {str(o.get("id")): o for o, _ in picks}
+    by = {str(o.get("id")): o for o, _ in picks}; tg_ = {str(o.get("id")): t for o, t in picks}
     muted_ = set()
     for mid, why in RUN.pop("gai_mute_q", []) or []:   # 1.47.46: AI sesini öçürdi (çäk ýok)
         if mid in by and ("sögün" in str(why or "").lower() or "18" in str(why or "")) and not gm_hard(str(by[mid].get("t") or "")) and GM_AI_SAFE.search(str(by[mid].get("t") or "")):
@@ -7366,6 +7486,9 @@ async def app_gai_run(a, picks, ctx):
         kind_, txt = gai_fix(q_, txt, gai_name(a))   # 13.12.2026 agşam: «Men bar» / ýer / düşündim → 👍 tepki
         if kind_ == "react":
             await asyncio.to_thread(app_gai_react, a, by[mid], txt); continue
+        if a.get("gai_api") and tg_.get(mid) in (True, "q"):   # 14.12.2026: API-li jogaby ýazýar (API-siz wagt üçin)
+            try: await asyncio.to_thread(glrn_record, a, by[mid], tg_.get(mid), txt, ctx)
+            except Exception as e: log.info("glrn rec: %s", e)
         txt = gai_emo_thin(txt)
         if not txt: continue
         pi = None
@@ -7376,6 +7499,7 @@ async def app_gai_run(a, picks, ctx):
         try:   # 13.12.2026: habar ýazylandan jogaba çenli (relaý + nobat + model)
             L_ = RUN.setdefault("gai_lat", []); L_.append((int(time.time()), round(time.time() - float(by[mid].get("ts") or time.time()), 1))); del L_[:-30]
         except Exception: pass
+    if a.get("gai_api") and not a.get("glrn_nov"): asyncio.create_task(glrn_vary_safe())   # görnüşler fonda (2 minutda bir)
 
 GP_CODE_BARE = re.compile(r"\W*-?\s*(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{5}\W*")   # 1.47.46: habar diňe 5 harply kod (harp + san garyşyk)
 GCHAT_3169 = re.compile(r"(?:\W*(?:(?:31|69)+)\W*)+")   # 1.47.46: habar diňe 31 / 69 sanlaryndan (we emoji / belgilerden) ybarat
@@ -8980,7 +9104,7 @@ def restore_backup(data):
     dbn = os.path.basename(DB_FILE)
     if dbn not in names: raise RuntimeError("zip-de subbot.json ýok")
     if not isinstance(json.loads(zf.read(dbn).decode("utf-8")), dict): raise RuntimeError("subbot.json bozuk")
-    m_ = {os.path.basename(p_): p_ for p_ in [DB_FILE, SA_FILE, VIP_LOG, AUDIT_LOG, USERS_LOG, GEO_FILE, EXIT_FILE, "/root/sohbet.txt", BANNER_FILE, OUT_FILE, ALOG_FILE]}
+    m_ = {os.path.basename(p_): p_ for p_ in [DB_FILE, SA_FILE, VIP_LOG, AUDIT_LOG, USERS_LOG, GEO_FILE, EXIT_FILE, "/root/sohbet.txt", BANNER_FILE, OUT_FILE, ALOG_FILE, GLRN_FILE]}
     if not os.path.exists(ENV_FILE): m_[os.path.basename(ENV_FILE)] = ENV_FILE
     if os.path.exists(DB_FILE): shutil.copy(DB_FILE, DB_FILE + ".pre-restore")
     def put(path, b):
@@ -8996,7 +9120,7 @@ def restore_backup(data):
         elif n_.startswith("relay/"):
             dst = os.path.realpath(os.path.join(RELAY_DATA, n_[6:]))
             if dst.startswith(rroot + os.sep): put(dst, zf.read(n_)); rn += 1
-    db_reload()
+    db_reload(); _GLRN["d"] = None
     with _OUT_LOCK: _OUTQ["d"] = None
     return done, rn
 
@@ -9064,7 +9188,7 @@ def make_backup():
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         for f in [DB_FILE, SA_FILE, ENV_FILE, VIP_LOG, AUDIT_LOG, USERS_LOG, GEO_FILE, EXIT_FILE, "/root/sohbet.txt", os.path.abspath(__file__), BANNER_FILE]:
             if os.path.exists(f): zf.write(f, os.path.basename(f)); n += 1
-        for f in [OUT_FILE, ALOG_FILE]:   # 1.47: giden habarlaryň nobaty, admin logy
+        for f in [OUT_FILE, ALOG_FILE, GLRN_FILE]:   # 1.47: giden habarlaryň nobaty, admin logy; 14.12.2026: Mergeniň öwrenen jogaplary
             if os.path.exists(f): zf.write(f, os.path.basename(f)); n += 1
         if os.path.isdir(RELAY_DATA):   # 1.47: öz VPS habar serweri (chat, profil, habarlar) — iň köp 35 MB
             tot_ = 0
@@ -10816,7 +10940,7 @@ CMD_HELP = {
     "kodtest": "Termux kod testi (1.48.4 yöntemi: TCP elek + Xray 3 deneme): kodlar + betik GitLab'a, Termux komutunu verir; <code>/kodtest xray</code> — xray'i de koyar",
     "natest": "n/a kod teşhisi: TM dışı / başka VPN'li telefonlar (ölçümü sayılmıyor), listedeki kodların son 20 dk sonucu, operatöre göre; <code>/natest kapat</code> | <code>ac</code>",
     "aiban": "Global chat'te bot / AI'nın susturdukları (sebep, mesaj) — yanlışsa «🔊 Kaldır»",
-    "mergen": "AI'nın adı, fotoğrafı, kimliği: /mergen ad <ad>, /mergen foto (veya fotoğraf + altına /mergen), /mergen kimlik <metin>, /mergen bilgi <alan> <metin> (işi, okulu, takımı…), /mergen sifirla",
+    "mergen": "AI'nın adı, fotoğrafı, kimliği: /mergen ad &lt;ad&gt;, /mergen foto (veya fotoğraf + altına /mergen), /mergen kimlik &lt;metin&gt;, /mergen bilgi &lt;alan&gt; &lt;metin&gt; (işi, okulu, takımı…), /mergen ogren (API cevaplarından öğrendikleri: gor / sil &lt;kimlik&gt; / kapat / ac), /mergen sifirla",
     "start": "Ana menü",
     "id": "Telegram ID'ni gösterir",
     "admin": "<code>/admin kod</code> — başka hesaba tek kullanımlık kurucu yetkisi",
@@ -10879,9 +11003,15 @@ def cmd_list_parts(application, lim=3900):
     return out
 
 async def send_cmd_list(bot, uid, application):
+    """14.12.2026: iki sebäp bilen düwme jogap bermeýärdi — tekst 4096-dan uzyn we CMD_HELP-de «<ad>» ýaly HTML däl tegler. Indi bölekler;
+    HTML ýalňyş bolsa — şol bölek teglersiz iberilýär (düwme hiç wagt dymmaýar)."""
     ps_ = cmd_list_parts(application)
     for i_, p_ in enumerate(ps_):
-        await bot.send_message(uid, p_, parse_mode="HTML", disable_web_page_preview=True, reply_markup=cmd_list_kb(application) if i_ == len(ps_) - 1 else None)
+        kb_ = cmd_list_kb(application) if i_ == len(ps_) - 1 else None
+        try: await bot.send_message(uid, p_, parse_mode="HTML", disable_web_page_preview=True, reply_markup=kb_)
+        except BadRequest as e:
+            log.info("cmd list html: %s", e)
+            await bot.send_message(uid, html.unescape(re.sub(r"<[^>]+>", "", p_)), disable_web_page_preview=True, reply_markup=kb_)
 
 def cmd_list_text(application):
     """1.47.54: ähli buýruklar (/vpn we Admin menýusyndaky «📋 Komutlar» düwmesi)."""
@@ -11120,6 +11250,38 @@ async def cmd_mergen(u: Update, c: ContextTypes.DEFAULT_TYPE):
         await u.message.reply_text(f"🪪 {gai_name()} bilgileri (sohbette sorulunca bunları söyler):\n"
                                    + "\n".join(f"• {k} — {GAI_FACTS[k][1]}: {v}" for k, v in f_.items())
                                    + "\n\nDeğiştirmek: /mergen bilgi <alan> <metin> · eskisi: /mergen bilgi <alan> sifirla"); return
+    if args and args[0].lower() in ("ogren", "öğren", "ögren", "owren", "öwren"):   # 14.12.2026: API-li jogaplardan öwrenilenler
+        sub_ = args[1].lower() if len(args) > 1 else ""
+        if sub_ in ("kapat", "yap", "off", "ac", "aç", "on"):
+            off_ = sub_ in ("kapat", "yap", "off"); app_mut(lambda a_: a_.__setitem__("glrn_off", True) if off_ else a_.pop("glrn_off", None)); audit(uid, f"mergen ogren {sub_}")
+            await u.message.reply_text(("🔴 API yokken öğrendiği cevapları KULLANMIYOR (kayıt devam ediyor)." if off_ else "🟢 API yokken öğrendiği cevapları kullanıyor.")); return
+        if sub_ in ("sil", "poz") and len(args) > 2:
+            ids_ = {x.lower() for x in args[2:]}
+            L = glrn_load()
+            with _GLRN_LOCK:
+                hit_ = [e for e in L if e.get("id") in ids_]
+                for e in hit_: e["x"] = 1
+            glrn_save(); audit(uid, "mergen ogren sil " + " ".join(sorted(ids_))[:60])
+            await u.message.reply_text(f"🗑 {len(hit_)} cevap artık kullanılmayacak." if hit_ else "❌ Bu kimlik bulunamadı."); return
+        L = glrn_load()
+        with _GLRN_LOCK: L2 = list(L)
+        ok_ = [e for e in L2 if glrn_ok(e)]
+        if sub_ in ("gor", "gör", "liste", "son"):
+            sh_ = ok_[-15:]
+            if not sh_: await u.message.reply_text("Henüz kullanılabilir öğrenilmiş cevap yok."); return
+            await u.message.reply_text("🎓 Son öğrenilenler (soru → cevap):\n\n" + "\n\n".join(
+                f"{e['id']} · {esc(e['q'][:90])}\n→ {esc(e['a'][0][:120])}" + (f"\n   ↻ {esc(' | '.join(e.get('qv') or [])[:150])}" if e.get("qv") else "") for e in sh_)
+                + "\n\nYanlışı kapatmak: /mergen ogren sil <kimlik>", parse_mode="HTML"); return
+        a_ = app_cfg(load_db())
+        await u.message.reply_text(
+            f"🎓 {gai_name(a_)} — API cevaplarından öğrenme\n"
+            f"Kayıt: {len(L2)} · API'siz kullanılabilir: {len(ok_)} · 2–3 varyantı hazır: {sum(1 for e in ok_ if e.get('qv'))}\n"
+            f"Bu açılıştan beri: kaydedilen {RUN.get('glrn_n', 0)}, varyant üretilen {RUN.get('glrn_var_n', 0)}, API'siz kullanılan {RUN.get('glrn_hit', 0)}\n"
+            f"API'siz kullanım: {'🔴 kapalı' if a_.get('glrn_off') else '🟢 açık'} · API: {'🟢 açık (kaydediyor)' if a_.get('gai_api') else '🔴 kapalı'}\n\n"
+            "Nasıl çalışır: API açıkken Mergen'e yazılan her soru ve cevabı kaydedilir, arka planda AI her soruya 3 farklı yazılış + cevaba 2 farklı söyleyiş üretir. "
+            "API kapalıyken hazır cevaplar bulamazsa en benzer soruyu arar (benzerlik ≥ %65) ve onun cevabını verir. "
+            "Sadece Mergen'e doğrudan yazılan, alıntısız, isim/sayı içermeyen cevaplar kullanılır.\n\n"
+            "/mergen ogren gor — son 15\n/mergen ogren sil <kimlik> — yanlışı kapat\n/mergen ogren kapat | ac — API'siz kullanımı kapat / aç"); return
     if args and args[0].lower() in ("foto", "resim", "surat"):
         STATE[uid] = {"action": "gai_photo"}
         await u.message.reply_text("🖼 Şimdi AI'nın yeni fotoğrafını gönder (normal fotoğraf olarak, dosya değil)."); return
@@ -11131,7 +11293,7 @@ async def cmd_mergen(u: Update, c: ContextTypes.DEFAULT_TYPE):
     await u.message.reply_text(
         f"🤖 AI'nın şimdiki adı: {gai_name(a)}\n🖼 Fotoğraf: {'Telegramdan yüklenen' if a.get('gai_ph') else 'standart'}\n\n"
         "Değiştirmek için:\n/mergen ad <Yeni ad> — isim (2–24 harf)\n/mergen foto — sonra fotoğrafı gönder\n"
-        "(veya fotoğrafı altına /mergen yazarak gönder)\n/mergen kimlik — kimliği (nereli, yaşı…) gör / değiştir\n/mergen bilgi — işi, okulu, takımı, yemeği… gör / değiştir\n/mergen sifirla — eski ad ve fotoğraf")
+        "(veya fotoğrafı altına /mergen yazarak gönder)\n/mergen kimlik — kimliği (nereli, yaşı…) gör / değiştir\n/mergen bilgi — işi, okulu, takımı, yemeği… gör / değiştir\n/mergen ogren — API cevaplarından öğrendikleri\n/mergen sifirla — eski ad ve fotoğraf")
 
 async def gai_photo_set(u, c, uid):
     """Telegram fotoğrafı → ~320 px JPEG data-URL → bazada «gai_ph» (relaý «p» 96 KB-dan kiçi bolmaly)."""
