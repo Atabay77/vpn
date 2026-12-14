@@ -20,6 +20,12 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**146.** (14.12.2026) Kullanıcı `/aiban` + `/chatai` gönderdi.
+  - `/aiban`: Muha__7 «kunti» ile İKİNCİ mesajından susturulmuş (6 sa) → 144'teki teşhis doğrulandı (ilk mesaj süzgeçten geçip kaldı; artık son 3 dk silinir).
+    «ejesi kunti» (anneye) 6 sa olmuştu: `GM_BAD_L3`'e `ejesi/enesi` + `kunt` eklendi → 24 sa (sadece süre; yakalama değişmedi). Test: «ejesi gowy adam» temiz.
+  - `/chatai`: API yok, cevap ort. 22 sn (en uzun 33) — model değil, yol. Bot chati 10 sn'de bir okuyordu: artık telefon mesajı yayınlanınca döngü uyanır
+    (en az 2 sn arayla, boşta 10 sn). Test: uyandırınca ~2 sn'de okudu, boşta beklemedi.
+  - `/chatai`'ye parçalar: telefon→relay (telefon saatiyle), relay→bot gördü, bot→cevap (relay sunucu saatiyle) — kalan gecikme nerede, bununla bakılacak.
 **145.** (14.12.2026) Kullanıcı: «bağlanınca çıkan "hiç zat açylmasa…" bildirimi bir kez geldi, sonra hiç gelmedi».
   - Neden (koddan): kart sadece önceki durum `wait` iken açılıyordu (`app.js` poll, 1 sn'de bir). Free artık direkt bağlandığı için (`State.freeFirst`)
     `wait` 1 sn'den kısa sürüyor, poll onu görmüyor → kart çıkmıyor.

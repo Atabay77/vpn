@@ -5730,6 +5730,7 @@ async def app_on_msg(app, fid, o):
     if k == "gp":   # 1.47.31: Global chat setiri — bot barlap goýýar (gadagan / ses öçürilen / spam / başganyň habaryny pozmak bolmaýar)
         t1_ = time.time()
         r_ = await asyncio.get_running_loop().run_in_executor(CHAT_EX, app_gpost, dev, o.get("r"), a)   # 1.47.53: aýratyn toplum
+        if r_[0] and RUN.get("gai_ev") is not None: RUN["gai_ev"].set()   # 14.12.2026: Mergen / gözegçilik derrew okasyn
         if not r_[0]: await asyncio.to_thread(app_send, dev, {"k": "gack", "id": r_[2], "ok": False, "why": r_[1]})   # kabul edilse — habar chatda görünýär (jogap gerek däl)
         if True:   # 1.47.53: telefon → relay → bot → chat (sekunt); 1.47.60: ätiýaçlyk ýol (baza m/) hem ýazylýar — haýsy ýoldan geleni görünsin
             try:
@@ -6170,7 +6171,7 @@ GCHAT_BAD2 = re.compile(_B2 + r"(?:"
 _BL = r"(?<![a-zçäňöşüýžа-яё])"
 # 13.12.2026: sögünjiň agyrlygy → ses öçürmegiň wagty (eýesiniň islegi: «küfüre göre saati yükselt»): 1 — ýeňil (blya, pohuy…) 2 sagat,
 # 2 — adaty sögünç 6 sagat, 3 — ejesine / enesine sögünmek 24 sagat. Programma diňe «until»-y ulanýar (APK gerek däl).
-GM_BAD_L3 = re.compile(_BL + r"(?:ej[eä]?[nň]\w{0,4}|en[eä][nň]\w{0,4}|ij[nň]|ejeniz\w*|ejeni|eneni|baj[yi][nň]\w{0,3})\W+(?:\w+\W+)?(?:am[yi]|s[iy]k|ske[yý]|skern|g[oö]t[uü]|[cç][uü]k|y?eb)", re.I)
+GM_BAD_L3 = re.compile(_BL + r"(?:ej[eä]?[nň]\w{0,4}|en[eä][nň]\w{0,4}|ij[nň]|ejeniz\w*|ejeni|eneni|ejes[iy]\w{0,3}|enes[iy]\w{0,3}|baj[yi][nň]\w{0,3})\W+(?:\w+\W+)?(?:am[yi]|s[iy]k|ske[yý]|skern|g[oö]t[uü]|[cç][uü]k|y?eb|kunt)", re.I)
 GM_BAD_L1 = re.compile(_BL + r"(?:bly[ae]+|blyat\w*|бля\w*|po[hx]+u[iy]|похуй|yeba|[cç]ort|ч[её]рт\w*|kaz[yi]?o[lw]\w*|коз[её]л\w*|[cç]urka\w*|чурк\w*|yopt[ay]?|ёпт[аы]?|епт[аы]?)(?![a-zçäňöşüýžа-яё])", re.I)
 GM_MUTE_LV = {1: 2 * 3600, 2: 6 * 3600, 3: 24 * 3600}
 
@@ -7596,6 +7597,7 @@ async def app_gai_loop(app):
                     except Exception: o = None
                     if not isinstance(o, dict) or o.get("del") or not o.get("id"): continue
                     k_ = str(o["id"]); rows.append((k_, o)); tsm[k_] = float(o.get("ts") or j.get("time") or now)
+                    if j.get("time"): o["_rt"] = float(j["time"]); o["_seen"] = now   # 14.12.2026: relaýa gelen (serwer sagady) we bot gören wagty — /chatai gijä galma bölekleri
                 RUN["gai_seen"] = RUN.get("gai_seen", 0) + len(rows); RUN["rules_n"] = RUN.get("rules_n", 0) + len(rows)
                 if rows:
                     a = app_cfg(load_db())
@@ -7621,7 +7623,11 @@ async def app_gai_loop(app):
                     RUN["gstyle_at"] = now; asyncio.create_task(app_gstyle_safe(app))   # 1.47.89: günde bir — ýazuw usuly (köne ýazyşmalardan)
         except Exception as e:
             RUN["gai_err"] = f"okamak: {str(e)[:120]}"; log.info("gai loop: %s", e)
-        await asyncio.sleep(10)
+        ev_ = RUN.get("gai_ev")
+        if ev_ is None: ev_ = RUN["gai_ev"] = asyncio.Event()
+        try: await asyncio.wait_for(ev_.wait(), 10)   # 14.12.2026 (eýesi: «çok yavaş»): täze chat habary goýlanda derrew (iň az 2 sn arasy), ýogsa 10 sn
+        except asyncio.TimeoutError: pass
+        ev_.clear(); await asyncio.sleep(2)
 
 def app_gai_mute(a, o, why, src="AI", key="ai"):
     """1.47.46: ses öçürmek (1.47.81: GM_MUTE) + habary pozmak (VPS «del», baza bar bolsa şol ýerden hem). Eýesi / adminler / satyjylar — ýok. Dönüş: öçürildimi."""
@@ -7799,6 +7805,9 @@ async def app_gai_run(a, picks, ctx):
         await asyncio.to_thread(app_gai_post, a, txt, by[mid], pi)
         try:   # 13.12.2026: habar ýazylandan jogaba çenli (relaý + nobat + model)
             L_ = RUN.setdefault("gai_lat", []); L_.append((int(time.time()), round(time.time() - float(by[mid].get("ts") or time.time()), 1))); del L_[:-30]
+            o_ = by[mid]
+            if o_.get("_rt"):   # 14.12.2026: serwer sagady bilen (telefon sagady ýalňyş bolup biler): telefon → relaý, relaý → bot gördi, bot gördi → jogap
+                P_ = RUN.setdefault("gai_lat2", []); P_.append((round(float(o_["_rt"]) - float(o_.get("ts") or o_["_rt"]), 1), round(float(o_["_seen"]) - float(o_["_rt"]), 1), round(time.time() - float(o_["_seen"]), 1))); del P_[:-30]
         except Exception: pass
     if a.get("gai_api") and not a.get("glrn_nov"): asyncio.create_task(glrn_vary_safe())   # görnüşler fonda (2 minutda bir)
 
@@ -11438,7 +11447,10 @@ def gai_lat_txt():
     if not e_ and not m_: return ""
     f_ = lambda xs: f"ort. {sum(xs) / len(xs):.0f} sn · en uzun {max(xs):.0f} sn" if xs else "—"
     sl_ = sorted(m_, key=lambda x: -x[1])[:3]
-    return (f"⏱ Cevap süresi (son {len(e_[-10:])}): {f_([x[1] for x in e_[-10:]])}\n"
+    p_ = (RUN.get("gai_lat2") or [])[-10:]
+    pt_ = (f"⏱ Parçalar (son {len(p_)}, ort.): telefon→relay {sum(x[0] for x in p_) / len(p_):.0f} sn (telefon saatiyle) · relay→bot gördü {sum(x[1] for x in p_) / len(p_):.0f} sn · "
+           f"bot→cevap {sum(x[2] for x in p_) / len(p_):.0f} sn\n") if p_ else ""
+    return (f"⏱ Cevap süresi (son {len(e_[-10:])}): {f_([x[1] for x in e_[-10:]])}\n" + pt_ +
             f"⏱ Sadece model (son {len(m_[-10:])}): {f_([x[1] for x in m_[-10:]])}"
             + (" · yavaşlar: " + ", ".join(f"{esc(x[2])} {x[1]:.0f} sn" for x in sl_) if sl_ else "") + "\n")
 
