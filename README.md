@@ -35,7 +35,13 @@ TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
   «Düşünmedim, anygrak ýaz», değilse 👍 tepki. Ortak «Salam hemmä» / «gijäň rahat» / «skuçno» (kimseye değil) — 3 dakikada en çok bir cevap.
   `app_gai_rules_answer` artık chat bağlamını (ctx) alıyor. Not: `gai_norm` çift harfi tekler («hello» → «helo», «hayyrly» → «hayrly», «Messi» → «mesi»)
   — eski `GAI_R_HI`'deki «hello» hiç eşleşmiyordu, düzeltildi. Cevaplarda «» yok (sahibin kuralı).
-- Test: yeni `tools/test_mergen_rules.py` 34/0 (skrinşot durumları dahil); eski t_pin 24/0, t_pinloop 9/0, t_fix 12/0, t_mergen 76/0; uçtan uca
+- Danışman incelemesinden sonra (aynı gün): Mergen'e yazılmamış sohbete az karışsın — chatta tek «gowmy» / «gowy sen gowmy» (iki kişinin selamlaşması)
+  cevapsız; ortak selam / hal / täzelik / zerikdim 3 dakikada bir; «degişli», «prikol tutdunmy», «yatdym» artık fıkra / gijäň rahat sayılmaz.
+  VPN / program sözü geçen mesaja kişisel cevap yok («gowy serwer haýsy», «satyjy nirde», «kod nirde»); «sen gowy däl» → övgü teşekkürü yok;
+  kötü habere («telefonym döwüldi») 👍 yok. Mergen bir kişiye cevap verdiyse o kişinin 2 dk içindeki alıntısız sonraki mesajı da ona sayılır
+  (sadece niyet varsa). Sahip `/mergen kimlik` ile başka kimlik koyarsa iş / evlilik / futbol / PUBG cevapları verilmez. Ölçüm: fiji'den rastgele
+  60 bin gerçek sohbet mesajı (Mergen'e yazılmamış gibi) → kısıtlamasız %3.1 → %1.5 cevap (%70'i tek «Salam»; canlıda 3 dakikada bir).
+- Test: yeni `tools/test_mergen_rules.py` 49/0 (skrinşot durumları + yukarıdakiler); eski t_pin 24/0, t_pinloop 9/0, t_fix 12/0, t_mergen 76/0; uçtan uca
   `app_gai_run` (sahte post/react): «Mergen» → yazı, «Yokarkyň näme» → kurallar, «howa» → 👍 tepki, «nm edyan» (chata) → sessiz.
 - Kalan: küfür denetimi (`gmod_ai`) hâlâ API kullanıyor (API kapalıyken sadece regex); genel bilgi sorularına («paýtagt näme») Mergen «bilemok» der.
 

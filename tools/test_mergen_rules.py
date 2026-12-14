@@ -51,6 +51,23 @@ r = ans("Salam hemmä", "wait"); check("salam hemmä", r in S.GAI_R_ANS["hi_all"
 r2 = S.gai_rule({"t": "salam", "i": "y", "id": "2"}, "wait", "Mergen", 0, CTX, True); check("3 minutda ikinji salam — dymýar", r2 is None, r2)
 r = ans("men gidýän", "wait"); check("adaty habar — dymýar", r is None, r)
 r = ans("ok", "wait"); check("ok — dymýar", r is None, r)
+# 14.12.2026 maslahatçy: chatda iki adamyň gürrüňine her gezek goşulmasyn; VPN soragyna şahsy jogap bolmasyn
+for q in ("yokarda kim yazdy", "bahasy yokary dalmi", "gowy sen gowmy"):
+    r = ans(q, "q"); check(f"chatda «{q}» — dymýar", r is None, r)
+S.RUN["gai_w_at"] = __import__("time").time()
+r = S.gai_rule({"t": "salam gowmy", "i": "z", "id": "9"}, "q", "Mergen", 0, CTX, True); check("chatdaky «salam gowmy» — çäkde dymýar", r is None, r)
+for q in ("gowy serwer haysy", "satyjy nirde", "kod nirde", "nira gidyan", "sen gowy dal"):
+    r = ans(q, True, ME); check(f"«{q}» — şahsy jogap däl", r not in sum((S.GAI_R_ANS[k][0] for k in ("fine", "where", "bye", "love")), []), r)
+r = ans("telefonym döwüldi", True, ME); check("ýaramaz habara 👍 ýok", r != "👍", r)
+r = S.gai_rule({"t": "futbol gorýänmi", "i": "x", "id": "1", "rp": ME}, True, "Mergen", 0, CTX, True, False); check("başga keşp — futbol jogaby ýok", r not in S.GAI_R_ANS["sport"][0], r)
+# alyntysyz dowam: Mergen ýaňy jogap berdi
+S.RUN["gai_to"] = {"u7": __import__("time").time()}
+r = S.gai_rule({"t": "nm edyan", "i": "u7", "id": "7"}, "q", "Mergen", 0, CTX, True); check("alyntysyz dowam — jogap", r in S.GAI_R_ANS["doing"][0], r)
+r = S.gai_rule({"t": "nm edyan", "i": "u8", "id": "8"}, "q", "Mergen", 0, CTX, True); check("başga adam — dymýar", r is None, r)
+r = S.gai_rule({"t": "men bu gun geldim", "i": "u7", "id": "7"}, "wait", "Mergen", 0, CTX, True); check("dowamda 👍 / bilemok ýok", r is None, r)
+S.RUN.pop("gai_to", None)
+for _ in range(5): S.gai_rpick("aleyk", True)
+check("bir jogaply sanaw ösmeýär", len(S.RUN["gai_rlast"]["aleyk_ru"]) <= 1, S.RUN["gai_rlast"]["aleyk_ru"])
 # köne düzgünler
 r = ans("vpn işlänok", "q"); check("şikaýat", r in S.GAI_BAD_ANS, r)
 r = ans("kim bar", "wait"); check("kim bar", r in ("Men bar", "Ba dos", "Men bar nm boldy"), r)
