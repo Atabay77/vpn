@@ -115,6 +115,9 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
 - **Kod avı hunisi + telefon kontrolü (13.12.2026 akşam, README günlüğü 111):** zaman aşımı / taşma → 6 saatlik `_wait` (kalıcı `seen` DEĞİL;
   `seen` sadece VPS testinde ölen). Hiç çalışmamış kod tek telefonun raporuyla silinmez (`pm>=2` ya da 48 sa'te ≥2 telefon). `HUNT_AGG` toplayıcıları
   ölü sayılmaz. 1.48.4 Probe: TCP elek → Pinger + kontrol kodları (`pm`), ölçülemeyen kod raporlanmaz; kendi ms kalabalık ms'inin önünde.
+- **API-siz Mergen niyetleri (14.12.2026, README günlüğü 118):** `gai_intent` / `GAI_R_ANS` elle yazılmış cevaplar; fiji çiftleri DOĞRUDAN kullanılmaz
+  (gürültülü, bağlamsız — kanıtlandı). Mergen'e yazılıp anlaşılmazsa susmaz (soru → «bilemok», değilse 👍). Şahsi niyetler sadece Mergen'e yazılınca.
+  Regex'ler `gai_norm` SONRASI metne bakar — çift harf teklenir («hello» → «helo»), regex'e çift harf yazma.
 - **Mergen kesin süzgeçleri (13.12.2026 akşam):** `gai_fix` — «Men bar» sadece kim-bar sorusuna; konum «Asgabat, Parahat 7»; düşündim / ok / bolya /
   sag bol → 👍 tepki (`app_gai_react`). Sadece prompt'a geri bırakma (model kuralı tutmuyor). Raytingde Mergen derejesine göre sırada (14.12.2026 kullanıcı isteği: kendinden düşük dereceli ilk kişinin önünde, sayısı öndekiyle aynı), sadece görüntü (ödül yok).
   Chat kuralları sabit mesajı `/kurallar` (`gpin`; 14.12: bot 250 mesajda / ≥4 sa'te yeniden yazar — uygulama son 300 mesajı gösterir; `#tvpin` `pi` → 1.48.5+ basınca resmi açar; programdan yeniden sabitlenen kurallar da tanınır `app_is_rules_pin`); Global chat balonunda satır sonu görünmez — tek paragraf yaz; bant kendi başına okunmalı

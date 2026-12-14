@@ -20,6 +20,25 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**118. API-siz Mergen insan gibi konuşuyor — gündelik niyetler, «Yokarkyň näme» → kurallar, çağrılınca susmuyor (14.12, sadece bot)**
+- İstek (2 skrinşot): «Mergen» → «How» dedi; «Yokarkyň näme» (Mergen'e alıntı, üstteki kurallar resmi) → cevap yok. Kullanıcı: «AI'sız olmayacak gibi,
+  ama geliştirebiliyorsan bütün gücünle insan gibi yap». API kapalı kalıyor (`/apikapat ac` ile açılır).
+- Fiji chat dışa aktarımından (527 bin mesaj, sadece scratchpad'de; depoya girmedi) 156 bin «mesaj → cevap» çifti çıkarıldı, küfür/isim/link/numara
+  süzülünce 74 bin kaldı. Bulgu: çiftler bağlamsız ve gürültülü (ör. bir dert mesajına alakasız tek kelime; benzerlik araması alakasız
+  cevap) — bu yüzden çiftler doğrudan KULLANILMADI, ayrı dosya da yapılmadı. Sadece en sık kalıplar (salam → waleykum / gowmy, gowmy → gowy sen gowmy,
+  şükür → hemişe şeýle bol, gowy bol → senem…) okunup Mergen'in cevapları elle yazıldı.
+- `subbot.py`: `gai_intent` + `GAI_R_ANS` (niyet → TM/RU cevaplar, son 2 cevap tekrar etmez `gai_rpick`): selam / salamaleýkum / waleýkum, hal hatır
+  (soru + «gowy, sen?» cevabı), hemişe gowy bol → senem, gijäň rahat / ertiriň haýyrly, näme edýäň, işiň/okuwyň, nirde sen, adyň, öýlendiňmi,
+  zerikdim, degiş (5 kısa fıkra), gülme → 😂 tepki, övgü / kaba söz, futbol / Messi–Ronaldo, PUBG oýnaýaňmy (şikayet değilse), näme täzelik,
+  kömek et, imtihan gutlag, hoş / gidýän, howa / ýok → 👍. «ýokarky / düzgün / bu näme» → kurallar (sabit kurallar ya da ctx'te 📜 varsa).
+  Şahsi sorular sadece Mergen'e yazılınca (chatta başkasına sorulmuş olabilir). Mergen'e yazıp anlaşılmazsa artık susmuyor: soruysa «Bilemok dos 🤷» /
+  «Düşünmedim, anygrak ýaz», değilse 👍 tepki. Ortak «Salam hemmä» / «gijäň rahat» / «skuçno» (kimseye değil) — 3 dakikada en çok bir cevap.
+  `app_gai_rules_answer` artık chat bağlamını (ctx) alıyor. Not: `gai_norm` çift harfi tekler («hello» → «helo», «hayyrly» → «hayrly», «Messi» → «mesi»)
+  — eski `GAI_R_HI`'deki «hello» hiç eşleşmiyordu, düzeltildi. Cevaplarda «» yok (sahibin kuralı).
+- Test: yeni `tools/test_mergen_rules.py` 34/0 (skrinşot durumları dahil); eski t_pin 24/0, t_pinloop 9/0, t_fix 12/0, t_mergen 76/0; uçtan uca
+  `app_gai_run` (sahte post/react): «Mergen» → yazı, «Yokarkyň näme» → kurallar, «howa» → 👍 tepki, «nm edyan» (chata) → sessiz.
+- Kalan: küfür denetimi (`gmod_ai`) hâlâ API kullanıyor (API kapalıyken sadece regex); genel bilgi sorularına («paýtagt näme») Mergen «bilemok» der.
+
 **117. APK 1.48.5 — Free göni birikme, n/a gizli, «Birikdi» kartı, kurallar sabiti resmi açar (14.12)**
 - Free göni birikme (madde 1): `State.topFirst` (top kodlara ping + bağlanma öncesi 500 KB / 5 sn indirme testi) ve `freeOk`'taki Free indirme
   testi kaldırıldı. Yeni `State.freeFirst`: (1) son 2 dk'da kendi ölçümü ms veren kod → hemen (önce top kodlardan rastgele biri, yoksa en hızlısı);

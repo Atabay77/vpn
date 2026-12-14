@@ -6610,22 +6610,151 @@ def gai_fix(q, t, nm=""):
 GAI_TRL = str.maketrans("äýňşçöüžı", "aynscouzi")
 GAI_R_CALL = {"mergen", "admin", "alo", "alio", "allo", "hey", "hei", "ey", "hi", "dos", "dost", "bro", "brat", "jan", "ay", "mrgn", "turkmen", "vpn", "turkmenvpn"}
 GAI_R_KIM = re.compile(r"\b(?:kim|kimler|adam|adamlar|hic\s*kim\w*|kimse|biri|online|onlayn)\b.{0,25}\b(?:ba|bar\w*|yok\w*|bamy)\b|^\W*(?:ba|bar)\s*m[yi]\W*$|^\W*bamy\W*$|^\W*barmy\W*$|кто\s*(?:тут|здесь|есть)")
-GAI_R_AIQ = re.compile(r"\b(?:ai|ii|bot|robot)\s*(?:m[yi]|m[yi]s[yi][nň]|dalmi|dalmy)\b|\bsen\s+(?:ai|bot|robot|adam)\b|\badam\s*m[yi]s[yi]n|\bты\s+бот")
+GAI_R_AIQ = re.compile(r"\b(?:ai|ii|bot|robot)\s*(?:m[yi]|m[yi]s[yi][nň]|dalmi|dalmy)\b|\bsen\s+(?:ai|bot|robot|adam\w*)\b|\badam\s*m[yi]s[yi]n|\bты\s+бот")
 GAI_R_NA = re.compile(r"n\s*/\s*a|hemmes[iy]|hic\s*bir[iy]|hicbir[iy]|ahl?ys[iy]")
 GAI_R_SLOW = re.compile(r"\bha[yi]a?l|yuwas|gowsak|\blag\b|haya\b|медлен|тормоз|лаг")
 GAI_R_PUBG = re.compile(r"pubg|pabg|пабг|пубг")
 GAI_R_DL = re.compile(r"taze\s*wers|taze\s*vers|wersi[yý]a|versi[yý]a|\bapk\b|yukle|ykle|skac|скач|обнов|tazelen")
 GAI_R_LOC = re.compile(r"\bnireli|\bnirel[iy]|\bnirden\s*sen|\bnirede\s*ya[sş]|\bnirde\s*ya[sş]|haysy\s*(?:sahar|welayat|etrap)|откуда\s*ты")
 GAI_R_AGE = re.compile(r"ya[sş]\w*\s*(?:nace|name)|nace\s*ya[sş]|сколько\s*тебе\s*лет")
-GAI_R_HI = re.compile(r"^\W*(?:salam|slm|salom|privet|привет|салам|hello|selam)\b")
+GAI_R_HI = re.compile(r"^\W*(?:salam|slm|salom|privet|привет|салам|hel+o|selam|hi|hey)\b")   # 14.12.2026: gai_norm «hello» → «helo»
 GAI_R_HOW = re.compile(r"\b(?:nahili|naxyly|yagdaylar|yagda[yi]n|iSler\s*nahili|как\s*дела|как\s*ты)\b", re.I)
-def gai_rule(o, tag, nm="", n_=0):
-    """API-siz jogap: tekst / «👍» ýa-da None (dym). tag: True — çagyrdy, "q" — sorag, "wait" — adaty habar."""
+# 14.12.2026 (eýesi: «AI-siz bolmajak ýaly, ýöne bütin güýjüň bilen adam ýaly et»): API-siz Mergen giňeldildi — gündelik gürrüňleriň
+# niýetleri (salam, ýagdaý, näme edýäň, gijäň rahat, zerikdim, futbol, degişme, «ýokarky näme» → düzgünler …). Jogaplar fiji chatynyň
+# iň köp gaýtalanýan «habar → jogap» jübütlerine görä elde ýazyldy (chatyň özi depoda ýok). Mergene ýüzlenip, düşünmese — dymmaýar.
+def gai_ph(s):
+    """Fonetik birleşdirme: govmy = gowmy, shukur = sukur, xai = hai."""
+    return str(s or "").replace("sh", "s").replace("ch", "c").replace("v", "w").replace("x", "h").replace("q", "k")
+GAI_R_RULES = re.compile(r"\b(?:yokar\w*|ustdak\w*|ustundak\w*|ustundaki|duzgun\w*|kural\w*|berkid\w*|pin|pinle\w*)\b|правил\w*|сверху|закреп\w*")
+GAI_R_THIS = re.compile(r"\b(?:bu|su|o|ol)\s+(?:name|nm|surat|zat)\b|\b(?:name|nm)\s+(?:bu|su)\b|\bsurat\w*\s+(?:name|nm)\b|что\s+это")
+GAI_R_ALEYK = re.compile(r"\b(?:salam\s*aleykum|salamaleykum|salamaleykim|salowmaleykum|salowmalekim|selamun\s*aleykum|as+alam\w*)\b")
+GAI_R_WALEYK = re.compile(r"^\W*(?:waleykum\w*|waleykim\w*|walikim\w*|walikm|wlkm|wa\s*aleykum\w*|aleykum\w*)\b")
+GAI_R_HOWRU = re.compile(r"\b(?:gowm[yiau]\w*|gowum[yi]\w*|gowymy|gowjamy|nahili|nali|naili|nayli|yagdaylar\w*|yagdayn\w*|how\s+are\s+you|kak\s+dela|kak\s+sam)\b|как\s+дела|как\s+ты|как\s+сам")
+GAI_R_FINE = re.compile(r"^\W*(?:gowy|gowja|gowlay|yagsy|sukur|hudaya\s+sukur|alhamdulil+ah|elhamdulil+ah|erbet\s+dal|yaman\s+dal|normal\w*|norm|horoso)\b|^\W*(?:хорошо|норм\w*|отлично|нормально)")
+GAI_R_WISH = re.compile(r"\b(?:hemise\s+(?:seyle|gowy)\s*bol\w*|gowy\s+bol\w*|seyle\s+bol\w*|senem|sizem)\b|тебе\s+того\s+же|взаимно")
+GAI_R_NIGHT = re.compile(r"\b(?:gij[ae]\w*\s+rahat|rahat\s+gij\w*|rahat\s+yat\w*|spokoyn\w*|spok\w*\s+noc\w*|go+d\s*night|men\s+yatyan|yatjak\s*men|yatdym|yataly)\b|спокойн\w*|споки|сладких")
+GAI_R_MORN = re.compile(r"\b(?:ertiri\w*\s+hay\w*|hay+rly\s+ir\w*|irden\w*\s+hay\w*|dobr\w*\s+utr\w*|go+d\s*morning)\b|доброе\s+утро|утречко")
+GAI_R_DOING = re.compile(r"\b(?:name|nm|na)\s*(?:edyan\w*|etyan\w*|edyas\w*|etyas\w*|edip\s*otyr\w*|bilen\s+mesgul\w*)\b|что\s+делаешь|чем\s+занят")
+GAI_R_JOB = re.compile(r"\b(?:name|nm)\s+is\s*(?:edyan|isleyan)\w*|\bisleyanmi\w*|\bokayanm[yi]\w*|\bnirde\s+(?:okayan|isleyan|okadyn|okan|okadyn\w*)\w*|\bokuw\w*\s+(?:gutard\w*|nirde)|\bisin\s+(?:name|nm)|кем\s+работаешь|ты\s+учишься")
+GAI_R_WHERE = re.compile(r"\b(?:nirde|nirede)\s*(?:sen|sn|sin|sun)\b|\b(?:nirde|nirede)\s*$|где\s+ты")
+GAI_R_NAME = re.compile(r"\b(?:adyn|adin|adyny)\s*(?:name|nm|kim)\b|\bsen\s+kim\b|\bkim\s*sen\b|\bkimsin\b|как\s+тебя\s+зовут|ты\s+кто|кто\s+ты")
+GAI_R_MARRY = re.compile(r"\b(?:oylen\w*|durmus\s*gur\w*|ayalyn\s*bar\w*|gyzyn\s*bar\w*|gyz\s*dost\w*|askyn\s*bar\w*)\b|женат|девушк\w*\s+есть")
+GAI_R_BORED = re.compile(r"\b(?:sku[cs]\w*|zerik\w*|icim\s*gys\w*|hic\s*kim\s*yazanok|chat\s*ol\w*|cat\s*ol\w*)\b|скучн\w*|скука")
+GAI_R_JOKE = re.compile(r"\b(?:degis\w*|gulduri\w*|guldur\b|anekdot\w*|prikol\w*|gyzykly\s+zat\s+ayt\w*|bir\s+zat\s+ayt\w*)\b|анекдот\w*|шутк\w*|рассмеши")
+GAI_R_LAUGH = re.compile(r"^\W*(?:(?:h[aeiy]){2,}h?|a?(?:h+a+){2,}\w*|lol|jsj\w*|kfk\w*|(?:ха|хе|ах){2,}\w*)\W*$")
+GAI_R_LOVE = re.compile(r"\bsen\s+(?:gowy|bet|super|kasy|gaty\s+gowy|kral|krasaw\w*|uly\s+adam)\b|\b(?:malades|molodec|krasaw\w*|gowy\s+admin|halayan\s+seni|seni\s+halayan)\b|молодец|красав\w*|лучший")
+GAI_R_RUDE = re.compile(r"\b(?:samsyk\w*|esek\w*|haywan\w*|akmak\w*|tupoy|durak|yaramaz|ahmak\w*)\b|туп\w*|дурак")
+GAI_R_SPORT = re.compile(r"\b(?:futbo\w*|futba\w*|mes+i\w*|ronaldo\w*|real\s*madrid|barsa\w*|barselon\w*|cempion\w*|turgenles\w*|sport\w*|gym|fifa)\b|футбол\w*|спорт\w*|мес+и|роналдо")
+GAI_R_PLAY = re.compile(r"(?:pubg|pabg|пабг|пубг)\W+(?:\w+\W+)?(?:oyna\w*|girel\w*|gir|gel|girjek\w*)\b|\boyna\w*\W+(?:\w+\W+)?(?:pubg|pabg)\b")
+GAI_R_VPNW = re.compile(r"bolano\w*|bolmay\w*|\blag|ping|\bms\b|serwer|server|\bkod|islan|acylan|birik")
+GAI_R_HELP = re.compile(r"\b(?:yardam|komek)\w*\s*(?:et|ber)\w*|\bsoragym\s+bar|помоги|помогите|вопрос\s+есть")
+GAI_R_CONG = re.compile(r"\b(?:imtihan\w*|ekzamen\w*|ekzam\w*|sinag\w*)\b.{0,30}\b(?:tabsyr\w*|gecdim|gecdik|bas\w*\s+aldym|aldym)|\b(?:doglan\s+gun\w*|dogluw\w*)\b|день\s+рожден\w*")
+GAI_R_GOAT = re.compile(r"\b(?:mes+i\w*|ronaldo\w*|cr7)\b|мес+и|роналдо")
+GAI_R_NEWS = re.compile(r"\b(?:name|nm)\s+(?:habar\w*|taze\w*|tazelik\w*)|что\s+нового")
+GAI_R_BYE = re.compile(r"\b(?:hos\s*gal\w*|hos|gitdim|gidyan|gaytdym|gaydyan|poka|bye|gorusyas\w*|gorusyar\w*)\b|пока|до\s+встречи")
+GAI_R_YN = {"howa", "hawa", "hawo", "howo", "yok", "yo", "yoh", "da", "ha", "oa", "bolya", "bolyar", "dogry", "elbetde", "yes", "no", "net", "нет", "да", "ага", "hm"}
+GAI_R_ALL = re.compile(r"\b(?:hem[ae]\w*|herkim\w*|chat\w*|cat|hemmanize)\b|всем|народ")
+GAI_R_JOKES = ["Mugallym: Näme üçin gijä galdyň? Okuwçy: Ýolda Haýal sür diýen ýazgy durdy 😄",
+               "Bir adam aptekä girip: Ýatmak üçin bir zat beriň. Aptekçi: Ýassyk alyň 😅",
+               "Telefonyň zarýady 1% bolanda adam iň çalt ylgaýar 😂",
+               "Ejem: Telefonda oturma, gözüň agyrar. Men: Bolýa. 5 minutdan ejem: Gör-ä, Instagramda näme bar 😄",
+               "Dostum: Ertir irden zala gidýäs. Ertir irden: ol hem ýatyr, men hem 😄"]
+GAI_R_ANS = {   # niýet → (türkmençe jogaplar, orsça jogaplar)
+    "rules": (["Chat duzgunleri 📜 bir okap cyk", "Duzgunler dos, suratyna bas okap bilersin", "Chatyn duzgunleri, okap goy 👍"], ["Правила чата 📜 почитай"]),
+    "this?": (["Haysy? Basyp jogap ber-de sora", "Haysysy dos, alyntylap sora"], ["Что именно? Ответь на сообщение"]),
+    "aleyk": (["Waleykum essalam", "Waleykum salam"], ["Ва алейкум салам"]),
+    "waleyk": (["Gowmy", "Gowmy dos", "Gowmy, yagsymy"], ["Как дела?"]),
+    "hi": (["Salam", "Salam dos", "Salam, gowmy", "Salam 👋"], ["Привет", "Салам 👋"]),
+    "hi_all": (["Salam 👋", "Salam, hos geldin", "Salam dos"], ["Привет 👋"]),
+    "howru": (["Gowy, sen gowmy", "Sukur, sen nahili", "Hudaya sukur, ozun nahili", "Gowy dos, ozun?"], ["Норм, а ты?", "Нормально, сам как?"]),
+    "fine_how": (["Menem gowy, sukur", "Gowy menem", "Hudaya sukur, gowy"], ["Тоже норм 👍"]),
+    "fine": (["Hemise seyle bol", "Hemise gowy bol 🤝", "Gowy bolsan bolya"], ["Отлично 👍"]),
+    "wish": (["Senem 🤝", "Sagbol, senem", "Senem dos"], ["Взаимно 🤝"]),
+    "night": (["Gijan rahat 🌙", "Rahat yat dos", "Gijan rahat, ertir gorusyas"], ["Спокойной ночи 🌙"]),
+    "morn": (["Hayyrly irden 🌅", "Ertiriniz hayyrly", "Hayyrly ir, gowmy"], ["Доброе утро 🌅"]),
+    "doing": (["Chatda otyryn, sen?", "Hic zat, chaty okayan", "Zaldan geldim, dync alyan", "Chaty okap otyryn 😄 sen nm edyan"], ["Сижу в чате, ты?"]),
+    "job": (["Isleyan, bos wagt chatda", "Okuwy gutardym, isleyan"], ["Работаю, в свободное время в чате"]),
+    "where": (["Su yerde, chatda", "Chatda dos, nm boldy", "Oyde, chaty okap otyryn"], ["Тут, в чате"]),
+    "name": (["{nm}", "Men {nm}, chatyn admini", "{nm} dos, admin"], ["Я {nm}, админ чата"]),
+    "marry": (["Yok heniz 😄", "Heniz yok, wagt bar"], ["Пока нет 😄"]),
+    "bored": (["Gel bir zat gurleseli, nm oynayan?", "Menem zerikdim, kim PUBG oynayar?", "Bir zat yaz, gurlesip otyrys", "Futbol gorsene ya-da PUBG gir 😄"], ["Давай поболтаем, во что играешь?"]),
+    "joke": (GAI_R_JOKES, ["Почему программист не выходит на улицу? Там нет Wi-Fi 😄"]),
+    "love": (["Sagbol 🤝", "😎", "Sagbol dos, senem gowy"], ["Спасибо 🤝"]),
+    "rude": (["Yuwas dos, hormat goyaly 🤝", "Gowy dal bu", "Ahmal bol dos 🙂"], ["Полегче, давай с уважением 🤝"]),
+    "sport": (["Futbol diysen men barda ⚽", "Kocede futbol oynap ulaldym, gowy goryan", "Bu gun zala gitdim, gowy boldy 💪", "Messi ya Ronaldo? 😄"], ["Футбол люблю ⚽"]),
+    "play": (["Oynayan, bos wagtym", "Agsam girerin 😄", "Hawa, PUBG gowy goryan"], ["Играю, в свободное время"]),
+    "help": (["Ha, nm gerek?", "Aydyber, nm boldy", "Sora dos"], ["Да, что нужно?"]),
+    "cong": (["Gutlayan 🎉", "Gutlayan dos, berekella 🎉", "Malades 🔥"], ["Поздравляю 🎉"]),
+    "goat": (["Ronaldo, elbetde 💪", "Men Ronaldo tarapda 😄", "Ronaldo, tartisma yok 😄"], ["Роналду 💪"]),
+    "news": (["Hic, asuda. Sende nm taze?", "Kone zatlar 😄 sende nm bar", "Asuda dos, sende?"], ["Да ничего, у тебя что нового?"]),
+    "bye": (["Sag bol, gowy gal", "Hos, yene gel 👋", "Gorusyas dos"], ["Пока 👋"]),
+    "call": (["How", "How dos", "Ha, nm boldy", "Dinleyan"], ["Слушаю"]),
+    "dunno": (["Bilemok dos 🤷", "Hm, bilemok bu barada", "Dusunmedim, anygrak yaz"], ["Не знаю 🤷", "Не понял, напиши точнее"]),
+}
+GAI_R_WAIT_OK = {"hi_all", "aleyk", "night", "morn", "bored"}   # ýüzlenmedik umumy habara (wait) hem — GAI_R_WAIT_GAP-da bir gezek
+GAI_R_WAIT_GAP = 180
+def gai_rpick(key, ru=False, nm=""):
+    """Niýetiň jogaplaryndan biri — soňky ikisi gaýtalanmaz (adam ýaly)."""
+    L = GAI_R_ANS[key][1 if ru else 0]
+    last = RUN.setdefault("gai_rlast", {}).setdefault(key + ("_ru" if ru else ""), [])
+    c_ = [x for x in L if x not in last] or L
+    t_ = random.choice(c_); last.append(t_); del last[:-min(2, len(L) - 1)]
+    return t_.replace("{nm}", nm or GAI_NAME)
+
+def gai_intent(q, tag, nm="", rules_ctx=False, rp_t=""):
+    """Habaryň niýeti (GAI_R_ANS açary, «👍» / «😂» tepki) ýa-da None. tag: True — Mergene ýüzlendi, "q" — sorag, "wait" — adaty."""
+    s_ = gai_ph(gai_norm(q).translate(GAI_TRL)); me = tag is True
+    s2_ = re.sub(r"^\W*(?:(?:mergen|admin|" + re.escape(gai_ph(str(nm or "x").lower().translate(GAI_TRL))) + r")\b\W*)+", "", s_)   # «Mergen salam» → «salam»
+    w_ = re.findall(r"\w+", s2_); n_ = len(w_)
+    if not w_:
+        if me and re.search("[😂🤣😆😹]", q): return "😂"
+        return "call" if me and not re.search(r"\w", s2_) and re.search(r"\w", s_) else None
+    if GAI_R_RULES.search(s2_) and (rules_ctx or me) and not GAI_R_VPNW.search(s2_): return "rules" if rules_ctx else "this?"
+    if GAI_R_THIS.search(s2_) and n_ <= 5: return "rules" if str(rp_t).startswith("📜") else ("this?" if me else None)
+    if GAI_R_ALEYK.search(s2_): return "aleyk"
+    if GAI_R_WALEYK.search(s2_): return "waleyk" if me else None
+    if GAI_R_HI.search(s2_) and n_ <= 4:
+        if GAI_R_HOWRU.search(s2_): return "howru"
+        return "hi_all" if (tag == "wait" or GAI_R_ALL.search(s2_)) else "hi"
+    if GAI_R_NIGHT.search(s2_) and n_ <= 6: return "night"
+    if GAI_R_MORN.search(s2_) and n_ <= 6: return "morn"
+    if GAI_R_BORED.search(s2_) and n_ <= 6: return "bored"
+    if tag == "wait": return None
+    if GAI_R_FINE.search(s2_) and n_ <= 6 and me: return "fine_how" if GAI_R_HOWRU.search(s2_) else "fine"
+    if GAI_R_HOWRU.search(s2_) and n_ <= 5 and not GAI_R_VPNW.search(s2_): return "howru"
+    if GAI_R_NEWS.search(s2_) and n_ <= 5: return "news"
+    if GAI_R_JOKE.search(s2_) and n_ <= 7: return "joke"
+    if not me: return None   # şahsy soraglar — diňe Mergene ýüzlenende (chatda başga birine berlen bolmagy mümkin)
+    if GAI_R_LAUGH.search(s2_): return "😂"
+    if GAI_R_PLAY.search(s2_) and not GAI_R_VPNW.search(s2_): return "play"
+    if GAI_R_DOING.search(s2_): return "doing"
+    if GAI_R_JOB.search(s2_): return "job"
+    if GAI_R_NAME.search(s2_): return "name"
+    if GAI_R_WHERE.search(s2_): return "where"
+    if GAI_R_MARRY.search(s2_): return "marry"
+    if GAI_R_LOVE.search(s2_): return "love"
+    if GAI_R_RUDE.search(s2_): return "rude"
+    if GAI_R_GOAT.search(s2_): return "goat"
+    if GAI_R_SPORT.search(s2_): return "sport"
+    if GAI_R_HELP.search(s2_): return "help"
+    if GAI_R_CONG.search(s2_): return "cong"
+    if GAI_R_WISH.search(s2_) and n_ <= 5: return "wish"
+    if GAI_R_BYE.search(s2_) and n_ <= 5: return "bye"
+    if all(x in GAI_R_YN for x in w_): return "👍"
+    if all(x in GAI_R_CALL or x == gai_ph(str(nm or "").lower().translate(GAI_TRL)) for x in w_): return "call"
+    return None
+
+def gai_rule(o, tag, nm="", n_=0, ctx=None, rules_ctx=False):
+    """API-siz jogap: tekst / «👍» ýa-da None (dym). tag: True — çagyrdy, "q" — sorag, "wait" — adaty habar.
+    ctx — soňky chat setirleri [(ady, tekst)]; rules_ctx — düzgünler berkidilen / ýokarda (14.12.2026)."""
     q = str(o.get("t") or "").strip()
     if not q or o.get("pi"): return None
     s_ = gai_norm(q).translate(GAI_TRL); ru_ = gai_is_ru(q); rep_ = int(o.get("_rep") or 0)
     pick = lambda L: L[n_ % len(L)]
     asked = tag is True or tag == "q"
+    rp = o.get("rp") if isinstance(o.get("rp"), dict) else {}
+    rp_t = str(rp.get("t") or "")
+    if not rules_ctx: rules_ctx = any(str(t_).startswith("📜") for _, t_ in (ctx or [])[-30:])
     if gai_ack(gai_norm(q), nm): return "👍" if tag is True else None
     if GAI_BAD_Q.search(s_):
         if ru_: return "У меня работает, выбери Авто"
@@ -6633,28 +6762,33 @@ def gai_rule(o, tag, nm="", n_=0):
         if GAI_R_NA.search(s_): return "Internete bagly, Awtomatik sayla"
         return pick(GAI_BAD_ANS)
     if GAI_R_KIM.search(s_): return "Я тут" if ru_ else pick(["Men bar", "Ba dos", "Men bar nm boldy"])
+    k_ = gai_intent(q, tag, nm, rules_ctx, rp_t)
+    if tag == "wait":
+        if k_ not in GAI_R_WAIT_OK or time.time() - float(RUN.get("gai_w_at") or 0) < GAI_R_WAIT_GAP: return None
+        RUN["gai_w_at"] = time.time()
+        return gai_rpick(k_, ru_, nm)
     if not asked: return None
+    if k_ in ("👍", "😂"): return k_
     if GAI_R_AIQ.search(s_): return "Admin dos, nm boldy"
     if GAI_PREM_Q.search(q): return "Bas sahypada Premium bas, satyja yaz"
-    if GAI_R_PUBG.search(s_): return "Pubg duwmesine bas, ozi tapya"
+    if GAI_R_PUBG.search(s_) and k_ != "play": return "Pubg duwmesine bas, ozi tapya"
     if GAI_R_DL.search(s_): return "Taze wersiya: da.gd/tmvpn2"
     if GAI_R_SLOW.search(s_): return "Basga serwer sayla"
     if GAI_R_LOC.search(s_): return "Asgabat, Parahat 7"
     if GAI_R_AGE.search(s_): return "21 yasymda"
-    w_ = re.findall(r"\w+", s_)
-    s2_ = re.sub(r"^\W*(?:(?:mergen|admin|" + re.escape(str(nm or "x").lower().translate(GAI_TRL)) + r")\b\W*)+", "", s_)   # «Mergen salam» → «salam»
-    if GAI_R_HI.search(s2_) and len(w_) <= 4: return "Привет" if ru_ else pick(["Salam dos", "Salam", "Salam, nm boldy"])
-    if GAI_R_HOW.search(s_) and len(w_) <= 5: return "Норм, а ты?" if ru_ else pick(["Gowy, ozun?", "Gowy dos, sen nahili"])
-    if tag is True and all(x in GAI_R_CALL or x == str(nm or "").lower().translate(GAI_TRL) for x in w_):
-        return "Слушаю" if ru_ else pick(["How", "How dos", "Ha", "Nm"])
+    if k_: return gai_rpick(k_, ru_, nm)
+    if tag is True:   # Mergene ýüzlendi, niýet tapylmady — dymmaýar
+        return gai_rpick("dunno", ru_, nm) if GAI_Q.search(q) else "👍"
     return None
 
-def app_gai_rules_answer(a, picks):
+def app_gai_rules_answer(a, picks, ctx=None):
     """API-siz: [(habaryň belgisi, jogap)] — app_gai_answer ýerine (şol görnüş)."""
     out = []; nm = gai_name(a)
+    try: rc_ = app_is_rules_pin(a)
+    except Exception: rc_ = False
     for o, tag in picks:
         n_ = RUN.get("gai_r_n", 0)
-        t_ = gai_rule(o, tag, nm, n_)
+        t_ = gai_rule(o, tag, nm, n_, ctx, rc_)
         if t_: out.append((str(o.get("id")), t_)); RUN["gai_r_n"] = n_ + 1
     RUN["gai_model"] = "API ýok (taýýar jogaplar)"; RUN.pop("gai_err", None)
     return out
@@ -7038,7 +7172,7 @@ def app_gai_mute(a, o, why, src="AI", key="ai"):
 
 async def app_gai_run(a, picks, ctx):
     if a.get("gai_api"): reps = await asyncio.to_thread(app_gai_answer, a, picks, ctx)
-    else: reps = app_gai_rules_answer(a, picks)   # 13.12.2026 gije: /apikapat — API-siz
+    else: reps = app_gai_rules_answer(a, picks, ctx)   # 13.12.2026 gije: /apikapat — API-siz
     by = {str(o.get("id")): o for o, _ in picks}
     muted_ = set()
     for mid, why in RUN.pop("gai_mute_q", []) or []:   # 1.47.46: AI sesini öçürdi (çäk ýok)
