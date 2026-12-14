@@ -93,7 +93,7 @@ r = ans("nahar iýdiňmi", True, ME); check("nahar iýdiňmi", r in S.GAI_R_ANS[
 r = ans("düşündiňmi", True, ME); check("düşündiňmi", r in S.GAI_R_ANS["q_got"][0], r)
 r = ans("ertir zala gitjekmi", True, ME); check("gitjekmi", r in S.GAI_R_ANS["q_fut"][0], r)
 r = ans("bilýäňmi", True, ME); check("bilýäňmi — «käwagt» däl", r not in S.GAI_R_ANS["q_now"][0], r)
-r = ans("serwer işleýärmi", True, ME); check("serwer işleýärmi — VPN jogaby", r == "Mende isleya, Awtomatik sayla", r)
+r = ans("serwer işleýärmi", True, ME); check("serwer işleýärmi — VPN jogaby", r in S.GAI_R_ANS["v_ok"][0], r)
 r = ans("Mergen nireden sen", True); check("nireden sen", r == "Asgabat, Parahat 7", r)
 r = ans("Messi gowumy", True, ME); check("Messi gowumy — ýagdaý soragy däl", r in S.GAI_R_ANS["goat"][0], r)
 check("«Düşünmedim» jogaby ýok", not any("Dusunmedim" in x for x in S.GAI_R_ANS["dunno"][0]))
@@ -120,12 +120,22 @@ import time as _t
 S.RUN["gai_to"] = {"fo1": _t.time()}; _fd = S.app_founder_devs; S.app_founder_devs = lambda a: ["fo1", "fo2"]
 pk = S.app_gai_pick([({"t": "Vpn isleyami sende", "i": "fo1", "id": "k1"}, _t.time())], {}, _t.time())
 check("eýesiniň alyntysyz dowamy Mergene", pk and pk[0][1] is True, pk)
-r = S.gai_rule(pk[0][0], True, "Mergen", 0, CTX, True) if pk else None; check("Vpn isleyami sende → VPN jogaby", r == "Mende isleya, Awtomatik sayla", r)
+r = S.gai_rule(pk[0][0], True, "Mergen", 0, CTX, True) if pk else None; check("Vpn isleyami sende → VPN jogaby", r in S.GAI_R_ANS["v_ok"][0] + ["Mende isleya, Awtomatik sayla"], r)
 pk = S.app_gai_pick([({"t": "Ok", "i": "fo2", "id": "k2"}, _t.time())], {}, _t.time()); check("eýesi — Mergen jogap bermedik bolsa dymýar", not pk, pk)
 pk = S.app_gai_pick([({"t": "nm edyan", "i": "fo1", "id": "k3", "rp": {"i": "başga", "t": "x"}}, _t.time())], {}, _t.time()); check("başga adama alynty — Mergen däl", not pk, pk)
 S.RUN["gai_to"] = {"fo1": _t.time() - 600}
 pk = S.app_gai_pick([({"t": "Ok", "i": "fo1", "id": "k4"}, _t.time())], {}, _t.time()); check("10 minut soň — dowam däl", not pk, pk)
 S.app_founder_devs = _fd; S.RUN.pop("gai_to", None)
+# 14.12.2026 skrinşot: «Premium gowy isleyami sende» → satyn almak gollanmasy, «Ms gowymy» (dowam) → dym
+r = ans("Premium gowy isleyami sende", True, ME); check("Premium gowy işleýärmi → işleýär", r in S.GAI_R_ANS["v_prem"][0], r)
+r = fu("Ms gowymy", last="Mende isleya, Awtomatik sayla"); check("dowamda «Ms gowymy» → ms jogaby", r in S.GAI_R_ANS["v_ms"][0], r)
+r = ans("vpn gowmy", True, ME); check("vpn gowmy — ýagdaý soragy däl", r in S.GAI_R_ANS["v_ok"][0], r)
+r = ans("serwer haysy gowy", True, ME); check("haýsy serwer gowy → Awtomatik", r in S.GAI_R_ANS["v_best"][0], r)
+r = ans("Premium nadip almaly", True, ME); check("Premium almak — satyjy", "satyja" in str(r), r)
+r = ans("Mergen gowmy", True); check("Mergen gowmy — ýagdaý", r in S.GAI_R_ANS["howru"][0], r)
+r = ans("haysy komanda gowy", True, ME); check("haýsy topar gowy — futbol", r in fill("team"), r)
+r = S.gai_rule({"t": "Gowy işleýâmi diyyan", "i": "x", "id": "1", "rp": {"i": "ai", "t": "Bas sahypada Premium bas, satyja yaz"}}, True, "Mergen", 0, CTX, True)
+check("«Gowy işleýâmi diyyan» (Premium gürrüňinde) → işleýär", r in S.GAI_R_ANS["v_ok"][0] + S.GAI_R_ANS["v_prem"][0], r)
 # köne düzgünler
 r = ans("vpn işlänok", "q"); check("şikaýat", r in S.GAI_BAD_ANS, r)
 r = ans("kim bar", "wait"); check("kim bar", r in ("Men bar", "Ba dos", "Men bar nm boldy"), r)

@@ -6678,6 +6678,8 @@ GAI_R_FOOD = re.compile(r"\b(?:name|nm|haysy)\s+nahar\w*|\bnahar\w*\s+(?:\w+\s+)
 GAI_R_MUSIC = re.compile(r"\b(?:name|nm|haysy|nahili)\s+(?:\w+\s+)?(?:aydym|muzyka|muzik|musiki|pesn)\w*|\b(?:aydym|muzyka|muzik|musiki)\w*\s+(?:\w+\s+)?(?:name|nm|haysy)\b|\b(?:name|nm)\s+dinleyan\w*|какую\s+музыку")
 GAI_R_HOBBY = re.compile(r"\bbos\s+wagt\w*\s+(?:name|nm)|\bhobbi\w*|\bhobby\w*|\b(?:name|nm)\s+(?:gowy\s+goryan|halayan)\b|хобби")
 GAI_R_ABOUT = re.compile(r"\bozun\s+(?:barada|hakda|hakynda)\s+(?:ayt|gurru|yaz|gep)\w*|\bozuni?\s+tanysdyr\w*|^\W*tanysal[yi]\w*\W*$|^\W*tanys\s+bolal[yi]\w*\W*$|расскажи\s+о\s+себе")
+GAI_R_VOK = re.compile(r"\bisle\w*m[iy]\b|\bisle\w*\s+m[iy]\b|\bgow[uy]?m[yi]\b|\bgowy\s+isle\w*|\btiz\w*m[iy]\b|\btiz\s+isle\w*|\bnahili\s+isle\w*|\bisle\w*\s+nahili|\bhaysy\w*\s+(?:\w+\s+)?gowy|\bgowusy\w*|\bhaysy\s+(?:serwer|server|kod)\w*|как\s+работает|хорошо\s+работает|какой\s+сервер")   # VPN gowy işleýärmi / haýsysy gowy
+GAI_R_VCTX = re.compile(r"\bwpn|serwer|server|premi|\bms\b|\bping|\bkod\w*|internet|awtomatik|сервер|впн|премиум|пинг")
 GAI_R_WHERE = re.compile(r"\b(?:nirde|nirede)\s*(?:sen|sn|sin|sun)\b|\b(?:nirde|nirede)\s*$|где\s+ты")
 GAI_R_NAME = re.compile(r"\b(?:adyn|adin|adyny)\s*(?:name|nm|kim)\b|\bsen\s+kim\b|\bkim\s*sen\b|\bkimsin\b|как\s+тебя\s+зовут|ты\s+кто|кто\s+ты")
 GAI_R_MARRY = re.compile(r"\b(?:oylen\w*|durmus\s*gur\w*|ayalyn\s*bar\w*|gyzyn\s*bar\w*|gyz\s*dost\w*|askyn\s*bar\w*)\b|женат|девушк\w*\s+есть")
@@ -6689,7 +6691,7 @@ GAI_R_LOVE = re.compile(r"\bsen\s+(?:gowy|bet|super|kasy|gaty\s+gowy|kral|krasaw
 GAI_R_RUDE = re.compile(r"\b(?:samsyk\w*|esek\w*|haywan\w*|akmak\w*|tupoy|durak|yaramaz|ahmak\w*)\b|туп\w*|дурак")
 GAI_R_SPORT = re.compile(r"\b(?:futbo\w*|futba\w*|mes+i\w*|ronaldo\w*|real\s*madrid|barsa\w*|barselon\w*|cempion\w*|turgenles\w*|sport\w*|gym|fifa)\b|футбол\w*|спорт\w*|мес+и|роналдо")
 GAI_R_PLAY = re.compile(r"(?:pubg|pabg|пабг|пубг)\W+(?:\w+\W+)?(?:oyna\w*|girel\w*|gir|gel|girjek\w*)\b|\boyna\w*\W+(?:\w+\W+)?(?:pubg|pabg)\b")
-GAI_R_VPNW = re.compile(r"bolano\w*|bolmay\w*|\blag|ping|\bms\b|serwer|server|\bkod|islan|acylan|birik|vpn|premi|\bacar|wersi|yukle|satyj|toleg|\btmt\b|sowgat|"
+GAI_R_VPNW = re.compile(r"bolano\w*|bolmay\w*|\blag|ping|\bms\b|serwer|server|\bkod|islan|acylan|birik|vpn|wpn|впн|premi|\bacar|wersi|yukle|satyj|toleg|\btmt\b|sowgat|"
                         r"dereje|hekaya|program|\bhaya?l|tormoz|сервер|код|ключ|подключ|верси|скач|продав|програм|медлен")   # 14.12.2026: GAI_TOPIC-iň harp çalşygyndan soňky görnüşi
 GAI_R_HELP = re.compile(r"\b(?:yardam|komek)\w*\s*(?:et|ber)\w*|\bsoragym\s+bar|помоги|помогите|вопрос\s+есть")
 GAI_R_CONG = re.compile(r"\b(?:imtihan\w*|ekzamen\w*|ekzam\w*|sinag\w*)\b.{0,30}\b(?:tabsyr\w*|gecdim|gecdik|bas\w*\s+aldym|aldym)|\b(?:doglan\s+gun\w*|dogluw\w*)\b|день\s+рожден\w*")
@@ -6748,6 +6750,10 @@ GAI_R_ANS = {   # niýet → (türkmençe jogaplar, orsça jogaplar)
     "news": (["Hic, asuda. Sende nm taze?", "Kone zatlar 😄 sende nm bar", "Asuda dos, sende?"], ["Да ничего, у тебя что нового?"]),
     "bye": (["Sag bol, gowy gal", "Hos, yene gel 👋", "Gorusyas dos"], ["Пока 👋"]),
     "call": (["How", "How dos", "Ha, nm boldy", "Dinleyan"], ["Слушаю"]),
+    "v_ok": (["Hawa, mende gowy isleya 👍", "Mende isleya, Awtomatik sayla", "Hawa, gowy isleya", "Isleya dos, sende islemeyami?"], ["Да, у меня работает 👍", "Работает, выбери Авто"]),
+    "v_prem": (["Hawa, Premium gowy isleya 👍", "Premium tiz, mende gowy isleya", "Hawa, men Premium ulanyan, gowy"], ["Да, Премиум работает хорошо 👍"]),
+    "v_ms": (["Mende ms gowy 👍", "Hawa, ms pes, gowy isleya", "Gowy, Awtomatik sayla ozi iň gowusyny tapya"], ["Пинг хороший 👍"]),
+    "v_best": (["Awtomatik sayla, ozi iň gowusyny tapya", "Awtomatik bas, iň gowusyna ozi birikya"], ["Выбери Авто, он сам найдёт лучший"]),
     "dunno": (["Bilemok dos 🤷", "Hm, bilemok bu barada", "Bilemok, sen nahili pikir edyan?"], ["Не знаю 🤷", "Хз, а ты как думаешь?"]),   # 14.12.2026: «Düşünmedim, anygrak ýaz» aýryldy — düşnükli soraga ýazyjyny günäkärleýärdi
     "q_past": (["Yok heniz, sen?", "Heniz yok 😄", "Yok dos, heniz yok"], ["Пока нет, а ты?"]),
     "q_place": (["Heniz yok, gowymy ol yer?", "Yok, bir gun gitjek nesip bolsa", "Heniz barmadym, sen boldunmy?"], ["Пока не был, как там?"]),
@@ -6881,6 +6887,14 @@ def gai_rule(o, tag, nm="", n_=0, ctx=None, rules_ctx=False, own_id=True):
         return gai_rpick(k_, ru_, nm)
     if tag == "wait": return None
     if not asked: return None
+    sp_ = gai_ph(s_)
+    if k_ not in ("job", "jobw", "study", "rules", "this?") and GAI_R_VOK.search(sp_):   # 14.12.2026 skrinşot: «Premium gowy işleýämi sende» → satyn almak däl; «Ms gowymy» → dym däl
+        ctx_ = sp_ + " " + gai_ph(gai_norm(rp_t).translate(GAI_TRL))
+        if GAI_R_VCTX.search(ctx_) and not re.search(r"\bsen\w*\b|\bsn\b|isleyan\w*|isleyars", sp_.replace("sende", "")):   # «sen işleýäňmi» — iş, «Premium isleyami sende» — VPN
+            if re.search(r"\bhaysy|\bgowusy|какой", sp_): return gai_rpick("v_best", ru_, nm)
+            if re.search(r"premi|премиум", ctx_): return gai_rpick("v_prem", ru_, nm)
+            if re.search(r"\bms\b|\bping|пинг", sp_): return gai_rpick("v_ms", ru_, nm)
+            return gai_rpick("v_ok", ru_, nm)
     if k_ in ("👍", "😂"): return k_
     if GAI_R_AIQ.search(s_): return "Admin dos, nm boldy"
     if GAI_PREM_Q.search(q): return "Bas sahypada Premium bas, satyja yaz"

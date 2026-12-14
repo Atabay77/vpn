@@ -20,6 +20,16 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**122. Mergen'e «Premium / VPN gowy işleýärmi», «Ms gowymy», «haýsy serwer gowy» (14.12 akşam, sadece bot)**
+- Skrinşot (yazısız): «Premium gowy isleyami sende» → «Bas sahypada Premium bas, satyja yaz» (satın alma tarifi — soru «iyi çalışıyor mu» idi);
+  «Gowy işleýâmi diyyan» → aynı «Mende isleya…» tekrar; alıntısız «Ms gowymy» → cevap yok.
+- `subbot.py`: yeni niyet (`GAI_R_VOK` + bağlam `GAI_R_VCTX`): mesajda ya da Mergen'in önceki cevabında VPN sözü (vpn, serwer, Premium, ms, kod,
+  Awtomatik…) + «işleýämi / gowumy / haýsy gowy» → `v_prem` («Hawa, Premium gowy isleya 👍»), `v_ms` («Mende ms gowy 👍»), `v_best` («Awtomatik sayla,
+  ozi iň gowusyny tapya»), `v_ok` («Hawa, mende gowy isleya 👍»). Premium satın alma soruları («nädip almaly», «bahasy») eskisi gibi satıcıya.
+  «sen işleýäňmi» iş sorusu olarak kalır. Hata da düzeldi: `GAI_R_VPNW` «vpn»i `gai_ph` sonrası («wpn») görmüyordu → «vpn gowmy» hal-hatır sanılıyordu.
+- Fiji örneği (60 bin, tag True): ilk sürüm «Senem isleýäňmi», «Kellaň gič işleýämi» gibi 25 mesaja VPN cevabı veriyordu → VPN sözü şartı eklendi,
+  kalan: sadece «Haýsy server» (3). Test: `tools/test_mergen_rules.py` 98/0; t_fix 12/0, t_pinloop 9/0, `/mergen bilgi` 8/0; sohbet ölçümü %1.5.
+
 **121. Mergen kendini tanıyor (iş, okul, takım, yemek…) + alıntısız devam mesajına cevap (14.12 akşam, sadece bot)**
 - Skrinşotlar: «Nirde işleýäň» → «Isleyan, bos wagt chatda», «…bir işde işleýäňmi» → «Okuwy gutardym, isleyan» (kullanıcı: «kendi hakkında hiç bir
   bilgisi yok gibi»); sonra sahibin alıntısız «Ok», «Vpn isleyami sende» mesajlarına hiç cevap yok («illa ismini yada alıntı ile yazınca mı»).
