@@ -20,6 +20,13 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**136. `/indir gizle` — bot GitLab grup/proje adını kendisi değiştirir (14.12.2026).**
+- Kullanıcı: ayar linki 404 («o hesapta yok artık»). Kontrol (girişsiz API): proje duruyor, açık, raw 206 — tarayıcıda BAŞKA bir GitLab hesabı açık
+  (yetkisiz hesaba GitLab 404 verir). Proje, token'ı botta olan hesapta.
+- Çözüm: `gl_hide()` — botun token'ıyla `PUT /projects/{pid}` (ad/yol `app`) + `PUT /groups/{id}` (ad `TMVPN`, yol `tmvpn-xxxxx`, alınmışsa
+  başka rastgele, 6 deneme), sonra `gl_web_fix` + app_sync + yeni link. APK yüklenmez, yayın değil. Kişisel hesapta ise hata mesajı.
+- Test (sahte GitLab, ilk grup yolu «alınmış»): proje + grup değişti, gl.web ve upd_link yeni adreste, eski ad yok; 2. kez «zaten değişmiş».
+
 **135. GitLab adresinde sahibin adı — gizleme (14.12.2026).**
 - İstek (ekran görüntüsü): sitedeki «Saýta gir / Ýükle» → Google yönlendirme sayfası GitLab linkini gösteriyor, içinde sahibin adı (grup / proje adı).
 - Kontrol (girişsiz, herkesin gördüğü): ad SADECE grup ve proje adında/yolunda. Commit yazarı başka bir takma ad (ad değil); README boş; üye listesi girişsiz kapalı (401).

@@ -11015,7 +11015,7 @@ CMD_HELP = {
     "sayt": "İndirme sitesi (sabit da.gd/tmvpn2 — bildirimde hep bu link)",
     "vpsip": "Yeni sürümün indirildiği VPS IP'si",
     "indirtest": "Yayınlanmamış son APK'ya VPN'siz test linki (= <code>/indir test</code>; site / uygulamalar değişmez)",
-    "indir": "VPN'siz APK indirme linki (GitLab — TM'de açık) — site düğmesi için; <code>/indir test</code> — yayınlanmamış son APK sadece sana (VPN'siz); ilk kurulum: <code>/indir gitlab &lt;token&gt; &lt;proje linki&gt;</code>",
+    "indir": "VPN'siz APK indirme linki (GitLab — TM'de açık) — site düğmesi için; <code>/indir test</code> — yayınlanmamış son APK sadece sana (VPN'siz); <code>/indir gizle</code> — GitLab linkinden sahibin adını kaldır; ilk kurulum: <code>/indir gitlab &lt;token&gt; &lt;proje linki&gt;</code>",
     "kopri": "VPN'siz köprüler (srv.us…) — /kopri ekle|sil URL; biri bloklanırsa telefon diğerine geçer",
     "minver": "En düşük sürüm — eski sürümler çalışmasın",
     "koruma": "Modlanmış (değiştirilmiş) uygulamalara karşı koruma",
@@ -11747,6 +11747,28 @@ def gl_web_fix():
     app_mut(f); RUN["app_dirty"] = True
     return old_, w_
 
+def gl_hide():
+    """14.12.2026 (eýesiniň islegi): GitLab salgysynda eýesiniň ady görünmesin — bot öz açary bilen taslamanyň we toparyň adyny / ýoluny
+    bitarap ada çalyşýar (eýesi başga hasapda — sazlamalar sahypasy oňa 404). Soň gl_web_fix. Dönüş: (köne, täze) ýa-da ýalňyşlyk."""
+    cfg = app_cfg(load_db()); g_ = cfg.get("gl") or {}
+    if not g_.get("tok"): raise RuntimeError("GitLab ayarlı değil (/indir gitlab …)")
+    def err_(e):
+        try: return f"HTTP {e.code}: {e.read()[:200].decode('utf-8', 'ignore')}"
+        except Exception: return f"HTTP {getattr(e, 'code', '?')}"
+    pj_ = gl_api(cfg, f"/projects/{g_['pid']}"); ns_ = pj_.get("namespace") or {}
+    if pj_.get("path") != "app" or pj_.get("name") != "app":
+        try: gl_api(cfg, f"/projects/{g_['pid']}", {"name": "app", "path": "app"}, "PUT")
+        except urllib.error.HTTPError as e: raise RuntimeError("proje adı değişmedi — " + err_(e))
+    if ns_.get("kind") == "group" and not str(ns_.get("path") or "").startswith("tmvpn-"):
+        last_ = ""
+        for _ in range(6):   # topar ýoly ähli GitLab-da ýeke-täk — eýelenen bolsa başga san
+            p_ = "tmvpn-" + "".join(random.choice("abcdefghjkmnpqrstuvwxyz23456789") for _ in range(5))
+            try: gl_api(cfg, f"/groups/{ns_['id']}", {"name": "TMVPN", "path": p_}, "PUT"); last_ = ""; break
+            except urllib.error.HTTPError as e: last_ = err_(e)
+        if last_: raise RuntimeError("grup adı değişmedi — " + last_)
+    elif ns_.get("kind") == "user": raise RuntimeError("proje kişisel hesapta (grup değil) — kullanıcı adı bottan değiştirilemez")
+    return gl_web_fix()
+
 def gl_links(cfg):
     """(sitäniň sabit salgysy — hemişe iň täze, programmanyň salgysy — şol commit: ýarym ýükleme başga wersiýa bilen garylmaz)."""
     g_ = cfg.get("gl") or {}
@@ -11958,6 +11980,16 @@ async def cmd_indir(u: Update, c: ContextTypes.DEFAULT_TYPE):
         if not re.fullmatch(r"AIza[\w\-]{30,}", k_):
             await c.bot.send_message(uid, "❌ Anahtar AIza… ile başlamalı."); return
         app_mut(lambda x: x.__setitem__("dl_key", k_))
+    if a_ and a_[0].lower() == "gizle":   # 14.12.2026: GitLab salgysyndan eýesiniň adyny aýyr (bot öz açary bilen)
+        if not (app_cfg(load_db()).get("gl") or {}).get("tok"):
+            await c.bot.send_message(uid, "❌ GitLab ayarlı değil — önce <code>/indir gitlab &lt;token&gt; &lt;proje linki&gt;</code>", parse_mode="HTML"); return
+        try: ch_ = await asyncio.to_thread(gl_hide)
+        except Exception as e:
+            await c.bot.send_message(uid, f"❌ Adres değiştirilemedi: {esc(str(e)[:300])}", parse_mode="HTML"); return
+        if ch_: await asyncio.to_thread(app_sync, True)
+        await c.bot.send_message(uid, "✅ GitLab'da grup ve proje adı değişti (eski ad linkte yok). Uygulamalar yeni adresi alır, APK yeniden yüklenmedi.\n"
+            "<b>Aşağıdaki YENİ linki sitedeki «Ýükle» düğmesine koy.</b>" if ch_ else "ℹ️ Adres zaten değişmiş.", parse_mode="HTML")
+        await indir_gitlab(u, c, uid, app_cfg(load_db())); return
     if a_ and a_[0].lower() == "test":   # 14.12.2026: ýaýradylmadyk APK — diňe eýesine VPN-siz salgy
         if not (app_cfg(load_db()).get("gl") or {}).get("tok"):
             await c.bot.send_message(uid, "❌ GitLab ayarlı değil — önce <code>/indir gitlab &lt;token&gt; &lt;proje linki&gt;</code>", parse_mode="HTML"); return
