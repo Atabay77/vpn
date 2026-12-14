@@ -20,6 +20,11 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**123. Küfür susturma mesajının sonundaki 😤 kaldırıldı (14.12 akşam, sadece bot)**
+- Kullanıcı: «Bezzim 93, 24 sagat dync al jigim, dilin hapalanypdyr 😤 — bu sondaki emoji lazım değil».
+- `subbot.py`: `GM_SAY_HARD` 4 şablonun sonundaki 😤 silindi; AI kurallarındaki aynı örnekler (sögünç / GAHAR) de emojisiz — model kopyalamasın.
+  Dosyada artık 😤 yok. Kontrol: `gm_say(…, "bad", 24)` çıktıları emojisiz; `tools/test_mergen_rules.py` 98/0.
+
 **122. Mergen'e «Premium / VPN gowy işleýärmi», «Ms gowymy», «haýsy serwer gowy» (14.12 akşam, sadece bot)**
 - Skrinşot (yazısız): «Premium gowy isleyami sende» → «Bas sahypada Premium bas, satyja yaz» (satın alma tarifi — soru «iyi çalışıyor mu» idi);
   «Gowy işleýâmi diyyan» → aynı «Mende isleya…» tekrar; alıntısız «Ms gowymy» → cevap yok.
