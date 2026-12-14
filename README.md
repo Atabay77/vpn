@@ -20,6 +20,13 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**126. Bot: «📋 Komutlar» düğmesi açılmıyordu + sıralama + menü (14.12.2026).**
+- Sebep: komut listesi tek mesajdı, uzunluğu Telegram sınırını (4096) aşıyordu → gönderim hata veriyordu, düğme «cevapsız» görünüyordu.
+- Çözüm: `cmd_list_parts` / `send_cmd_list` — liste ≤3900 karakterlik parçalara bölünür, açıklama düğmeleri son parçada.
+- Sıralama: `CMD_DATE` (her komutun depoya ilk girdiği tarih, `git log -S`) → eskiler üstte, yeniler altta; listede olmayan yeni komut en alta düşer. Düğmeler de aynı sırada.
+- 3 çizgili menü: sadece `/start` (herkes + kurucular `FO_CMDS`). Diğer komutlar /vpn ve «📋 Komutlar»da.
+- Test: sahte uygulama ile 47 komut → 2 parça (3752 + 653), ilk /start, son /apikapat.
+
 **125. Mergen: «nähili täzelikler / VPN nähili üýtgedi» + «7 gün doldy, açar nirede» (14.12 öğlen, sadece bot)**
 - Skrinşotlar: «Nahili täzelikker girizildi» → «Hudaya sukur, ozun nahili», «Vpn nahili uýtgedi» → «Sukur, sen nahili» (hal-hatır sanılıyordu);
   «7 gün girdim bermedi 2 günlük açary» + sowgat sayfası resmi (sayfada «7 gün doldy — 2 günlük açar berildi»). Kullanıcı: «ai: uýtgeşik zat ýok,

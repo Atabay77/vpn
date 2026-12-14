@@ -9350,14 +9350,12 @@ async def post_init(app):
         mutate(lambda d: d.__setitem__("file_fmt", FILE_FMT)); start_refresh(app, "Abonelik dosyası biçimi güncellendi")
     try:
         from telegram import BotCommand
-        await app.bot.set_my_commands([BotCommand("start", "Ana menü"), BotCommand("id", "Telegram ID'n")])
+        await app.bot.set_my_commands([BotCommand("start", "Ana menü")])   # 14.12.2026 (eýesi): «3 çizgili menüde sadece /start kalsın»
     except Exception as e: log.warning("commands: %s", e)
     for fo_ in ORIG_ADMINS | OWN2: await fo_cmds(app.bot, fo_)
 
 # 7.12.2026: kurucunun Telegram'daki «/» menüsü (komut yazarken çıkan liste) — önemli komutlar hızlı yazılsın; sadece kurucular görür
-FO_CMDS = [("taze", "Yeni sürümü yayınla (GitHub apk dalındaki APK)"), ("vpn", "Bütün komutlar"), ("olcum", "Telefonların ms ölçümü"),
-           ("aiban", "AI'nın susturdukları"), ("chathiz", "Global chat gecikmesi"), ("synaglar", "Deneme Premium alanlar"),
-           ("tazelenme", "Zorunlu güncelleme durumu"), ("start", "Ana menü"), ("id", "Telegram ID'n")]
+FO_CMDS = [("start", "Ana menü")]   # 14.12.2026 (eýesi): menüde sadece /start — başga komutlar «📋 Komutlar» düwmesinde / /vpn
 async def fo_cmds(bot, uid, on=True):
     try:
         from telegram import BotCommand, BotCommandScopeChat
@@ -10847,23 +10845,39 @@ async def cmd_vpn(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """1.47.46: /vpn — botuň ähli buýruklary (özi täzelenýär)."""
     if not is_fo(u.effective_user.id):
         await c.bot.send_message(u.effective_user.id, "/start — Ana menü\n/id — Telegram ID"); return
-    await c.bot.send_message(u.effective_user.id, cmd_list_text(c.application), parse_mode="HTML", disable_web_page_preview=True, reply_markup=cmd_list_kb(c.application))
+    await send_cmd_list(c.bot, u.effective_user.id, c.application)
+
+# 14.12.2026 (eýesi: «komutları tarihe göre sırala, en yeniler en altta»): her komutun depoya ilk girdiği wagt (git log -S).
+# Täze komut bu ýere ýazylmasa — sanawyň iň aşagynda (iň täze) durýar.
+CMD_DATE = dict(x.split(" ") for x in "start 2026-10-21T03:53|id 2026-10-21T03:54|admin 2026-11-09T07:11|unadmin 2026-11-09T07:12|acilkod 2026-11-09T07:13|gmail 2026-11-09T07:14|dlpage 2026-11-15T05:50|mailretry 2026-11-15T06:18|gmailalt 2026-11-15T06:36|reach 2026-11-15T07:20|fcm 2026-11-15T07:54|gocur 2026-11-21T08:00|owner2 2026-11-21T08:35|minver 2026-11-22T02:54|pubgfree 2026-11-22T02:55|koruma 2026-11-23T15:48|pubgms 2026-11-24T09:54|tazelenme 2026-11-24T17:40|sayt 2026-11-24T17:41|vpsip 2026-11-24T18:27|chatgorag 2026-11-28T08:04|gchat 2026-11-28T15:16|chatai 2026-11-29T07:28|vpn 2026-11-29T08:14|otogecis 2026-11-29T11:54|chathiz 2026-12-05T07:18|satyjylink 2026-12-05T07:37|synag 2026-12-05T12:52|olcum 2026-12-06T07:41|aiban 2026-12-06T10:49|synaglar 2026-12-06T15:57|taze 2026-12-07T15:20|aimodel 2026-12-12T07:07|sowgatlar 2026-12-12T07:08|gonder 2026-12-12T07:11|indirim 2026-12-12T07:12|kanalkod 2026-12-12T07:13|yeniyil 2026-12-12T07:16|gfire 2026-12-12T14:44|donma 2026-12-12T17:42|kopri 2026-12-13T04:02|indir 2026-12-13T05:12|mergen 2026-12-13T10:53|natest 2026-12-13T11:43|kodtest 2026-12-13T15:58|kurallar 2026-12-13T16:13|apikapat 2026-12-14T01:29".split("|"))
+def cmd_sorted(cmds):
+    L_ = list(dict.fromkeys(cmds))
+    return sorted(L_, key=lambda c: (CMD_DATE.get(c, "9999"), L_.index(c)))
+
+def cmd_list_parts(application, lim=3900):
+    """«📋 Komutlar» teksti bölekler bilen (Telegram çägi 4096 — öň tekst uzyn bolany üçin düwme jogap bermeýärdi)."""
+    t_ = cmd_list_text(application); out, cur = [], ""
+    for ln in t_.split("\n"):
+        if cur and len(cur) + len(ln) + 1 > lim: out.append(cur); cur = ""
+        cur = (cur + "\n" + ln) if cur else ln
+    if cur: out.append(cur)
+    return out
+
+async def send_cmd_list(bot, uid, application):
+    ps_ = cmd_list_parts(application)
+    for i_, p_ in enumerate(ps_):
+        await bot.send_message(uid, p_, parse_mode="HTML", disable_web_page_preview=True, reply_markup=cmd_list_kb(application) if i_ == len(ps_) - 1 else None)
 
 def cmd_list_text(application):
     """1.47.54: ähli buýruklar (/vpn we Admin menýusyndaky «📋 Komutlar» düwmesi)."""
-    rows, seen = [], set()
-    for grp in sorted(application.handlers):
-        for h in application.handlers[grp]:
-            if not isinstance(h, CommandHandler): continue
-            for cmd_ in sorted(h.commands):
-                if cmd_ in seen: continue
-                seen.add(cmd_)
-                d_ = CMD_HELP.get(cmd_)
-                if not d_:   # täze buýruk — öz düşündirişinden (docstring) birinji setir
-                    doc_ = ((getattr(h.callback, "__doc__", None) or "").strip().splitlines() or [""])[0]
-                    d_ = esc(re.sub(r"^\d+(\.\d+)*:\s*", "", doc_))[:160] or "—"
-                rows.append(f"/{cmd_} — {d_}")
-    return f"📋 <b>Bütün komutlar</b> ({len(rows)})\n<i>Komuta basınca gönderilir. Ne işe yaradığını öğrenmek için aşağıdaki düğmeye bas.</i>\n\n" + "\n".join(rows)
+    rows, hs_ = [], cmd_handlers(application)
+    for cmd_ in cmd_sorted(hs_):   # 14.12.2026: eskiler üstte, yeniler altta
+        d_ = CMD_HELP.get(cmd_)
+        if not d_:   # täze buýruk — öz düşündirişinden (docstring) birinji setir
+            doc_ = ((getattr(hs_[cmd_], "__doc__", None) or "").strip().splitlines() or [""])[0]
+            d_ = esc(re.sub(r"^\d+(\.\d+)*:\s*", "", doc_))[:160] or "—"
+        rows.append(f"/{cmd_} — {d_}")
+    return f"📋 <b>Bütün komutlar</b> ({len(rows)}) — eskiler üstte, yeniler altta\n<i>Komuta basınca gönderilir. Ne işe yaradığını öğrenmek için aşağıdaki düğmeye bas.</i>\n\n" + "\n".join(rows)
 
 def cmd_handlers(application):
     """12.12.2026: kayıtlı komutlar → callback (sırayla)."""
@@ -10876,7 +10890,7 @@ def cmd_handlers(application):
 
 def cmd_list_kb(application):
     """12.12.2026: her komut için açıklama düğmesi (3'er sıra; Telegram en çok 100 düğme)."""
-    cs_ = sorted(cmd_handlers(application))[:99]
+    cs_ = cmd_sorted(cmd_handlers(application))[:99]
     rows = [cs_[i:i + 3] for i in range(0, len(cs_), 3)]
     return KB([[B("ℹ️ /" + x, "cmdh:" + x, "primary") for x in r] for r in rows])
 
@@ -12344,7 +12358,7 @@ async def cb(u: Update, c: ContextTypes.DEFAULT_TYPE):
         await safe_edit(q, await asyncio.to_thread(bot_users_text), KB([[B("🔄 Yenile", "bstat", "primary")]]))
 
     elif a == "cmds":   # 1.47.54
-        await c.bot.send_message(uid, cmd_list_text(c.application), parse_mode="HTML", disable_web_page_preview=True, reply_markup=cmd_list_kb(c.application))
+        await send_cmd_list(c.bot, uid, c.application)
 
     elif a == "chans":
         await safe_edit(q, *channels_view())
