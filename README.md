@@ -20,6 +20,12 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**119. Raytingde Mergen'in dost sayısı balına göre (14.12 akşam, sadece bot)**
+- İstek (skrinşot «Iň köp dost çagyranlar»: Mergen 264, sahip 264): «neden aynı — bal kaçsa ona göre insan sayısı yazılsın, bot bile olsa admin bile olsa».
+- Sebep: 117'de Mergen'in sayısı öndeki kişiden kopyalanıyordu. Şimdi `app_top`: sayı = derejesinin alt bal sınırı / 50 (her çağrılan dost +50 bal),
+  ör. 12-nji dereje 10000 bal → 200 dost, 14 → 400, 20 → 2800; yeri bu sayıya göre (eşitse gerçek kişi önde). Gerçek kişilerin sayısı değişmedi
+  (çağrılan + sahibin verdiği bal / 50). Kontrol: sahte veriyle lv 12/1/14/20 → 200/1/400/2800, liste azalan sırada.
+
 **118. API-siz Mergen insan gibi konuşuyor — gündelik niyetler, «Yokarkyň näme» → kurallar, çağrılınca susmuyor (14.12, sadece bot)**
 - İstek (2 skrinşot): «Mergen» → «How» dedi; «Yokarkyň näme» (Mergen'e alıntı, üstteki kurallar resmi) → cevap yok. Kullanıcı: «AI'sız olmayacak gibi,
   ama geliştirebiliyorsan bütün gücünle insan gibi yap». API kapalı kalıyor (`/apikapat ac` ile açılır).

@@ -5496,7 +5496,9 @@ def app_top(a):
     13.12.2026 (eýesi: «Ai en çok adam çagyranlarda görünmüyor»): Mergen hem görünýär — diňe görkezmek üçin: bu sanaw baýrak bermeýär
     (hepdelik ýaryş 1.31-de aýryldy; baýraklar her çagyryş we dereje üçin aýratyn), hakyky 10 adamyň hiç biri sanawdan çykmaýar.
     14.12.2026 (eýesi: «Mergen ligine göre sırada olsun»): orny — derejesine görä: derejesi Mergeniňkiden pes ilkinji adamyň öňünde
-    (hemmesi ýokary bolsa — iň soňunda); sany — öňündäki bilen deň (birinji bolsa — yzyndaky bilen), sanaw kemelýän tertipde galýar."""
+    (hemmesi ýokary bolsa — iň soňunda); sany — öňündäki bilen deň (birinji bolsa — yzyndaky bilen), sanaw kemelýän tertipde galýar.
+    14.12.2026 agşam (eýesi: «Mergen we meniň sanymyz näme üçin deň — bal näçe bolsa, şoňa görä adam sany ýazylsyn»): Mergeniň sany — derejesiniň
+    baly / 50 (her dost +50 bal; mysal: 12-nji dereje = 10000 bal = 200 dost), orny — şol sana görä (deň bolsa hakyky adamyň yzynda)."""
     c_ = {}
     for v in (a.get("ref_devs") or {}).values(): c_[v] = c_.get(v, 0) + 1
     devs_ = a.get("devs") or {}
@@ -5506,9 +5508,9 @@ def app_top(a):
     top_ = [[(devs_.get(d_) or {}).get("nick") or "?", n_, app_lvl(app_xp(a, d_)[0]), d_] for d_, n_ in sorted(c_.items(), key=lambda kv: -kv[1])[:10]]   # 1.47: d_ — eýesi profili açýar
     try:
         lv_ = int(a.get("gai_lv") or GAI_LV)
-        i_ = next((j for j, q in enumerate(top_) if int(q[2] or 0) < lv_), len(top_))
-        n_ = int(top_[i_ - 1][1]) if i_ else (int(top_[0][1]) if top_ else 1)
-        top_.insert(i_, [gai_name(a), max(1, n_), lv_, GAI_DEV])
+        n_ = max(1, APP_LVL[max(1, min(lv_, len(APP_LVL))) - 1] // 50)
+        i_ = next((j for j, q in enumerate(top_) if int(q[1] or 0) < n_), len(top_))
+        top_.insert(i_, [gai_name(a), n_, lv_, GAI_DEV])
     except Exception as e: log.info("top ai: %s", e)
     return top_
 

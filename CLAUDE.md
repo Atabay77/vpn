@@ -119,7 +119,7 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
   (gürültülü, bağlamsız — kanıtlandı). Mergen'e yazılıp anlaşılmazsa susmaz (soru → «bilemok», değilse 👍). Şahsi niyetler sadece Mergen'e yazılınca.
   Regex'ler `gai_norm` SONRASI metne bakar — çift harf teklenir («hello» → «helo»), regex'e çift harf yazma.
 - **Mergen kesin süzgeçleri (13.12.2026 akşam):** `gai_fix` — «Men bar» sadece kim-bar sorusuna; konum «Asgabat, Parahat 7»; düşündim / ok / bolya /
-  sag bol → 👍 tepki (`app_gai_react`). Sadece prompt'a geri bırakma (model kuralı tutmuyor). Raytingde Mergen derejesine göre sırada (14.12.2026 kullanıcı isteği: kendinden düşük dereceli ilk kişinin önünde, sayısı öndekiyle aynı), sadece görüntü (ödül yok).
+  sag bol → 👍 tepki (`app_gai_react`). Sadece prompt'a geri bırakma (model kuralı tutmuyor). Raytingde Mergen'in sayısı derejesinin balından: `APP_LVL[lv-1] // 50` (her dost +50 bal; 14.12 akşam kullanıcı: «bal kaçsa ona göre insan sayısı»), yeri o sayıya göre — öndekinin sayısını kopyalamaya geri dönme; sadece görüntü (ödül yok).
   Chat kuralları sabit mesajı `/kurallar` (`gpin`; 14.12: bot 250 mesajda / ≥4 sa'te yeniden yazar — uygulama son 300 mesajı gösterir; `#tvpin` `pi` → 1.48.5+ basınca resmi açar; programdan yeniden sabitlenen kurallar da tanınır `app_is_rules_pin`); Global chat balonunda satır sonu görünmez — tek paragraf yaz; bant kendi başına okunmalı
   (uygulama son 400 mesajı tutar); kurallarda «18+» yazma (yazan susturulur).
 ## Türkmenistan'da VPN'siz açılan siteler
