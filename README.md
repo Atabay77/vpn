@@ -20,6 +20,16 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**134. Bildirim paneli düğmesi programmasız açar / kapatır — uygulama 1.48.9 (14.12.2026).**
+- İstek (ekran görüntüsü): perdedeki «Türkmen VPN» düğmesine basınca program açılıyor, sonra bağlanıyor — açmadan çalışsın / kapansın.
+- Bulgu: `Tile.onClick` bağlanırken HER ZAMAN `MainActivity` (`Main.GO`) açıyordu. Kapatma yolu zaten doğrudan (`Svc.STOP`) — kodda program açmıyor.
+- Çözüm (`Tile.kt`): `direct()` — `Sub.load` (soğuk süreç), sonra Main.connect'in engelleri: göç, ban, susturma, hazır güncelleme, Free açılış
+  ölçümü bitmemiş (`warming && !freeReady`), VPN izni yok (`VpnService.prepare != null`) → bunlarda program açılır (eski davranış). Yoksa
+  `startForegroundService(Svc)` — sunucu seçimini Svc zaten kendisi yapıyor (premFirst / freeFirst canlı ölçer). Hata olursa (sistem arka plandan
+  başlatmaya izin vermezse) yine program açılır. Kapatma da runCatching + yedek.
+- APP_AI_RULES: perde düğmesi maddesi. 1.48.9 derlendi (versionCode 212), imza SHA-256 38d53222…, `apk` dalı tek commit, curl SHA aynı.
+- Telefonda denenmedi (emülatör yok) — kullanıcı deneyecek.
+
 **133. `/indirtest` menüde; test linki düz link (14.12.2026).**
 - İstek: link kod kutusunda değil düz link olsun; `/indir test` menüde `/start` yanında; menüdeki boşluk kalksın.
 - Telegram komut adında boşluk olamaz → yeni `/indirtest` (= `/indir test`), `FO_CMDS`'e eklendi (sadece sahiplerin menüsü; herkesin menüsü yine sadece `/start`). CMD_HELP eklendi.
