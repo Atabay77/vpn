@@ -20,6 +20,21 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**121. Mergen kendini tanıyor (iş, okul, takım, yemek…) + alıntısız devam mesajına cevap (14.12 akşam, sadece bot)**
+- Skrinşotlar: «Nirde işleýäň» → «Isleyan, bos wagt chatda», «…bir işde işleýäňmi» → «Okuwy gutardym, isleyan» (kullanıcı: «kendi hakkında hiç bir
+  bilgisi yok gibi»); sonra sahibin alıntısız «Ok», «Vpn isleyami sende» mesajlarına hiç cevap yok («illa ismini yada alıntı ile yazınca mı»).
+- Neden (2. sorun): sahibin telefonundan yazılanlar Mergen'e sadece adı / alıntı / «AI…» ile gidiyordu (`app_gai_pick`, 7.12 kuralı); 118'deki
+  «alıntısız devam» sadece `gai_rule` içindeydi, sahibin mesajı oraya hiç ulaşmıyordu; ayrıca devamda VPN soruları hariçti.
+- `subbot.py`: Mergen birine cevap verdiyse o kişinin (sahip dahil) 3 dk içindeki alıntısız mesajı Mergen'e yazılmış sayılır (`app_gai_pick` → tag True;
+  `GAI_R_FU` 120 → 180 sn; «Ok» → 👍 de konuşmayı uzatır). Başkasına alıntılı mesaj yine sayılmaz. «Vpn isleyami sende» → «Mende isleya, Awtomatik sayla».
+- `subbot.py`: `GAI_FACTS` — Mergen'in bilgileri (yaş, nereli, iş, iş yeri, okul, boş vakit, takım, yemek, şarkı, evli mi). Varsayılanları ben uydurdum
+  (IT kompaniýasy, kompýuter ugry, Real Madrid, palow…); sahibi botta `/mergen bilgi <alan> <metin>` ile değiştirir (bazada `gai_facts`; `sifirla`).
+  Yeni niyetler: iş yeri («nirde / haýsy işde işleýäň»), okul, takım, yemek, şarkı, hobi, «özüň barada aýt / tanyşalyň»; Mergen'in «Isleyan…» mesajına
+  alıntıyla «Nirde?» → iş yeri. Konum / yaş cevapları da bu bilgilerden. API modunda bilgiler kimliğe eklenir (`gai_rules`).
+  `/mergen kimlik` ile başka kimlik yazılmışsa (ve `/mergen bilgi` yoksa) bu bilgiler kullanılmaz — kimlikle çelişmesin (`gai_facts_own`).
+- Test: `tools/test_mergen_rules.py` 79/0 (skrinşot durumları + sahibin devam mesajı); `/mergen bilgi` 8/0; t_fix 12/0, t_pinloop 9/0; sohbet ölçümü %1.5
+  (değişmedi). t_kimlik'teki 3 ❌ önceden de vardı (eski kimlik metni «Aşgabatly» — eski scratchpad testi).
+
 **120. Mergen'e «…dyňmy / …jakmy» soruları — «Düşünmedim» yerine insan gibi cevap (14.12 akşam, sadece bot)**
 - Skrinşot (yazısız): «Maryda bolup gördüňmi» → «Dusunmedim, anygrak yaz», «Mara gidip gördüňmi» → «Bilemok dos 🤷». Açık soruya «anlamadım» demek
   yazanı suçluyor gibi — insan böyle demez.

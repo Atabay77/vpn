@@ -118,6 +118,8 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
 - **API-siz Mergen niyetleri (14.12.2026, README günlüğü 118):** `gai_intent` / `GAI_R_ANS` elle yazılmış cevaplar; fiji çiftleri DOĞRUDAN kullanılmaz
   (gürültülü, bağlamsız — kanıtlandı). Mergen'e yazılıp anlaşılmazsa susmaz (soru → «bilemok», değilse 👍). Şahsi niyetler sadece Mergen'e yazılınca.
   Regex'ler `gai_norm` SONRASI metne bakar — çift harf teklenir («hello» → «helo»), regex'e çift harf yazma.
+  **Mergen bilgileri** (14.12 akşam, günlük 121): iş/okul/takım/yemek… `GAI_FACTS`, sahibi botta `/mergen bilgi` — cevaplara koda sabit yazma, `{alan}` şablonu kullan.
+  Mergen cevap verdiyse o kişinin (sahip dahil) 3 dk içindeki alıntısız mesajı ona yazılmış sayılır (`app_gai_pick`) — geri alma.
 - **Mergen kesin süzgeçleri (13.12.2026 akşam):** `gai_fix` — «Men bar» sadece kim-bar sorusuna; konum «Asgabat, Parahat 7»; düşündim / ok / bolya /
   sag bol → 👍 tepki (`app_gai_react`). Sadece prompt'a geri bırakma (model kuralı tutmuyor). Raytingde Mergen'in sayısı derejesinin balından: `APP_LVL[lv-1] // 50` (her dost +50 bal; 14.12 akşam kullanıcı: «bal kaçsa ona göre insan sayısı»), yeri o sayıya göre — öndekinin sayısını kopyalamaya geri dönme; sadece görüntü (ödül yok).
   Chat kuralları sabit mesajı `/kurallar` (`gpin`; 14.12: bot 250 mesajda / ≥4 sa'te yeniden yazar — uygulama son 300 mesajı gösterir; `#tvpin` `pi` → 1.48.5+ basınca resmi açar; programdan yeniden sabitlenen kurallar da tanınır `app_is_rules_pin`); Global chat balonunda satır sonu görünmez — tek paragraf yaz; bant kendi başına okunmalı

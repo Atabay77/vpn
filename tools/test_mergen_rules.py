@@ -13,6 +13,13 @@ def check(name, cond, got=None):
 
 CTX = [("Mergen", "📜 Global chatyň düzgünleri — suratda. Biri-biriňize hormat goýuň 🤝")]
 ME = {"i": "ai", "t": "How"}
+def fill(k, i=0):
+    f_ = S.gai_facts({}); out = []
+    for t_ in S.GAI_R_ANS[k][i]:
+        t_ = t_.replace("{nm}", "Mergen")
+        for a_, b_ in f_.items(): t_ = t_.replace("{" + a_ + "}", b_)
+        out.append(t_[:1].upper() + t_[1:])
+    return out
 def ans(q, tag, rp=None, ctx=CTX, rules=True):
     S.RUN.pop("gai_w_at", None)
     o = {"t": q, "i": "x", "id": "1", **({"rp": rp} if rp else {})}
@@ -36,7 +43,7 @@ r = ans("nm edyan", True, ME); check("näme edýäň (Mergene)", r in S.GAI_R_AN
 r = ans("nm edyan", "q"); check("näme edýäň (chata) — dymýar", r is None, r)
 r = ans("Mergen sen kim", True); check("sen kim", r in [x.replace("{nm}", "Mergen") for x in S.GAI_R_ANS["name"][0]], r)
 r = ans("näçe ýaşyň", True, ME); check("ýaş", r == "21 yasymda", r)
-r = ans("gyzyň barmy", True, ME); check("gyz", r in S.GAI_R_ANS["marry"][0], r)
+r = ans("gyzyň barmy", True, ME); check("gyz", r in fill("marry"), r)
 r = ans("Mergen bir zat aýt", True); check("degişme", r in S.GAI_R_ANS["joke"][0], r)
 r = ans("hahaha", True, ME); check("gülki → 😂 tepki", r == "😂", r)
 r = ans("howa", True, ME); check("howa → 👍", r == "👍", r)
@@ -79,6 +86,35 @@ r = ans("serwer işleýärmi", True, ME); check("serwer işleýärmi — VPN jog
 r = ans("Mergen nireden sen", True); check("nireden sen", r == "Asgabat, Parahat 7", r)
 r = ans("Messi gowumy", True, ME); check("Messi gowumy — ýagdaý soragy däl", r in S.GAI_R_ANS["goat"][0], r)
 check("«Düşünmedim» jogaby ýok", not any("Dusunmedim" in x for x in S.GAI_R_ANS["dunno"][0]))
+# 14.12.2026 skrinşot: «Kendi hakkında hiç bir bilgisi yok gibi» — anyk maglumatlar
+r = ans("Nirde işleýäň", True, ME); check("Nirde işleýäň → iş ýeri", r in fill("jobw") and "IT" in r, r)
+r = ans("Yok how asgabatda diyyan bir işde işleýäňmi", True, ME); check("bir işde işleýäňmi → iş", r in fill("job") + fill("jobw"), r)
+r = ans("Nirde", True, {"i": "ai", "t": "Okuwy gutardym, isleyan"}); check("«Isleyan» → «Nirde» → iş ýeri", r in fill("jobw"), r)
+r = ans("nirde okadyn", True, ME); check("nirde okadyň", r in fill("study"), r)
+r = ans("haysy komanda", True, ME); check("haýsy topar", r in fill("team"), r)
+r = ans("halaýan naharyň näme", True, ME); check("nahar", r in fill("food"), r)
+r = ans("nähili aýdym diňleýäň", True, ME); check("aýdym", r in fill("music"), r)
+r = ans("Mergen özüň barada aýt", True); check("özüň barada", r in fill("about"), r)
+r = ans("boş wagtyň näme edýäň", True, ME); check("boş wagt", r in fill("hobby") + fill("doing"), r)
+r = ans("haýsy serwer işleýär", True, ME); check("haýsy serwer işleýär — iş däl", r not in fill("jobw") + fill("job"), r)
+S.RUN["gai_fx"] = dict(S.gai_facts({}), isyer="Marydaky bankda")
+r = ans("Nirde işleýäň", True, ME); check("eýesiniň maglumaty ulanylýar", "Marydaky bankda" in r, r)
+S.RUN.pop("gai_fx", None)
+check("gai_rules-da maglumatlar", "Real Madrid" in S.gai_rules({}))
+check("başga kimlik — köne maglumat goşulmaýar", "Anyk maglumatlary" not in S.gai_rules({"gai_id": "Men Maryly"}))
+check("başga kimlik + /mergen bilgi — goşulýar", "Bank" in S.gai_rules({"gai_id": "Men Maryly", "gai_facts": {"isyer": "Bankda"}}))
+r = S.gai_rule({"t": "nirde isleyan", "i": "x", "id": "1", "rp": ME}, True, "Mergen", 0, CTX, True, False); check("başga kimlik — iş ýeri oýlanmaýar", "IT" not in str(r), r)
+# 14.12.2026 skrinşot: eýesi «Ok», «Vpn isleyami sende» (alyntysyz) — Mergen dymýardy (eýesine diňe ady / alynty bilen)
+import time as _t
+S.RUN["gai_to"] = {"fo1": _t.time()}; _fd = S.app_founder_devs; S.app_founder_devs = lambda a: ["fo1", "fo2"]
+pk = S.app_gai_pick([({"t": "Vpn isleyami sende", "i": "fo1", "id": "k1"}, _t.time())], {}, _t.time())
+check("eýesiniň alyntysyz dowamy Mergene", pk and pk[0][1] is True, pk)
+r = S.gai_rule(pk[0][0], True, "Mergen", 0, CTX, True) if pk else None; check("Vpn isleyami sende → VPN jogaby", r == "Mende isleya, Awtomatik sayla", r)
+pk = S.app_gai_pick([({"t": "Ok", "i": "fo2", "id": "k2"}, _t.time())], {}, _t.time()); check("eýesi — Mergen jogap bermedik bolsa dymýar", not pk, pk)
+pk = S.app_gai_pick([({"t": "nm edyan", "i": "fo1", "id": "k3", "rp": {"i": "başga", "t": "x"}}, _t.time())], {}, _t.time()); check("başga adama alynty — Mergen däl", not pk, pk)
+S.RUN["gai_to"] = {"fo1": _t.time() - 600}
+pk = S.app_gai_pick([({"t": "Ok", "i": "fo1", "id": "k4"}, _t.time())], {}, _t.time()); check("10 minut soň — dowam däl", not pk, pk)
+S.app_founder_devs = _fd; S.RUN.pop("gai_to", None)
 # köne düzgünler
 r = ans("vpn işlänok", "q"); check("şikaýat", r in S.GAI_BAD_ANS, r)
 r = ans("kim bar", "wait"); check("kim bar", r in ("Men bar", "Ba dos", "Men bar nm boldy"), r)
