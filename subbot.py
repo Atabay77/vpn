@@ -9547,7 +9547,7 @@ async def post_init(app):
     for fo_ in ORIG_ADMINS | OWN2: await fo_cmds(app.bot, fo_)
 
 # 7.12.2026: kurucunun Telegram'daki «/» menüsü (komut yazarken çıkan liste) — önemli komutlar hızlı yazılsın; sadece kurucular görür
-FO_CMDS = [("start", "Ana menü")]   # 14.12.2026 (eýesi): menüde sadece /start — başga komutlar «📋 Komutlar» düwmesinde / /vpn
+FO_CMDS = [("start", "Ana menü"), ("indirtest", "Test APK — VPN'siz link")]   # 14.12.2026 (eýesi): menüde /start + /indirtest (diňe eýesine) — başgalary «📋 Komutlar» / /vpn
 async def fo_cmds(bot, uid, on=True):
     try:
         from telegram import BotCommand, BotCommandScopeChat
@@ -11013,6 +11013,7 @@ CMD_HELP = {
     "tazelenme": "Zorunlu güncelleme aç / durdur · <code>/tazelenme site</code> / <code>program</code> — yeni sürüm nereden insin",
     "sayt": "İndirme sitesi (sabit da.gd/tmvpn2 — bildirimde hep bu link)",
     "vpsip": "Yeni sürümün indirildiği VPS IP'si",
+    "indirtest": "Yayınlanmamış son APK'ya VPN'siz test linki (= <code>/indir test</code>; site / uygulamalar değişmez)",
     "indir": "VPN'siz APK indirme linki (GitLab — TM'de açık) — site düğmesi için; <code>/indir test</code> — yayınlanmamış son APK sadece sana (VPN'siz); ilk kurulum: <code>/indir gitlab &lt;token&gt; &lt;proje linki&gt;</code>",
     "kopri": "VPN'siz köprüler (srv.us…) — /kopri ekle|sil URL; biri bloklanırsa telefon diğerine geçer",
     "minver": "En düşük sürüm — eski sürümler çalışmasın",
@@ -11907,13 +11908,18 @@ async def indir_test(c, uid):
                 except urllib.error.HTTPError as e: return e.code, b""
                 except Exception as e: return 0, str(e)[:120].encode()
             st_, b_ = await asyncio.to_thread(chk_); ok_ = st_ in (200, 206) and b_ == b"PK"
-            await c.bot.send_message(uid, f"{'✅' if ok_ else '❌'} Test APK <b>{esc(v_)}</b> (kontrol: HTTP {st_}, SHA-256 doğru)\nVPN'siz indirme linki (sadece sana — sitede yok):\n<code>{esc(l_)}</code>\n"
-                "<i>Yayın değil: site ve uygulamalar eski sürümde kalır. Sonraki /indir test bu dosyayı siler.</i>", parse_mode="HTML")
+            await c.bot.send_message(uid, f"{'✅' if ok_ else '❌'} Test APK <b>{esc(v_)}</b> (kontrol: HTTP {st_}, SHA-256 doğru)\nVPN'siz indirme linki (sadece sana — sitede yok):\n{esc(l_)}\n"
+                "<i>Yayın değil: site ve uygulamalar eski sürümde kalır. Sonraki /indirtest bu dosyayı siler.</i>", parse_mode="HTML")
         except Exception as e:
             log.info("indir test: %s", e)
             try: await c.bot.send_message(uid, f"❌ Test APK konamadı: {esc(str(e)[:200])}", parse_mode="HTML")
             except Exception: pass
     asyncio.create_task(bg_())
+
+async def cmd_indirtest(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """14.12.2026: /indirtest = /indir test (menüde boşluklu komut olmaz) — yayınlanmamış son APK'ya VPN'siz link."""
+    if not is_fo(u.effective_user.id): return
+    c.args = ["test"]; await cmd_indir(u, c)
 
 async def cmd_indir(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """13.12.2026: /indir — sitedeki VPN'siz APK linki (Google Drive); /indir key AIza… — sadece bu link için ayrı API anahtarı."""
@@ -18499,6 +18505,7 @@ def main():
     app.add_handler(CommandHandler("sayt", cmd_sayt))   # 1.47.27
     app.add_handler(CommandHandler("vpsip", cmd_vpsip))   # 1.47.28
     app.add_handler(CommandHandler("kopri", cmd_kopri))   # 13.12.2026: VPN-siz köpri
+    app.add_handler(CommandHandler("indirtest", cmd_indirtest))   # 14.12.2026: menüde /start-yň ýanynda
     app.add_handler(CommandHandler("indir", cmd_indir))   # 13.12.2026: VPN-siz APK linki (Drive)
     app.add_handler(CommandHandler("gchat", cmd_gchat))   # 1.47.38: Global chat faýl bolup
     app.add_handler(CommandHandler("pubgfree", cmd_pubgfree))

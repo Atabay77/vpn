@@ -20,6 +20,12 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**133. `/indirtest` menüde; test linki düz link (14.12.2026).**
+- İstek: link kod kutusunda değil düz link olsun; `/indir test` menüde `/start` yanında; menüdeki boşluk kalksın.
+- Telegram komut adında boşluk olamaz → yeni `/indirtest` (= `/indir test`), `FO_CMDS`'e eklendi (sadece sahiplerin menüsü; herkesin menüsü yine sadece `/start`). CMD_HELP eklendi.
+- Link mesajı `<code>` olmadan → Telegram dokunulabilir link yapar.
+- Menü altındaki boşluk Telegram uygulamasının kendi paneli (bottan yüksekliği ayarlanamaz) — kullanıcıya söylendi.
+
 **132. `/indir test` — yayınlanmamış APK'ya VPN'siz (GitLab) link (14.12.2026).**
 - İstek: «indirme linkini GitHub'dan değil, VPN'siz siteden ver». Bulgu: sitenin linki (GitLab `…/-/raw/main/TurkmenVPN.apk`) sadece YAYINDAKİ sürümü verir
   (`/indir` → `site_apk_pub` = `upd_link`); 1.48.8'i oraya koymak = yayın (kullanıcı «yayınla» demedi). GitLab token'ı sadece botta — Claude yükleyemez.
