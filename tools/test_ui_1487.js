@@ -60,7 +60,8 @@ const bodyHas = (p, t) => p.evaluate((x) => document.body.innerText.includes(x),
       await p.screenshot({ path: OUT + '/ui_keybtn.png' });
       await p.click('.kyb'); await sleep(500);
       const t = await p.evaluate(() => (document.querySelector('.pinov') || {}).innerText || '');
-      chk('penjire: häzirki açar', t.includes('PREM-AAAA-BBBB') && t.includes('Häzir işleýär'), t);
+      chk('penjire: Premium açar däl — kody ýok, «satyjy açdy»', !t.includes('PREM-AAAA-BBBB') && t.includes('👑 Premium') && t.includes('satyjy açdy') && t.includes('Häzir işleýär'), t);
+      chk('Premium setirinde 📋 ýok, sowgat setirinde bar', await p.evaluate(() => { const r = [...document.querySelectorAll('.kyrow')]; return r.length === 2 && !r[0].querySelector('button') && !!r[1].querySelector('button'); }), null);
       chk('penjire: duran açar «Premium gutaranda»', t.includes('GIFT-CCCC-DDDD') && t.includes('Premium gutaranda özi dowam eder'), t);
       chk('penjire: möhleti geçen görkezilmeýär', !t.includes('OLDK-EEEE-FFFF'), t);
       await p.screenshot({ path: OUT + '/ui_keyov.png' });

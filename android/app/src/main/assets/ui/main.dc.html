@@ -1833,7 +1833,7 @@ html .gb.rkb16,html .gb.rkb17,html .gb.rkb18,html .gb.rkb19,html .gb.rkb20{backg
         <div style="display:flex;align-items:center;gap:8px"><span style="flex-grow:1;font-size:15px;font-weight:900;color:#FFD27A">{{keyOvH}}</span><button class="pinov-x" onClick="{{keyOvX}}" aria-label="{{tx.close}}">✕</button></div>
         <sc-if value="{{keyOvEmpty}}" hint-placeholder-val="{{false}}"><div style="margin-top:12px;font-size:13.5px;line-height:1.5;color:#C9BFA8">{{keyOvEmptyT}}</div></sc-if>
         <sc-for list="{{keyOvList}}" as="ko" hint-placeholder-count="2">
-          <div class="kyrow"><div style="flex-grow:1;min-width:0"><div class="sel" style="font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:800;color:#F3E7D0;letter-spacing:.04em">{{ko.k}}</div><div style="font-size:11.5px;color:#C9BFA8;margin-top:2px">{{ko.sub}}</div><div class="{{ko.stCls}}" style="font-size:11.5px;font-weight:800;margin-top:3px">{{ko.stT}}</div></div><button class="pinov-x" onClick="{{ko.cp}}" aria-label="{{tx.copied}}">📋</button></div>
+          <div class="kyrow"><div style="flex-grow:1;min-width:0"><div class="sel" style="font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:800;color:#F3E7D0;letter-spacing:.04em">{{ko.k}}</div><div style="font-size:11.5px;color:#C9BFA8;margin-top:2px">{{ko.sub}}</div><div class="{{ko.stCls}}" style="font-size:11.5px;font-weight:800;margin-top:3px">{{ko.stT}}</div></div><sc-if value="{{ko.hasCp}}" hint-placeholder-val="{{true}}"><button class="pinov-x" onClick="{{ko.cp}}" aria-label="{{tx.copied}}">📋</button></sc-if></div>
         </sc-for>
       </div>
     </div>

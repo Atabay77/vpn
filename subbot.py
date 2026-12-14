@@ -11324,7 +11324,7 @@ async def cmd_mergen(u: Update, c: ContextTypes.DEFAULT_TYPE):
             if not sh_: await u.message.reply_text("Henüz kullanılabilir öğrenilmiş cevap yok."); return
             await u.message.reply_text("🎓 Son öğrenilenler (soru → cevap):\n\n" + "\n\n".join(
                 f"{e['id']} · {esc(e['q'][:90])}\n→ {esc(e['a'][0][:120])}" + (f"\n   ↻ {esc(' | '.join(e.get('qv') or [])[:150])}" if e.get("qv") else "") for e in sh_)
-                + "\n\nYanlışı kapatmak: /mergen ogren sil <kimlik>", parse_mode="HTML"); return
+                + "\n\nYanlışı kapatmak: /mergen ogren sil &lt;kimlik&gt;", parse_mode="HTML"); return   # 14.12.2026: çig <kimlik> — Telegram HTML ýalňyşlygy, jogap gitmeýärdi
         a_ = app_cfg(load_db())
         await u.message.reply_text(
             f"🎓 {gai_name(a_)} — API cevaplarından öğrenme\n"

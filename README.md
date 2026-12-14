@@ -36,6 +36,10 @@ TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 - Kullanıcı seçimi (soru): programdaki «Satyn al» Premium vermesin. Uygulamada o sayfa 1.33'ten beri kapalı; bot artık `buy` siparişini kabul etmiyor
   (`{"k":"buy","ok":false,"why":"off"}`). Dereje sowgady (seviye Premium günleri) kullanıcı seçimiyle olduğu gibi kaldı.
 - APP_AI_RULES: Premium açarla alınmaz / sadece satıcı profilden, 🔑 düğmesi, «3-5 minut» yok.
+- Kullanıcı (sonra): `/mergen ogren gor` cevap vermiyor. Sebep: cevap HTML'de çiğ `<kimlik>` — Telegram reddediyor (Komutlar'daki hatanın aynısı). `&lt;kimlik&gt;` yapıldı.
+- Kullanıcı: «birinde Premium dowam eder, diğerinde key ile Premium açık — anlamadım». Premium içeride gizli bir açar olarak tutuluyor (satıcı profilden açınca bot
+  telefona kendisi koyar; kullanıcı yazmaz). 🔑 penceresinde artık Premium açar gibi gösterilmez: «👑 Premium · satyjy açdy (açar däl) · N gün galdy», kod ve 📋 yok.
+  Sowgat açarı ayrı satır: «⏸ Premium gutaranda özi dowam eder». Test 20/0.
 - Testler: `tools/test_ui_1487.js` 19/0 (🔑 yeri — Premium'un sağında, ID ile çakışmıyor; pencere listesi; açarsız metin; kurallar resmi pi'siz; başka sabit resimsiz;
   pprof mesajı), `test_ui_1486.js` 18/0, bot senaryosu (Premium kunbind tutulur, hediye kunbind çözülür, eski Premium `ka` → kbad, `#tvk`'da yok, `buy` → off), Mergen 127/0.
 
