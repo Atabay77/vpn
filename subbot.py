@@ -7279,11 +7279,14 @@ async def aidm_forward(app, a, dev, msgs, nick=""):
     try: aidm_hist_add(dev, [{"r": "u", "x": m_["x"] if m_["x"].strip() else (f"[stiker: {m_['st']}]" if m_["st"] else ""), "p": 1 if m_["ph"].startswith("data:image") else 0, "ts": int(time.time())} for m_ in msgs])
     except Exception as e: log.info("aidm hist: %s", e)
     if dev in set(a.get("aidm_blk") or []): return   # 14.12.2026: engellenen — bildiriş ýok (habarlar taryhda galýar)
+    ab_err = ""
     if (a.get("aibot") or {}).get("tok"):
         try:
             if await aibot_forward(a, dev, nk, msgs): return
-        except Exception as e: log.info("aibot fwd: %s", str(e)[:120])
-    head = f"💬 <b>AI'ye yazdı</b> · <b>{esc(nk)}</b> <code>{dev[:6]}</code>"
+            ab_err = "ayar eksik"
+        except Exception as e: ab_err = str(e)[:150]; log.info("aibot fwd: %s", ab_err)
+        RUN["aibot_err"] = "gönderilemedi: " + ab_err
+    head = f"💬 <b>AI'ye yazdı</b> · <b>{esc(nk)}</b> <code>{dev[:6]}</code>" + (f"\n⚠️ <i>Ayrı AI botuna gidemedi: {esc(ab_err)} — /aibot</i>" if ab_err else "")
     txt_ = "\n".join(m_["x"] if m_["x"].strip() else (f"[stiker: {m_['st']}]" if m_["st"] else "[fotoğraf]") for m_ in msgs)
     ids = []
     for to_ in ORIG_ADMINS | OWN2:
