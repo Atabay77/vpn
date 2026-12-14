@@ -20,6 +20,12 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**138. 20 dakikalık deneme Premium'u kapatma (14.12.2026).**
+- Soru: «20 dakikalık testi kapatabilir miyiz?» Bulgu: zaten var — botta `/synag dur` (açmak `/synag ac`). Kapalıyken `#tvtr: 0` → uygulamada
+  «🎁 … mugt synap gör» düğmesi görünmez (app.js `trOn`), bot `trialme` isteğini reddeder (`app_self_trial` → off). Satıcının 15 dk denemesi ayrı, etkilenmez.
+- Eksik: AI kuralları (APP_AI_RULES) hâlâ «20 minut mugt synap gör» anlatıyordu. `app_ai_rules_base`: deneme kapalıysa «MUGT SYNAG HÄZIR ÖÇÜK — teklip etme»
+  satırı eklenir (açıkken eklenmez — test edildi).
+
 **137. `/gonder` GitLab adresiyle çalışmıyordu (14.12.2026).**
 - Hata (ekran görüntüsü): `/gonder` → «… cevap vermedi (ya da dosya adında sürüm yok)». Neden: sürümü linkteki dosya adından / Content-Disposition'dan
   okuyordu (`apk_head_ver`); GitLab linki `…/raw/<commit>/TurkmenVPN.apk` — adda sürüm yok.

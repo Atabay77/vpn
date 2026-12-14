@@ -5301,6 +5301,9 @@ def app_ai_rules_base(a):
         pl_ = " · ".join(f"{t_} — {ds_[dd]} TMT (öň {dict(APP_PLANS)[dd]})" if dd in ds_ else f"{t_} — {dict(APP_PLANS)[dd]} TMT" for _, dd, _, t_ in IND_KEYS)
         rules_ = rules_.replace("1 hepde — 50 TMT · 1 aý — 100 TMT · 1 ýyl — 700 TMT", pl_)
         rules_ += f"\n🎄 ÝENI ÝYL ARZANLADYŞY (häzir dowam edýär): Premium {pl_}. Premium soraýanlara şu täze bahalary aýt we arzanladyşy ýatlat."
+    if not app_st_cfg(a)["on"]:   # 14.12.2026: /synag dur — synag öçük bolsa AI-ň köne «20 minut mugt synap gör» düzgünini ulanmasyn
+        rules_ += ("\n⛔ MUGT SYNAG PREMIUM HÄZIR ÖÇÜK: «🎁 ... minut mugt synap gör» düwmesi programmada ýok. Ony teklip etme / maslahat berme; "
+                   "soraýana: «Häzir mugt synag ýok — Premium üçin baş sahypadaky «👑 Premium» → satyja ýazyň» diý (satyjydan 15 minutlyk synag soramak bolýar).")
     out_ = rules_ + "\n" + app_owner_rule(a)
     nm_ = gai_name(a)   # 13.12.2026: /mergen bilen ady üýtgedilen bolsa
     return out_ if nm_ == GAI_NAME else out_.replace("Mergen", nm_).replace("Мерген", nm_)
