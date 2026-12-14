@@ -12,6 +12,31 @@ Ayrıntılı devir notu: `docs/devir.md`. Kalıcı kurallar: `CLAUDE.md`.
 Kullanıcının isteği: her oturumda yapılan her şey (küçük / gereksiz görünse bile) buraya ayrıntılı yazılır.
 En yeni kayıt en üstte.
 
+### 14 Aralık 2026 — oturum `claude/inceleme-aagn5q`
+
+Kullanıcının 14.12 sabah listesi (10 skrinşot + 5 madde): (1) Free kodlarda da Premium gibi ilk ms verene direkt bağlansın; (2) bağlandıktan sonra
+(Premium + Free) ekranda güzel bir bildirim: «Eger işläp hiç zat açmadyk bolsa öçürip täzeden işlediň!» (yazı düzeltilebilir); (3) listede n/a kod
+görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň köp dost çagyranlar»da Mergen yok — derejesine göre sırada olsun;
+(5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
+TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
+
+**116. Bot: Mergen raytingde derejesine göre + kurallar sabitine her zaman ulaşılsın (14.12 sabah)**
+- Rayting: `app_top` — Mergen kendinden düşük dereceli ilk kişinin önünde (hepsi yüksekse en sonda); sayısı öndekiyle aynı (ilk sıradaysa
+  arkasındakiyle), liste azalan sırada kalır. Gerçek 10 kişi listeden çıkmaz. Not: bot 13.12'den beri Mergen'i gönderiyordu (4. sıra); telefonda
+  görünmemesinin kesin nedeni bulunamadı. `lvlq`'da `app_lvl_check` hatası `top` gönderimini durdurabiliyordu → try içine alındı. VARSAYIM:
+  telefon `lvlq`'yu sadece baza/köprü yoluyla gönderebiliyor (Google `gq` yolu sadece `gp`/`adm` kabul eder) — VPN kapalıyken liste eski kalabilir.
+- Kurallar: neden — uygulama chatta son 300 mesajı çizer (`gl.slice(-300)`; Google yolunda açılışta sadece son 80 satır `gs/last`), dünkü kurallar
+  mesajı bu pencereden çıktı → `rpJump` «köne». Ayrıca sabit programdan yeniden sabitlenmişti (n=«Mergen», t=resim yazısı) → bot onu kural sabiti
+  saymıyordu (yeni yazınca eskisini silmezdi, bant da kendi başına okunmuyordu).
+- Çözüm: `app_is_rules_pin` (rules / «Chat düzgünleri» / `rules_pin` id / «📜 Global chatyň düzgünleri» yazısı). `GCHAT_RULES_V=3` → yeni subbot.py
+  açılınca kurallar yeniden yazılıp sabitlenir, eskisi silinir. Sonra her 250 yeni chat mesajında (en az 4 saatte bir, deneme arası 10 dk) yeniden
+  yazılır — chatta hep tek kurallar mesajı, eski programlarda da 300'lük pencerede kalır. `#tvpin`'e `pi` (resim kimliği) eklendi: 1.48.5+ basınca
+  resmi doğrudan açar (mesaj eski olsa da). Programdan aynı mesaj yeniden sabitlenirse bot kendi bant yazısını korur; programdan sabitlenen resimli
+  mesajın `pi`'si saklanır. `/kurallar <metin>` ile yazılan özel metin yeniden yazılırken korunur (`rules_pin.x`). `/kurallar kaldir` → yeniden yazma durur.
+- Testler: yeni t_pin 24/24 (rayting yerleşimi, kural sabiti tanıma, eski mesaj silme, özel metin, `#tvpin` pi), t_pinloop 9/9 (sürüm yükseltme,
+  250 mesaj + 4 sa, erken/az mesajda yok, sabit kaldırılınca yok, sayaç), t_mergen 76/76 (eski «Mergen 4.» testleri yeni kurala çevrildi),
+  test_gchat_bot 36/3 (aynı eski gq hataları), test_davet_bot eski `KeyError: 'keys'` (değişiklikten önce de var).
+
 ### 12 Aralık 2026 — oturum `claude/inceleme-aagn5q`
 
 Kullanıcının büyük listesi (26 madde: S9+ «0 serwer», deneme süresi, donma, 7 günlük key, AI modeli, AI DM, AI karakteri, Yeni yıl modu,
