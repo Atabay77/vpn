@@ -19,6 +19,14 @@ VPN satışı, küfür, HTTP 521, /gonder, /indirim, müzik, kanal kodları, AI 
 free 3–5 sn, komut düğmeleri, Premium metni, Premium alanlar ≥1.47.92, Firebase). Bu oturumda bot tarafı (`subbot.py`) yapıldı;
 APK 1.47.94 işleri (deneme kesme, S9+, donma, Yeni yıl modu, müzik, rütbeler…) ayrı kayıtta.
 
+**115. Mergen API'siz: /apikapat (13.12 gece)**
+- Kullanıcı: «botdan apikapat yapalım, API'den yemesin». Bot: `/apikapat` → `gai_api=False` (VARSAYILAN: yeni subbot.py ile Mergen hemen API'siz),
+  `/apikapat ac` → API geri. API kapalıyken `app_gai_run` modeli çağırmaz; `app_gai_rules_answer` → `gai_rule`: sadece bilinen sorulara hazır kısa cevap
+  (VPN işlänok / n/a / haýal, Premium, PUBG, täze wersiýa da.gd/tmvpn2, kim bar, nireli, ýaş, «botmy», salam, nähili, ad çağrısı, 👍); bilmediğine susar.
+  Sıradan mesajlara (tag "wait") sadece şikâyette cevap verir. Yazı tarzı öğrenme (`app_gstyle`) ve `app_glearn` da API kapalıyken çalışmaz.
+  Küfür kontrolü AI'si (`gmod_ai`) açık kaldı (kullanıcıya söylendi). `CMD_HELP` + handler eklendi.
+- Testler: t_mergen 76/76 (API'siz koşu: model çağrılmadı, şikâyet → yardım, övgü → 👍, bilinmeyen → sessiz), pick API anahtarı olmadan çalışıyor.
+
 **114. Mergen: şikâyete «Ha, dinleýärin», övgüye «Hawa, gowy işledi» (13.12 gece)**
 - Kullanıcının skrinşotu: «name ucin islaaaannoook» / «Name islannoook» (VPN çalışmıyor şikâyeti) → Mergen «Ha, dinleýärin — näme gerek?» (iki kişiye aynı);
   «Gowy isledayin» (övgü) → «Hawa, gowy işledi». Neden: model «name» (= näme, neden) kelimesini ad çağrısı sandı (prompt'taki fiji listesinde «name» çağrı cevabı olarak geçiyordu).

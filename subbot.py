@@ -6244,7 +6244,7 @@ Jogaby diňe JSON görnüşinde ber: {"replies": [{"id": "habaryň belgisi", "te
 
 def app_gai_pick(rows, a, now):
     """1.47.46: gmod-dan geçen täze adam habarlary [(o, wagt)] → AI-a [(o, çagyryldymy)]. Çäk ýok (eýesiniň islegi) — AI özi saýlaýar."""
-    if a.get("gai_off") or not ai_key(): return []
+    if a.get("gai_off") or (a.get("gai_api") and not ai_key()): return []   # 13.12.2026 gije: API-siz hem işleýär
     st = RUN.setdefault("gai", {"at": [], "ids": []}); st.setdefault("ids", [])
     ids_db = set(a.get("gai_ids") or []); out = []; fo_ = set(app_founder_devs(a))
     for o, ts_ in rows:
@@ -6600,6 +6600,60 @@ def gai_fix(q, t, nm=""):
         return ("text", GAI_BAD_ANS[n_ % len(GAI_BAD_ANS)])
     return ("text", t_)
 
+# ---- 13.12.2026 gije (eýesiniň islegi: «apikapat — apiden yemesin»): API-siz Mergen. Diňe belli soraglara taýýar gysga jogap, galanyna dymýar.
+#      Açyk / ýapyk: botda /apikapat (a["gai_api"]; ýok bolsa — API ýapyk).
+GAI_TRL = str.maketrans("äýňşçöüžı", "aynscouzi")
+GAI_R_CALL = {"mergen", "admin", "alo", "alio", "allo", "hey", "hei", "ey", "hi", "dos", "dost", "bro", "brat", "jan", "ay", "mrgn", "turkmen", "vpn", "turkmenvpn"}
+GAI_R_KIM = re.compile(r"\b(?:kim|kimler|adam|adamlar|hic\s*kim\w*|kimse|biri|online|onlayn)\b.{0,25}\b(?:ba|bar\w*|yok\w*|bamy)\b|^\W*(?:ba|bar)\s*m[yi]\W*$|^\W*bamy\W*$|^\W*barmy\W*$|кто\s*(?:тут|здесь|есть)")
+GAI_R_AIQ = re.compile(r"\b(?:ai|ii|bot|robot)\s*(?:m[yi]|m[yi]s[yi][nň]|dalmi|dalmy)\b|\bsen\s+(?:ai|bot|robot|adam)\b|\badam\s*m[yi]s[yi]n|\bты\s+бот")
+GAI_R_NA = re.compile(r"n\s*/\s*a|hemmes[iy]|hic\s*bir[iy]|hicbir[iy]|ahl?ys[iy]")
+GAI_R_SLOW = re.compile(r"\bha[yi]a?l|yuwas|gowsak|\blag\b|haya\b|медлен|тормоз|лаг")
+GAI_R_PUBG = re.compile(r"pubg|pabg|пабг|пубг")
+GAI_R_DL = re.compile(r"taze\s*wers|taze\s*vers|wersi[yý]a|versi[yý]a|\bapk\b|yukle|ykle|skac|скач|обнов|tazelen")
+GAI_R_LOC = re.compile(r"\bnireli|\bnirel[iy]|\bnirden\s*sen|\bnirede\s*ya[sş]|\bnirde\s*ya[sş]|haysy\s*(?:sahar|welayat|etrap)|откуда\s*ты")
+GAI_R_AGE = re.compile(r"ya[sş]\w*\s*(?:nace|name)|nace\s*ya[sş]|сколько\s*тебе\s*лет")
+GAI_R_HI = re.compile(r"^\W*(?:salam|slm|salom|privet|привет|салам|hello|selam)\b")
+GAI_R_HOW = re.compile(r"\b(?:nahili|naxyly|yagdaylar|yagda[yi]n|iSler\s*nahili|как\s*дела|как\s*ты)\b", re.I)
+def gai_rule(o, tag, nm="", n_=0):
+    """API-siz jogap: tekst / «👍» ýa-da None (dym). tag: True — çagyrdy, "q" — sorag, "wait" — adaty habar."""
+    q = str(o.get("t") or "").strip()
+    if not q or o.get("pi"): return None
+    s_ = gai_norm(q).translate(GAI_TRL); ru_ = gai_is_ru(q); rep_ = int(o.get("_rep") or 0)
+    pick = lambda L: L[n_ % len(L)]
+    asked = tag is True or tag == "q"
+    if gai_ack(gai_norm(q), nm): return "👍" if tag is True else None
+    if GAI_BAD_Q.search(s_):
+        if ru_: return "У меня работает, выбери Авто"
+        if rep_ >= 1: return "Skrin ugrat goreli"
+        if GAI_R_NA.search(s_): return "Internete bagly, Awtomatik sayla"
+        return pick(GAI_BAD_ANS)
+    if GAI_R_KIM.search(s_): return "Я тут" if ru_ else pick(["Men bar", "Ba dos", "Men bar nm boldy"])
+    if not asked: return None
+    if GAI_R_AIQ.search(s_): return "Admin dos, nm boldy"
+    if GAI_PREM_Q.search(q): return "Bas sahypada Premium bas, satyja yaz"
+    if GAI_R_PUBG.search(s_): return "Pubg duwmesine bas, ozi tapya"
+    if GAI_R_DL.search(s_): return "Taze wersiya: da.gd/tmvpn2"
+    if GAI_R_SLOW.search(s_): return "Basga serwer sayla"
+    if GAI_R_LOC.search(s_): return "Asgabat, Parahat 7"
+    if GAI_R_AGE.search(s_): return "21 yasymda"
+    w_ = re.findall(r"\w+", s_)
+    s2_ = re.sub(r"^\W*(?:(?:mergen|admin|" + re.escape(str(nm or "x").lower().translate(GAI_TRL)) + r")\b\W*)+", "", s_)   # «Mergen salam» → «salam»
+    if GAI_R_HI.search(s2_) and len(w_) <= 4: return "Привет" if ru_ else pick(["Salam dos", "Salam", "Salam, nm boldy"])
+    if GAI_R_HOW.search(s_) and len(w_) <= 5: return "Норм, а ты?" if ru_ else pick(["Gowy, ozun?", "Gowy dos, sen nahili"])
+    if tag is True and all(x in GAI_R_CALL or x == str(nm or "").lower().translate(GAI_TRL) for x in w_):
+        return "Слушаю" if ru_ else pick(["How", "How dos", "Ha", "Nm"])
+    return None
+
+def app_gai_rules_answer(a, picks):
+    """API-siz: [(habaryň belgisi, jogap)] — app_gai_answer ýerine (şol görnüş)."""
+    out = []; nm = gai_name(a)
+    for o, tag in picks:
+        n_ = RUN.get("gai_r_n", 0)
+        t_ = gai_rule(o, tag, nm, n_)
+        if t_: out.append((str(o.get("id")), t_)); RUN["gai_r_n"] = n_ + 1
+    RUN["gai_model"] = "API ýok (taýýar jogaplar)"; RUN.pop("gai_err", None)
+    return out
+
 def app_gai_answer(a, picks, ctx):
     """Bir AI soragy bilen tutuş topar: [(habaryň belgisi, jogap)].
     1.47.46: AI-nyň görmedik suratyna jogap ýok (surat ýüklenmese ýa-da model surat görmese — şol habar geçilýär)."""
@@ -6950,7 +7004,7 @@ async def app_gai_loop(app):
                 except Exception as e2: log.info("gai idle: %s", e2)
                 if now - RUN.get("glearn_at", 0) >= APP_GLEARN_EVERY:   # öwrenmek hem VPS-den
                     RUN["glearn_at"] = now; asyncio.create_task(app_glearn_safe(app))
-                if not a.get("gai_off") and now - float((load_db_ro().get("ai_gstyle") or {}).get("ts") or 0) >= GSTYLE_EVERY and now - RUN.get("gstyle_at", 0) >= 3 * 3600:
+                if not a.get("gai_off") and a.get("gai_api") and now - float((load_db_ro().get("ai_gstyle") or {}).get("ts") or 0) >= GSTYLE_EVERY and now - RUN.get("gstyle_at", 0) >= 3 * 3600:
                     RUN["gstyle_at"] = now; asyncio.create_task(app_gstyle_safe(app))   # 1.47.89: günde bir — ýazuw usuly (köne ýazyşmalardan)
         except Exception as e:
             RUN["gai_err"] = f"okamak: {str(e)[:120]}"; log.info("gai loop: %s", e)
@@ -6974,7 +7028,8 @@ def app_gai_mute(a, o, why, src="AI", key="ai"):
     return True
 
 async def app_gai_run(a, picks, ctx):
-    reps = await asyncio.to_thread(app_gai_answer, a, picks, ctx)
+    if a.get("gai_api"): reps = await asyncio.to_thread(app_gai_answer, a, picks, ctx)
+    else: reps = app_gai_rules_answer(a, picks)   # 13.12.2026 gije: /apikapat — API-siz
     by = {str(o.get("id")): o for o, _ in picks}
     muted_ = set()
     for mid, why in RUN.pop("gai_mute_q", []) or []:   # 1.47.46: AI sesini öçürdi (çäk ýok)
@@ -7264,7 +7319,7 @@ async def app_glearn(app):
     """1.47.16: Global chatdaky soňky 200 habary okap AI öwrenýär (chata ýazmaýar); öwrenenlerini eýesine Telegramda habar berýär."""
     a = app_cfg(load_db()); fid = a.get("fid")
     fs_ = bool(a.get("fs_ok") and a.get("fs_proj"))
-    if not (fid and (fs_ or app_relay()) and ai_key() and load_db().get("ai_sup", True)): return
+    if not (fid and (fs_ or app_relay()) and ai_key() and load_db().get("ai_sup", True) and a.get("gai_api")): return   # 13.12.2026 gije: /apikapat
     if not app_relay(): got = await asyncio.to_thread(fs_query, a["fs_proj"], "", "g", None, 200, True)
     else:   # 1.47.46: VPS bar bolsa hemişe VPS-den (relay) soňky 6 sagat (eýesiniň islegi)
         ev_ = await asyncio.to_thread(ntfy_poll, app_topic(fid) + "g", "6h")
@@ -10421,6 +10476,7 @@ CMD_HELP = {
     "aimodel": "<code>/aimodel qwen/qwen4-max</code> — programın AI'sının ana modelini değiştir (kota dolarsa ücretsiz Qwen'e geçer); <code>/aimodel 0</code> — eskisi",
     "donma": "Uygulama donma raporları (1.47.96+): ana iş parçacığı / JS köprüsü / JS — takıldığı kod ve süresi",
     "olcum": "Telefonların ms ölçüm zaman çizelgesi (Premium / Free ayrı, 1.47.78+) + son bağlanmalar: top koda mı, kaç sn (1.47.87+)",
+    "apikapat": "Mergen API kullanmasın (sadece hazır cevaplar, para harcamaz); <code>/apikapat ac</code> — API'yi geri açar",
     "kurallar": "Global chatta yasakları (kuralları) Mergen'in mesajı olarak yazıp sabitler; <code>/kurallar kaldir</code> — sabiti kaldırır, <code>/kurallar &lt;metin&gt;</code> — kendi metnin",
     "kodtest": "Termux kod testi (1.48.4 yöntemi: TCP elek + Xray 3 deneme): kodlar + betik GitLab'a, Termux komutunu verir; <code>/kodtest xray</code> — xray'i de koyar",
     "natest": "n/a kod teşhisi: TM dışı / başka VPN'li telefonlar (ölçümü sayılmıyor), listedeki kodların son 20 dk sonucu, operatöre göre; <code>/natest kapat</code> | <code>ac</code>",
@@ -10662,6 +10718,17 @@ async def cmd_kurallar(u: Update, c: ContextTypes.DEFAULT_TYPE):
         except Exception: await u.message.reply_text("✅ Kurallar (resim) gönderildi ve sabitlendi.")
         return
     await u.message.reply_text(f"✅ Kurallar Global chatta {gai_name()}'in mesajı olarak yazıldı ve sabitlendi (programda birkaç dakikada görünür):\n\n{arg or GCHAT_RULES}")
+
+async def cmd_apikapat(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """13.12.2026 gije: /apikapat — Mergen API ulanmaýar (taýýar jogaplar); /apikapat ac — API açyk."""
+    uid = u.effective_user.id
+    if not is_fo(uid): return
+    arg = " ".join(c.args or []).strip().lower()
+    on_ = arg in ("ac", "aç", "on", "acik", "açık", "ak")
+    app_mut(lambda a_: a_.__setitem__("gai_api", on_)); audit(uid, f"apikapat {'ac' if on_ else 'kapat'}")
+    if on_: await u.message.reply_text(f"🟢 {gai_name()} API ile cevap veriyor (her cevap API harcar). Kapatmak: /apikapat"); return
+    await u.message.reply_text(f"🔴 {gai_name()} API kullanmıyor — sadece hazır kısa cevaplar (VPN işlänok, Premium, PUBG, yükleme, kim bar, nireli, salam, çağrı, 👍). "
+                               "Bilmediği mesaja cevap vermez. Yazı tarzı öğrenme de durdu.\nKüfür kontrolü AI'si açık kaldı.\nAçmak: /apikapat ac")
 
 async def cmd_mergen(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """13.12.2026: /mergen — AI-nyň ady we suraty (Telegramdan üýtgetmek)."""
@@ -17785,7 +17852,8 @@ def main():
     app.add_handler(CommandHandler("donma", cmd_donma))   # 13.12.2026
     app.add_handler(CommandHandler("natest", cmd_natest))   # 13.12.2026: n/a kodlar
     app.add_handler(CommandHandler("kodtest", cmd_kodtest))   # 13.12.2026: Termux kod testi (GitLab)
-    app.add_handler(CommandHandler("kurallar", cmd_kurallar))   # 13.12.2026: Global chat düzgünleri berkidilen habarda
+    app.add_handler(CommandHandler("kurallar", cmd_kurallar))
+    app.add_handler(CommandHandler("apikapat", cmd_apikapat))   # 13.12.2026 gije: Mergen API-siz   # 13.12.2026: Global chat düzgünleri berkidilen habarda
     app.add_handler(CommandHandler("satyjylink", cmd_satyjylink))   # 1.47.53
     app.add_handler(CommandHandler("synag", cmd_synag))   # 1.47.57
     app.add_handler(CommandHandler("synaglar", cmd_synaglar))   # 6.12.2026
