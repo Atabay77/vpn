@@ -24,14 +24,22 @@ class PremFirstTest {
         assertNull("Premium ýok — adaty saýlaw", State.premFirst(listOf(free)))
     }
     @Test fun netChangedSafe() { Msg.netChanged() }
-    /** 1.47.60: elle saýlanan mugt serwer — 500 KB barlagdan geçen bolsa birikilýär, geçmedik bolsa ýok. */
-    @Test fun freeNeedsBigCheck() {
+    /** 14.12.2026: elle saýlanan mugt serwer — göni (soňky 2 minutda ms beren); erbet bellenen — ýok; PUBG serweri öňki ýaly 500 KB barlag bilen. */
+    @Test fun freeDirectManual() {
         val ctx = org.robolectric.RuntimeEnvironment.getApplication()
-        val ok = srv("5.5.5.5"); val dead = srv("6.6.6.6"); Sub.free = setOf(ok.hp, dead.hp)
+        val ok = srv("5.5.5.5"); val dead = srv("6.6.6.6"); val pg = Server("🇷🇺", "X", "t", "VLESS", "vless://11111111-1111-4111-8111-111111111111@7.7.7.7:443?type=tcp&security=none#x", game = true)
+        Sub.free = setOf(ok.hp, dead.hp, pg.hp)
         val now = System.currentTimeMillis()
-        State.chk[ok.key] = Pinger.Full(120, true, "DE", 300) to now; State.bigAt[ok.key] = now
-        State.chk[dead.key] = Pinger.Full(120, true, "DE", 0) to now; State.bigAt[dead.key] = now
-        assertEquals(true, State.freeOk(ctx, ok))
-        assertEquals("ms bar, ýöne 500 KB ýüklenmedi — birikilmeýär", false, State.freeOk(ctx, dead))
+        State.chk.clear(); State.bigAt.clear()
+        State.pings[ok.key] = 120; State.pingTs[ok.key] = now
+        State.pings[dead.key] = 120; State.pingTs[dead.key] = now
+        State.chk[dead.key] = Pinger.Full(120, true, "DE", 0) to now   // birikip durka ýüklemedi — erbet
+        State.chk[pg.key] = Pinger.Full(120, true, "RU", 0) to now; State.bigAt[pg.key] = now
+        State.pings[pg.key] = 120; State.pingTs[pg.key] = now
+        try {
+            assertEquals("ms bar — 500 KB barlagsyz göni", true, State.freeOk(ctx, ok))
+            assertEquals("erbet bellenen — ýok", false, State.freeOk(ctx, dead))
+            assertEquals("PUBG — öňki ýaly 500 KB barlag (geçmedi)", false, State.freeOk(ctx, pg))
+        } finally { State.chk.clear(); State.bigAt.clear(); State.pings.clear(); State.pingTs.clear(); Sub.free = emptySet() }
     }
 }

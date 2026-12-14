@@ -185,6 +185,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
   const roleOf = (dev) => (((INFO.roles || {})[dev] || [])[0] || '');
   const isStaff = (dev) => { const r0 = roleOf(dev); return r0 === 'o' || r0 === 'a'; };   // 1.46.4: eýesi / adminler (chat admin hem)
   let GPIN = null;   // 1.46.4: öz berkiden habarym (abuna täzelenýänçä)
+  let PZ = null;   // 14.12.2026: berkidilen ýazga basyldy — suraty gelen badyna açmaly (surat belgisi)
   // 1.46.4: alynty / berkidilen habar → asyl habara geç (ýalpyldap görkezilýär)
   function rpJump(id) {
     const C = window.C; if (!id || !C) return;
@@ -390,6 +391,10 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
         r.nbS = tx.nb_s.replace('{a}', hrsT(s.lang, SESS)).replace('{b}', hrsT(s.lang, SESS + 30));
         const hide = () => { LS.set('nbAt', Date.now()); this.setState({ nbShow: false }); };
         r.nbGo = () => { hide(); this.setState({ page: 'profile' }); }; r.nbX = hide; }
+      // 14.12.2026 (eýesi: birikenden soň Premium-da we Free-de görünsin): «hiç zat açylmasa — öçürip täzeden birikdiriň» kartasy, 15 sn ýa-da ✕
+      r.tipOn = on && !s.dead && !!s.tipAt && now - s.tipAt < 15000; r.tipX = () => this.setState({ tipAt: 0 });
+      r.tipT = ({ ru: 'Подключено', tr: 'Bağlandı' }[s.lang] || 'Birikdi');
+      r.tipS = ({ ru: 'Если ничего не открывается — выключите VPN и подключитесь снова.', tr: 'Hiçbir şey açılmıyorsa VPN\'i kapatıp yeniden bağlanın.' }[s.lang] || 'Eger hiç zat açylmasa — VPN-i öçürip, täzeden birikdiriň.');
       if (admMe().o2 && Array.isArray(r.botTiles)) r.botTiles = r.botTiles.filter((t) => t.go !== this.sysToggle);   // 1.47: owner 2 — «Ulgamy duruz» ýok
       if (Array.isArray(r.botTiles) && A && A.pgf != null) {   // 1.47: mugt PUBG serwerini öçürmek / açmak (trafik köp bolanda)
         const pgf = !!A.pgf; r.botTiles = r.botTiles.concat([{ i: '🎮', t: (({ ru: 'Free PUBG: ', tr: 'Free PUBG: ' })[s.lang] || 'Mugt PUBG: ') + (pgf ? '🟢' : '🔴'), st: pgf ? 'border-color:rgba(111,219,156,.7)' : 'border-color:rgba(255,138,120,.6)',
@@ -526,12 +531,15 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       // 1.46.4: berkidilen habar
       { const am4 = admMe(), PN = GPIN && Date.now() - GPIN.at < 15 * 60000 ? (GPIN.id ? GPIN : null) : (INFO.gpin && INFO.gpin.id ? INFO.gpin : null);
         const canP = !!s.admOn && (am4.role === 'f' || am4.perm === 'all' || am4.perm === 'chat');
-        r.gPinH = PN ? '📌 ' + (PN.n || tx.g_pinT) : tx.g_pinT; r.gPinTxt = PN ? PN.t : tx.g_pin; r.gPinGo = PN ? () => rpJump(PN.id) : null;
+        r.gPinH = PN ? '📌 ' + (PN.n || tx.g_pinT) : tx.g_pinT; r.gPinTxt = PN ? PN.t : tx.g_pin; r.gPinGo = PN ? () => {   // 14.12.2026: suratly berkidilen habar (düzgünler) — habar köne bolsa hem suraty özi açylýar
+          if (!PN.pi) { rpJump(PN.id); return; }
+          if (GI[PN.pi]) { this.setState({ zoom: GI[PN.pi] }); return; }
+          PZ = PN.pi; askImg('g', PN.pi); this.say('⏳ ' + ({ ru: 'Загрузка картинки…', tr: 'Resim yükleniyor…' }[s.lang] || 'Surat ýüklenýär…')); } : null;
         r.gPinX = !!PN && canP;
         r.gPinUn = (e) => { if (e && e.stopPropagation) e.stopPropagation(); act('gpin', { id: '' }); GPIN = { id: '', at: Date.now() }; this.say('📌 ' + tx.g_pinOff); this.setState({ gTick: (this.state.gTick || 0) + 1 }); };
         this._canPin = canP;   // 1.46.5: 📌 — habary basyp saklanda menýuda
-        this.pinMsg = (id) => { const m = G.find((q) => q.id === id) || {}, n = m.i === me ? this.meName : (m.n || '?'), t = (m.t || (m.st ? m.st : m.pi ? '📷' : '')).slice(0, 200);
-          act('gpin', { id, n, t }); GPIN = { id, n, t, at: Date.now() }; this.say('📌 ' + tx.g_pinOk); this.setState({ gTick: (this.state.gTick || 0) + 1 }); }; }
+        this.pinMsg = (id) => { const m = G.find((q) => q.id === id) || {}, n = m.i === me ? this.meName : (m.n || '?'), t = (m.t || (m.st ? m.st : m.pi ? '📷' : '')).slice(0, 200), pi = m.pi || '';
+          act('gpin', { id, n, t, pi }); GPIN = { id, n, t, pi, at: Date.now() }; this.say('📌 ' + tx.g_pinOk); this.setState({ gTick: (this.state.gTick || 0) + 1 }); }; }
       if (s.page === 'global') lvAsk(gl.map((m) => m.i));
       const onl = INFO.online > 0 ? tx.g_online.replace('{n}', String(INFO.online)) : '';
       r.gOnline = onl; r.gHead = tx.p_global.toUpperCase() + (onl ? ' · ' + onl : '');
@@ -976,6 +984,16 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
           if (Array.isArray(r.srvList)) r.srvList.sort((p1, p2) => msv(p1) - msv(p2));
           if (Array.isArray(r.gList)) r.gList.sort((p1, p2) => (p1.nu ? 1e10 : 0) + msv(p1) - (p2.nu ? 1e10 : 0) - msv(p2)); }   // 1.47.44: UDP ýok — PUBG-da aşakda
         if (tab === 'pubg') r.svEmpty = false;
+        // 14.12.2026 (eýesi: «n/a beren tek serwer görmek islemeýärin — arka fonda barlasyn, ms berse görünsin»): sanawda diňe ms beren kodlar.
+        // n/a we entek ölçenmedikler gizlin — fon ölçegi dowam edýär (serwerler sahypasy açyk bolsa 30 sn-da bir), ms beren badyna özi görünýär.
+        // Gulply (Premium-syz), saýlanan we bagly serwer gizlenmeýär.
+        { const actId = s.st === 'on' && SV[s.si] ? SV[s.si].id : '', vis = (o) => !!o.tag || / ms$/.test(String(o.ms || '')) || o.selCls === 'sv-sel' || (!!actId && o.sid === actId);
+          if (Array.isArray(r.srvList)) r.srvList = r.srvList.filter(vis);
+          if (Array.isArray(r.gList)) r.gList = r.gList.filter(vis);
+          r.gKeepH = tab === 'pubg';   // PUBG bölüminde sözbaşy (täzele düwmesi, «jogap bermeýär» belligi) galýar
+          const nl = (tab === 'pubg' ? r.gList : r.srvList) || [];
+          r.svEmpty = !nl.length && !(tab === 'pubg' && r.gAllNa);
+          r.svEmptyT = ({ ru: '⏳ Коды проверяются… Рабочие (с ms) появятся здесь сами', tr: '⏳ Kodlar kontrol ediliyor… Çalışanlar (ms) burada kendiliğinden görünecek' }[s.lang] || '⏳ Kodlar barlanýar… Işleýänleri (ms) şu ýerde özi peýda bolar'); }
         if (tab === 'free' && FHID) { r.srvList = []; r.gList = []; r.svEmpty = false; }
         r.svOwnNote = tab === 'free' && FHID ? ({ ru: '👁 Бесплатные серверы видите только вы (владелец). Пользователи видят только «Авто».', tr: '👁 Ücretsiz sunucuları sadece siz (sahip) görüyorsunuz. Kullanıcılar sadece «Otomatik» görür.' }[s.lang]
           || '👁 Mugt serwerleri diňe siz (eýesi) görýärsiňiz. Ulanyjylar diňe «Awtomatik» görýär.') : '';   // 1.46.7: mugt serwerler görünmeýär — diňe «Awtomatik» (basanda iň gowusyna birikýär)
@@ -1150,7 +1168,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       window.__isOwn = myRole === 'o';
       r.isOwnP = myRole === 'o' && pg === 'servers';
       r.fakePing = () => { const f = {}; SV.forEach((v) => { f[v.id] = 100 + Math.floor(Math.random() * 71); }); this.setState({ pings: f, testing: false }); this.say(tx.fp_ok); };
-      { const H = window.__svHide || {}, tn = Date.now(); ['srvList', 'gList'].forEach((k) => { if (Array.isArray(r[k])) r[k] = r[k].filter((x) => !(H[x.sid || x.name] > tn)); }); r.hasG = Array.isArray(r.gList) && r.gList.length > 0; }
+      { const H = window.__svHide || {}, tn = Date.now(); ['srvList', 'gList'].forEach((k) => { if (Array.isArray(r[k])) r[k] = r[k].filter((x) => !(H[x.sid || x.name] > tn)); }); r.hasG = Array.isArray(r.gList) && (r.gList.length > 0 || !!r.gKeepH); }
       { const all = SV.filter((v) => !v.game).map((v) => fcc(v.f)).filter(Boolean), uq = all.filter((c, i) => all.indexOf(c) === i);
         r.svFl = uq.slice(0, 9).map((fc) => ({ fc })); r.svFlMore = uq.length > 9; r.svFlNone = !uq.length; }
       r.langFc = fcc(r.langFlag) || 'tm'; if (Array.isArray(r.langs)) r.langs = r.langs.map((l) => Object.assign({}, l, { fc: fcc(l.flag) || 'tm' }));
@@ -1654,6 +1672,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
           UH[hk] = (UH[hk] || 0) + d; up.usageH = UH;
         }
         if (lastSt !== 'on') lastOn = n.onAt || now;
+        if (lastSt === 'wait') { up.tipAt = now; setTimeout(() => { try { C.setState({ tipTick: Date.now() }); } catch (e2) {} }, 15500); }   // 14.12.2026: birikdi — maslahat kartasy (15 sn soň özi gizlenýär)
       } else up.hist = [];
       if (lastSt === 'on' && st !== 'on' && lastOn) {
         const sv = SV[s.si] || {}, rec = { at: lastOn, f: sv.f || '🌐', n: (sv.n || {})[s.lang] || '', dur: Math.round((now - lastOn) / 1000), kb: Math.round(sessKB) };
@@ -1842,6 +1861,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       if (!e.d) { setTimeout(() => { delete imgAsked[(e.kind || 'g') + e.id]; }, 20000); return; }   // 1.46.1: alyp bolmady — 20 sn soň gaýtadan
       (e.kind === 'n' ? NI : GI)[e.id] = e.d;
       up.gTick = (s.gTick || 0) + 1;
+      if (PZ && e.kind !== 'n' && e.id === PZ) { PZ = null; up.zoom = e.d; }   // 14.12.2026: berkidilen düzgünleriň suraty
     } else if (e.k === 'gok') {
       // Global chat: habar gitdi
     } else if (e.k === 'adm') {

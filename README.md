@@ -20,6 +20,31 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**117. APK 1.48.5 — Free göni birikme, n/a gizli, «Birikdi» kartı, kurallar sabiti resmi açar (14.12)**
+- Free göni birikme (madde 1): `State.topFirst` (top kodlara ping + bağlanma öncesi 500 KB / 5 sn indirme testi) ve `freeOk`'taki Free indirme
+  testi kaldırıldı. Yeni `State.freeFirst`: (1) son 2 dk'da kendi ölçümü ms veren kod → hemen (önce top kodlardan rastgele biri, yoksa en hızlısı);
+  (2) yoksa canlı ping (`PAR`=12 paralel, 2 deneme — Termux `/kodtest`: 2 deneme yetti 20/20), ilk ms verende durur (en çok 8 sn); top kodlar önde,
+  kalanlar karışık sırada. Bad / RU kod seçilmez; son kendi ölçümü n/a olan kod (kalabalık ms'i olsa bile) seçilmez. Hiçbiri cevap vermezse 1.47.91
+  «sanawdaky ms» (`cacheOr`), yoksa «ping ýok / internet ýok». Elle seçilen Free kod (`freeOk`): bad → hayır; taze ms → evet; yoksa tek ping
+  (2 deneme, 6 sn). PUBG oyun kodu eskisi gibi büyük testte. Güvenlik: bağlandıktan ~20 sn sonra `health()` 100 KB `dlOk` (geçmezse kod `bad`,
+  `/olcum`'a `why dl`); yeniden bağlanınca `avoidRecent` + `bad` başka kod seçtirir. Free 3–5 sn bekleme (1.47.94, sahibin isteği) duruyor.
+  Yeni: `State.pingTs` (kod başına son ms zamanı; `ping`, `cbOf`, `fullAll` yazar), `State.fresh`, `State.freeReady` (açılış ölçümü sürerken taze
+  ms'li kod varsa «Birneme garaşyň» uyarısı çıkmaz — `Main.connect`). Bota giden `cs` `how`: `free` / `top` / `cache` → `/olcum` etiketleri eklendi.
+- «Birikdi» kartı (madde 2): bağlanınca (Free + Premium) ana ekranda 15 sn yeşil kart: «✅ Birikdi — Eger hiç zat açylmasa — VPN-i öçürip,
+  täzeden birikdiriň.» (ru / tr de var, ✕ ile kapanır; `app.js` `tipAt`, `main.dc.html`). Kullanıcının metni («Eger işläp hiç zat açmadyk bolsa
+  öçürip täzeden işlediň!») kullanıcının izniyle düzeltildi.
+- n/a gizli (madde 3): Serwerler listesinde (Free / Premium / PUBG) sadece ms veren satırlar; n/a ve henüz ölçülmeyenler gizli — ölçüm sürer (sayfa
+  açıkken 30 sn'de bir), ms verince kendisi görünür. Kilitli (🔒, Premium'suz), seçili ve bağlı kod gizlenmez. Liste boşsa «⏳ Kodlar barlanýar…
+  Işleýänleri (ms) şu ýerde özi peýda bolar». Sadece görüntü: ölçüm, bota rapor, «-1 yazma» kuralları değişmedi. Not: en alttaki n/a kodlar çoğunlukla
+  onaylanmamış kod avı kodları (Termux'ta `aw-taze` TCP kapalıydı) — bot tarafı silme kuralları (günlük 111) aynı.
+- Kurallar sabiti (madde 5, uygulama tarafı): `#tvpin` `pi` varsa sabite basınca kurallar resmi açılır (`GI` önbellekte yoksa `askImg` ile yükler,
+  «Surat ýüklenýär…»); programdan sabitlerken `pinMsg` resim kimliğini (`pi`) de gönderir. `pi` yoksa eskisi gibi `rpJump`.
+- Bot: `/olcum` etiketleri (`free`, `cache`); `APP_AI_RULES`: n/a gizli + fonda kontrol, Free göni birikme (eski «5 sekuntlyk ýükleme barlagy» satırı
+  düzeltildi), «Birikdi» kartı, 📌 basınca kurallar resmi. Sürüm numarası yazılmadı (TÄZELENME GIZLIN). CLAUDE.md + docs/devir.md güncellendi.
+- Sürüm 1.48.5 (versionCode 208). Testler 118/0 (yeni `FreeFirstTest` 4: taze en hızlı / test yok, top önce + dağılım, bad / RU / n/a atlanır,
+  ping zamanı; `PremFirstTest.freeNeedsBigCheck` → `freeDirectManual`). Bot: t_pin 24/0, t_pinloop 9/0, t_mergen 76/0. JS sözdizimi OK.
+  İmza `38d53222…ae26` (öncekiyle aynı), SHA-256 `a0241488…ca12`. Telefonda deneme bekleniyor; yayın kararı kullanıcının (`/taze` önerilmedi).
+
 **116. Bot: Mergen raytingde derejesine göre + kurallar sabitine her zaman ulaşılsın (14.12 sabah)**
 - Rayting: `app_top` — Mergen kendinden düşük dereceli ilk kişinin önünde (hepsi yüksekse en sonda); sayısı öndekiyle aynı (ilk sıradaysa
   arkasındakiyle), liste azalan sırada kalır. Gerçek 10 kişi listeden çıkmaz. Not: bot 13.12'den beri Mergen'i gönderiyordu (4. sıra); telefonda

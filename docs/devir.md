@@ -149,7 +149,12 @@ kullan (`send` / `take` / `state` / `info`). Bot mesajı arayüze `{k:'in', m:{.
 - 1.47.87: bağlanma seçimi sırasında arka plan tam kontrolü yol verir (`Pinger.urgentOn/Off`); test yapılamayan Free'ye bağlanılmaz; bağlanma
   testinde cevap yok = 0. Her bağlanma bota `cs` → `/olcum` «🔌 Birikmeler» (top koda mı, kaç sn, KB/s). Telefonda onay bekleniyor.
 - Mod uygulama (TM HACK kanalı): uydurma anahtar «106751970374 gün» = görüntü yaması; Premium kodlar gerçek anahtarsız açılmaz. `/koruma` ile izle.
-- 1.47.86 Free bağlanma ~10–15 sn: bağlanma testi `Pinger.dlKbps(winMs)` — başlık ≤`DL_HEAD` 5 sn, sonra `DL_WIN` 5 sn okuma (500 KB beklenmez),
+- 1.48.5 Free göni birikme (14.12.2026, kullanıcı isteği): `State.topFirst` ve Free'nin bağlanma öncesi indirme testi kaldırıldı → `State.freeFirst`:
+  taze (≤2 dk, `State.fresh` / `pingTs`) kendi ms'i olan kod (önce top kodlar, yoksa en hızlı), yoksa canlı ping (`PAR`, 2 deneme, ilk ms'te durur).
+  `freeOk`: Free (PUBG dışı) = taze ms ya da tek ping; PUBG oyun sunucusu eski büyük testte. Güvenlik: bağlandıktan ~20 sn sonra `health()` 100 KB `dlOk`
+  (bozuk kod `bad`; yeniden bağlanınca `avoidRecent`). Bağlanınca 15 sn yeşil kart (`app.js` `tipAt`). Free 3–5 sn bekleme (1.47.94) duruyor.
+  Serwer listesinde n/a satırları gizli (`app.js` `vis` — sadece görüntü; ölçüm, rapor, -1 kuralları değişmedi).
+- (1.48.5'te `freeFirst` ile değişti) 1.47.86 Free bağlanma ~10–15 sn: bağlanma testi `Pinger.dlKbps(winMs)` — başlık ≤`DL_HEAD` 5 sn, sonra `DL_WIN` 5 sn okuma (500 KB beklenmez),
   pencerede `DL_STALL` 3 sn veri yoksa donma (0); `fullCheck(big)` DNS/ülke/UDP indirme ile aynı anda; `topFirst` 3 kod ms verince durur (≤5 sn,
   retry yok); `Svc.start` liste <10 dk ise Free de abonelik beklemez. Testten geçmeyen Free'ye yine bağlanılmaz. Telefonda süre onayı bekleniyor.
   Açılıştaki ilk ölçüm (≤30 sn) sırasında Premium'suz «Birneme garaşyň» uyarısı (`Main.connect`, `State.warming()`) bilerek bırakıldı.
@@ -183,7 +188,7 @@ kullan (`send` / `take` / `state` / `info`). Bot mesajı arayüze `{k:'in', m:{.
   Premium etiketleri (`hsrc`) önce — cihazda onay bekleniyor (README günlüğü 14).
 - 1.47.78: Premium ms hâlâ geç (kullanıcı, 12:32). Kesin sebep bilinmiyor → telefon `k:"mt"` ile ölçüm zaman çizelgesini gönderiyor; botta `/olcum`.
   Sonraki adım: kullanıcıdan Serwerler sayfasını açıp 2–3 dk beklemesini iste, `/olcum` çıktısına göre düzelt (README günlüğü 12).
-- 1.47.78: «en çok kullanılan Free kodlar» (`#tvtop`, bot `app_use_top`, uygulama `State.topFirst`) — cihazda onay bekleniyor.
+- 1.47.78: «en çok kullanılan Free kodlar» (`#tvtop`, bot `app_use_top`, uygulama `State.topFirst` → 1.48.5'ten `State.freeFirst`) — cihazda onay bekleniyor.
 - Hususy yazışma sayfasında başlık boş / siyah alan (kullanıcı ekranı 09:21) — çizim sorunu, bakılmadı.
 - 1.47.77: Premium n/a / geç ms → Termux testiyle sebep bulundu (hepsi birden ölçüm hattı tıkıyor + tek deneme yetmiyor).
   Free ve Premium ayrı ve aynı anda, aynı anda 12, her koda 3 deneme. Cihazda onay bekleniyor. Ayrıntı: `README.md` günlüğü 8–11.

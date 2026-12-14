@@ -108,6 +108,10 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
 - **VPN sadece Türkmenistan'daki kullanıcılar için (13.12.2026, kullanıcı: «yurt dışındakiler ilgilendirmiyor»):** kod seçimi / silme / ms kararları
   yalnız TM telefonlarının ölçümüne dayanır; yurt dışı (ya da başka VPN açık) telefonların raporu sayılmaz (`nt` 1.48.4+, `app_notm_devs`).
   Yurt dışı kullanıcılar için ayrı iş / özellik yapma.
+- **Free göni birikme + n/a gizli (14.12.2026, kullanıcı isteği):** Free (PUBG dışı) Premium gibi ilk ms veren koda bağlanır (`State.freeFirst`;
+  bağlanma öncesi indirme testi YOK — güvenlik bağlandıktan ~20 sn sonra `health()` dlOk). Free 3–5 sn bekleme (1.47.94 sahibin isteği) DURUYOR.
+  Serwer listesinde n/a satırı gösterilmez (sadece görüntü — ölçüm / rapor / «-1 yazma» kuralları aynı; ms verince kendisi görünür).
+  Bağlanınca 15 sn kart: «Eger hiç zat açylmasa — VPN-i öçürip, täzeden birikdiriň» (Free + Premium).
 - **Kod avı hunisi + telefon kontrolü (13.12.2026 akşam, README günlüğü 111):** zaman aşımı / taşma → 6 saatlik `_wait` (kalıcı `seen` DEĞİL;
   `seen` sadece VPS testinde ölen). Hiç çalışmamış kod tek telefonun raporuyla silinmez (`pm>=2` ya da 48 sa'te ≥2 telefon). `HUNT_AGG` toplayıcıları
   ölü sayılmaz. 1.48.4 Probe: TCP elek → Pinger + kontrol kodları (`pm`), ölçülemeyen kod raporlanmaz; kendi ms kalabalık ms'inin önünde.

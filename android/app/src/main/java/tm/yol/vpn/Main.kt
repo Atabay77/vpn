@@ -477,7 +477,7 @@ open class Main : Activity() {
             if (!Sub.updSite && Upd.ready(this, u.first) && Upd.tries(this, u.first) >= 3) Upd.drop(this)   // 3 gezek gurnalmady (faýl zaýa?) — täzeden ýüklensin, VPN-e rugsat
             if (if (Sub.updSite) siteShown != u.first else Upd.ready(this, u.first)) { askUpdate(true); return }   // 1.47.43: saýt açylandan soň birikmäge rugsat
         }
-        if (State.now == State.OFF && State.warming() && !Lic.prem(this)) { toast(t("Birneme garaşyň — 1 minutdan täzeden synanyşyň", "Подождите немного — попробуйте через минуту", "Biraz bekleyin — 1 dakika sonra tekrar deneyin")); return }   // 1.47.9: açylyşdaky barlag gutarýança (1.47.81: Premium — garaşdyrylmaýar, ortaça ms bilen derrew)
+        if (State.now == State.OFF && State.warming() && !Lic.prem(this) && !State.freeReady(this)) { toast(t("Birneme garaşyň — 1 minutdan täzeden synanyşyň", "Подождите немного — попробуйте через минуту", "Biraz bekleyin — 1 dakika sonra tekrar deneyin")); return }   // 1.47.9: açylyşdaky barlag gutarýança (1.47.81: Premium — garaşdyrylmaýar, ortaça ms bilen derrew); 14.12.2026: Free — öz ölçeginde ms beren kod bar bolsa garaşdyrylmaýar
         if (otherVpn()) toast(t("Telefonda başga VPN açyk — Türkmen VPN birikende ol öçýär", "В телефоне включён другой VPN — при подключении он отключится", "Telefonda başka VPN açık — bağlanınca o kapanır"))   // 1.47
         val i = VpnService.prepare(this)
         if (i != null) startActivityForResult(i, 1) else startVpn()
