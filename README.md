@@ -26,6 +26,8 @@ TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 - Çözüm: `gl_hide()` — botun token'ıyla `PUT /projects/{pid}` (ad/yol `app`) + `PUT /groups/{id}` (ad `TMVPN`, yol `tmvpn-xxxxx`, alınmışsa
   başka rastgele, 6 deneme), sonra `gl_web_fix` + app_sync + yeni link. APK yüklenmez, yayın değil. Kişisel hesapta ise hata mesajı.
 - Test (sahte GitLab, ilk grup yolu «alınmış»): proje + grup değişti, gl.web ve upd_link yeni adreste, eski ad yok; 2. kez «zaten değişmiş».
+- Gerçekte çalıştı (kullanıcı /taze 1.48.9'dan SONRA yaptı): yeni adres `tmvpn-…/app`; yeni main linki 206 «PK», tam dosyanın SHA-256'sı derlenen 1.48.9 ile aynı;
+  eski adres (main ve commit yolu) 301 → yeni adres (takip edince 206) — eski #tvul'u almış telefonlar da indirebilir. Yayın etkilenmedi.
 
 **135. GitLab adresinde sahibin adı — gizleme (14.12.2026).**
 - İstek (ekran görüntüsü): sitedeki «Saýta gir / Ýükle» → Google yönlendirme sayfası GitLab linkini gösteriyor, içinde sahibin adı (grup / proje adı).
