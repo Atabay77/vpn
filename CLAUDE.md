@@ -44,6 +44,8 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
        `mkdir -p /root/apk && curl -fL -o /root/apk/TurkmenVPN-<SÜRÜM>.apk https://raw.githubusercontent.com/Atabay77/vpn/apk/TurkmenVPN-<SÜRÜM>.apk`
        (`/root/apk` her VPS'te var — `/home/<kullanıcı>` sunucuya göre değişiyor; yeni VPS'te önce `apk_kur.sh`)
        (site — apk_srv — 90 sn sonra yeni sürümü verir; dosya adında sürüm olmalı)
+- **VPN'siz test linki (14.12.2026 isteği):** GitHub TM'de kapalı → kullanıcı botta `/indir test` yazar, bot son APK'yı GitLab `test/` klasörüne koyar ve linki verir
+  (yayın değil; site/uygulamalar değişmez). APK teslim edince GitHub linklerinin yanında bunu da hatırlat.
 - APK: bütün telefonlar için tek dosya (universal) ver, arm64'e ayırma.
 - 5 MB'tan küçük dosyalar (subbot.py vb.) sohbete doğrudan dosya olarak gönderilir (bot «subbot» adlı dosyayı tanır).
 - Programın abonelik linkindeki API anahtarı koda / depoya yazılmaz.

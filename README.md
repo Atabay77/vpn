@@ -20,6 +20,14 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**132. `/indir test` — yayınlanmamış APK'ya VPN'siz (GitLab) link (14.12.2026).**
+- İstek: «indirme linkini GitHub'dan değil, VPN'siz siteden ver». Bulgu: sitenin linki (GitLab `…/-/raw/main/TurkmenVPN.apk`) sadece YAYINDAKİ sürümü verir
+  (`/indir` → `site_apk_pub` = `upd_link`); 1.48.8'i oraya koymak = yayın (kullanıcı «yayınla» demedi). GitLab token'ı sadece botta — Claude yükleyemez.
+- Çözüm (bot): `/indir test` → GitHub `apk` dalındaki son APK (`gh_apk`) indirilir, SHA-256 kontrol edilir, GitLab'a `test/TurkmenVPN-<sürüm>.apk` olarak tek commit
+  ile konur (önceki test dosyası aynı commit'te silinir — proje büyümez; `gl_test`). `TurkmenVPN.apk`, `gl.ver`, `upd_link`, `#tvul` DEĞİŞMEZ → site ve uygulamalar eski sürümde.
+  Link kontrolü Range 0-1 → «PK». CMD_HELP güncellendi.
+- Test (sahte GitLab): 1.48.8 → `test/…1.48.8.apk` create; 1.48.9 → create + 1.48.8 delete tek commit; site dosyası ve gl.ver/upd_link aynı kaldı.
+
 **131. Öğrenme sınırsız; 🔑 çizilmiş ikon; açar penceresi sade; satıcıda ID / ❄️ çakışması — bot + uygulama 1.48.8 (14.12.2026).**
 - «Öğrenmede limit var mı, limitsiz öğrensin»: tek sınır `GLRN_MAX = 4000` (eskiler siliniyordu) — kaldırıldı. Kayıt büyüyünce arama yavaşlamasın diye
   `glrn_find`'a ön eleme: ortak kelimesi olmayan kayıt atlanır (o durumda benzerlik en çok 0.5 < 0.65 — sonuç değişmez). 20 bin kayıt, en kötü durum: 0.43 sn.

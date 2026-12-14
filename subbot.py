@@ -11013,7 +11013,7 @@ CMD_HELP = {
     "tazelenme": "Zorunlu güncelleme aç / durdur · <code>/tazelenme site</code> / <code>program</code> — yeni sürüm nereden insin",
     "sayt": "İndirme sitesi (sabit da.gd/tmvpn2 — bildirimde hep bu link)",
     "vpsip": "Yeni sürümün indirildiği VPS IP'si",
-    "indir": "VPN'siz APK indirme linki (GitLab — TM'de açık) — site düğmesi için; ilk kurulum: <code>/indir gitlab &lt;token&gt; &lt;proje linki&gt;</code>",
+    "indir": "VPN'siz APK indirme linki (GitLab — TM'de açık) — site düğmesi için; <code>/indir test</code> — yayınlanmamış son APK sadece sana (VPN'siz); ilk kurulum: <code>/indir gitlab &lt;token&gt; &lt;proje linki&gt;</code>",
     "kopri": "VPN'siz köprüler (srv.us…) — /kopri ekle|sil URL; biri bloklanırsa telefon diğerine geçer",
     "minver": "En düşük sürüm — eski sürümler çalışmasın",
     "koruma": "Modlanmış (değiştirilmiş) uygulamalara karşı koruma",
@@ -11870,6 +11870,51 @@ async def indir_gitlab(u, c, uid, cfg):
         f"VPN'siz indirme linki (sitedeki «Ýükle» düğmesine koy — her /taze'de aynı link, içerik yenilenir):\n<code>{esc(l_)}</code>\n"
         f"<i>Uygulamalar da güncellemeyi buradan (GitLab) alıyor.</i>", parse_mode="HTML")
 
+GL_TEST_DIR = "test"   # 14.12.2026: /indir test — ýaýradylmadyk APK diňe eýesine (sitäniň TurkmenVPN.apk-syna, upd_link-e degmeýär)
+
+def gl_test_put(ver, fn, data):
+    """14.12.2026: GitHub «apk» şahasyndaky APK GitLab-a test/ bukjasyna (bir commit; öňki test faýly pozulýar — taslama ulalmasyn). Dönüş: salgy."""
+    cfg = app_cfg(load_db()); g_ = cfg.get("gl") or {}
+    if not g_.get("tok"): raise RuntimeError("GitLab ayarlı değil (/indir gitlab …)")
+    new_ = f"{GL_TEST_DIR}/{fn}"; old_ = str(cfg.get("gl_test") or "")
+    def ex_(p_):
+        try: gl_api(cfg, f"/projects/{g_['pid']}/repository/files/{urllib.parse.quote(p_, safe='')}?ref={urllib.parse.quote(g_['br'])}"); return True
+        except urllib.error.HTTPError as e:
+            if e.code != 404: raise
+            return False
+    acts = [{"action": "update" if ex_(new_) else "create", "file_path": new_, "content": base64.b64encode(data).decode(), "encoding": "base64"}]
+    if old_ and old_ != new_ and old_.startswith(GL_TEST_DIR + "/") and ex_(old_): acts.append({"action": "delete", "file_path": old_})
+    r_ = gl_api(cfg, f"/projects/{g_['pid']}/repository/commits", {"branch": g_["br"], "commit_message": f"test {ver}", "actions": acts}, "POST", 900)
+    if not r_.get("id"): raise RuntimeError(f"GitLab cevabı: {str(r_)[:150]}")
+    app_mut(lambda x: x.__setitem__("gl_test", new_))
+    return f"{g_['web']}/-/raw/{g_['br']}/{urllib.parse.quote(new_)}"
+
+async def indir_test(c, uid):
+    """/indir test — GitHub «apk» şahasyndaky iň täze APK → GitLab test/ (VPN-siz, TM-de açyk). Ýaýratmak DÄL: programmalar / saýt köne wersiýada galýar."""
+    gh_ = await asyncio.to_thread(gh_apk)
+    if not gh_:
+        await c.bot.send_message(uid, "❌ GitHub «apk» dalı (<code>SHA256.txt</code>) okunamadı — biraz sonra tekrar.", parse_mode="HTML"); return
+    v_, fn_, url_, sha_ = gh_
+    await c.bot.send_message(uid, f"⏳ <b>{esc(v_)}</b> GitLab'a test olarak konuyor (yayın DEĞİL — site ve uygulamalar değişmez, ~30 MB, 1–3 dk)…", parse_mode="HTML")
+    async def bg_():
+        try:
+            d_ = await asyncio.to_thread(apk_bytes, url_)
+            if hashlib.sha256(d_).hexdigest() != sha_: raise RuntimeError("SHA-256 uymuyor (GitHub'daki dosya yarım?)")
+            l_ = await asyncio.to_thread(gl_test_put, v_, fn_, d_)
+            def chk_():
+                try:
+                    with urllib.request.urlopen(urllib.request.Request(l_, headers={"Range": "bytes=0-1", "User-Agent": "Mozilla/5.0"}), timeout=30) as r_: return r_.status, r_.read(2)
+                except urllib.error.HTTPError as e: return e.code, b""
+                except Exception as e: return 0, str(e)[:120].encode()
+            st_, b_ = await asyncio.to_thread(chk_); ok_ = st_ in (200, 206) and b_ == b"PK"
+            await c.bot.send_message(uid, f"{'✅' if ok_ else '❌'} Test APK <b>{esc(v_)}</b> (kontrol: HTTP {st_}, SHA-256 doğru)\nVPN'siz indirme linki (sadece sana — sitede yok):\n<code>{esc(l_)}</code>\n"
+                "<i>Yayın değil: site ve uygulamalar eski sürümde kalır. Sonraki /indir test bu dosyayı siler.</i>", parse_mode="HTML")
+        except Exception as e:
+            log.info("indir test: %s", e)
+            try: await c.bot.send_message(uid, f"❌ Test APK konamadı: {esc(str(e)[:200])}", parse_mode="HTML")
+            except Exception: pass
+    asyncio.create_task(bg_())
+
 async def cmd_indir(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """13.12.2026: /indir — sitedeki VPN'siz APK linki (Google Drive); /indir key AIza… — sadece bu link için ayrı API anahtarı."""
     if not is_fo(u.effective_user.id): return
@@ -11879,6 +11924,10 @@ async def cmd_indir(u: Update, c: ContextTypes.DEFAULT_TYPE):
         if not re.fullmatch(r"AIza[\w\-]{30,}", k_):
             await c.bot.send_message(uid, "❌ Anahtar AIza… ile başlamalı."); return
         app_mut(lambda x: x.__setitem__("dl_key", k_))
+    if a_ and a_[0].lower() == "test":   # 14.12.2026: ýaýradylmadyk APK — diňe eýesine VPN-siz salgy
+        if not (app_cfg(load_db()).get("gl") or {}).get("tok"):
+            await c.bot.send_message(uid, "❌ GitLab ayarlı değil — önce <code>/indir gitlab &lt;token&gt; &lt;proje linki&gt;</code>", parse_mode="HTML"); return
+        await indir_test(c, uid); return
     if a_ and a_[0].lower() == "gitlab":   # 13.12.2026: /indir gitlab <açar> <taslama salgysy> — APK GitLab-da (Drive-daky APK-ny Google pozýar)
         try: await c.bot.delete_message(uid, u.effective_message.message_id)   # açar söhbetde galmasyn
         except Exception: pass
