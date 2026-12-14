@@ -105,6 +105,7 @@ cd $S/apkwt && git rm -q *.apk && cp /home/user/vpn/android/app/build/outputs/ap
   Range/206 çalışır). İndirme sayfası `da.gd/tmvpn2` → sites.google.com/view/turkmen-vpn (düğme 13.12'de `http://46.226.167.208` = apk_srv sayfası).
   Site düğmesi: `/indir` (ayrı, sadece Drive API'ye kısıtlı anahtar `dl_key` — `/indir key AIza…`; programın anahtarı sitede görünmez).
   `/indir test` (14.12.2026): yayınlanmamış son APK (GitHub `apk` dalı) → GitLab `test/TurkmenVPN-<sürüm>.apk` — sahibine VPN'siz link; site / uygulamalar değişmez.
+- AI'ye yazılan özel mesajlar ayrı Telegram botuna: botta `/aibot TOKEN TG_ID` (token sadece bazada), `/aibot` durum, `/aibot kapat`.
 
 ## 4. Kod haritası
 - `android/app/src/main/assets/ui/main.dc.html` + `app.js`: bütün ekranlar (WebView). Şablon kayıp, doğrudan bu dosyalar düzenlenir.

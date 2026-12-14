@@ -4629,6 +4629,26 @@ def app_prem_give(dev, days, who, sold=False):
     app_mut(f)
     return res["k"], res["exp"]
 
+async def app_prem_resync(dev):
+    """14.12.2026 (eýesi: «Premium-y bar, serwerleri gulply diýýär» — Ali_06): telefonda saklanan açar Premium açar däl (açar habary ýitdi /
+    başga açar üstünden ýazyldy), botda bolsa şu telefona bagly işleýän Premium açar bar — açar täzeden iberilýär. 6 sagatda iň köp bir gezek;
+    synag açarlary we işgärler (eýesi «Premium-ymy aýyr» diýip biler) — ýok."""
+    if not DEV_RE.match(str(dev or "")): return
+    T_ = RUN.setdefault("pfix_t", {}); now = time.time()
+    if now - float(T_.get(dev) or 0) < 6 * 3600: return
+    T_[dev] = now
+    a = app_cfg(load_db_ro())
+    if dev in set(a.get("ubans") or []) | set(a.get("gbans") or []): return
+    if any(dev == x.get("dev") or dev in (x.get("hist") or []) for x in (a.get("apw") or {}).values() if isinstance(x, dict)): return
+    for k_, v in (a.get("keys") or {}).items():
+        exp_ = int(v.get("exp") or 0)
+        if dev in app_key_devs(v) and app_key_prem(v) and not v.get("trial") and (exp_ == 0 or exp_ > now + 600):
+            try:
+                await asyncio.to_thread(app_send, dev, {"k": "prem", "key": k_, "d": 0 if not exp_ else max(1, round((exp_ - now) / 86400)), "exp": exp_})
+                L_ = RUN.setdefault("pfix", []); L_.append((int(now), dev)); del L_[:-50]
+            except Exception as e: log.info("pfix %s: %s", dev, e)
+            return
+
 APP_TRIAL_MIN = 15; APP_TRIAL_MAX = 2   # 1.47.31: synag Premium — 15 minut; satyjy bir ulanyja iň köp 2 gezek (eýesi çäksiz)
 def app_prem_trial(dev, by_dev, who, owner=False):
     """1.47.31: satyn aljaklar üçin 15 minutlyk synag Premium. Dönüş: (açar, möhlet) ýa-da (None, sebäp)."""
@@ -5738,6 +5758,7 @@ async def app_on_msg(app, fid, o):
         await asyncio.to_thread(app_use_report, dev, o.get("hp"), o.get("mb")); return   # 1.47.78: mugt kodda hakyky ulanyş
     if k == "mt":   # 1.47.78: telefonyň ölçeg wagt çyzgysy (/olcum)
         L_ = RUN.setdefault("mt", []); L_.append([time.time(), str(dev or "")[:12], str(o.get("ver") or "?")[:12], bool(o.get("pr")), o.get("g"), o.get("late"), o.get("t"), o.get("e")]); del L_[:-40]
+        if not o.get("pr"): asyncio.create_task(app_prem_resync(dev))   # 14.12.2026: telefon «Premium däl», bot «Premium bar» — açar täzeden
         return
     if k == "stall":   # 13.12.2026: programma doňdy (fondan gaýdyp gelende) — haýsy kod garaşdyrdy (/donma)
         L_ = RUN.setdefault("stall", []); L_.append([time.time(), str(dev or "")[:12], str(o.get("ver") or "?")[:12], str(o.get("w") or "")[:10],
@@ -7057,19 +7078,26 @@ def app_gai_answer(a, picks, ctx):
                + ([(msg_txt, {str(o.get("id")) for o, _ in txt_picks})] if txt_picks else [])
     if not variants: return []
     sys_ = app_ai_rules_base(a) + "\n\n" + gai_rules(a) + app_gai_mem() + GAI_STYLE_TG + app_gai_style() + app_gai_own_txt(); j = None; errs = []; ids = set()   # 1.47.89: ýazuw usuly, eýesiniň sözleri
-    for mdl in ai_models_live():   # 1.47.46: bilet AI-sy ýaly — botuň öz modeli işlemese (mysal: 403) ätiýaçlyk modeller
+    pids_ = {str(o.get("id")) for o, _ in picks if o.get("pi")}; fb_ = None; nimg_ = RUN.setdefault("gai_noimg", {})
+    mdls_ = sorted(ai_models_live(), key=lambda m_: float(nimg_.get(m_ or "_") or 0) > time.time()) if imgs_ else ai_models_live()   # suraty görýän modeller öňde
+    for mdl in mdls_:   # 1.47.46: bilet AI-sy ýaly — botuň öz modeli işlemese (mysal: 403) ätiýaçlyk modeller
         for cont, ok_ids in variants:
             img_ = not isinstance(cont, str)
+            if img_ and float(nimg_.get(mdl or "_") or 0) > time.time(): continue   # 14.12.2026: bu model suraty görmeýär — surat başga modele
             try:
                 t0_ = time.time()
                 raw = ai_call(sys_, [{"role": "user", "content": cont}], None, 1500, 60, mdl)
                 L_ = RUN.setdefault("gai_lat_ai", []); L_.append((int(time.time()), round(time.time() - t0_, 1), (mdl or ai_model())[:40])); del L_[:-30]   # 13.12.2026: «käte uzak jogap bermeýär» — modeliň wagty
                 m_ = re.search(r"\{.*\}", raw, re.S); j = json.loads(m_.group(0)) if m_ else {}
+                if img_ and gai_noimg_said(j, pids_ & ok_ids):   # 14.12.2026 (eýesi: «surat iberdi, «surat gelmedi» diýýär») — model suraty görmedi (ýalňyşsyz)
+                    nimg_[mdl or "_"] = time.time() + 6 * 3600; fb_ = (j, ok_ids - pids_); j = None
+                    errs.append(f"{mdl or ai_model()} 📷: suraty görmedi"); break
                 RUN["gai_model"] = (mdl or ai_model()) + (" · 📷" if img_ else ""); ids = ok_ids; break
             except Exception as e:
                 errs.append(f"{mdl or ai_model()}{' 📷' if img_ else ''}: {str(e)[:70]}"); log.info("gai %s: %s", mdl, e)
                 if not img_ or not re.search(r"HTTP 400", str(e)): ai_mark_bad(mdl, e)   # surat bilen 400 — model surat görmeýär (model bozuk däl)
         if j is not None: break
+    if j is None and fb_: j, ids = fb_   # hiç bir model suraty görmedi — diňe tekst habarlara jogap
     if j is None:
         RUN["gai_err"] = "AI: " + " | ".join(errs)[:300]; return []
     RUN["gai_ask"] = RUN.get("gai_ask", 0) + 1; RUN.pop("gai_err", None)
@@ -7088,6 +7116,13 @@ def app_gai_answer(a, picks, ctx):
         txt = re.sub(r"[ \t]{2,}", " ", re.sub(r"[«»“”„‟\"]", "", txt)).strip()   # 12.12.2026: dyrnak ýok (eýesiniň islegi)
         if txt: out.append((mid, txt[:600]))
     return out
+
+GAI_NOIMG = re.compile(r"surat\w*\s+(?:\w+\s+)?(?:gel|gor|ac|yuk|cyk|ugra)\w*(?:m[aey]|enok|anok)|surat\w*\s+yok|фото\w*\s+не|не\s+(?:вижу|видно|пришл|загруз)|картинк\w*\s+не|изображени\w*\s+не")
+def gai_noimg_said(j, pids):
+    """Model surat habaryna «surat gelmedi / görünmeýär» diýdimi (suraty görmeýän model)."""
+    for r_ in (j.get("replies") or []) if isinstance(j, dict) else []:
+        if isinstance(r_, dict) and str(r_.get("id") or "").strip("[] ") in pids and GAI_NOIMG.search(str(r_.get("text") or "").lower().translate(GAI_TRL)): return True
+    return False
 
 def app_gai_post(a, text, o, pi=None):
     """AI habaryny Global chata goýýar (VPS + Firestore), soraga jogap görnüşinde. pi — 1.47.51: surat (gi/ belgisi)."""
@@ -7232,9 +7267,17 @@ def aidm_fetch(a, dev):
     return out
 
 async def aidm_forward(app, a, dev, msgs, nick=""):
-    """Eýesine Telegramda: «AI-a ýazdy» — habara jogap (reply) bersе, AI hasabyndan gidýär."""
+    """Eýesine Telegramda: «AI-a ýazdy» — habara jogap (reply) bersе, AI hasabyndan gidýär.
+    14.12.2026: aýratyn AI boty (/aibot) bar bolsa — şol bota (soňky 5 habar, ähli habarlar, engelle); ugradyp bolmasa — öňki ýaly esasy bota."""
     u_ = (a.get("devs") or {}).get(dev) or {}
     nk = str(nick or u_.get("nk") or u_.get("nick") or "")[:32] or dev[:6]
+    try: aidm_hist_add(dev, [{"r": "u", "x": m_["x"] if m_["x"].strip() else (f"[stiker: {m_['st']}]" if m_["st"] else ""), "p": 1 if m_["ph"].startswith("data:image") else 0, "ts": int(time.time())} for m_ in msgs])
+    except Exception as e: log.info("aidm hist: %s", e)
+    if dev in set(a.get("aidm_blk") or []): return   # 14.12.2026: engellenen — bildiriş ýok (habarlar taryhda galýar)
+    if (a.get("aibot") or {}).get("tok"):
+        try:
+            if await aibot_forward(a, dev, nk, msgs): return
+        except Exception as e: log.info("aibot fwd: %s", str(e)[:120])
     head = f"💬 <b>AI'ye yazdı</b> · <b>{esc(nk)}</b> <code>{dev[:6]}</code>"
     txt_ = "\n".join(m_["x"] if m_["x"].strip() else (f"[stiker: {m_['st']}]" if m_["st"] else "[fotoğraf]") for m_ in msgs)
     ids = []
@@ -7269,16 +7312,198 @@ async def aidm_reply(c, m, dev):
     """Eýesiniň Telegram jogaby → AI hasabyndan hususy habar."""
     t_ = (m.text or m.caption or "").strip()
     if not t_: await m.reply_text("⚠️ Sadece yazı gönderilebilir."); return
+    await m.reply_text(await aidm_reply_core(dev, t_))
+
+async def aidm_reply_core(dev, t_):
+    """AI hasabyndan hususy habar iberýär. Dönüş: eýesine görkeziljek netije."""
     a = app_cfg(load_db())
-    if not (a.get("fid") and a.get("fs_ok") and a.get("fs_proj")): await m.reply_text("⚠️ Firestore kapalı — gönderilemedi."); return
+    if not (a.get("fid") and a.get("fs_ok") and a.get("fs_proj")): return "⚠️ Firestore kapalı — gönderilemedi."
     try: ok_ = await asyncio.to_thread(aidm_send, a, dev, {"x": t_[:2000]})
     except Exception as e: ok_ = False; log.info("aidm send: %s", e)
-    if not ok_: await m.reply_text("⚠️ Gönderilemedi (kullanıcının anahtarı okunamadı)."); return
+    if not ok_: return "⚠️ Gönderilemedi (kullanıcının anahtarı okunamadı)."
     fcm_bg(dev, {"k": "dm"})
     try: await asyncio.to_thread(app_send, dev, {"k": "dmn"})
     except Exception as e: log.info("aidm dmn: %s", e)
     RUN.setdefault("aidm_act", {})[dev] = time.time()
-    await m.reply_text("✅ AI hesabından gönderildi.")
+    try: aidm_hist_add(dev, [{"r": "a", "x": t_[:2000], "ts": int(time.time())}])
+    except Exception as e: log.info("aidm hist: %s", e)
+    return "✅ AI hesabından gönderildi."
+
+# ---- 14.12.2026 (eýesi: «AI-a ýazylan habarlar bu bota gitsin; soňky 5 habary, ähli habarlar düwmesi, engelle düwmesi»):
+#      aýratyn Telegram boty — tokeni we kabul edýän TG ID diňe bazada (/aibot), depoda ýok. Bot esasy botuň içinde getUpdates bilen işleýär.
+AIDM_H_FILE = os.path.join(os.path.dirname(DB_FILE) or ".", "aidm_hist.json")
+_AIDM_H = {"d": None}; _AIDM_H_LOCK = threading.Lock()
+AIDM_H_MAX, AIDM_H_DEVS = 80, 500
+AB_ST = {}   # aýratyn botda «Jogap ber» basyldy: {tg_id: dev}
+
+def aidm_hist(dev=None):
+    with _AIDM_H_LOCK:
+        if _AIDM_H["d"] is None:
+            try:
+                with open(AIDM_H_FILE, encoding="utf-8") as f: _AIDM_H["d"] = json.load(f)
+                if not isinstance(_AIDM_H["d"], dict): _AIDM_H["d"] = {}
+            except Exception: _AIDM_H["d"] = {}
+        return list(_AIDM_H["d"].get(dev) or []) if dev else _AIDM_H["d"]
+
+def aidm_hist_add(dev, items):
+    """Hususy AI ýazyşygynyň taryhy (r: u — ulanyjy, a — biz; p: surat). Faýlda (bazada däl — uly bolmasyn)."""
+    items = [i_ for i_ in items if i_.get("x") or i_.get("p")]
+    if not items: return
+    aidm_hist()
+    with _AIDM_H_LOCK:
+        d_ = _AIDM_H["d"]; L_ = (d_.pop(dev, None) or []) + items; d_[dev] = L_[-AIDM_H_MAX:]   # soňky ýazyşan iň soňda
+        while len(d_) > AIDM_H_DEVS: d_.pop(next(iter(d_)))
+        try:
+            with open(AIDM_H_FILE + ".tmp", "w", encoding="utf-8") as f: json.dump(d_, f, ensure_ascii=False, separators=(",", ":"))
+            os.replace(AIDM_H_FILE + ".tmp", AIDM_H_FILE)
+        except Exception as e: log.info("aidm hist save: %s", e)
+
+def ab_api(tok, method, params=None, files=None, timeout=40):
+    """Aýratyn AI botunyň Telegram API-si. files: {ady: (faýl ady, baýtlar)}. Ýalňyşlykda RuntimeError (tokensiz)."""
+    url = f"https://api.telegram.org/bot{tok}/{method}"
+    params = {k_: v_ for k_, v_ in (params or {}).items() if v_ is not None}
+    if files:
+        bd = "----ab" + uuid.uuid4().hex; body = b""
+        for k_, v_ in params.items():
+            body += (f"--{bd}\r\nContent-Disposition: form-data; name=\"{k_}\"\r\n\r\n" + (v_ if isinstance(v_, str) else json.dumps(v_, ensure_ascii=False)) + "\r\n").encode()
+        for k_, (fn_, b_) in files.items():
+            body += f"--{bd}\r\nContent-Disposition: form-data; name=\"{k_}\"; filename=\"{fn_}\"\r\nContent-Type: application/octet-stream\r\n\r\n".encode() + b_ + b"\r\n"
+        body += f"--{bd}--\r\n".encode(); ct = "multipart/form-data; boundary=" + bd
+    else: body = json.dumps(params, ensure_ascii=False).encode(); ct = "application/json"
+    req = urllib.request.Request(url, data=body, headers={"Content-Type": ct})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r: j = json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        try: j = json.loads(e.read().decode("utf-8"))
+        except Exception: raise RuntimeError(f"HTTP {e.code}")
+    except Exception as e: raise RuntimeError(type(e).__name__ + ": " + str(getattr(e, "reason", "") or "")[:80])
+    if not j.get("ok"): raise RuntimeError(str(j.get("description") or "?")[:160])
+    return j.get("result")
+
+def aibot_line(i_):
+    t_ = ("📷 " if i_.get("p") else "") + str(i_.get("x") or ("[fotoğraf]" if i_.get("p") else ""))
+    return f"{app_hm(i_.get('ts'))} {t_}"
+
+def aibot_kb(dev, n_all, blk=False):
+    if blk: return {"inline_keyboard": [[{"text": "✅ Engeli kaldır", "callback_data": f"u:{dev}"}]]}
+    return {"inline_keyboard": [[{"text": "✍️ Jogap ber", "callback_data": f"r:{dev}"}, {"text": f"📜 Tüm mesajlar ({n_all})", "callback_data": f"h:{dev}"}],
+                                [{"text": "🚫 Engelle", "callback_data": f"b:{dev}"}]]}
+
+async def aibot_forward(a, dev, nk, msgs):
+    """Aýratyn bota: kullanıcının son 5 mesajı (🆕 — täzeler) + düwmeler; suratlar aýratyn. Dönüş: ugradyldymy."""
+    cfg_ = a.get("aibot") or {}; tok, to_ = cfg_.get("tok"), cfg_.get("uid")
+    if not (tok and to_): return False
+    H_ = aidm_hist(dev); mine = [i_ for i_ in H_ if i_.get("r") == "u"]
+    last5 = mine[-5:]; new_n = len([m_ for m_ in msgs if m_["x"].strip() or m_["ph"].startswith("data:image") or m_["st"]])
+    rows = [("🆕 " if j_ >= len(last5) - new_n else "▫️ ") + esc(aibot_line(i_)[:700]) for j_, i_ in enumerate(last5)]
+    txt_ = (f"💬 <b>AI'ye yazdı</b> · <b>{esc(nk)}</b> <code>{dev[:6]}</code>\n<blockquote>" + "\n".join(rows)[-3500:] + "</blockquote>\n"
+            "<i>✍️ «Jogap ber»e bas ya da bu mesajı yanıtla — cevabın AI hesabından gider.</i>")
+    ids = []
+    r_ = await asyncio.to_thread(ab_api, tok, "sendMessage", {"chat_id": to_, "text": txt_, "parse_mode": "HTML", "reply_markup": aibot_kb(dev, len(H_))})
+    ids.append(r_["message_id"])
+    for m_ in msgs:
+        if m_["ph"].startswith("data:image"):
+            try:
+                r2_ = await asyncio.to_thread(ab_api, tok, "sendPhoto", {"chat_id": str(to_), "caption": f"📷 {nk} → AI"}, {"photo": ("p.jpg", base64.b64decode(m_["ph"].split(",", 1)[1]))}, 60)
+                ids.append(r2_["message_id"])
+            except Exception as e: log.info("aibot ph: %s", str(e)[:120])
+    def f(a_):
+        m2_ = a_.setdefault("aib_tg", {})
+        for i_ in ids: m2_[str(i_)] = dev
+        if len(m2_) > 600:
+            for k_ in list(m2_)[:200]: m2_.pop(k_, None)
+    app_mut(f)
+    return True
+
+async def aibot_handle(cfg_, u):
+    tok, me = cfg_["tok"], int(cfg_["uid"])
+    send = lambda t_, **kw: asyncio.to_thread(ab_api, tok, "sendMessage", dict({"chat_id": me, "text": t_, "parse_mode": "HTML"}, **kw))
+    cq = u.get("callback_query")
+    if cq:
+        if int((cq.get("from") or {}).get("id") or 0) != me:
+            await asyncio.to_thread(ab_api, tok, "answerCallbackQuery", {"callback_query_id": cq["id"], "text": "⛔"}); return
+        d_ = str(cq.get("data") or ""); act, _, dev = d_.partition(":")
+        if not DEV_RE.match(dev): return
+        note = None
+        if act == "r":
+            AB_ST[me] = dev
+            await send(f"✍️ <code>{dev[:6]}</code> için cevabını yaz — <b>AI hesabından</b> gidecek. (Sadece yazı)")
+        elif act == "h":
+            H_ = aidm_hist(dev)
+            if not H_: note = "Kayıt yok"
+            else:
+                L_ = [("👤 " if i_.get("r") == "u" else "🤖 ") + esc(aibot_line(i_)[:1500]) for i_ in H_]
+                ch_, cur = [], ""
+                for l_ in L_:
+                    if len(cur) + len(l_) > 3600: ch_.append(cur); cur = ""
+                    cur += l_ + "\n"
+                if cur: ch_.append(cur)
+                for j_, c_ in enumerate(ch_):
+                    await send(f"📜 <code>{dev[:6]}</code> — tüm mesajlar ({len(H_)})" + (f" · {j_ + 1}/{len(ch_)}" if len(ch_) > 1 else "") + "\n" + c_,
+                               **({"reply_markup": aibot_kb(dev, len(H_))} if j_ == len(ch_) - 1 else {}))
+        elif act in ("b", "u"):
+            on_ = act == "b"
+            app_mut(lambda x: x.__setitem__("aidm_blk", sorted((set(x.get("aidm_blk") or []) | {dev}) if on_ else (set(x.get("aidm_blk") or []) - {dev}))))
+            note = "🚫 Engellendi — bu kişiden bildirim gelmez" if on_ else "✅ Engel kaldırıldı"
+            try: await asyncio.to_thread(ab_api, tok, "editMessageReplyMarkup", {"chat_id": me, "message_id": (cq.get("message") or {}).get("message_id"),
+                                                                                  "reply_markup": aibot_kb(dev, len(aidm_hist(dev)), on_)})
+            except Exception as e: log.info("aibot kb: %s", str(e)[:100])
+        await asyncio.to_thread(ab_api, tok, "answerCallbackQuery", dict({"callback_query_id": cq["id"]}, **({"text": note, "show_alert": True} if note else {})))
+        return
+    m_ = u.get("message") or {}
+    if int((m_.get("from") or {}).get("id") or 0) != me or (m_.get("chat") or {}).get("type") != "private": return
+    t_ = str(m_.get("text") or m_.get("caption") or "").strip()
+    if t_.startswith("/start") or t_.startswith("/help"):
+        await send("🤖 Burada AI'ye (Mergen) yazılan özel mesajlar görünür.\n• «✍️ Jogap ber» ya da bildirimi yanıtla — cevap AI hesabından gider\n• «📜 Tüm mesajlar» — o kişiyle bütün yazışma\n• «🚫 Engelle» — o kişiden bildirim gelmez")
+        return
+    rp_ = str(((m_.get("reply_to_message") or {}).get("message_id")) or "")
+    dev = (app_cfg(load_db()).get("aib_tg") or {}).get(rp_) if rp_ else None
+    dev = dev or AB_ST.get(me)
+    if not dev: await send("❓ Kime? Bildirimdeki «✍️ Jogap ber»e bas ya da bildirimi yanıtla."); return
+    if not t_: await send("⚠️ Sadece yazı gönderilebilir."); return
+    AB_ST.pop(me, None)
+    await send(await aidm_reply_core(dev, t_))
+
+async def aibot_loop(app):
+    """Aýratyn AI botunyň täzelikleri (getUpdates). Token /aibot bilen bazada; ýok bolsa garaşýar."""
+    off, prev = None, None
+    while True:
+        cfg_ = app_cfg(load_db()).get("aibot") or {}; tok = cfg_.get("tok")
+        if not (tok and cfg_.get("uid")): await asyncio.sleep(20); continue
+        if tok != prev:
+            off, prev = None, tok
+            try: await asyncio.to_thread(ab_api, tok, "deleteWebhook", {})
+            except Exception as e: log.info("aibot wh: %s", str(e)[:100])
+        try: ups = await asyncio.to_thread(ab_api, tok, "getUpdates", {"timeout": 25, "offset": off, "allowed_updates": ["message", "callback_query"]}, None, 40)
+        except Exception as e:
+            RUN["aibot_err"] = str(e)[:160]; log.info("aibot poll: %s", str(e)[:120]); await asyncio.sleep(15); continue
+        RUN.pop("aibot_err", None)
+        for u in ups or []:
+            off = int(u.get("update_id") or 0) + 1
+            try: await aibot_handle(cfg_, u)
+            except Exception as e: log.info("aibot handle: %s", str(e)[:160])
+
+async def cmd_aibot(u, c):
+    """/aibot <token> <TG ID> — AI'ye yazılan mesajlar ayrı bota; /aibot kapat; /aibot — durum."""
+    if not is_fo(u.effective_user.id): return
+    a_ = c.args or []; cur = app_cfg(load_db()).get("aibot") or {}
+    if not a_:
+        await u.message.reply_text(("🟢 Ayrı AI botu: @" + esc(cur.get("un") or "?") + f" → <code>{cur.get('uid')}</code>" + (f"\n⚠️ {esc(RUN['aibot_err'])}" if RUN.get("aibot_err") else ""))
+                                   if cur.get("tok") else "⚪️ Ayrı AI botu yok — mesajlar bu bota gelir.\n<code>/aibot TOKEN TG_ID</code>", parse_mode="HTML"); return
+    if a_[0].lower() in ("kapat", "off", "sil"):
+        app_mut(lambda x: x.pop("aibot", None)); await u.message.reply_text("⚪️ Ayrı AI botu kapatıldı — mesajlar yine bu bota gelir."); return
+    tok = a_[0].strip(); uid_ = a_[1].strip() if len(a_) > 1 else ""
+    try: await u.message.delete()   # token sohbette kalmasın
+    except Exception: pass
+    if not re.fullmatch(r"\d{5,12}:[\w-]{30,60}", tok) or not re.fullmatch(r"\d{4,15}", uid_):
+        await c.bot.send_message(u.effective_chat.id, "❗ Biçim: <code>/aibot TOKEN TG_ID</code>", parse_mode="HTML"); return
+    try: me_ = await asyncio.to_thread(ab_api, tok, "getMe", {})
+    except Exception as e: await c.bot.send_message(u.effective_chat.id, f"❌ Token çalışmıyor: {esc(str(e))}", parse_mode="HTML"); return
+    app_mut(lambda x: x.__setitem__("aibot", {"tok": tok, "uid": int(uid_), "un": str(me_.get("username") or "")}))
+    try: await asyncio.to_thread(ab_api, tok, "sendMessage", {"chat_id": int(uid_), "text": "✅ Bağlandı — AI'ye yazılan mesajlar buraya gelecek."}); ok_ = True
+    except Exception: ok_ = False
+    await c.bot.send_message(u.effective_chat.id, f"🟢 Kaydedildi: @{esc(me_.get('username') or '?')} → <code>{uid_}</code>\n"
+                             + ("✅ Deneme mesajı gitti." if ok_ else f"⚠️ Deneme mesajı gitmedi — o hesapla @{esc(me_.get('username') or '?')} botunu açıp <b>Başlat</b>'a bassın."), parse_mode="HTML")
 
 async def app_aidm_loop(app):
     """dmp (telefon «AI-a ýazdym» diýdi) — derrew; r/<AI> (täze ýazanlar) — minutda bir; soňky 30 minutda ýazyşanlar — 15 sn-da bir."""
@@ -9543,7 +9768,8 @@ async def post_init(app):
     app.bot_data["apprel"] = asyncio.create_task(app_relay_loop(app))
     app.bot_data["appgc"] = asyncio.create_task(gc_loop(app))   # 13.12.2026: Global chat Google-da
     app.bot_data["appgai"] = asyncio.create_task(app_gai_loop(app))   # 1.47.46: Global chat AI (VPS-den)
-    app.bot_data["appaidm"] = asyncio.create_task(app_aidm_loop(app))   # 7.12.2026: AI hasabyna hususy habar → eýesine
+    app.bot_data["appaidm"] = asyncio.create_task(app_aidm_loop(app))
+    app.bot_data["aibot"] = asyncio.create_task(aibot_loop(app))   # 14.12.2026: AI hususy habarlary aýratyn bota   # 7.12.2026: AI hasabyna hususy habar → eýesine
     try: ADMINS.update(int(k) for k in load_db().get("temp_admins", {}))   # acil yetkililer yeniden başlatmada kalır
     except Exception: pass
     if ADMINS: asyncio.create_task(pad_old_photos(app))
@@ -11025,6 +11251,7 @@ CMD_HELP = {
     "tazelenme": "Zorunlu güncelleme aç / durdur · <code>/tazelenme site</code> / <code>program</code> — yeni sürüm nereden insin",
     "sayt": "İndirme sitesi (sabit da.gd/tmvpn2 — bildirimde hep bu link)",
     "vpsip": "Yeni sürümün indirildiği VPS IP'si",
+    "aibot": "AI'ye yazılan özel mesajlar ayrı bota: <code>/aibot TOKEN TG_ID</code> · <code>/aibot kapat</code> · <code>/aibot</code> durum",
     "indirtest": "Yayınlanmamış son APK'ya VPN'siz test linki (= <code>/indir test</code>; site / uygulamalar değişmez)",
     "indir": "VPN'siz APK indirme linki (GitLab — TM'de açık) — site düğmesi için; <code>/indir test</code> — yayınlanmamış son APK sadece sana (VPN'siz); <code>/indir gizle</code> — GitLab linkinden sahibin adını kaldır; ilk kurulum: <code>/indir gitlab &lt;token&gt; &lt;proje linki&gt;</code>",
     "kopri": "VPN'siz köprüler (srv.us…) — /kopri ekle|sil URL; biri bloklanırsa telefon diğerine geçer",
@@ -18582,7 +18809,8 @@ def main():
     app.add_handler(CommandHandler("sayt", cmd_sayt))   # 1.47.27
     app.add_handler(CommandHandler("vpsip", cmd_vpsip))   # 1.47.28
     app.add_handler(CommandHandler("kopri", cmd_kopri))   # 13.12.2026: VPN-siz köpri
-    app.add_handler(CommandHandler("indirtest", cmd_indirtest))   # 14.12.2026: menüde /start-yň ýanynda
+    app.add_handler(CommandHandler("indirtest", cmd_indirtest))
+    app.add_handler(CommandHandler("aibot", cmd_aibot))   # 14.12.2026   # 14.12.2026: menüde /start-yň ýanynda
     app.add_handler(CommandHandler("indir", cmd_indir))   # 13.12.2026: VPN-siz APK linki (Drive)
     app.add_handler(CommandHandler("gchat", cmd_gchat))   # 1.47.38: Global chat faýl bolup
     app.add_handler(CommandHandler("pubgfree", cmd_pubgfree))

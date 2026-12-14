@@ -20,6 +20,19 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**141.** (14.12.2026) Üç iş (kullanıcının ekran görüntüleri):
+1. **AI'ye yazılan özel mesajlar ayrı bota** (`/aibot TOKEN TG_ID`; token + ID sadece bazada — depoya/günlüğe yazılmaz; komut mesajı bot tarafından silinir).
+   Bildirimde kişinin son 5 mesajı (🆕 = yeni), düğmeler: «✍️ Jogap ber», «📜 Tüm mesajlar (N)», «🚫 Engelle» (engellenen kişiden bildirim gelmez,
+   mesajlar yine geçmişe yazılır; «✅ Engeli kaldır»). Bildirimi yanıtlamak da AI hesabından cevap gönderir. Geçmiş `aidm_hist.json` (bazada değil; kişi başı 80, 500 kişi).
+   Ayrı bot `aibot_loop` ile getUpdates (yalnız kayıtlı TG ID'yi dinler); ayrı bota gönderilemezse eski yol (ana bot). `/aibot kapat`, `/aibot` durum.
+2. **Mergen «Surat gelmedi, täzeden ugrat»** (WildFalcon_16 2–3 kez Play Protect ekran görüntüsü attı): suratly istekte model hata vermeden suraty görmüyordu.
+   Artık cevap suratly mesaja «surat gelmedi / görünmeýär / ýok / фото не…» derse (`GAI_NOIMG`) o model 6 saat suratlarda atlanır, surat başka modele gider
+   (görenler öne dizilir); hiçbiri görmezse surat cevapsız kalır, metinler cevaplanır. Test: kör m1 → m2 görüyor; ikinci turda doğrudan m2.
+3. **Ali_06: Premium'u var (chatte PREMIUM), ama Premium sunucuları kilitli, «1 sagat»**: telefonda kayıtlı anahtar Premium anahtarı değil (rozet bottaki
+   anahtardan geliyor). Telefon ölçüm raporunda (`mt`, 1.47.78+) `pr=false` derken bot o telefona bağlı çalışan Premium anahtarı görürse anahtarı
+   yeniden gönderir (`app_prem_resync`; 6 saatte en çok 1; deneme anahtarı ve yetkililer hariç). Neden kayboldu — kesin bilinmiyor (VARSAYIM: güncelleme/anahtar mesajı).
+Not: WildFalcon'un ekranındaki «Вредоносное приложение заблокировано» Play Protect uyarısı — AI kuralında cevabı zaten var (Подробнее → yine de yükle).
+
 **140.** (14.12.2026) Mergen selama «wersiýany täzele» diýýärdi (kullanıcı: «insanlar selam bile dese yeni sürüm diyor»). Sebep: 1.48.9 `/taze`den soň
 1.48.9-dan köne her telefon `_old` bellikli — Global chat AI prompty her habaryna «📱 KÖNE WERSIÝA» goşýardy, model ony salama-da ulanýardy.
 Düzeltme: `gai_is_bad(t)` (GAI_BAD_Q + GAI_R_SLOW) — bellik diňe şikaýat habarynda (işlänok / açylanok / haýal / не работает). API-siz ýol eýýäm diňe GAI_BAD_Q-da aýdýardy.
