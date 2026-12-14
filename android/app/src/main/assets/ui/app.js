@@ -44,7 +44,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
   let SV = [];          // serwerler (tasarym görnüşinde)
   let G = [];           // Global chat habarlary
   let gDel = {};
-  let lastSt = 'off', lastOn = 0, lastRx = 0, sessKB = 0;
+  let lastSt = 'off', lastOn = 0, lastRx = 0, sessKB = 0, lastTipOn = 0;
   let PH = LS.get('ph', {});   // başgalaryň profil suratlary: telefon → {d, at}
   const phAsked = {};
   let A = LS.get('admA', null);   // admin paneli: botdan gelen ýagdaý (biletler, ulanyjylar, açarlar…); 1.47.56: soňky ýagdaý saklanýar — panel derrew açylýar, täzesi gelende çalşylýar
@@ -1704,7 +1704,8 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
           UH[hk] = (UH[hk] || 0) + d; up.usageH = UH;
         }
         if (lastSt !== 'on') lastOn = n.onAt || now;
-        if (lastSt === 'wait') { up.tipAt = now; setTimeout(() => { try { C.setState({ tipTick: Date.now() }); } catch (e2) {} }, 3100); }   // 14.12.2026: birikdi — maslahat kartasy (3 sn soň özi gizlenýär)
+        if (n.onAt && n.onAt !== lastTipOn && now - n.onAt < 10000) { up.tipAt = now; setTimeout(() => { try { C.setState({ tipTick: Date.now() }); } catch (e2) {} }, 3100); }   // 14.12.2026: birikdi — maslahat kartasy (3 sn soň özi gizlenýär); 14.12 agşam (eýesi: «ilkinji gezek geldi, soň gelmedi»): «wait» 1 sn-dan gysga bolsa poll görmeýärdi — indi her täze birikme (onAt)
+        if (n.onAt) lastTipOn = n.onAt;
       } else up.hist = [];
       if (lastSt === 'on' && st !== 'on' && lastOn) {
         const sv = SV[s.si] || {}, rec = { at: lastOn, f: sv.f || '🌐', n: (sv.n || {})[s.lang] || '', dur: Math.round((now - lastOn) / 1000), kb: Math.round(sessKB) };

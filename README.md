@@ -20,6 +20,11 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**145.** (14.12.2026) Kullanıcı: «bağlanınca çıkan "hiç zat açylmasa…" bildirimi bir kez geldi, sonra hiç gelmedi».
+  - Neden (koddan): kart sadece önceki durum `wait` iken açılıyordu (`app.js` poll, 1 sn'de bir). Free artık direkt bağlandığı için (`State.freeFirst`)
+    `wait` 1 sn'den kısa sürüyor, poll onu görmüyor → kart çıkmıyor.
+  - Düzeltme: her yeni bağlantıda (`State.onAt` değişti ve 10 sn içinde) kart 3 sn görünür. Program sonradan açılırsa (eski bağlantı) çıkmaz. Otomatik
+    yeniden bağlanmada da çıkar. Sadece `app.js` (APK gerekir; derlenmedi — sonraki APK'ya girer).
 **144.** (14.12.2026) Kullanıcı: «API'siz bot küfür edince mesajını silmiyor, sadece susturdu; çok yavaş; çoğu mesaja cevap vermiyor; eski kayıtları okuyor mu?»
   - Teşhis (koddan): ekrandaki küfür mesajı süzgeçten geçmiş (yazılış farkı — ör. «sikiyin» `gm_hard`'da yoktu; test: `Ejen sikiyin` → None). Mergen onu
     normal mesaj sanıp (eski sürüm + «işlänok») cevap verdi; «6 sagat» susturması aynı kişinin ikinci mesajından (seviye 2 küfür, anne yok) — o mesaj zaten
