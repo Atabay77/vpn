@@ -6716,6 +6716,12 @@ GAI_R_KIM = re.compile(r"\b(?:kim|kimler|adam|adamlar|hic\s*kim\w*|kimse|biri|on
 GAI_R_AIQ = re.compile(r"\b(?:ai|ii|bot|robot)\s*(?:m[yi]|m[yi]s[yi][nň]|dalmi|dalmy)\b|\bsen\s+(?:ai|bot|robot|adam\w*)\b|\badam\s*m[yi]s[yi]n|\bты\s+бот")
 GAI_R_NA = re.compile(r"n\s*/\s*a|hemmes[iy]|hic\s*bir[iy]|hicbir[iy]|ahl?ys[iy]")
 GAI_R_SLOW = re.compile(r"\bha[yi]a?l|yuwas|gowsak|\blag\b|haya\b|медлен|тормоз|лаг")
+
+def gai_is_bad(t):
+    """14.12.2026 (eýesi: «salam diýse hem täze wersiýa diýýär»): habar VPN şikaýatymy (işlänok / açylanok / haýal…).
+    Köne wersiýa maslahaty diňe şonda — salam, adaty gürrüň üçin däl."""
+    s_ = gai_norm(str(t or "")).translate(GAI_TRL)
+    return bool(GAI_BAD_Q.search(s_) or GAI_R_SLOW.search(s_))
 GAI_R_PUBG = re.compile(r"pubg|pabg|пабг|пубг")
 GAI_R_DL = re.compile(r"taze\s*wers|taze\s*vers|wersi[yý]a|versi[yý]a|\bapk\b|yukle|ykle|skac|скач|обнов|tazelen")
 GAI_R_LOC = re.compile(r"\bnireli|\bnirel[iy]|\bnir(?:e)?den\s*(?:sen|sn)\b|\bnirede\s*ya[sş]|\bnirde\s*ya[sş]|haysy\s*(?:sahar|welayat|etrap)|откуда\s*ты")
@@ -7036,7 +7042,7 @@ def app_gai_answer(a, picks, ctx):
         return (f"[{o.get('id')}] {str(o.get('n') or '?')[:32]}: " + ("📷 [surat — aşakda] " if o.get("pi") else "") + f"{str(o.get('t') or '')[:400]}"
                 + (f"  (→ {str(rp.get('n') or '?')[:20]}: «{str(rp.get('t') or '')[:60]}» habaryna jogap)" if rp.get("i") else "")
                 + ("  🇷🇺 ORSÇA ÝAZDY — jogaby HÖKMAN orsça ýaz" if gai_is_ru(o.get("t")) else "")
-                + ("  📱 KÖNE WERSIÝA ulanýar — VPN işlemeýär / haýal / açylanok diýse ILKI programmany täzelemegi aýt: da.gd/tmvpn2 (wersiýa belgisini ýazma)" if o.get("_old") else "")
+                + ("  📱 KÖNE WERSIÝA ulanýar we VPN şikaýaty ýazdy — ILKI programmany täzelemegi aýt: da.gd/tmvpn2 (wersiýa belgisini ýazma)" if o.get("_old") and gai_is_bad(o.get("t")) else "")
                 + (f"  🔁 ŞOL MESELÄNI {int(o.get('_rep') or 0) + 1}-NJI GEZEK ÝAZÝAR — umumy maslahaty gaýtalama, SURATYNY SORA" if int(o.get("_rep") or 0) >= 1 and not o.get("pi") else "")
                 + (f"  👑 EÝESI ŞU HABARA JOGAP BERMEGI BUÝURDY ({str(o.get('_fo_ans'))[:120]}) — şu adama HÖKMAN jogap ber" if o.get("_fo_ans") else "")
                 + ("  👑 EÝESI SENI SUSDURDY — diňe gysga razylyk ber (mysal: Bolýa 🤐), 1 sagat diňe eýesine jogap berýärsiň" if o.get("_fo") == "quiet" else "")

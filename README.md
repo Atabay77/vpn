@@ -20,6 +20,11 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**140.** (14.12.2026) Mergen selama «wersiýany täzele» diýýärdi (kullanıcı: «insanlar selam bile dese yeni sürüm diyor»). Sebep: 1.48.9 `/taze`den soň
+1.48.9-dan köne her telefon `_old` bellikli — Global chat AI prompty her habaryna «📱 KÖNE WERSIÝA» goşýardy, model ony salama-da ulanýardy.
+Düzeltme: `gai_is_bad(t)` (GAI_BAD_Q + GAI_R_SLOW) — bellik diňe şikaýat habarynda (işlänok / açylanok / haýal / не работает). API-siz ýol eýýäm diňe GAI_BAD_Q-da aýdýardy.
+Test: «Salam hemma», «Salam», «nahili», «Kim bar» → ýok; «vpn islanok», «haýal», «hic biri acylanok», «не работает» → bar.
+
 **139. `/synag dur` cevap vermiyordu (14.12.2026).**
 - Ekran görüntüsü: iki kez `/synag dur`, cevap yok. Neden (koddan, VARSAYIM — botun logunu görmedim): ayar kaydedildikten SONRA cevaptan önce
   `app_sync(True)` bekleniyordu; tam yayın `APP_LOCK`'u bekler (başka yayın sürerken dakikalarca).
