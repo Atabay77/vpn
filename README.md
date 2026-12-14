@@ -20,6 +20,14 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**142.** (14.12.2026) Mergen 1.47.92'ye ısrarla «Final wersiýa» diyordu, yeni sürümü yazanlara da. Kullanıcı: «1.47.92'den sonra elle yüklemek gerekmez,
+yeni sürüm kendisi gelir, bekle ve yükle düğmesine bas — bunu desin; yeni sürümle ilgili bütün bilgileri ver». Değişiklik (`APP_AI_RULES`):
+«Final / TÄZELENME GIZLIN» maddesi kaldırıldı → «1.47.92 son sürüm DEĞİL; ondan sonra yeni sürüm programa kendisi gelir (Sazlamalar: «Ýüklenýär… %», sonra
+«Täzele» → «Gurna»); «1.47.92 Final» deme». `app_ai_rules_base`: «📦 IŇ TÄZE WERSIÝA: <upd_link.ver>» satırı (şimdi 1.48.9) — en yeni sürüm sorulunca onu söyler;
+yeni özellikler FAKTLAR'daki maddelerden (🔑 açarlarym, bildirim paneli düğmesi, Premium sadece satıcıdan…). API'siz öğrenilmiş cevaplardan «final» geçenler
+kullanılmaz (`glrn_ok`). Uygulamadaki metin de aynı yolu anlatıyor («arka fonda özi ýükleýär (Sazlamalarda görünýär) … «Täzele» … «Gurna»»).
+Ali_06: sahibi Premium'u profilinden kaldırıp yeniden verdi — yeni anahtar mesajı telefona gider; gitmezse günlük 141'deki otomatik yeniden gönderme yakalar.
+
 **141.** (14.12.2026) Üç iş (kullanıcının ekran görüntüleri):
 1. **AI'ye yazılan özel mesajlar ayrı bota** (`/aibot TOKEN TG_ID`; token + ID sadece bazada — depoya/günlüğe yazılmaz; komut mesajı bot tarafından silinir).
    Bildirimde kişinin son 5 mesajı (🆕 = yeni), düğmeler: «✍️ Jogap ber», «📜 Tüm mesajlar (N)», «🚫 Engelle» (engellenen kişiden bildirim gelmez,
