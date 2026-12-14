@@ -136,6 +136,15 @@ r = ans("Mergen gowmy", True); check("Mergen gowmy — ýagdaý", r in S.GAI_R_A
 r = ans("haysy komanda gowy", True, ME); check("haýsy topar gowy — futbol", r in fill("team"), r)
 r = S.gai_rule({"t": "Gowy işleýâmi diyyan", "i": "x", "id": "1", "rp": {"i": "ai", "t": "Bas sahypada Premium bas, satyja yaz"}}, True, "Mergen", 0, CTX, True)
 check("«Gowy işleýâmi diyyan» (Premium gürrüňinde) → işleýär", r in S.GAI_R_ANS["v_ok"][0] + S.GAI_R_ANS["v_prem"][0], r)
+# 14.12.2026 skrinşot: «Nahili täzelikler girizildi» → «Hudaya şükür» (hal-hatyr sanaldy); «7 gün girdim bermedi 2 günlük açary»
+r = ans("Nahili täzelikker girizildi", True, ME); check("täzelikler → üýtgeşik jogaby", r in S.GAI_R_ANS["upd"][0], r)
+r = ans("Vpn nahili uýtgedi", True, ME); check("VPN nähili üýtgedi → täzelik", r in S.GAI_R_ANS["upd"][0], r)
+r = ans("Taze wersida nahili tazelikker girizildi", "q"); check("chatdaky täzelik soragy", r in S.GAI_R_ANS["upd"][0], r)
+r = ans("7 gün girdim bermedi 2 günlük acary", "q"); check("sowgat açary → nireden görmeli", r in S.GAI_R_ANS["gift"][0], r)
+r = ans("Taze wersiya nireden yuklemeli", "q"); check("ýükleme soragy — salgy", "da.gd/tmvpn2" in str(r), r)
+r = ans("Name tazelik", "q"); check("näme täzelik (hal) — täzelik jogaby däl", r not in S.GAI_R_ANS["upd"][0], r)
+r = ans("sowgat berdim oňa", "wait"); check("sowgat sözi adaty habarda — dymýar", r is None, r)
+check("APP_AI_RULES: açar nireden", "Häzirki açar: N gün galdy" in S.APP_AI_RULES)
 # köne düzgünler
 r = ans("vpn işlänok", "q"); check("şikaýat", r in S.GAI_BAD_ANS, r)
 r = ans("kim bar", "wait"); check("kim bar", r in ("Men bar", "Ba dos", "Men bar nm boldy"), r)

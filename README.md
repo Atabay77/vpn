@@ -20,6 +20,18 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**125. Mergen: «nähili täzelikler / VPN nähili üýtgedi» + «7 gün doldy, açar nirede» (14.12 öğlen, sadece bot)**
+- Skrinşotlar: «Nahili täzelikker girizildi» → «Hudaya sukur, ozun nahili», «Vpn nahili uýtgedi» → «Sukur, sen nahili» (hal-hatır sanılıyordu);
+  «7 gün girdim bermedi 2 günlük açary» + sowgat sayfası resmi (sayfada «7 gün doldy — 2 günlük açar berildi»). Kullanıcı: «ai: uýtgeşik zat ýok,
+  VPN-ler gowy işläp başlady, Free-däki kodlar göni çatylýa gibi yazsın; 7 gün bitince açarı nereden alacağını öğret — bizim ai'de de xAI'de de».
+- Koddan: 7. günde bot 2 günlük açarı KENDİ ekler (`k: key`, why=gift) — ya yeni açar ya mevcut açarın +2 günü; görmek: Menýu → «Açar ýaz»
+  sayfasının altı «Häzirki açar: N gün galdy» (`keyCur`). Kullanıcının bir şey yazması gerekmez.
+- `subbot.py`: API-siz niyetler `upd` (täzelik / üýtgedi + VPN/wersiýa/kod bağlamı + soru) ve `gift` (sowgat / 7 gün / 2 günlük açar + bermedi /
+  nirede / nädip…) — Mergen'e yazılınca ve chatteki sorularda; «Name tazelik» (hal) ve «taze wersiýa nireden» (yükleme linki) eskisi gibi.
+  `APP_AI_RULES` (xAI Mergen + «Admine ýaz» AI): açarın kendisi eklendiği ve nerede göründüğü; «nähili täzelikler» cevabı (sürüm numarası yok,
+  güncellemelerin nasıl geldiğinden söz yok — TÄZELENME GIZLIN kuralı korunur).
+- Test: `tools/test_mergen_rules.py` 110/0; sohbet ölçümü %1.5; fiji örneğinde (60 bin, tag True ve "q") yeni niyetler 0 kez tetiklendi.
+
 **124. Mergen emojileri seyrek — 4 yazılı cevabın sadece birinde (14.12 akşam, sadece bot)**
 - Kullanıcı: «Çoğu yerde lazım değil o emojiler, bazen kullan».
 - `subbot.py`: `gai_emo_thin` — Mergen'in yazılı cevabından (API'li ve API'siz, chat sessizken yazdıkları, susturma mesajları) emojiler silinir,

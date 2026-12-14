@@ -5207,7 +5207,8 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - 1.47.79: Serwerler sahypasynda käbir setirleriň kutusy görünmeýärdi — düzedildi; Premium serwerleriň ms ölçegi birbada köp ölçeg sebäpli dykylýardy — çäklendirildi. Premium ms-i ýa-da kutular nädogry görünse — täze wersiýany da.gd/tmvpn2-den guruň.
 - 1.47.78: «Awtomatik» Free-de ulanyjylaryň iň köp hakykatdan ulanýan (internet geçýän) mugt kodlaryna birikýär — birnäçesi saklanýar we tötänleýin biri saýlanýar (hemmeler bir koda dykylmasyn); ol kodlar işlemese öňki ýaly iň çalt kod saýlanýar. Hususy hatda «Yza» düwmesi profil bilen hatyň arasynda aýlanyp galýardy — düzedildi. Premium ms-i gijä galýan bolsa — täze wersiýany da.gd/tmvpn2-den guruň.
 - 1.47.77: Serwerler sahypasynda ms ölçegi düzedildi — Free we Premium aýry-aýry we bir wagtda ölçülýär, her serwer 3 gezege çenli synalýar (Türkmen internetinde ilkinji synanyşyk köplenç boşa gidýär). Öňki wersiýalarda Premium-da «n/a» ýa-da ms gijä galýardy — täze wersiýany da.gd/tmvpn2-den guruň.
-- «Günlük sowgat»: 7 gün yzygiderli — 2 gün wagt çäksiz. Telefonda öňden möhletli açar bar bolsa täze açar berilmeýär — şol açaryň möhleti +2 gün uzalýar (Sazlamalar → açaryň galan güni). «7 gün doldy, açar gelmedi» diýse: interneti barlap programmany açyk saklasyn; iki sowgadyň arasy iň az 6 gün; ýene gelmese — şu ýerde adminlere ID-sini ýazsyn (eýesi /sowgatlar bilen barlaýar).
+- «Günlük sowgat»: 7 gün yzygiderli — 2 gün wagt çäksiz. 2 günlük açar ÖZI goşulýar — hiç zat ýazmak gerek däl; nireden görmeli: Menýu → «Açar ýaz» sahypasynyň aşagynda «Häzirki açar: N gün galdy». Telefonda öňden möhletli açar bar bolsa täze açar berilmeýär — şol açaryň möhleti +2 gün uzalýar (şol ýerde görünýär). «7 gün doldy, açar gelmedi» diýse: interneti barlap programmany açyk saklasyn; iki sowgadyň arasy iň az 6 gün; ýene gelmese — şu ýerde adminlere ID-sini ýazsyn (eýesi /sowgatlar bilen barlaýar).
+- «Nähili täzelikler bar / VPN nähili üýtgedi» diýip soralsa (14.12.2026, eýesiniň islegi) — gysga we ýönekeý: uly üýtgeşik ýok; VPN-ler gowy işläp başlady; Free-däki kodlar hem indi Premium ýaly göni birikýär (garaşman); işlemeýän (n/a) kodlar sanawda görünmeýär. Wersiýa belgisini ýazma, täzelenmeleriň nädip gelýändigi barada gürrüň açma.
 - Täze wersiýa: köne wersiýada programma özi soraýar — «Hawa» basyň: programmanyň içinde ýüklenýär ýa-da ýükleme sahypasy (da.gd/tmvpn2) brauzerde açylýar — şol ýerden ýükläň (VPN gerek däl). Köne programmany pozmaň — üstünden gurnalýar, maglumatlar galýar.
 - Programmany ýükläp almak (täze ulanyjy, dost, pozulan programma, täze wersiýa): brauzerde da.gd/tmvpn2 (VPN-siz açylýar). Ätiýaçlyk: tkmvpnn@gmail.com salgysyna «vpn» diýip hat ýazyň — ýükläp almak linki geler.
 - turkmenvpn.ru saýty INDI ÝOK (Türkmenistanda açylmaýar) — ony HIÇ HAÇAN ýazma, diňe da.gd/tmvpn2. Aşakdaky bellikler bilen gapma-garşy bolsa — şu dogry.
@@ -6690,6 +6691,10 @@ GAI_R_HOBBY = re.compile(r"\bbos\s+wagt\w*\s+(?:name|nm)|\bhobbi\w*|\bhobby\w*|\
 GAI_R_ABOUT = re.compile(r"\bozun\s+(?:barada|hakda|hakynda)\s+(?:ayt|gurru|yaz|gep)\w*|\bozuni?\s+tanysdyr\w*|^\W*tanysal[yi]\w*\W*$|^\W*tanys\s+bolal[yi]\w*\W*$|расскажи\s+о\s+себе")
 GAI_R_VOK = re.compile(r"\bisle\w*m[iy]\b|\bisle\w*\s+m[iy]\b|\bgow[uy]?m[yi]\b|\bgowy\s+isle\w*|\btiz\w*m[iy]\b|\btiz\s+isle\w*|\bnahili\s+isle\w*|\bisle\w*\s+nahili|\bhaysy\w*\s+(?:\w+\s+)?gowy|\bgowusy\w*|\bhaysy\s+(?:serwer|server|kod)\w*|как\s+работает|хорошо\s+работает|какой\s+сервер")   # VPN gowy işleýärmi / haýsysy gowy
 GAI_R_VCTX = re.compile(r"\bwpn|serwer|server|premi|\bms\b|\bping|\bkod\w*|internet|awtomatik|сервер|впн|премиум|пинг")
+GAI_R_UPD = re.compile(r"\btazelik\w*|\buytge\w*|\btazelen\w*|изменени|нового")   # 14.12.2026: «Taze wersida nahili tazelikler girizildi», «Vpn nahili uytgedi»
+GAI_R_UPD_CTX = re.compile(r"girizil\w*|wersi\w*|\bwpn|programa\w*|prilojen\w*|\bkod\w*|serwer\w*|server\w*|впн|верси|приложени")
+GAI_R_GIFT = re.compile(r"\bsowgat\w*|\b7\s*gun\w*|\b2\s*gun\w*\s+acar\w*|\bgunluk\s+acar\w*|подар")
+GAI_R_GIFT_Q = re.compile(r"\bber(?:me|mi|en|y)\w*|\bgel(?:me|mi|en)\w*|\bnir\w*|\bnadip|\bnahili|\balma\w*|\byok\b|\bnace|\bhacan|\bacar\w*|\?|не\s+дал|где|как")
 GAI_R_WHERE = re.compile(r"\b(?:nirde|nirede)\s*(?:sen|sn|sin|sun)\b|\b(?:nirde|nirede)\s*$|где\s+ты")
 GAI_R_NAME = re.compile(r"\b(?:adyn|adin|adyny)\s*(?:name|nm|kim)\b|\bsen\s+kim\b|\bkim\s*sen\b|\bkimsin\b|как\s+тебя\s+зовут|ты\s+кто|кто\s+ты")
 GAI_R_MARRY = re.compile(r"\b(?:oylen\w*|durmus\s*gur\w*|ayalyn\s*bar\w*|gyzyn\s*bar\w*|gyz\s*dost\w*|askyn\s*bar\w*)\b|женат|девушк\w*\s+есть")
@@ -6764,6 +6769,14 @@ GAI_R_ANS = {   # niýet → (türkmençe jogaplar, orsça jogaplar)
     "v_prem": (["Hawa, Premium gowy isleya 👍", "Premium tiz, mende gowy isleya", "Hawa, men Premium ulanyan, gowy"], ["Да, Премиум работает хорошо 👍"]),
     "v_ms": (["Mende ms gowy 👍", "Hawa, ms pes, gowy isleya", "Gowy, Awtomatik sayla ozi iň gowusyny tapya"], ["Пинг хороший 👍"]),
     "v_best": (["Awtomatik sayla, ozi iň gowusyny tapya", "Awtomatik bas, iň gowusyna ozi birikya"], ["Выбери Авто, он сам найдёт лучший"]),
+    "gift": (["Acar ozi gosulya, yazmak gerek dal. Menyu → Acar yaz sahypasynyn asagynda Hazirki acar: nace gun galdy gorunya",
+              "7 gun dolanda 2 gunluk acar ozi gelya. Menyu → Acar yaz-da barla, asakda Hazirki acar yazylandyr",
+              "Barla dos: Menyu → Acar yaz, asakda Hazirki acar bolmaly. Ozunde acar bar bolsa sonun gunune 2 gun gosulya",
+              "Menyu → Acar yaz-da gorunya. Ol yerde yok bolsa interneti acyp programmany acyk sakla, yene gelmese ID-ni adminlere yaz"],
+             ["Ключ добавляется сам: Меню → Ввести ключ, внизу Текущий ключ", "Смотри Меню → Ввести ключ, там внизу сколько дней осталось"]),
+    "upd": (["Uly uytgesik yok, VPN-ler gowy islap baslady", "Kodlar gowy islap basdy, Free-daky kodlar hem indi goni catylya",
+             "Free kodlar hem indi Premium yaly goni birikya, islemeyan kodlar hem gorunenok", "Kop uytgesik yok, kodlar gowylandy, Free hem goni birikya"],
+            ["Больших изменений нет, VPN стал работать лучше, Free теперь подключается сразу"]),
     "dunno": (["Bilemok dos 🤷", "Hm, bilemok bu barada", "Bilemok, sen nahili pikir edyan?"], ["Не знаю 🤷", "Хз, а ты как думаешь?"]),   # 14.12.2026: «Düşünmedim, anygrak ýaz» aýryldy — düşnükli soraga ýazyjyny günäkärleýärdi
     "q_past": (["Yok heniz, sen?", "Heniz yok 😄", "Yok dos, heniz yok"], ["Пока нет, а ты?"]),
     "q_place": (["Heniz yok, gowymy ol yer?", "Yok, bir gun gitjek nesip bolsa", "Heniz barmadym, sen boldunmy?"], ["Пока не был, как там?"]),
@@ -6814,6 +6827,8 @@ def gai_intent0(q, tag, nm="", rules_ctx=False, rp_t=""):
         if me: return "rules" if rules_ctx else "this?"
         if rules_ctx and n_ <= 3 and re.search(r"\b(?:name|nm|nirde|nirede)\b|что", s2_): return "rules"   # «ýokarky näme», «düzgünler nirde»
     if GAI_R_THIS.search(s2_) and n_ <= 5: return "rules" if str(rp_t).startswith("📜") else ("this?" if me else None)
+    if tag in (True, "q") and GAI_R_GIFT.search(s2_) and GAI_R_GIFT_Q.search(s2_): return "gift"   # «7 gün girdim bermedi 2 günlük açary»
+    if tag in (True, "q") and GAI_R_UPD.search(s2_) and GAI_R_UPD_CTX.search(s2_) and (GAI_Q.search(q) or re.search(r"\b(?:nahili|name|nm|haysy)\b", s2_)): return "upd"
     if GAI_R_ALEYK.search(s2_): return "aleyk"
     if GAI_R_WALEYK.search(s2_): return "waleyk" if me else None
     if GAI_R_HI.search(s2_) and n_ <= 4:
@@ -6889,6 +6904,7 @@ def gai_rule(o, tag, nm="", n_=0, ctx=None, rules_ctx=False, own_id=True):
     now_ = time.time()
     k_ = gai_intent(q, tag, nm, rules_ctx, rp_t, own_id)
     if fu_ and k_ and (k_ in ("👍", "call") or k_.startswith("q_")): k_ = None
+    if k_ in ("gift", "upd") and asked: return gai_rpick(k_, ru_, nm)   # VPN / ýükleme düzgünlerinden öň («taze wersi» → ýükleme salgysy däl)
     if fu_ and k_ == "where" and len(re.findall(r"\w+", s_)) > 1 and not re.search(r"\b(?:sen|sn|sin|sun)\b|ты", s_): k_ = None   # «Ahmet nirde» — başga adam hakda   # dowamda «iýdiňmi» ýaly soraglar başga birine bolup biler
     if tag != True and k_ in GAI_R_SOCIAL:   # ýüzlenmedik umumy salam / ýagdaý — GAI_R_WAIT_GAP-da bir gezek
         if tag == "wait" and k_ not in GAI_R_WAIT_OK: return None
