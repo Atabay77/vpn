@@ -54,10 +54,10 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
 - Programda / botda / kampaniýada (sowgat, töleg tertibi, ýükleme salgysy, täze düwme…) her üýtgeşmede `subbot.py`-daky `APP_AI_RULES`-y
   hem şol bada täzele (ÝYGY SORAGLAR + FAKTLAR) we `subbot.py`-ny gönder — kullanıcı her gezek skrinşot bilen aýtmaly bolmasyn.
 - Ýükleme salgysy: da.gd/tmvpn2 (turkmenvpn.ru ýapyldy — AI-da ýazylmaly däl). Goldawda töleg kabul edilmeýär (diňe Premium → satyjy).
-- **14.12.2026 — «Final» kuralı KALDIRILDI (kullanıcı: «AI ısrarla 1.47.92 final diyor»):** AI artık 1.47.92 için «Final / son sürüm» demez; «1.47.92'den sonra elle yüklemek gerekmez — yeni sürüm programa kendisi gelir, Sazlamalar'da iner, «Täzele» → «Gurna» bas» der; en yeni sürüm numarasını `upd_link.ver`'den söyler (`app_ai_rules_base`). Aşağıdaki eski Final / TÄZELENME GIZLIN notu geçersiz.
+- **14.12.2026 — «Final» kuralı KALDIRILDI (kullanıcı: «AI ısrarla 1.47.92 final diyor»):** AI artık 1.47.92 için «Final / son sürüm» demez; «1.47.92'den sonra elle yüklemek gerekmez — yeni sürüm programa kendisi gelir, Sazlamalar'da iner, «Täzele» → «Gurna» bas» der; en yeni sürüm numarasını `upd_link.ver`'den söyler (`app_ai_rules_base`). Aşağıdaki eski Final / TÄZELENME GIZLIN notu geçersiz. Yayın: GitHub `apk` dalına APK + SHA256.txt → botta `/taze` (13.12.2026: ön VPS gerekmez — kullanıcı isteği; docs/devir.md §3).
 - ~~**Final (7 Aralık isteği, düzeltilmiş):** AI sadece 1.47.92'ye «Final wersiýa» der. Sonraki sürümler hakkında AI eskisi gibi normal konuşur
   (yeni sürüm maddeleri APP_AI_RULES'a her zamanki gibi eklenir — ama sürüm numarası yazmadan). «Final» yazısı sadece kullanıcıları günde
-  birkaç güncellemeyle kızdırmamak için (Habarlar duyurusu). Yayın: GitHub `apk` dalına APK + SHA256.txt → botta `/taze` (13.12.2026: ön VPS gerekmez — kullanıcı isteği; docs/devir.md §3).
+  birkaç güncellemeyle kızdırmamak için (Habarlar duyurusu).
   **12.12.2026:** AI Global chatta «Final — indi täzelenme gelmez, arka fonda özi ýüklenýär» deyip «gizli bilgi sızdırdı» (kullanıcı) →
   AI artık Final'den sonra güncellemelerin geldiğini / arka planda sessiz indiğini SÖYLEMEZ («TÄZELENME GIZLIN» kuralı); yeni özellik maddelerinde sürüm numarası yok.~~
 - Premium töleg usuly (6 Aralık isteği, AI + Global chat AI Premium soraýanlaryň hemmesine aýdýar): satyjy telefon belgisini berýär →
