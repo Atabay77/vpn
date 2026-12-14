@@ -16,6 +16,12 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
   (Genel). Bot: `/indir gitlab <token> <proje linki>` (token sadece botta) → `/taze` ve `/indir` APK'yı GitLab'a koyar; site linki
   `…/-/raw/main/TurkmenVPN.apk` (sabit), uygulamalar `#tvul` = `…/-/raw/<commit>/TurkmenVPN.apk` (Drive `#tvuall` GitLab varken yazılmaz). Drive'a geri dönme.
 
+## Kalite (14.12.2026, kullanıcı: «herzaman böyle yap», «anladın mı?»)
+- Her kod / tasarım işini profesyonel tasarımcı ve yazılımcı özeniyle yap: emoji yerine çizilmiş (SVG) ikon, ölçüler / hizalar / renkler uyumlu, her durum
+  (Premium var/yok, uzun/kısa metin, dar ekran, TM/RU/TR) düşünülerek; çakışma yok.
+- Kullanıcıya vermeden ÖNCE kendin gör: ekran görüntüsü al (Playwright, tüm durumlar), dikkatle bak, hata ve çirkinlik ara, düzelt; sonra teslim et.
+  Kendi hatanı bulmaya çalış (kenar durumları, eski sürümler, HTML kaçışları, çakışmalar).
+
 ## Çalışma günlüğü (6 Aralık 2026 isteği)
 - Her oturumda yapılan HER ŞEY (küçük / gereksiz görünse bile: inceleme, bulgu, değişiklik, commit, açık soru) `README.md` → «Çalışma günlüğü»
   bölümüne ayrıntılı yazılır (en yeni en üstte) ve commit + push edilir. Gizli bilgi (API anahtarı, tam Drive kimliği, şifre) yazılmaz.

@@ -7407,7 +7407,6 @@ def app_dev_old(a, dv):
 #      we jogabyň 2 başga görnüşini döredýär. API-siz wagtda: elle ýazylan düzgün jogap tapmasa («bilemok» / dym) — iň meňzeş sorag (GLRN_MIN)
 #      tapylsa onuň jogaby. Diňe kontekstsiz jogaplar (alyntysyz, dowam däl, suratsyz, eýesiniň buýrugy däl, köne wersiýa däl, adsyz, sansyz).
 GLRN_FILE = os.path.join(os.path.dirname(DB_FILE) or ".", "gai_learn.json")
-GLRN_MAX = 4000      # iň köp ýazgy (köneleri pozulýar)
 GLRN_MIN = 0.65      # meňzeşlik çägi (0..1) — fiji korpusynda barlanan: 0.55–0.60-da ýalňyş jübütler bar (README günlük 128)
 GLRN_VAR_GAP = 120   # görnüş döretmek — iň az 2 minutda bir (API harjy)
 _GLRN = {"d": None}; _GLRN_LOCK = threading.RLock()
@@ -7423,8 +7422,7 @@ def glrn_load():
 
 def glrn_save():
     with _GLRN_LOCK:
-        L = _GLRN["d"] or []
-        del L[:-GLRN_MAX]
+        L = _GLRN["d"] or []   # 14.12.2026 (eýesi: «limitsiz öwrensin») — çäk ýok, köne ýazgylar pozulmaýar
         try:
             with open(GLRN_FILE + ".tmp", "w", encoding="utf-8") as f: json.dump(L, f, ensure_ascii=False, separators=(",", ":"))
             os.replace(GLRN_FILE + ".tmp", GLRN_FILE)
@@ -7510,8 +7508,10 @@ def glrn_find(q, ru=False, nm=""):
     if len(qn.split()) < 2: return None, 0.0
     best, bs = None, 0.0
     with _GLRN_LOCK: L = list(glrn_load())
+    wq = set(qn.split())
     for e in L:
         if bool(e.get("ru")) != bool(ru) or not glrn_ok(e): continue
+        if not (wq & set(str(e.get("qn") or "").split()) or any(wq & set(x.split()) for x in e.get("qvn") or [])): continue   # umumy sözsüz — meňzeşlik < 0.65 (ýazgy köpelende çalt)
         sc = max([glrn_sim(qn, e.get("qn") or "")] + [glrn_sim(qn, x) for x in e.get("qvn") or []])
         if sc > bs: best, bs = e, sc
     if best is None or bs < GLRN_MIN: return None, bs

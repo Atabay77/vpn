@@ -20,6 +20,19 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**131. Öğrenme sınırsız; 🔑 çizilmiş ikon; açar penceresi sade; satıcıda ID / ❄️ çakışması — bot + uygulama 1.48.8 (14.12.2026).**
+- «Öğrenmede limit var mı, limitsiz öğrensin»: tek sınır `GLRN_MAX = 4000` (eskiler siliniyordu) — kaldırıldı. Kayıt büyüyünce arama yavaşlamasın diye
+  `glrn_find`'a ön eleme: ortak kelimesi olmayan kayıt atlanır (o durumda benzerlik en çok 0.5 < 0.65 — sonuç değişmez). 20 bin kayıt, en kötü durum: 0.43 sn.
+  Not: «kaydedilen 3, kullanılabilir 1» sınır değil — alıntılı / isimli / sayılı / bağlamlı cevaplar bilerek API'siz kullanılmıyor (yanlış yerde yanlış cevap olmasın).
+- Açar penceresi: «Häzir işleýär» / «Premium gutaranda…» yazılarının arka kutusu kaldırıldı → renkli nokta + yazı (yeşil / sarı). Premium satırı altın kart, kod yok.
+  📋 emoji yerine çizilmiş kopyala ikonu; başlıkta çizilmiş anahtar.
+- 🔑 emoji yerine çizilmiş altın SVG anahtar; düğme ❄️/🎵 düğmeleriyle aynı stil (36 px, ince altın çerçeve). Premium yazısı ile arası 10 px, Premium yazısı
+  uzayınca / kısalınca / hiç yokken anahtar onun yanında kalır (flex satır).
+- Kendi kontrolümde bulunan ESKİ hata: satıcı hesabında ID düğmesi (top 172) ❄️/🎵 düğmelerinin (top 176) üstüne biniyordu → satıcıda ❄️/🎵 218'e iner (`nyTop`).
+- Test: `tools/test_ui_1487b.js` — 10 durum (Premium 5 / 120 gün, uzun @nik, Free, Premium yazısı yok, satıcı, sahip ♾, RU, TR): anahtar ve üst bölgedeki
+  bütün düğmeler birbiriyle çakışmıyor, aralık 10 px, ekran dışına taşmıyor — 60/0. `test_ui_1487.js` 20/0, `test_ui_1486.js` 18/0. Ekranlara tek tek bakıldı.
+- CLAUDE.md: «Kalite» kuralı (profesyonel özen, emoji yerine çizim, her durumu düşün, vermeden önce kendin gör ve hata ara).
+
 **130. Kurallar resmi, «3-5 minut» yazısı kaldırıldı, ana menüde 🔑 açarlarım, Premium sadece profilden — bot + uygulama 1.48.7 (14.12.2026).**
 - Kullanıcı (ekran görüntüsü): kurallar penceresinde resim yok, sadece kısa yazı. Neden (koddan): telefondaki sabit kayıt eski botun yazdığı — `f` (tam metin) yok,
   `pi` (resim) yok; bot sabiti sadece 250 mesaj / 4 sa'te yeniler. Çözüm: `GCHAT_RULES_V` 3→4 (bot güncellenince bir kez yeniden sabitler, resim + `f` ile);

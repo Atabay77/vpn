@@ -456,15 +456,15 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
         r.kh = { on: H.length > 0, list: H.map((x) => { const q = stOf(x.st); return { k: x.k, sub: (x.prem ? tx.k2_prem : tx.k2_gift) + ' · ' + tx.k2_at.replace('{t}', dT(x.t)), stCls: q[0], stT: q[1],
           canUse: x.st === 'ok', use: () => { this.setState({ keyIn: x.k }); setTimeout(() => this.checkKey(), 0); } }; }) };
         // 14.12.2026 (eýesiniň islegi): ana menýuda Premium-yň ýanynda 🔑 — basanda açarlarym ýarym-dury penjirede (✕ basylýança)
-        const KL = ({ ru: ['🔑 Мои ключи', 'Сейчас ключей нет. Забирайте подарок каждый день — за 7 дней подряд здесь появится ключ на 2 дня.', '⏸ Продолжится сам после окончания Premium', '🟢 Сейчас активен', 'включил продавец (не ключ)'],
-          tr: ['🔑 Anahtarlarım', 'Şu an anahtarınız yok. Her gün hediyeyi alın — 7 gün üst üste alırsanız 2 günlük anahtar burada görünür.', '⏸ Premium bitince kendiliğinden devam eder', '🟢 Şu an aktif', 'satıcı açtı (anahtar değil)'] })[s.lang]
-          || ['🔑 Açarlarym', 'Häzir açaryňyz ýok. Her gün sowgady alyň — 7 gün yzly-yzyna alsaňyz 2 günlük açar şu ýerde peýda bolar.', '⏸ Premium gutaranda özi dowam eder', '🟢 Häzir işleýär', 'satyjy açdy (açar däl)'];
+        const KL = ({ ru: ['Мои ключи', 'Сейчас ключей нет. Забирайте подарок каждый день — за 7 дней подряд здесь появится ключ на 2 дня.', 'Продолжится сам после окончания Premium', 'Сейчас активен', 'включил продавец (не ключ)'],
+          tr: ['Anahtarlarım', 'Şu an anahtarınız yok. Her gün hediyeyi alın — 7 gün üst üste alırsanız 2 günlük anahtar burada görünür.', 'Premium bitince kendiliğinden devam eder', 'Şu an aktif', 'satıcı açtı (anahtar değil)'] })[s.lang]
+          || ['Açarlarym', 'Häzir açaryňyz ýok. Her gün sowgady alyň — 7 gün yzly-yzyna alsaňyz 2 günlük açar şu ýerde peýda bolar.', 'Premium gutaranda özi dowam eder', 'Häzir işleýär', 'satyjy açdy (açar däl)'];
         const kLeft = (e) => (+e === 0 ? tx.k2_unl : +e > 0 && +e * 1000 > Date.now() ? tx.k2_left.replace('{d}', String(Math.ceil((+e * 1000 - Date.now()) / 86400000))) : '');
         r.keyOvOn = !!s.keyOv; r.keyOvH = KL[0]; r.keyOvX = () => this.setState({ keyOv: false }); r.keyOvEmptyT = KL[1];
         r.keyOvList = !s.keyOv ? [] : (KI.k ? [{ k: KI.k, st: KI.st, exp: KI.exp, prem: KI.prem, cur: true }] : []).concat((KI.hist || []).filter((x) => !x.cur && x.st !== 'bad')).map((x) => {
-          const q = x.pz ? ['on-n', KL[2]] : x.cur && x.st === 'ok' ? ['on-g', KL[3]] : stOf(x.st);
-          if (x.prem) return { k: '👑 Premium', sub: [KL[4], kLeft(x.exp)].filter(Boolean).join(' · '), stCls: q[0], stT: q[1], hasCp: false, cp: () => {} };   // Premium açar däl — kody görkezilmeýär
-          return { k: x.k, sub: ['🎁 ' + (tx.k2_gift.split('·')[0].replace('🎁', '').trim()), kLeft(x.exp)].filter(Boolean).join(' · '), stCls: q[0], stT: q[1], hasCp: true,
+          const q = x.pz ? ['ks-pz', KL[2]] : x.cur && x.st === 'ok' ? ['ks-ok', KL[3]] : x.st === 'ok' ? ['ks-ok', tx.k2_on] : ['', x.st === 'used' ? tx.k2_used : tx.k2_bad];   // 14.12.2026: fonsuz — reňkli nokat + ýazgy
+          if (x.prem) return { k: '👑 Premium', kCls: 'kyk-p', rowCls: 'kyr-p', sub: [KL[4], kLeft(x.exp)].filter(Boolean).join(' · '), stCls: q[0], stT: q[1], hasCp: false, cp: () => {} };   // Premium açar däl — kody görkezilmeýär
+          return { k: x.k, kCls: '', rowCls: '', sub: ['🎁 ' + (tx.k2_gift.split('·')[0].replace('🎁', '').trim()), kLeft(x.exp)].filter(Boolean).join(' · '), stCls: q[0], stT: q[1], hasCp: true,
             cp: () => { NB.copy(x.k); this.say('✓ ' + tx.copied); } }; });
         r.keyOvEmpty = r.keyOvList.length === 0; }
       r.keyCur = !s.hasKey ? tx.k_none : kexp <= 0 ? tx.k_unl : tx.k_daysL.replace('{n}', String(Math.ceil(keyLeft / 86400)));
@@ -1114,7 +1114,8 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
         { // 1.47.22: baş sahypada her ulanyjynyň 🪪 ID-si we @belgisi (eýesiniňki däl); basanda ID göçürilýär
           const mt = tagOf(INFO.dev);
           r.idPillOn = pg === 'main' && !!INFO.code && roleOf(INFO.dev) !== 'o'; r.idCode = INFO.code || ''; r.idTag = mt ? '@' + mt : '';
-          r.idTop = r.preqBtnOn ? 172 : 130; r.idCp = () => { NB.copy(INFO.code || ''); this.say('✓ ' + tx.copied + ': ' + (INFO.code || '')); }; }
+          // 14.12.2026: satyjyda ID düwmesi ❄️/🎵-iň üstüne düşýärdi — nyTop
+          r.idTop = r.preqBtnOn ? 172 : 130; r.nyTop = r.preqBtnOn && r.idPillOn ? 218 : 176; r.idCp = () => { NB.copy(INFO.code || ''); this.say('✓ ' + tx.copied + ': ' + (INFO.code || '')); }; }
         r.preqOpen = () => { this.setState({ rq: true, rqTab: 'req' }); if (this.state.admOn) act('get'); };
         r.rqOn = !!s.rq; r.rqX = () => this.setState({ rq: false }); r.rqNeedAdm = !s.admOn; r.rqGoAdm = () => this.setState({ rq: false, page: 'admin' });
         const PL = (A && A.prem) || [], rqT = s.rqTab || 'req';
