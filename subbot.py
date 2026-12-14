@@ -958,6 +958,7 @@ def app_meta(cfg):
     out.append("#tvkp: " + (",".join(pk_) or "-"))   # 1.43.4: Premium açarlaryň özetleri
     for k, v in sorted(app_keys_live(cfg).items()):
         n_ = int(v.get("n") or 1); dv_ = app_key_devs(v)
+        if not dv_ and app_key_prem(v): continue   # 14.12.2026: öň çözülen (telefonsyz) Premium açar — hiç kim ýazyp alyp bilmesin
         if n_ <= 1: out.append(f"#tvk: {app_key_hash(k)} {int(v.get('exp') or 0)}" + (f" {dv_[0]}" if dv_ else ""))
         else: out.append(f"#tvk: {app_key_hash(k)} {int(v.get('exp') or 0)} {','.join(dv_) or '-'} {n_}")   # 1.16: köp adamlyk açar
     for n_ in (cfg.get("news") or [])[:NEWS_MAX]:
@@ -5240,6 +5241,9 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - 1.47.77: Serwerler sahypasynda ms ölçegi düzedildi — Free we Premium aýry-aýry we bir wagtda ölçülýär, her serwer 3 gezege çenli synalýar (Türkmen internetinde ilkinji synanyşyk köplenç boşa gidýär). Öňki wersiýalarda Premium-da «n/a» ýa-da ms gijä galýardy — täze wersiýany da.gd/tmvpn2-den guruň.
 - «Günlük sowgat»: 7 gün yzygiderli — 2 gün wagt çäksiz. 2 günlük açar ÖZI goşulýar — hiç zat ýazmak gerek däl; nireden görmeli: Menýu → «Açar ýaz» sahypasynyň aşagynda «Häzirki açar: N gün galdy». Telefonda öňden möhletli açar bar bolsa täze açar berilmeýär — şol açaryň möhleti +2 gün uzalýar (şol ýerde görünýär). «7 gün doldy, açar gelmedi» diýse: interneti barlap programmany açyk saklasyn; iki sowgadyň arasy iň az 6 gün; ýene gelmese — şu ýerde adminlere ID-sini ýazsyn (eýesi /sowgatlar bilen barlaýar).
 - Premium wagtynda açar ýazyp BOLMAÝAR («Premium wagtynda açar ýazyp bolmaýar» diýen ýazgy çykýar). Öňki adaty açar (sowgat / dost / satyn alnan gün) Premium wagtynda DURÝAR — galan günleri ýitmeýär, Premium gutaranda özi dowam edýär. Premium wagtynda gelen sowgat açary hem Premium gutarandan soň işleýär. Dostuňa gün sowgat etmek diňe adaty açardan (Premium günleri sowgat edilmeýär).
+- Premium AÇAR BILEN ALYNMAÝAR: Premium-y diňe satyjy ulanyjynyň profilinden açýar (baş sahypa → «Premium» → satyjy). Programmadaky «Satyn al» ýok. Açar diňe wagt çägini aýyrýar (Premium bermeýär). Premium açaryny başga adama berip bolmaýar — ol diňe öz telefonynda işleýär.
+- Ana menýuda «Premium» düwmesiniň sagynda tegelek 🔑 düwme — basanda ähli açarlaryň (häzirki, Premium wagtynda duran, öňki) ýarym-dury penjirede görünýär. 7 gün yzly-yzyna sowgat alnanda berilýän 2 günlük açar hem şol ýerde (özi goýulýar).
+- Serwer tapylmasa «3-5 minut» ýazgysy indi çykmaýar (sanawda diňe işleýän kodlar görünýär); diňe internet ýok bolsa «Internetiňiz ýok» çykýar.
 - VPN birikende 3 sekuntlyk ýazgy: «Eger hiç zat açylmasa — VPN-i öçürip täzeden ýakyň, özi başga ýurda birikýär». Chatdaky berkidilen düzgünlere bassaň — düzgünler doly ýarym-dury penjirede açylýar (✕ bilen ýapylýar).
 - «Nähili täzelikler bar / VPN nähili üýtgedi» diýip soralsa (14.12.2026, eýesiniň islegi) — gysga we ýönekeý: uly üýtgeşik ýok; VPN-ler gowy işläp başlady; Free-däki kodlar hem indi Premium ýaly göni birikýär (garaşman); işlemeýän (n/a) kodlar sanawda görünmeýär. Wersiýa belgisini ýazma, täzelenmeleriň nädip gelýändigi barada gürrüň açma.
 - Täze wersiýa: köne wersiýada programma özi soraýar — «Hawa» basyň: programmanyň içinde ýüklenýär ýa-da ýükleme sahypasy (da.gd/tmvpn2) brauzerde açylýar — şol ýerden ýükläň (VPN gerek däl). Köne programmany pozmaň — üstünden gurnalýar, maglumatlar galýar.
@@ -6016,7 +6020,8 @@ async def app_on_msg(app, fid, o):
     elif k == "payq":   # 1.19: satyn almak sahypasy — bahalar we töleg maglumaty
         a_ = app_cfg(load_db())
         await asyncio.to_thread(app_send, dev, {"k": "pay", "p": [list(x_) for x_ in app_plans(a_)], "i": str(a_.get("pay_txt") or load_db().get("pay_info") or "")[:1500], "pi": a_.get("pay_img") or ""})
-    elif k == "buy":
+    elif k == "buy":   # 14.12.2026 (eýesiniň islegi): programmadaky «Satyn al» ýapyk — Premium diňe satyjy profilden berýär
+        await asyncio.to_thread(app_send, dev, {"k": "buy", "ok": False, "why": "off"}); return
         d_ = int(o.get("d") or 0) if str(o.get("d") or "").isdigit() else 0
         plan_ = next((p_ for p_ in app_plans() if p_[0] == d_), None)
         pi_ = re.sub(r"[^\w-]", "", str(o.get("pi") or ""))[:40]
@@ -6083,6 +6088,7 @@ async def app_on_msg(app, fid, o):
         def fu(a_):
             for kk, v in (a_.get("keys") or {}).items():
                 if app_key_hash(kk) != h: continue
+                if app_key_prem(v): return False   # 14.12.2026: Premium açar telefondan çözülmeýär — başga adama berip bolmasyn (Premium diňe profilden)
                 dv_ = [d_ for d_ in app_key_devs(v) if d_ != dev]
                 if v.get("devs") is not None or int(v.get("n") or 1) > 1: v["devs"] = dv_
                 if v.get("dev") == dev: v["dev"] = dv_[0] if dv_ else None
@@ -6095,6 +6101,7 @@ async def app_on_msg(app, fid, o):
                 if app_key_hash(kk) == h:
                     dv_ = app_key_devs(v)
                     if dev in dv_: return "same"
+                    if app_key_prem(v): return "bad"   # 14.12.2026: Premium açar ýazyp alynmaýar (diňe öz telefonyna baglanan)
                     if len(dv_) >= int(v.get("n") or 1): return "bad"
                     if int(v.get("n") or 1) > 1: v["devs"] = dv_ + [dev]
                     if not v.get("dev"): v["dev"] = dev
@@ -7625,7 +7632,7 @@ GCHAT_RULES_PIN = "Gadagan: sögünç, ahlaksyz söz, TM-kod, VPN kod/link, tele
 # 13.12.2026 agşam (eýesi: «daha düzgün yazılamaz mı» — tekst bir abzas bolup okalmaýardy): düzgünler SURAT bolup (ähli wersiýalarda birmeňzeş),
 # ýanynda gysga ýazgy. Surat tools/kural_resim.py bilen çekildi (Montserrat + Manrope, Noto emoji). Surat ýazylmasa — öňki tekst.
 GCHAT_RULES_CAP = "📜 Global chatyň düzgünleri — suratda. Biri-biriňize hormat goýuň 🤝"
-GCHAT_RULES_V = 3   # düzgün habaryny täzeden goýmak üçin (köne wersiýa pozulýar); 3 — 14.12.2026: berkidilen ýazgyda surat belgisi (pi)
+GCHAT_RULES_V = 4   # düzgün habaryny täzeden goýmak üçin (köne wersiýa pozulýar); 3 — 14.12.2026: berkidilen ýazgyda surat belgisi (pi); 4 — doly tekst (f) bilen täzeden
 # 14.12.2026 (eýesi: «dünkü kurallara artık ulaşılamıyor»): programma chatda diňe soňky 300 habary görkezýär — düzgün habary ondan köne
 # bolanda berkidilen ýazga basmak «asyl habar köne» diýýärdi. Bot düzgünleri 250 habardan (iň az 4 sagatdan) täzeden ýazýar, köne
 # düzgün habary pozulýar (chatda hemişe bir sany); 1.48.5+ programma berkidilen ýazga basylanda suraty (pi) özi açýar.

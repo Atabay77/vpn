@@ -445,7 +445,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       r.showWarn = s.hasKey && kexp > 0 && keyLeft <= 43200 && !s.warnHidden;
       r.warnText = tx.w_text.replace('{t}', fmtLeft(keyLeft));
       // 1.44: häzirki açar (aýyrmak) we ulanan açarlarym
-      { const KI = s.page === 'key' ? J(typeof NB.keyInfo === 'function' ? NB.keyInfo() : '{}', {}) : {}, dT = (t) => (t > 0 ? new Date(t * 1000).toLocaleDateString('ru-RU') : '');
+      { const KI = s.page === 'key' || s.keyOv ? J(typeof NB.keyInfo === 'function' ? NB.keyInfo() : '{}', {}) : {}, dT = (t) => (t > 0 ? new Date(t * 1000).toLocaleDateString('ru-RU') : '');
         const stOf = (st) => (st === 'ok' ? ['on-g', '🟢 ' + tx.k2_on] : st === 'used' ? ['on-n', tx.k2_used] : ['tk-closed', tx.k2_bad]);
         const cur = KI.k ? stOf(KI.st) : null, ex = +KI.exp;
         r.kc = { on: !!KI.k, k: KI.k || '', cls: KI.prem && KI.st === 'ok' ? 'kc-p' : '', stCls: cur ? cur[0] : '', stT: cur ? cur[1] : '',
@@ -454,7 +454,18 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
           del: () => this.confirm(tx.k2_q, '🗑 ' + tx.k2_del, () => { NB.keyDel(); this.setState({ hasKey: false, keyMsg: '', kTick: (this.state.kTick || 0) + 1 }); this.say('🗑 ' + tx.k2_ok); }, false) };
         const H = (KI.hist || []).filter((x) => !x.cur);
         r.kh = { on: H.length > 0, list: H.map((x) => { const q = stOf(x.st); return { k: x.k, sub: (x.prem ? tx.k2_prem : tx.k2_gift) + ' · ' + tx.k2_at.replace('{t}', dT(x.t)), stCls: q[0], stT: q[1],
-          canUse: x.st === 'ok', use: () => { this.setState({ keyIn: x.k }); setTimeout(() => this.checkKey(), 0); } }; }) }; }
+          canUse: x.st === 'ok', use: () => { this.setState({ keyIn: x.k }); setTimeout(() => this.checkKey(), 0); } }; }) };
+        // 14.12.2026 (eýesiniň islegi): ana menýuda Premium-yň ýanynda 🔑 — basanda açarlarym ýarym-dury penjirede (✕ basylýança)
+        const KL = ({ ru: ['🔑 Мои ключи', 'Сейчас ключей нет. Забирайте подарок каждый день — за 7 дней подряд здесь появится ключ на 2 дня.', '⏸ Продолжится сам после окончания Premium', '🟢 Сейчас активен'],
+          tr: ['🔑 Anahtarlarım', 'Şu an anahtarınız yok. Her gün hediyeyi alın — 7 gün üst üste alırsanız 2 günlük anahtar burada görünür.', '⏸ Premium bitince kendiliğinden devam eder', '🟢 Şu an aktif'] })[s.lang]
+          || ['🔑 Açarlarym', 'Häzir açaryňyz ýok. Her gün sowgady alyň — 7 gün yzly-yzyna alsaňyz 2 günlük açar şu ýerde peýda bolar.', '⏸ Premium gutaranda özi dowam eder', '🟢 Häzir işleýär'];
+        const kLeft = (e) => (+e === 0 ? tx.k2_unl : +e > 0 && +e * 1000 > Date.now() ? tx.k2_left.replace('{d}', String(Math.ceil((+e * 1000 - Date.now()) / 86400000))) : '');
+        r.keyOvOn = !!s.keyOv; r.keyOvH = KL[0]; r.keyOvX = () => this.setState({ keyOv: false }); r.keyOvEmptyT = KL[1];
+        r.keyOvList = !s.keyOv ? [] : (KI.k ? [{ k: KI.k, st: KI.st, exp: KI.exp, prem: KI.prem, cur: true }] : []).concat((KI.hist || []).filter((x) => !x.cur && x.st !== 'bad')).map((x) => {
+          const q = x.pz ? ['on-n', KL[2]] : x.cur && x.st === 'ok' ? ['on-g', KL[3]] : stOf(x.st);
+          return { k: x.k, sub: [x.prem ? tx.k2_prem : '🎁 ' + (tx.k2_gift.split('·')[0].replace('🎁', '').trim()), kLeft(x.exp)].filter(Boolean).join(' · '), stCls: q[0], stT: q[1],
+            cp: () => { NB.copy(x.k); this.say('✓ ' + tx.copied); } }; });
+        r.keyOvEmpty = r.keyOvList.length === 0; }
       r.keyCur = !s.hasKey ? tx.k_none : kexp <= 0 ? tx.k_unl : tx.k_daysL.replace('{n}', String(Math.ceil(keyLeft / 86400)));
       if (s.keyMsg === 'ok') r.keyMsg = '✓ ' + (kexp <= 0 ? tx.k_okU : tx.k_okN.replace('{n}', String(Math.ceil(keyLeft / 86400))));
       if (s.keyMsg === 'wait') { r.keyMsg = tx.k_wait; r.keyMsgCls = 'ok'; }
@@ -462,6 +473,11 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
         r.keyMsg = ({ tk: '👑 Premium wagtynda açar ýazyp bolmaýar. Öňki açaryňyz bar bolsa — Premium gutarandan soň özi dowam eder.',
           ru: '👑 Во время Premium ключ ввести нельзя. Прежний ключ (если есть) продолжится сам после окончания Premium.',
           tr: '👑 Premium sırasında anahtar girilemez. Önceki anahtarınız (varsa) Premium bitince kendiliğinden devam eder.' })[s.lang] || '👑 Premium';
+        r.keyMsgCls = 'bad'; }
+      if (s.keyMsg === 'pprof') {   // 14.12.2026: Premium açar bilen alynmaýar — diňe satyjy profilden berýär
+        r.keyMsg = ({ tk: '👑 Premium açar bilen alynmaýar. Premium-y diňe satyjy profiliňizden açýar (baş sahypa → «Premium»).',
+          ru: '👑 Premium нельзя получить ключом. Premium включает только продавец через ваш профиль (главная → «Premium»).',
+          tr: '👑 Premium anahtarla alınamaz. Premium\'u sadece satıcı profilinizden açar (ana sayfa → «Premium»).' })[s.lang] || '👑 Premium';
         r.keyMsgCls = 'bad'; }
       r.refLeftText = keyTxt;
       // tizlik
@@ -544,7 +560,9 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
         { const ov = !!PN && s.pinOv === PN.id, pm = ov ? (G.find((q) => q.id === PN.id) || {}) : {};
           r.pinOvOn = ov; r.pinOvH = '📌 ' + ((PN && PN.n) || tx.g_pinT); r.pinOvX = () => this.setState({ pinOv: '' });
           r.pinOvT = ov ? String(PN.f || (pm.t && pm.t.length > String(PN.t || '').length ? pm.t : '') || PN.t || '').replace(/\s+·\s+/g, '\n• ') : '';
-          r.pinOvImg = ov && PN.pi ? (GI[PN.pi] || '') : ''; r.pinOvHasImg = !!r.pinOvImg; r.pinOvWait = ov && !!PN.pi && !GI[PN.pi]; }
+          const rImg = ov && PN.n === 'Chat düzgünleri' && /^(Gadagan:|📜 Global chatyň düzgünleri)/.test(String(PN.t || '')) ? 'img/rules.webp' : '';   // 14.12.2026: standart düzgünleriň suraty programmada hem bar
+          r.pinOvImg = ov ? ((PN.pi && GI[PN.pi]) || rImg) : ''; r.pinOvHasImg = !!r.pinOvImg; r.pinOvWait = ov && !!PN.pi && !GI[PN.pi] && !rImg;
+          if (rImg && !PN.f) r.pinOvT = ''; }
         r.gPinUn = (e) => { if (e && e.stopPropagation) e.stopPropagation(); act('gpin', { id: '' }); GPIN = { id: '', at: Date.now() }; this.say('📌 ' + tx.g_pinOff); this.setState({ gTick: (this.state.gTick || 0) + 1 }); };
         this._canPin = canP;   // 1.46.5: 📌 — habary basyp saklanda menýuda
         this.pinMsg = (id) => { const m = G.find((q) => q.id === id) || {}, n = m.i === me ? this.meName : (m.n || '?'), t = (m.t || (m.st ? m.st : m.pi ? '📷' : '')).slice(0, 200), pi = m.pi || '';
@@ -1032,6 +1050,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
           r.trGo = () => { if (!r.trCan || this.state.trBusy) return; NB.send(JSON.stringify({ k: 'trialme' })); const t0 = Date.now(); this.setState({ trBusy: t0 });
             setTimeout(() => { if (this.state.trBusy === t0) { this.setState({ trBusy: 0 }); this.say('⚠️ ' + (({ ru: 'Нет ответа — проверьте интернет и попробуйте снова', tr: 'Yanıt yok — interneti kontrol edip tekrar deneyin' })[this.state.lang] || 'Jogap gelmedi — interneti barlaň we gaýtadan synanyşyň')); } }, 90000); }; }
         r.premOpen = () => { if (selUn.length) { this.setState({ menu: false }); this.openDm(selUn[0]); return; } INFO = J(NB.info(), INFO); this.setState({ psh: true, pstep: 1, menu: false }); };
+        r.keyBtnOn = pg === 'main'; r.keyBtnGo = () => this.setState({ keyOv: true, menu: false });   // 14.12.2026: 🔑 açarlarym
         r.premPillOn = pg === 'main' && (PF || PR); r.premPillCls = PR ? 'ppill-on' : r.trCan ? 'ppill-hb' : '';
         r.premPillT = PR ? (pexp <= 0 ? 'Premium ♾' : 'Premium · ' + dlT) : tx.pr_buy; r.premPillS = PR ? (pexp <= 0 ? '♾' : dlT) : '';   // 1.46.6: möhletsiz (eýesi) — ♾, «0 gün» däl   // 1.44: «satyn al» ýazgysy aýryldy
         // Premium sahypasy

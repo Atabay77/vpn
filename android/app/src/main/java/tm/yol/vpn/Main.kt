@@ -196,7 +196,7 @@ open class Main : Activity() {
         val st = State.now
         if (lastState == State.WAIT && st == State.ON) { Snd.play(this, R.raw.on); msAt = System.currentTimeMillis() - 8000; msFails = 0 }
         if (lastState == State.WAIT && st == State.FAIL && State.noNet) { State.noNet = false; info(noNet()) }
-        if (lastState == State.WAIT && st == State.FAIL && State.noPing) { State.noPing = false; info(noCodes()) }
+        if (lastState == State.WAIT && st == State.FAIL && State.noPing) State.noPing = false   // 14.12.2026: «3-5 minut» ýazgysy aýryldy (sanawda diňe işleýän kodlar)
         if (lastState == State.WAIT && st == State.FAIL && State.err == "izin yok") { State.err = ""; vpnConflict() }   // 1.47
         if (lastState == State.ON && st == State.OFF) Snd.play(this, R.raw.off)
         if (st != State.ON) { lastRx = -1; rx0 = -1; dRate = 0; uRate = 0 }
@@ -382,7 +382,9 @@ open class Main : Activity() {
         @JavascriptInterface fun keyInfo(): String {
             val c = this@Main; val k = Lic.saved(c); val o = JSONObject()
             if (k != null) o.put("k", k).put("st", Lic.status(c, k)).put("exp", Sub.keys[Lic.hash(k)] ?: -1L).put("prem", Lic.isPremKey(k))
-            val a = JSONArray(); Lic.hist(c).reversed().forEach { (kk, t) -> a.put(JSONObject().put("k", kk).put("t", t).put("st", Lic.status(c, kk)).put("cur", kk == k).put("prem", Lic.isPremKey(kk))) }
+            val pk = Lic.paused(c)   // 14.12.2026: Premium wagtynda duran açar (ana menýudaky 🔑 penjiresi)
+            val a = JSONArray(); Lic.hist(c).reversed().forEach { (kk, t) -> a.put(JSONObject().put("k", kk).put("t", t).put("st", Lic.status(c, kk)).put("cur", kk == k).put("prem", Lic.isPremKey(kk))
+                .put("pz", kk == pk).put("exp", Sub.keys[Lic.hash(kk)] ?: -1L)) }
             return o.put("hist", a).toString()
         }
         /** 1.44: açary bu telefondan aýyrmak — bot telefony açardan çözýär (başga telefonda ulanyp bolýar). */
@@ -454,6 +456,7 @@ open class Main : Activity() {
         val k = Lic.norm(raw)
         if (k.length != 14) return "bad"
         if (Lic.exp(this) != null && Lic.prem(this) && Lic.saved(this)?.let { Lic.norm(it) } != k) return "prem"   // 14.12.2026: Premium wagtynda açar ýok (öňki açar durýar, soň dowam edýär)
+        if (Sub.pkeys?.contains(Lic.hash(k)) == true && Msg.dev(this) !in Lic.devs(Lic.hash(k))) return "pprof"   // 14.12.2026: Premium açar bilen alynmaýar — diňe satyjy profilden berýär
         var st = Lic.status(this, k)
         if (st == "bad") { Sub.refresh(this); st = Lic.status(this, k) }
         if (st == "ok") {
@@ -505,7 +508,7 @@ open class Main : Activity() {
                 State.measureAll(this, upd) { push(JSONObject().put("k", "srv")) }
             } finally { testing = false; if (warm) State.warmAt = 0L }
             push(JSONObject().put("k", "srv")); State.report(this)
-            if (!silent && State.pings.values.none { it > 0 }) { val on = State.online(this); ui { info(if (on) noCodes() else noNet()) } }
+            if (!silent && State.pings.values.none { it > 0 } && !State.online(this)) ui { info(noNet()) }   // 14.12.2026: diňe «Internetiňiz ýok»
         }.start()
     }
     private var backAt = 0L
@@ -601,9 +604,6 @@ open class Main : Activity() {
     }
 
     // ---------- kömekçiler ----------
-    private fun noCodes() = t("Kodlar täzelenýär, takmynan 3-5 minut aralygynda işlär.",
-        "Коды обновляются, заработают примерно через 3-5 минут.",
-        "Kodlar yenileniyor, yaklaşık 3-5 dakika içinde çalışır.")
     private fun noNet() = t("Internetiňiz ýok. Telefonyň internetini (Wi-Fi ýa-da mobil internet) barlaň.",
         "Нет интернета. Проверьте Wi-Fi или мобильный интернет.", "İnternetiniz yok. Wi-Fi'yi ya da mobil veriyi kontrol edin.")
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_LONG).show()

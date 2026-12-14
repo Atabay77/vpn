@@ -20,6 +20,25 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**130. Kurallar resmi, «3-5 minut» yazısı kaldırıldı, ana menüde 🔑 açarlarım, Premium sadece profilden — bot + uygulama 1.48.7 (14.12.2026).**
+- Kullanıcı (ekran görüntüsü): kurallar penceresinde resim yok, sadece kısa yazı. Neden (koddan): telefondaki sabit kayıt eski botun yazdığı — `f` (tam metin) yok,
+  `pi` (resim) yok; bot sabiti sadece 250 mesaj / 4 sa'te yeniler. Çözüm: `GCHAT_RULES_V` 3→4 (bot güncellenince bir kez yeniden sabitler, resim + `f` ile);
+  ayrıca kurallar resmi uygulamanın içinde (`assets/ui/img/rules.webp`, botun `GCHAT_RULES_IMG`'i ile aynı) — standart kurallar sabitinde (`n` = «Chat düzgünleri»,
+  metin «Gadagan:…» / «📜 Global chatyň düzgünleri…») bot resim koymasa da pencerede resim görünür. Başka sabitlerde resim yok.
+- «Kodlar täzelenýär, takmynan 3-5 minut…» yazısı kaldırıldı (kullanıcı: listede zaten sadece çalışan kodlar var). Sadece internet yoksa «Internetiňiz ýok».
+- «7 gün yzly-yzyna» açarı nerede? Açar kendisi konur (Premium varsa durur). Artık ana menüde Premium düğmesinin sağında tegelek 🔑 düğme: basınca yarı saydam
+  pencerede açarlar (şimdiki «🟢 Häzir işleýär», Premium sırasında duran «⏸ Premium gutaranda özi dowam eder», eski çalışanlar; süresi dolanlar gösterilmez);
+  açar yoksa 7 gün sowgat açıklaması. Sadece ✕ kapatır. `keyInfo` duran açarı (`pz`) ve her açarın süresini de verir.
+- «Premium açarla alınamasın, sadece profilden» — bulunan açık (koddan): kullanıcı Premium açarını «Açary aýyr» ile telefondan çözünce (`kunbind`) açar boşa düşüyordu;
+  başkası o açarı yazıp Premium alabiliyordu. Düzeltme: Premium açar çözülmez (`kunbind` Premium'da hiçbir şey yapmaz); `ka` Premium açarı yeni telefona bağlamaz (`kbad`);
+  önceden çözülmüş (telefonsuz) Premium açarlar `#tvk` listesine yazılmaz (eski uygulamalar da alamaz). Uygulama 1.48.7: başka telefonun Premium açarı yazılınca
+  «👑 Premium açar bilen alynmaýar. Premium-y diňe satyjy profiliňizden açýar» (`checkKey` → `pprof`).
+- Kullanıcı seçimi (soru): programdaki «Satyn al» Premium vermesin. Uygulamada o sayfa 1.33'ten beri kapalı; bot artık `buy` siparişini kabul etmiyor
+  (`{"k":"buy","ok":false,"why":"off"}`). Dereje sowgady (seviye Premium günleri) kullanıcı seçimiyle olduğu gibi kaldı.
+- APP_AI_RULES: Premium açarla alınmaz / sadece satıcı profilden, 🔑 düğmesi, «3-5 minut» yok.
+- Testler: `tools/test_ui_1487.js` 19/0 (🔑 yeri — Premium'un sağında, ID ile çakışmıyor; pencere listesi; açarsız metin; kurallar resmi pi'siz; başka sabit resimsiz;
+  pprof mesajı), `test_ui_1486.js` 18/0, bot senaryosu (Premium kunbind tutulur, hediye kunbind çözülür, eski Premium `ka` → kbad, `#tvk`'da yok, `buy` → off), Mergen 127/0.
+
 **129. Premium varken açar yasak + açar «durur»; bağlanınca 3 sn yazı; kurallar penceresi — bot + uygulama 1.48.6 (14.12.2026).**
 - İstek: «20 dk Premium ya da satın aldıktan sonra key kullanımını yasakla — Premium zamanını yükseltiyorlar; açık keyi varsa durur, Premium bitince devam eder».
 - Bulunan açıklar (koddan): (1) `app_prem_give` telefondaki HERHANGİ bir açarı (sowgat / dost açarı dahil) Premium'a çevirip süresini topluyordu —

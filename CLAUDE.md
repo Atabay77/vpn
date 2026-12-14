@@ -126,6 +126,9 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
   sag bol → 👍 tepki (`app_gai_react`). Sadece prompt'a geri bırakma (model kuralı tutmuyor). Raytingde Mergen'in sayısı derejesinin balından: `APP_LVL[lv-1] // 50` (her dost +50 bal; 14.12 akşam kullanıcı: «bal kaçsa ona göre insan sayısı»), yeri o sayıya göre — öndekinin sayısını kopyalamaya geri dönme; sadece görüntü (ödül yok).
   Chat kuralları sabit mesajı `/kurallar` (`gpin`; 14.12: bot 250 mesajda / ≥4 sa'te yeniden yazar — uygulama son 300 mesajı gösterir; `#tvpin` `pi` → 1.48.5+ basınca resmi açar; programdan yeniden sabitlenen kurallar da tanınır `app_is_rules_pin`); Global chat balonunda satır sonu görünmez — tek paragraf yaz; bant kendi başına okunmalı
   (uygulama son 400 mesajı tutar); kurallarda «18+» yazma (yazan susturulur).
+- **Premium sadece satıcı profilden (14.12.2026, kullanıcı isteği, günlük 129–130):** Premium varken açar yazılamaz (eski açar durur, Premium bitince devam);
+  Premium açar telefondan çözülmez (`kunbind`), başka telefona bağlanmaz (`ka` → kbad), uygulamada `pprof`. Programdaki «Satyn al» siparişi kapalı (`buy` → off).
+  «Kodlar 3-5 minut» yazısı kaldırıldı (sadece «Internetiňiz ýok») — geri koyma.
 ## Türkmenistan'da VPN'siz açılan siteler
 - Liste ve test yöntemi: `docs/tm_acik_siteler.md` (kullanıcının telefonundan test). Dosya / site / sunucu seçerken önce ona bak.
 - **13.12.2026 (kullanıcı: «aklında tut»):** baza 23.95.197.251 ve ön VPS 45.92.160.234 TM'de TAMAMEN kapalı (her port RST). 181 adreslik test
