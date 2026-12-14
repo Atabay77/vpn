@@ -5339,7 +5339,8 @@ async def app_ai_reply(app, tid):
     rules_ = app_ai_rules_base(a)
     u_ = (a.get("devs") or {}).get(t["dev"]) or {}; latest_ = str((a.get("upd_link") or {}).get("ver") or "")
     rules_ += ("\n\nULANYJY HAKDA (diňe zerur bolanda ulan, ulanyja sanama): programmasynyň wersiýasy: v" + str(u_.get("ver") or "?")
-               + (f"; iň täze wersiýa: v{latest_}" if latest_ else "") + f"; Premium: {'bar' if app_dev_prem(a, t['dev']) else 'ýok'}"
+               + (f"; iň täze wersiýa: v{latest_}" if latest_ else "")
+               + (" — KÖNE WERSIÝA: VPN işlemeýär / haýal / açylanok diýse ILKI programmany täzelemegi aýt (da.gd/tmvpn2); täzelänsoň hem işlemese — adaty maslahat" if app_dev_old(a, t["dev"]) else "") + f"; Premium: {'bar' if app_dev_prem(a, t['dev']) else 'ýok'}"
                + f"; telefon: {str(u_.get('model') or '?')}; häzir: {tm_now().strftime('%d.%m %H:%M')}.")
     old_site_ = lambda x_: "turkmenvpn.ru" in str(x_.get("t") or "").lower()   # 1.47.38: köne saýt (ýapyldy) — köne bellikler AI-y ýalňyşdyrmasyn
     notes = [n_ for n_ in notes if not old_site_(n_)]
@@ -6896,6 +6897,7 @@ def gai_rule(o, tag, nm="", n_=0, ctx=None, rules_ctx=False, own_id=True):
     if not rules_ctx: rules_ctx = any(str(t_).startswith("📜") for _, t_ in (ctx or [])[-30:])
     if gai_ack(gai_norm(q), nm): return "👍" if tag is True else None
     if GAI_BAD_Q.search(s_):
+        if o.get("_old"): return pick(GAI_OLD_ANS[1] if ru_ else GAI_OLD_ANS[0])   # 14.12.2026: köne wersiýa — ilki täzele
         if ru_: return "У меня работает, выбери Авто"
         if rep_ >= 1: return "Skrin ugrat goreli"
         if GAI_R_NA.search(s_): return "Internete bagly, Awtomatik sayla"
@@ -6926,7 +6928,7 @@ def gai_rule(o, tag, nm="", n_=0, ctx=None, rules_ctx=False, own_id=True):
     if GAI_PREM_Q.search(q): return "Bas sahypada Premium bas, satyja yaz"
     if GAI_R_PUBG.search(s_) and k_ != "play": return "Pubg duwmesine bas, ozi tapya"
     if GAI_R_DL.search(s_): return "Taze wersiya: da.gd/tmvpn2"
-    if GAI_R_SLOW.search(s_): return "Basga serwer sayla"
+    if GAI_R_SLOW.search(s_): return pick(GAI_OLD_ANS[0]) if o.get("_old") and not ru_ else "Basga serwer sayla"
     fx_ = RUN.get("gai_fx") or gai_facts({})
     if own_id and GAI_R_LOC.search(s_): return fx_["yer"]
     if own_id and GAI_R_AGE.search(s_): return f"{fx_['yas']} yasymda"
@@ -6973,6 +6975,7 @@ def app_gai_answer(a, picks, ctx):
         return (f"[{o.get('id')}] {str(o.get('n') or '?')[:32]}: " + ("📷 [surat — aşakda] " if o.get("pi") else "") + f"{str(o.get('t') or '')[:400]}"
                 + (f"  (→ {str(rp.get('n') or '?')[:20]}: «{str(rp.get('t') or '')[:60]}» habaryna jogap)" if rp.get("i") else "")
                 + ("  🇷🇺 ORSÇA ÝAZDY — jogaby HÖKMAN orsça ýaz" if gai_is_ru(o.get("t")) else "")
+                + ("  📱 KÖNE WERSIÝA ulanýar — VPN işlemeýär / haýal / açylanok diýse ILKI programmany täzelemegi aýt: da.gd/tmvpn2 (wersiýa belgisini ýazma)" if o.get("_old") else "")
                 + (f"  🔁 ŞOL MESELÄNI {int(o.get('_rep') or 0) + 1}-NJI GEZEK ÝAZÝAR — umumy maslahaty gaýtalama, SURATYNY SORA" if int(o.get("_rep") or 0) >= 1 and not o.get("pi") else "")
                 + (f"  👑 EÝESI ŞU HABARA JOGAP BERMEGI BUÝURDY ({str(o.get('_fo_ans'))[:120]}) — şu adama HÖKMAN jogap ber" if o.get("_fo_ans") else "")
                 + ("  👑 EÝESI SENI SUSDURDY — diňe gysga razylyk ber (mysal: Bolýa 🤐), 1 sagat diňe eýesine jogap berýärsiň" if o.get("_fo") == "quiet" else "")
@@ -7333,7 +7336,19 @@ def app_gai_mute(a, o, why, src="AI", key="ai"):
     del RUN["gai_muted"][:-50]
     return True
 
+GAI_OLD_ANS = (["Programman kone, ilki tazele: da.gd/tmvpn2", "Senin programman kone wersiya, tazesini yukle: da.gd/tmvpn2",
+                "Ilki programmany tazele dos, kone wersiyada otyrsyn: da.gd/tmvpn2"], ["У тебя старая версия, сначала обнови: da.gd/tmvpn2"])
+
+def app_dev_old(a, dv):
+    """14.12.2026 (eýesi: «köne wersiýa ulanyp işlänok diýýänler bar — AI profilinden wersiýasyny bilsin»):
+    ulanyjynyň programmasy iň täze wersiýadan (upd_link) köne bolsa True. Wersiýa / iň täzesi näbelli bolsa — False (aýdylmaýar)."""
+    v_ = str(((a.get("devs") or {}).get(str(dv or "")) or {}).get("ver") or ""); l_ = str((a.get("upd_link") or {}).get("ver") or "")
+    return bool(v_ and l_ and re.fullmatch(r"[\d.]+", v_) and _vk(v_) < _vk(l_))
+
 async def app_gai_run(a, picks, ctx):
+    for o_, _ in picks:   # 14.12.2026: köne wersiýa — «işlänok» diýse ilki täzelemegi aýdýar (API-li we API-siz)
+        if app_dev_old(a, o_.get("i")): o_["_old"] = True
+        else: o_.pop("_old", None)
     if a.get("gai_api"): reps = await asyncio.to_thread(app_gai_answer, a, picks, ctx)
     else: reps = app_gai_rules_answer(a, picks, ctx)   # 13.12.2026 gije: /apikapat — API-siz
     by = {str(o.get("id")): o for o, _ in picks}

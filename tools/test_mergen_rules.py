@@ -164,5 +164,11 @@ check("ses öçürme habarlarynda 😤 ýok", not any("😤" in x for x in S.GM_
 # gai_fix: 👍 / 😂 — tepki, tekst — tekst
 check("gai_fix 👍 → tepki", S.gai_fix("howa", "👍", "Mergen") == ("react", "👍"))
 check("gai_fix tekst", S.gai_fix("Yokarkyň näme", "Chat duzgunleri 📜 bir okap cyk", "Mergen")[0] == "text")
+# 14.12.2026 (eýesi: «köne wersiýa ulanyp işlänok diýýänler bar»): köne wersiýa — ilki täzele; täze — adaty jogap
+a_ = {"devs": {"o": {"ver": "1.47.90"}, "n": {"ver": "1.48.5"}}, "upd_link": {"ver": "1.48.5"}}
+check("app_dev_old", S.app_dev_old(a_, "o") and not S.app_dev_old(a_, "n") and not S.app_dev_old({"devs": a_["devs"]}, "o"))
+r = S.gai_rule({"t": "vpn işlänok", "_old": True}, "q", "Mergen"); check("köne wersiýa + işlänok → täzele", "da.gd/tmvpn2" in str(r) and "kone" in str(r).lower(), r)
+r = S.gai_rule({"t": "vpn işlänok"}, "q", "Mergen"); check("täze wersiýa + işlänok → adaty", r in S.GAI_BAD_ANS, r)
+r = S.gai_rule({"t": "Mergen salam", "_old": True}, True, "Mergen"); check("köne wersiýa, salam → täzele diýmeýär", "tmvpn2" not in str(r), r)
 print(f"\n{ok} ✅ / {bad} ❌")
 sys.exit(1 if bad else 0)

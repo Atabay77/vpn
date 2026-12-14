@@ -20,6 +20,15 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**127. Mergen / «Admine ýaz» AI: ulanyjynyň wersiýasy (14.12.2026).**
+- İstek: «eski sürümü kullanıp benim VPN çalışmıyor diyenler var — AI profilinden sürümünü bilsin, önce onu kontrol etsin».
+- `app_dev_old(a, dev)`: telefonun sürümü (`devs[dev].ver`) son sürümden (`upd_link.ver`) eskiyse True; biri bilinmiyorsa False (hiçbir şey demez).
+- Global chat: `app_gai_run` her mesaja `_old` koyar. API'siz Mergen: şikâyet (`GAI_BAD_Q`) ve yavaşlıkta eskiyse «Programman kone, ilki tazele: da.gd/tmvpn2»
+  (3 varyant + RU); güncelse eski cevaplar aynen. API'li Mergen: mesaj satırına «📱 KÖNE WERSIÝA … ilki täzelemegi aýt» notu.
+- «Admine ýaz» AI: «ULANYJY HAKDA» satırına aynı not (zaten sürüm + son sürüm görüyordu, şimdi talimat da var).
+- Sürüm numarası cevaba yazılmaz (eski kural). Test: `tools/test_mergen_rules.py` 114/0.
+- VARSAYIM: «eski» = son yayınlanan sürümden küçük. Yeni sürüm yayınlandığı ilk saatlerde herkes «eski» sayılır — sorun olursa söyleyin, eşik koyarım.
+
 **126. Bot: «📋 Komutlar» düğmesi açılmıyordu + sıralama + menü (14.12.2026).**
 - Sebep: komut listesi tek mesajdı, uzunluğu Telegram sınırını (4096) aşıyordu → gönderim hata veriyordu, düğme «cevapsız» görünüyordu.
 - Çözüm: `cmd_list_parts` / `send_cmd_list` — liste ≤3900 karakterlik parçalara bölünür, açıklama düğmeleri son parçada.
