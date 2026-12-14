@@ -20,6 +20,15 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**135. GitLab adresinde sahibin adı — gizleme (14.12.2026).**
+- İstek (ekran görüntüsü): sitedeki «Saýta gir / Ýükle» → Google yönlendirme sayfası GitLab linkini gösteriyor, içinde sahibin adı (grup / proje adı).
+- Kontrol (girişsiz, herkesin gördüğü): ad SADECE grup ve proje adında/yolunda. Commit yazarı başka bir takma ad (ad değil); README boş; üye listesi girişsiz kapalı (401).
+  Kısaltıcı / yönlendirme çözüm değil — Google sayfası ve Chrome indirme listesi son adresi gösterir.
+- Çözüm: kullanıcı GitLab'da proje + grup adını/yolunu nötr bir adla değiştirir (doğrudan ayar linkleri verildi). Bot: `gl_web_fix()` — `/projects/{pid}`
+  (pid değişmez) yeni `web_url`'yi alır; `gl.web` ve `upd_link.url` (uygulamaların `#tvul`) yeni adrese geçer, app_sync. APK yeniden yüklenmez.
+  `/indir`, `gl_put`, `gl_files`, `gl_test_put` başında çağrılır. `/indir` adres değişince «sitedeki düğmeye YENİ linki koy» der.
+- Test (sahte GitLab): yeni adres kaydedildi, upd_link yeni adreste, commit/yükleme yok, linklerde eski ad yok; 2. çalıştırmada tekrar mesaj yok.
+
 **134. Bildirim paneli düğmesi programmasız açar / kapatır — uygulama 1.48.9 (14.12.2026).**
 - İstek (ekran görüntüsü): perdedeki «Türkmen VPN» düğmesine basınca program açılıyor, sonra bağlanıyor — açmadan çalışsın / kapansın.
 - Bulgu: `Tile.onClick` bağlanırken HER ZAMAN `MainActivity` (`Main.GO`) açıyordu. Kapatma yolu zaten doğrudan (`Svc.STOP`) — kodda program açmıyor.

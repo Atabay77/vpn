@@ -11732,6 +11732,21 @@ def gl_api(cfg, path, data=None, method=None, timeout=60):
                                  headers={"PRIVATE-TOKEN": g_.get("tok") or "", "Content-Type": "application/json", "User-Agent": "subbot"})
     with urllib.request.urlopen(rq_, timeout=timeout) as r_: return json.loads(r_.read() or b"null")
 
+def gl_web_fix():
+    """14.12.2026: GitLab-da topar / taslama ady üýtgedilse (eýesiniň ady salgyda görünmesin) — täze salgy API-den (pid üýtgemeýär):
+    gl.web we programmalaryň salgysy (upd_link) täzelenýär. Täze APK ýüklenmeýär. Dönüş: (köne, täze) ýa-da None."""
+    cfg = app_cfg(load_db()); g_ = cfg.get("gl") or {}
+    if not (g_.get("tok") and g_.get("pid")): return None
+    w_ = str((gl_api(cfg, f"/projects/{g_['pid']}") or {}).get("web_url") or "").rstrip("/")
+    old_ = str(g_.get("web") or "").rstrip("/")
+    if not w_.startswith("https://gitlab.com/") or w_ == old_: return None
+    def f(x):
+        x.setdefault("gl", {})["web"] = w_
+        ul_ = x.get("upd_link") or {}
+        if old_ and str(ul_.get("url") or "").startswith(old_ + "/"): x["upd_link"] = dict(ul_, url=w_ + ul_["url"][len(old_):])
+    app_mut(f); RUN["app_dirty"] = True
+    return old_, w_
+
 def gl_links(cfg):
     """(sitäniň sabit salgysy — hemişe iň täze, programmanyň salgysy — şol commit: ýarym ýükleme başga wersiýa bilen garylmaz)."""
     g_ = cfg.get("gl") or {}
@@ -11740,6 +11755,8 @@ def gl_links(cfg):
 
 def gl_put(ver, data):
     """APK GitLab-a (bir commit). Dönüş: commit sha. Soňra programmalar (#tvul) we saýt şondan ýükleýär."""
+    try: gl_web_fix()   # 14.12.2026: taslama ady üýtgän bolsa — täze salgy
+    except Exception as e: log.info("gl web: %s", e)
     cfg = app_cfg(load_db()); g_ = cfg.get("gl") or {}
     if not g_.get("tok"): raise RuntimeError("GitLab ayarlı değil (/indir gitlab …)")
     pid_ = g_["pid"]
@@ -11768,6 +11785,8 @@ KT_SCRIPT = "https://raw.githubusercontent.com/Atabay77/vpn/claude/inceleme-aagn
 
 def gl_files(files, msg):
     """13.12.2026: birnäçe faýl GitLab-a bir commit bilen ({ýol: baýtlar}). Dönüş: commit sha."""
+    try: gl_web_fix()   # 14.12.2026: taslama ady üýtgän bolsa — täze salgy
+    except Exception as e: log.info("gl web: %s", e)
     cfg = app_cfg(load_db()); g_ = cfg.get("gl") or {}
     if not g_.get("tok"): raise RuntimeError("GitLab ayarlı değil (/indir gitlab …)")
     acts = []
@@ -11843,6 +11862,12 @@ def site_apk_pub(cfg):
 
 async def indir_gitlab(u, c, uid, cfg):
     """/indir (GitLab bar): ýaýradylan wersiýa GitLab-da ýok / köne bolsa goýýar, soň sitäniň salgysyny barlaýar (VPS-den Range 0-1 → «PK»)."""
+    try:
+        ch_ = await asyncio.to_thread(gl_web_fix)
+        if ch_:
+            await asyncio.to_thread(app_sync, True); cfg = app_cfg(load_db())
+            await c.bot.send_message(uid, f"🔁 GitLab adresi değişti → <b>yeni</b> adres kaydedildi (uygulamalar da yeni adresi alır, yeni APK yüklenmedi).\n<b>Sitedeki «Ýükle» düğmesine aşağıdaki YENİ linki koy.</b>", parse_mode="HTML")
+    except Exception as e: log.info("indir gl web: %s", e)
     g_ = cfg.get("gl") or {}; pv_, pu_ = site_apk_pub(cfg)
     if pv_ and (not g_.get("ver") or _vk(g_["ver"]) < _vk(pv_)):
         await c.bot.send_message(uid, f"⏳ GitLab'daki APK güncel değil ({esc(str(g_.get('ver') or 'yok'))}) — şu an yayında olan <b>{esc(pv_)}</b> GitLab'a konuyor (yeni yayın DEĞİL, ~30 MB). Bitince link gelir.", parse_mode="HTML")
@@ -11876,6 +11901,8 @@ GL_TEST_DIR = "test"   # 14.12.2026: /indir test — ýaýradylmadyk APK diňe e
 
 def gl_test_put(ver, fn, data):
     """14.12.2026: GitHub «apk» şahasyndaky APK GitLab-a test/ bukjasyna (bir commit; öňki test faýly pozulýar — taslama ulalmasyn). Dönüş: salgy."""
+    try: gl_web_fix()   # 14.12.2026: taslama ady üýtgän bolsa — täze salgy
+    except Exception as e: log.info("gl web: %s", e)
     cfg = app_cfg(load_db()); g_ = cfg.get("gl") or {}
     if not g_.get("tok"): raise RuntimeError("GitLab ayarlı değil (/indir gitlab …)")
     new_ = f"{GL_TEST_DIR}/{fn}"; old_ = str(cfg.get("gl_test") or "")
