@@ -11626,8 +11626,12 @@ async def cmd_gonder(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """12.12.2026: /gonder — VPS-däki iň täze APK-ny Telegram kanala iberýär (aşagynda «Türkmen VPN - 1.47.xx 🎉»). Şol wersiýa öň iberilen bolsa — /gonder tekrar."""
     uid = u.effective_user.id
     if not is_fo(uid): return
-    cfg = app_cfg(load_db_ro()); url_ = app_front_apk(cfg)
-    v_, fn_ = await asyncio.to_thread(apk_head_ver, url_, True)
+    cfg = app_cfg(load_db_ro()); ul_ = cfg.get("upd_link") or {}
+    if ver_ok(ul_.get("ver")) and ul_.get("url"):   # 14.12.2026: ýaýradylan wersiýa (/taze) — GitLab salgysynda faýl adynda wersiýa ýok, wersiýa upd_link-den
+        v_, fn_, url_ = str(ul_["ver"]), ul_.get("fn") or "", str(ul_["url"])
+    else:
+        url_ = app_front_apk(cfg)
+        v_, fn_ = await asyncio.to_thread(apk_head_ver, url_, True)
     if not v_:
         await c.bot.send_message(uid, f"❌ <code>{esc(url_)}</code> cevap vermedi (ya da dosya adında sürüm yok). APK ön VPS'te <code>/root/apk</code> içinde mi?", parse_mode="HTML"); return
     again_ = (c.args or [""])[0].lower() in ("tekrar", "again", "yene", "ýene")
@@ -11638,6 +11642,8 @@ async def cmd_gonder(u: Update, c: ContextTypes.DEFAULT_TYPE):
     tmp_ = f"/tmp/gonder-{v_}.apk"
     try:
         sz_ = await asyncio.to_thread(apk_fetch, dl_, tmp_)
+        with open(tmp_, "rb") as f_: hd_ = f_.read(2)
+        if hd_ != b"PK" or sz_ < 5 * 1048576: raise RuntimeError(f"APK bozuk / yarım ({sz_} bayt)")
         if sz_ > 50 * 1024 * 1024:
             await c.bot.send_message(uid, f"❌ APK {sz_ // 1048576} MB — Telegram botu en çok 50 MB gönderebilir."); return
         with open(tmp_, "rb") as f_:

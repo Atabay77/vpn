@@ -20,6 +20,12 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**137. `/gonder` GitLab adresiyle çalışmıyordu (14.12.2026).**
+- Hata (ekran görüntüsü): `/gonder` → «… cevap vermedi (ya da dosya adında sürüm yok)». Neden: sürümü linkteki dosya adından / Content-Disposition'dan
+  okuyordu (`apk_head_ver`); GitLab linki `…/raw/<commit>/TurkmenVPN.apk` — adda sürüm yok.
+- Çözüm: yayındaki sürüm (`upd_link` ver + url) varsa onu kullanır; yoksa eski yol. İnen dosya «PK» ve ≥5 MB değilse gönderilmez.
+- Test: gerçek GitLab linkinden indirip (37 MB) sahte Telegram'a gönderdi; dosyanın SHA-256'sı derlenen 1.48.9 ile aynı (5815480…), chan_apk = 1.48.9.
+
 **136. `/indir gizle` — bot GitLab grup/proje adını kendisi değiştirir (14.12.2026).**
 - Kullanıcı: ayar linki 404 («o hesapta yok artık»). Kontrol (girişsiz API): proje duruyor, açık, raw 206 — tarayıcıda BAŞKA bir GitLab hesabı açık
   (yetkisiz hesaba GitLab 404 verir). Proje, token'ı botta olan hesapta.
