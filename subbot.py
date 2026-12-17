@@ -3275,7 +3275,8 @@ def app_sync(force=False, fast=False):
             if top_: inner.append("#tvtop: " + ",".join(top_))
             # 17.12.2026 (eýesi: «Premium-y ýok ulanyjylarda Premium-daky kanal kodlary açyk görünýär»): #tvboth diňe Premium zarpynyň içinde —
             #   diňe Premium açary bar telefon açyp görýär (Sub.expandPrem → meta); Premium-syz telefonda kanal kodlary diňe Free-de. APK gerek däl.
-            inner += app_prem_env(cfg, pcodes, ysec, both_l_)
+            both_set_ = set(both_) if both_l_ else set()
+            inner += app_prem_env(cfg, pcodes, ysec, both_l_, [c for c in fcodes if app_x_hp(c) in both_set_])   # 17.12.2026 (eýesi: «iki tarapda-da bolsun, Premium-syzlara Premium-da gulply»)
             fv_ = app_force_ver(cfg)   # 1.47.50: zorunlu täzelenme — köne wersiýa sanawy açyp bilmeýär
             meta.append(app_y_line(cfg, fv_ or APP_YVER, fcodes, inner, ysec))
             if not cfg.get("xoff"):   # geçiş döwri: 1.47.0–1.47.15 köne şifr (#tvx) bilen işleýär — eýesi /koruma bilen öçürende diňe asyl 1.47.16+ işleýär
@@ -3730,11 +3731,11 @@ def app_prem_creds(cfg):
         if x.get("role") == "f" and x.get("pw") and apw_valid(x): out.add(("tva", apw_norm(x["pw"])))
     return sorted(out)
 
-def app_prem_env(cfg, pcodes, ysec, extra=None):
+def app_prem_env(cfg, pcodes, ysec, extra=None, lock=None):
     """1.47.16: Premium kodlary diňe hakyky Premium açary (ýa-da eýesiniň admin açar sözi) bolan telefon açyp bilýär.
     #tvpv — atlar (gulply görkezmek üçin), #tvpk — her açar üçin CK örtügi, #tvpb — CK bilen şifrlenen kodlar."""
     if not pcodes and not extra: return []
-    names = [[c.split("://", 1)[0].lower(), c.split("#", 1)[1] if "#" in c else ""] for c in pcodes]
+    names = [[c.split("://", 1)[0].lower(), c.split("#", 1)[1] if "#" in c else ""] for c in list(pcodes) + list(lock or [])]   # lock — 17.12.2026: kanal kodlary Premium-syz telefonda Premium-da gulply (diňe at)
     out = ["#tvpv: " + _b64u(json.dumps(names, ensure_ascii=False, separators=(",", ":")).encode())]
     body = "\n".join(list(extra or []) + list(pcodes)); creds = app_prem_creds(cfg)   # extra — diňe Premium-a meta setirleri (#tvboth)
     ks = _b64u(hmac.new(ysec, ("ks|" + hashlib.sha256(body.encode()).hexdigest() + "|" + ",".join(p + ":" + hashlib.sha256(c.encode()).hexdigest()[:16] for p, c in creds)).encode(), hashlib.sha256).digest()[:9])

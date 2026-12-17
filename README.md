@@ -20,6 +20,11 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**148.** (17.12.2026) Kullanıcı: «o 2 kanalın kodları 2 tarafta da olmalı, ama Premium'u olmayanlara Premium'da kapalı (kilitli) olmalı».
+  - 147'de Premium'suzlarda Premium bölümünden tamamen çıkmışlardı. Şimdi kanal kodlarının ADLARI da Premium paketinin kilitli ad listesine (`#tvpv`) eklendi
+    (`app_prem_env(..., lock=)`): paketi açamayan telefon onları Premium'da kilitli satır olarak görür (VIP kilitli satırları gibi, `10.255.255.255` yer tutucu),
+    Free'de açık. Premium'lu telefon paketi açar → `#tvboth` → iki bölümde açık. Kilitli satır n/a süzgecine takılmaz (`app.js` `vis`: `o.tag`).
+  - Test: `#tvpv` = [VIP, Kanal]. Telefonda denenmedi.
 **147.** (17.12.2026) Kullanıcı: «Premium'u olmayanlarda Premium'daki (free kanaldan alınan) kodlar açık görünüyor; daha hızlı ms kontrolü yapabiliyorsan yap — APK'sız».
   - Neden: kanal kodları (happvpn / supervpntm) `#tvboth` ile herkese gidiyordu; uygulama `both` kodlarını Premium bölümünde açık (kilitsiz) gösterir
     (`Svc.kt` / `Main.kt`: `s.hp in Sub.both`). Premium'suz telefon da görüyordu.
