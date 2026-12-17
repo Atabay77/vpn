@@ -1257,7 +1257,7 @@ def app_x_hp(c):
     h, p_ = code_hostport(c)
     return f"{h}:{p_}" if h else ""
 
-APP_CH_KEEP = ("happvpn", "supervpntm")   # 12.12.2026: eýesiniň islegi — bu iki kanalyň kodlary hemişe Premium-da we Free-de
+APP_CH_KEEP = ("happvpn", "supervpntm")   # 12.12.2026: eýesiniň islegi — bu iki kanalyň kodlary hemişe Premium-da we Free-de (17.12.2026: Premium-da diňe Premium açarly telefonda — #tvboth Premium zarpynda)
 
 def app_ch_on(a):
     """12.12.2026: /kanalkod — adaty ýagdaýda AÇYK."""
@@ -3261,7 +3261,8 @@ def app_sync(force=False, fast=False):
         # 1.47.50: zorunlu täzelenme — daşky (şifrsiz) mugt sanaw hiç serwere gabat gelmeýär: köne wersiýa (sanawy açyp bilmeýär) ýatdaky köne
         # sanawdan hem mugt serwere birikip bilmeýär (öň köne wersiýa soňky işlän sanawyny saklap birikýärdi). Täze wersiýa hakyky mugt sanawy #tvy içinden alýar.
         meta = app_meta(cfg) + ((["#tvfree: 0.0.0.0:0"] if fv0_ else ["#tvfree: " + ",".join(free_)]) if free_ else [])   # 1.47.16: köne wersiýalar üçin daşynda hem (diňe host:port, kod däl)
-        if both_ and not cfg.get("prem_own"): meta.append("#tvboth: " + ",".join(both_))
+        both_l_ = ["#tvboth: " + ",".join(both_)] if both_ and not cfg.get("prem_own") else []
+        if both_l_ and not (mv_ and cfg.get("fid") and codes): meta += both_l_   # 17.12.2026: #tvy bar bolsa — diňe Premium zarpynyň içinde (aşakda)
         top_ = app_use_top(cfg, free_) if free_ else []   # 1.47.78: iň köp ulanylýan mugt kodlar — «Awtomatik» şolaryň birine birikýär
         RUN["use_top"] = list(top_)
         if top_: meta.append("#tvtop: " + ",".join(top_))
@@ -3271,9 +3272,10 @@ def app_sync(force=False, fast=False):
             fcodes = [c for c in codes if app_x_hp(c) in free_set]
             pcodes = [c for c in codes if app_x_hp(c) not in free_set]
             inner = (["#tvfree: " + ",".join(free_)] if free_ else [])
-            if both_ and not cfg.get("prem_own"): inner.append("#tvboth: " + ",".join(both_))   # kanal kodlary Premium-da hem
             if top_: inner.append("#tvtop: " + ",".join(top_))
-            inner += app_prem_env(cfg, pcodes, ysec)
+            # 17.12.2026 (eýesi: «Premium-y ýok ulanyjylarda Premium-daky kanal kodlary açyk görünýär»): #tvboth diňe Premium zarpynyň içinde —
+            #   diňe Premium açary bar telefon açyp görýär (Sub.expandPrem → meta); Premium-syz telefonda kanal kodlary diňe Free-de. APK gerek däl.
+            inner += app_prem_env(cfg, pcodes, ysec, both_l_)
             fv_ = app_force_ver(cfg)   # 1.47.50: zorunlu täzelenme — köne wersiýa sanawy açyp bilmeýär
             meta.append(app_y_line(cfg, fv_ or APP_YVER, fcodes, inner, ysec))
             if not cfg.get("xoff"):   # geçiş döwri: 1.47.0–1.47.15 köne şifr (#tvx) bilen işleýär — eýesi /koruma bilen öçürende diňe asyl 1.47.16+ işleýär
@@ -3728,13 +3730,13 @@ def app_prem_creds(cfg):
         if x.get("role") == "f" and x.get("pw") and apw_valid(x): out.add(("tva", apw_norm(x["pw"])))
     return sorted(out)
 
-def app_prem_env(cfg, pcodes, ysec):
+def app_prem_env(cfg, pcodes, ysec, extra=None):
     """1.47.16: Premium kodlary diňe hakyky Premium açary (ýa-da eýesiniň admin açar sözi) bolan telefon açyp bilýär.
     #tvpv — atlar (gulply görkezmek üçin), #tvpk — her açar üçin CK örtügi, #tvpb — CK bilen şifrlenen kodlar."""
-    if not pcodes: return []
+    if not pcodes and not extra: return []
     names = [[c.split("://", 1)[0].lower(), c.split("#", 1)[1] if "#" in c else ""] for c in pcodes]
     out = ["#tvpv: " + _b64u(json.dumps(names, ensure_ascii=False, separators=(",", ":")).encode())]
-    body = "\n".join(pcodes); creds = app_prem_creds(cfg)
+    body = "\n".join(list(extra or []) + list(pcodes)); creds = app_prem_creds(cfg)   # extra — diňe Premium-a meta setirleri (#tvboth)
     ks = _b64u(hmac.new(ysec, ("ks|" + hashlib.sha256(body.encode()).hexdigest() + "|" + ",".join(p + ":" + hashlib.sha256(c.encode()).hexdigest()[:16] for p, c in creds)).encode(), hashlib.sha256).digest()[:9])
     ck = hmac.new(ysec, ("ck|" + ks).encode(), hashlib.sha256).digest()
     wr = []

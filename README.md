@@ -20,6 +20,15 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**147.** (17.12.2026) Kullanıcı: «Premium'u olmayanlarda Premium'daki (free kanaldan alınan) kodlar açık görünüyor; daha hızlı ms kontrolü yapabiliyorsan yap — APK'sız».
+  - Neden: kanal kodları (happvpn / supervpntm) `#tvboth` ile herkese gidiyordu; uygulama `both` kodlarını Premium bölümünde açık (kilitsiz) gösterir
+    (`Svc.kt` / `Main.kt`: `s.hp in Sub.both`). Premium'suz telefon da görüyordu.
+  - Düzeltme (sadece bot): `#tvboth` satırı dış listeden ve `#tvy` içinden kaldırıldı, Premium şifreli paketinin (`#tvpb`) İÇİNE konuldu
+    (`app_prem_env(..., extra)`). Uygulama zaten paketi açınca içindeki satırları `meta()` ile okuyor (`Sub.expandPrem` → `fromVps`) → APK gerekmez.
+    Premium'suz: kanal kodları sadece Free'de. Premium (ve sahibin admin şifresi): eskisi gibi iki bölümde. `#tvy`'siz eski yol (fid yok) değişmedi.
+  - Test: Python'da uygulamanın `openPrem` adımları taklit edildi → paket açılınca `#tvboth` + VIP kodu çıkıyor; VIP kodu yoksa da paket kuruluyor.
+  - ms hızı: ölçüm (paralel 12, 3 deneme, zaman aşımları) uygulamada sabit kodlu; bottan değiştirilebilecek bir ayar yok (`#tvpp` fiyat satırı).
+    Bot zaten çalışan kodları listenin başına koyuyor (`_rank`). Daha hızlı ölçüm APK ister — yapılmadı. Gerçek botta / telefonda denenmedi.
 **146.** (14.12.2026) Kullanıcı `/aiban` + `/chatai` gönderdi.
   - `/aiban`: Muha__7 «kunti» ile İKİNCİ mesajından susturulmuş (6 sa) → 144'teki teşhis doğrulandı (ilk mesaj süzgeçten geçip kaldı; artık son 3 dk silinir).
     «ejesi kunti» (anneye) 6 sa olmuştu: `GM_BAD_L3`'e `ejesi/enesi` + `kunt` eklendi → 24 sa (sadece süre; yakalama değişmedi). Test: «ejesi gowy adam» temiz.
