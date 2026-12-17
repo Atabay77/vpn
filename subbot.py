@@ -7973,7 +7973,7 @@ def app_g_purge(a, dv):
     """14.12.2026 (eýesi: «küfür edince mesajını silmiyor, sadece susturdu»): sögünç / 18+ üçin ses öçürilende — şol adamyň soňky 3 minutdaky
     habarlary (süzgüçden geçen ýazgysy hem) we Mergeniň olara beren jogaplary pozulýar; Mergen olara indi jogap bermeýär. Dönüş: pozulan sany."""
     fid = a.get("fid"); now = time.time()
-    mids = [m_ for m_, t_ in (RUN.get("g_recent") or {}).pop(str(dv), []) if now - t_ < G_PURGE_SEC]
+    mids = [m_ for m_, t_ in (RUN.get("g_purge_ids") or {}).pop(str(dv), []) if now - t_ < G_PURGE_SEC]
     if not fid or not mids: return 0
     sk_ = RUN.setdefault("gai_skip", set()); sk_.update(mids)
     RUN["gai_wait"] = [w for w in RUN.get("gai_wait") or [] if str(w[0].get("i") or "") != str(dv)]
@@ -8257,7 +8257,7 @@ async def app_gmod_after(a, kept, notes, mutes, strikes, now, extra=None):
         if str(o_.get("t") or "").strip() and not any(o_.get(f_) for f_ in ("re", "dl", "ed", "sty")): ctx_.append((gai_name(a) if str(o_.get("i") or "") == GAI_DEV else str(o_.get("n") or "?")[:32], str(o_.get("t"))[:200]))
         if str(o_.get("i") or "") not in ("", GAI_DEV) and not any(o_.get(f_) for f_ in ("re", "dl", "ed", "sty")): RUN["g_last_h"] = now   # 12.12.2026: chat dymdy-my (app_gai_idle)
     del ctx_[:-30]
-    rc_ = RUN.setdefault("g_recent", {})   # 14.12.2026: soňky 3 minutyň habarlary (ses öçürilse pozulýar — app_g_purge)
+    rc_ = RUN.setdefault("g_purge_ids", {})   # 14.12.2026: soňky 3 minutyň habarlary (ses öçürilse pozulýar — app_g_purge)
     for o_, ts_ in kept:
         dv_ = str(o_.get("i") or "")
         if DEV_RE.match(dv_) and o_.get("id") and not any(o_.get(f_) for f_ in ("re", "dl", "ed", "sty")): rc_.setdefault(dv_, []).append((str(o_["id"]), now))
@@ -11284,6 +11284,7 @@ async def cmd_tazelenme(u: Update, c: ContextTypes.DEFAULT_TYPE):
 # 1.47.46: /vpn — botuň ähli buýruklary (sanaw bota hasaba alnan buýruklardan özi düzülýär: täze buýruk goşulsa hem görünýär)
 CMD_HELP = {
     "vpn": "Bütün komutlar (bu liste)",
+    "aikey": "<code>/aikey ANAHTAR</code> — aynı siteden yeni AI anahtarı ekle (biri dolunca sıradaki, aynı model); <code>/aikey</code> — liste",
     "aimodel": "<code>/aimodel qwen/qwen4-max</code> — programın AI'sının ana modelini değiştir (kota dolarsa ücretsiz Qwen'e geçer); <code>/aimodel 0</code> — eskisi",
     "donma": "Uygulama donma raporları (1.47.96+): ana iş parçacığı / JS köprüsü / JS — takıldığı kod ve süresi",
     "olcum": "Telefonların ms ölçüm zaman çizelgesi (Premium / Free ayrı, 1.47.78+) + son bağlanmalar: top koda mı, kaç sn (1.47.87+)",
@@ -11443,6 +11444,33 @@ async def cmd_aimodel(u: Update, c: ContextTypes.DEFAULT_TYPE):
         f"Ücretsiz (kota dolunca): {', '.join('<code>' + esc(x) + '</code>' for x in AI_FREE_TXT)}\n"
         + (f"⚠️ Şu an ücretsiz modelde (kota dolu, {int((AI_PAID_OFF['until'] - time.time()) / 60)} dk sonra tekrar denenecek)\n" if off_ else "")
         + "\n<blockquote>Değiştirmek: <code>/aimodel qwen/qwen4-max</code>\nEskiye dönmek: <code>/aimodel 0</code></blockquote>", parse_mode="HTML")
+
+async def cmd_aikey(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """17.12.2026: /aikey ACAR — şol saýtdan ikinji (üçünji…) API açary; biriniň kwotasy dolsa beýlekisi bilen şol modelde dowam. /aikey sil N."""
+    if not is_fo(u.effective_user.id): return
+    ar = c.args or []
+    if ar and ar[0].lower() in ("sil", "del") and len(ar) > 1 and ar[1].isdigit():
+        n_ = int(ar[1]) - 2   # 1 — .env açary (pozulmaýar)
+        mutate(lambda d: d.__setitem__("ai_keys", [k for i, k in enumerate(d.get("ai_keys") or []) if i != n_]))
+    elif ar:
+        k_ = ar[0].strip()
+        try: await u.message.delete()   # açar sohbetde galmasyn
+        except Exception: pass
+        if not re.fullmatch(r"[\w\-.]{16,200}", k_): await c.bot.send_message(u.effective_chat.id, "⚠️ Anahtar biçimi yanlış."); return
+        m_ = await c.bot.send_message(u.effective_chat.id, "⏳ Anahtar deneniyor…")
+        def t_():
+            try: _ai_req1("Answer with one word.", [{"role": "user", "content": "Salam"}], k_, 20, 40, ai_main_model()); return True, ""
+            except Exception as e: return False, str(e)
+        ok_, r_ = await asyncio.to_thread(t_)
+        if not ok_ and not _AI_LIMIT_RE.search(r_):
+            await m_.edit_text(f"❌ Anahtar çalışmadı: <code>{esc(r_[:200])}</code>\nEklenmedi.", parse_mode="HTML"); return
+        mutate(lambda d: d.__setitem__("ai_keys", list(dict.fromkeys((d.get("ai_keys") or []) + [k_]))))
+        await m_.edit_text("✅ Anahtar eklendi" + ("" if ok_ else " (şu an kotası dolu — açılınca kullanılır)") + ".")
+    ks = ai_keys(); off = RUN.get("ai_key_off") or {}; now = time.time()
+    rows = "\n".join(f"{i + 1}. …{esc(k[-4:])}" + (" (.env)" if i == 0 and k == os.environ.get("AI_API_KEY") else "")
+                     + (f" — ⏳ kota dolu, {int((float(off[k[-8:]]) - now) / 60)} dk" if float(off.get(k[-8:]) or 0) > now else " — ✅") for i, k in enumerate(ks))
+    await c.bot.send_message(u.effective_chat.id, f"🔑 <b>AI anahtarları</b> (sırayla; biri dolunca sonraki, aynı model; hepsi dolunca ücretsiz modeller)\n{rows or '—'}\n\n"
+        "<blockquote>Eklemek: <code>/aikey ANAHTAR</code> (mesaj silinir)\nSilmek: <code>/aikey sil 2</code></blockquote>", parse_mode="HTML")
 
 def gai_lat_txt():
     """13.12.2026: Mergen'in cevap süresi — mesaj yazılandan cevaba kadar (telefon saati farkı olabilir) ve sadece model çağrısı."""
@@ -14354,7 +14382,17 @@ def set_env(key, val):
 # ── 🤖 Yardımcı (AI): xKiro üzerinden Anthropic biçimi (/v1/messages) ──
 AI_LIMIT = 20                    # kullanıcı başı günlük soru (kurucuya sınır yok); Admin → 🤖 AI'dan değişir
 AI_HIST = {}                     # ("t", uid) -> son soru zamanı (art arda spam); sohbetler AI_DIR'de kalıcı
-def ai_key(): return os.environ.get("AI_API_KEY", "")
+def ai_keys():
+    """17.12.2026 (eýesi: «täze API nädip goşaýyn — biri gutarsa beýlekisinden dowam etsin, ikisi hem şol bir saýtdan, şol bir modelde»):
+    AI_API_KEY (env) + /aikey bilen goşulanlar (bazada «ai_keys» — depoda ýok). Şol bir AI_BASE_URL we model."""
+    out = [os.environ.get("AI_API_KEY", "")]
+    try: out += [str(k) for k in (load_db_ro().get("ai_keys") or [])]
+    except Exception: pass
+    return [k for k in dict.fromkeys(out) if k]
+def ai_key():
+    """Häzirki açar: kwotasy dolmadyk birinji (hemmesi dolsa — birinji)."""
+    ks = ai_keys(); off = RUN.get("ai_key_off") or {}; now = time.time()
+    return next((k for k in ks if float(off.get(k[-8:]) or 0) < now), ks[0] if ks else "")
 def ai_base(): return (os.environ.get("AI_BASE_URL") or "https://api.xkiro.com").rstrip("/")
 def ai_model(): return os.environ.get("AI_MODEL") or "anthropic/claude-opus-5.5"
 def ai_limit(db=None):
@@ -14528,7 +14566,7 @@ def ai_call(system, msgs, key=None, max_tokens=4000, timeout=120, model=None):
 AI_FREE_TXT = ["qwen/qwen3.8-max:free", "qwen/qwen3.7-max:free"]   # 7.12.2026: tölegli kwota (7 gün / 5 sagat) dolsa — mugt modeller
 AI_FREE_IMG = "qwen/qwen3.8-omni-flash:free"   # surat görýär
 AI_PAID_OFF = {"until": 0.0, "why": ""}
-_AI_LIMIT_RE = re.compile(r"HTTP 429|usage limit|limit has been reached|allowance", re.I)
+_AI_LIMIT_RE = re.compile(r"HTTP 429|HTTP 402|usage limit|limit has been reached|allowance|quota|insufficient|credit|balance|exceeded", re.I)   # 17.12.2026: 402 / «insufficient balance» hem
 
 def _ai_has_img(msgs):
     return any(isinstance(m_.get("content"), list) and any(isinstance(b_, dict) and b_.get("type") == "image" for b_ in m_["content"]) for m_ in msgs or [] if isinstance(m_, dict))
@@ -14539,17 +14577,23 @@ def ai_req(system, msgs, key=None, max_tokens=4000, timeout=120, model=None, too
     free_ = [AI_FREE_IMG] if _ai_has_img(msgs) else list(AI_FREE_TXT) + [AI_FREE_IMG]
     if ":free" in m0: return _ai_req1(system, msgs, key, max_tokens, timeout, m0, tools)
     if time.time() < AI_PAID_OFF["until"]: return _ai_free(system, msgs, key, max_tokens, timeout, free_, tools)
-    try: return _ai_req1(system, msgs, key, max_tokens, timeout, m0, tools)
-    except RuntimeError as e:
-        if not _AI_LIMIT_RE.search(str(e)): raise
-        AI_PAID_OFF.update(until=time.time() + 3600, why=str(e)[:120]); log.info("AI kwota doldy (%s) — mugt modeller 1 sagat", m0)
-        return _ai_free(system, msgs, key, max_tokens, timeout, free_, tools)
+    # 17.12.2026: birnäçe açar — biriniň kwotasy dolsa şol model bilen indiki açar; hemmesi dolsa — mugt modeller
+    off = RUN.setdefault("ai_key_off", {}); last = None
+    for k_ in ([key] if key else ai_keys()):
+        if not key and float(off.get(k_[-8:]) or 0) > time.time(): continue
+        try: return _ai_req1(system, msgs, k_, max_tokens, timeout, m0, tools)
+        except RuntimeError as e:
+            if not _AI_LIMIT_RE.search(str(e)): raise
+            last = e; off[k_[-8:]] = time.time() + 3600; log.info("AI açar …%s kwota doldy (%s) — indiki açar", k_[-4:], m0)
+    AI_PAID_OFF.update(until=time.time() + 3600, why=str(last or "")[:120]); log.info("AI ähli açarlaryň kwotasy doldy (%s) — mugt modeller 1 sagat", m0)
+    return _ai_free(system, msgs, key, max_tokens, timeout, free_, tools)
 
 def _ai_free(system, msgs, key, max_tokens, timeout, models, tools):
     last = None
     for m_ in models:
-        try: return _ai_req1(system, msgs, key, max_tokens, timeout, m_, tools)
-        except RuntimeError as e: last = e
+        for k_ in ([key] if key else ai_keys() or [""]):   # 17.12.2026: mugt model hem her açar bilen
+            try: return _ai_req1(system, msgs, k_, max_tokens, timeout, m_, tools)
+            except RuntimeError as e: last = e
     raise last or RuntimeError("mugt model ýok")
 
 def _ai_req1(system, msgs, key=None, max_tokens=4000, timeout=120, model=None, tools=None):
@@ -18853,7 +18897,8 @@ def main():
     app.add_handler(CommandHandler("indirim", cmd_indirim))   # 12.12.2026
     app.add_handler(CommandHandler("kanalkod", cmd_kanalkod))   # 12.12.2026
     app.add_handler(CommandHandler("yeniyil", cmd_yeniyil))   # 12.12.2026
-    app.add_handler(CommandHandler("aimodel", cmd_aimodel))   # 12.12.2026   # 7.12.2026: Final / sessiz wersiýa
+    app.add_handler(CommandHandler("aimodel", cmd_aimodel))
+    app.add_handler(CommandHandler("aikey", cmd_aikey))   # 17.12.2026   # 12.12.2026   # 7.12.2026: Final / sessiz wersiýa
     app.add_handler(CommandHandler("chathiz", cmd_chathiz))   # 1.47.53
     app.add_handler(CommandHandler("olcum", cmd_olcum))   # 1.47.78
     app.add_handler(CommandHandler("donma", cmd_donma))   # 13.12.2026

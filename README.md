@@ -20,6 +20,15 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**149.** (17.12.2026) Kullanıcı `/chatai` ekranı: «AI çalışmıyor; pro modeller dolu ama free'ye geçmesi lazımdı; yeni API nasıl eklerim — biri bitince diğerinden devam, aynı site, aynı model».
+  - ⚠️ Son hata `okamak: string index out of range` = BENİM 144'teki hatam: `RUN["g_recent"]` adı `app_gmod_core`'da başka yapı için zaten kullanılıyordu
+    (mesaj kimliği → …); `app_gmod_after` onu (dev → [(id, ts)]) sanıp çöktü → Mergen döngüsü her turda düştü, AI'ya hiç sorulmadı. 144'teki test RUN'u
+    elle doldurduğu için yakalamadı. Ad `g_purge_ids` yapıldı. Test: `app_gmod_core` + `app_gmod_after` gerçek akış, 2 tur (küfür + sonraki susturma) → çökme yok,
+    susturulanın önceki mesajı silindi.
+  - Kota: `_AI_LIMIT_RE`'ye HTTP 402 / insufficient / balance / credit / quota / exceeded eklendi (önce sadece 429 → ücretsize geçiyordu).
+  - Çoklu anahtar: `ai_keys()` = `.env` AI_API_KEY + bazada `ai_keys` (`/aikey ANAHTAR`, mesaj silinir, önce denenir; `/aikey sil N`; liste son 4 hane).
+    `ai_req`: anahtarın kotası dolunca 1 sa kapatılır, AYNI model sıradaki anahtarla; hepsi dolunca ücretsiz modeller (her anahtarla). `ai_key()` = kotası açık ilk anahtar.
+    Test (sahte istek): KEY1 402 → KEY2 aynı model; sonraki istek doğrudan KEY2; KEY2 de dolunca ücretsiz model. Anahtar depoya yazılmadı.
 **148.** (17.12.2026) Kullanıcı: «o 2 kanalın kodları 2 tarafta da olmalı, ama Premium'u olmayanlara Premium'da kapalı (kilitli) olmalı».
   - 147'de Premium'suzlarda Premium bölümünden tamamen çıkmışlardı. Şimdi kanal kodlarının ADLARI da Premium paketinin kilitli ad listesine (`#tvpv`) eklendi
     (`app_prem_env(..., lock=)`): paketi açamayan telefon onları Premium'da kilitli satır olarak görür (VIP kilitli satırları gibi, `10.255.255.255` yer tutucu),
