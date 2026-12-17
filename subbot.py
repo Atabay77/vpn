@@ -7284,7 +7284,7 @@ async def aidm_forward(app, a, dev, msgs, nick=""):
     14.12.2026: aýratyn AI boty (/aibot) bar bolsa — şol bota (soňky 5 habar, ähli habarlar, engelle); ugradyp bolmasa — öňki ýaly esasy bota."""
     u_ = (a.get("devs") or {}).get(dev) or {}
     nk = str(nick or u_.get("nk") or u_.get("nick") or "")[:32] or dev[:6]
-    try: aidm_hist_add(dev, [{"r": "u", "x": m_["x"] if m_["x"].strip() else (f"[stiker: {m_['st']}]" if m_["st"] else ""), "p": 1 if m_["ph"].startswith("data:image") else 0, "ts": int(time.time())} for m_ in msgs])
+    try: aidm_hist_add(dev, [{"r": "u", "x": m_["x"] if m_["x"].strip() else (f"[stiker: {m_['st']}]" if m_["st"] else ""), "p": aidm_ph_save(dev, m_["ph"]) if m_["ph"].startswith("data:image") else 0, "ts": int(time.time())} for m_ in msgs])
     except Exception as e: log.info("aidm hist: %s", e)
     if dev in set(a.get("aidm_blk") or []): return   # 14.12.2026: engellenen — bildiriş ýok (habarlar taryhda galýar)
     ab_err = ""
@@ -7400,36 +7400,98 @@ def aibot_line(i_):
     t_ = ("📷 " if i_.get("p") else "") + str(i_.get("x") or ("[fotoğraf]" if i_.get("p") else ""))
     return f"{app_hm(i_.get('ts'))} {t_}"
 
-def aibot_kb(dev, n_all, blk=False):
-    if blk: return {"inline_keyboard": [[{"text": "✅ Engeli kaldır", "callback_data": f"u:{dev}"}]]}
-    return {"inline_keyboard": [[{"text": "✍️ Jogap ber", "callback_data": f"r:{dev}"}, {"text": f"📜 Tüm mesajlar ({n_all})", "callback_data": f"h:{dev}"}],
-                                [{"text": "🚫 Engelle", "callback_data": f"b:{dev}"}]]}
+# 17.12.2026 (eýesi: «arka arkaya ýazsa diňe soňky habarda ähli ýazanlary görünsün, köne ýazanlary durmasyn; suratlar düwme bolsun»):
+#   her ulanyja botda BIR habar — täze habar gelende / jogap berlende köne habar(lar) pozulýar, täzesi ähli ýazyşyk bilen iberilýär.
+#   Suratlar diskde (aidm_ph/), habaryň aşagynda «📷 N» düwmesi — basylanda surat gelýär (indiki täzelenişde ol hem pozulýar).
+AIDM_PH_DIR = os.path.join(os.path.dirname(DB_FILE) or ".", "aidm_ph")
+AIDM_PH_DAYS = 7
+_PHID_RE = re.compile(r"^[0-9a-f]{8}$")
 
-async def aibot_forward(a, dev, nk, msgs):
-    """Aýratyn bota: kullanıcının son 5 mesajı (🆕 — täzeler) + düwmeler; suratlar aýratyn. Dönüş: ugradyldymy."""
+def aidm_ph_save(dev, ph):
+    """data:image → diskde faýl; dönüş: 8 hex id (ýa-da 1 — ýazylmady). 7 günden köne suratlar pozulýar."""
+    try:
+        os.makedirs(AIDM_PH_DIR, exist_ok=True)
+        pid = uuid.uuid4().hex[:8]
+        with open(os.path.join(AIDM_PH_DIR, f"{dev}_{pid}.jpg"), "wb") as f: f.write(base64.b64decode(ph.split(",", 1)[1]))
+        old = time.time() - AIDM_PH_DAYS * 86400
+        for e_ in os.scandir(AIDM_PH_DIR):
+            try:
+                if e_.stat().st_mtime < old: os.remove(e_.path)
+            except Exception: pass
+        return pid
+    except Exception as e: log.info("aidm ph: %s", e); return 1
+
+def aidm_ph_path(dev, pid):
+    if not (DEV_RE.match(dev or "") and _PHID_RE.match(str(pid or ""))): return None
+    p_ = os.path.join(AIDM_PH_DIR, f"{dev}_{pid}.jpg")
+    return p_ if os.path.exists(p_) else None
+
+def aibot_kb(dev, phs=(), blk=False):
+    if blk: return {"inline_keyboard": [[{"text": "✅ Engeli kaldır", "callback_data": f"u:{dev}"}]]}
+    rows = []; pr = [{"text": f"📷 {n_}", "callback_data": f"p:{dev}:{pid}"} for n_, pid in phs]
+    for j_ in range(0, len(pr), 4): rows.append(pr[j_:j_ + 4])
+    rows.append([{"text": "✍️ Jogap ber", "callback_data": f"r:{dev}"}, {"text": "🚫 Engelle", "callback_data": f"b:{dev}"}])
+    return {"inline_keyboard": rows}
+
+def aibot_view(dev, nk, new_n=0):
+    """Bir kişinin bütün yazışması tek mesajda (en yeniler; sığmayan eskiler «+N eski» olur). Dönüş: (metin, klavye)."""
+    H_ = aidm_hist(dev); blk = dev in set(app_cfg(load_db_ro()).get("aidm_blk") or [])
+    u_idx = [j_ for j_, i_ in enumerate(H_) if i_.get("r") == "u"]; new_set = set(u_idx[-new_n:]) if new_n else set()
+    ph_n = {}; n_ = 0
+    for j_, i_ in enumerate(H_):
+        if i_.get("p"): n_ += 1; ph_n[j_] = n_
+    L_ = []
+    for j_, i_ in enumerate(H_):
+        t_ = str(i_.get("x") or "")
+        if i_.get("p"): t_ = f"📷{ph_n[j_]} " + t_
+        mark = "🤖 " if i_.get("r") == "a" else ("🆕 " if j_ in new_set else "👤 ")
+        L_.append((j_, mark + f"<i>{app_hm(i_.get('ts'))}</i> " + esc(t_.strip()[:700] or "—")))
+    head = f"💬 <b>{esc(nk)}</b> <code>{dev[:6]}</code> · {len(H_)} mesaj" + (" · 🚫 engelli" if blk else "")
+    tail = "\n<i>✍️ «Jogap ber» ya da bu mesajı yanıtla — cevap AI hesabından gider.</i>"
+    keep, size = [], 0
+    for j_, l_ in reversed(L_):
+        if size + len(l_) + 1 > 3300: break
+        keep.append((j_, l_)); size += len(l_) + 1
+    keep.reverse(); cut = len(L_) - len(keep)
+    body = (f"<i>… +{cut} eski mesaj</i>\n" if cut else "") + "\n".join(l_ for _, l_ in keep)
+    shown = {j_ for j_, _ in keep}
+    phs = [(ph_n[j_], H_[j_]["p"]) for j_ in sorted(ph_n) if j_ in shown and aidm_ph_path(dev, H_[j_]["p"])][-12:]
+    return head + "\n<blockquote>" + (body or "—") + "</blockquote>" + tail, aibot_kb(dev, phs, blk)
+
+async def aibot_show(a, dev, nk=None, new_n=0, extra_del=()):
+    """Kişinin eski mesaj(lar)ını siler, bütün yazışmayla yeni tek mesaj gönderir. Dönüş: gönderildi mi."""
     cfg_ = a.get("aibot") or {}; tok, to_ = cfg_.get("tok"), cfg_.get("uid")
     if not (tok and to_): return False
-    H_ = aidm_hist(dev); mine = [i_ for i_ in H_ if i_.get("r") == "u"]
-    last5 = mine[-5:]; new_n = len([m_ for m_ in msgs if m_["x"].strip() or m_["ph"].startswith("data:image") or m_["st"]])
-    rows = [("🆕 " if j_ >= len(last5) - new_n else "▫️ ") + esc(aibot_line(i_)[:700]) for j_, i_ in enumerate(last5)]
-    txt_ = (f"💬 <b>AI'ye yazdı</b> · <b>{esc(nk)}</b> <code>{dev[:6]}</code>\n<blockquote>" + "\n".join(rows)[-3500:] + "</blockquote>\n"
-            "<i>✍️ «Jogap ber»e bas ya da bu mesajı yanıtla — cevabın AI hesabından gider.</i>")
-    ids = []
-    r_ = await asyncio.to_thread(ab_api, tok, "sendMessage", {"chat_id": to_, "text": txt_, "parse_mode": "HTML", "reply_markup": aibot_kb(dev, len(H_))})
-    ids.append(r_["message_id"])
-    for m_ in msgs:
-        if m_["ph"].startswith("data:image"):
-            try:
-                r2_ = await asyncio.to_thread(ab_api, tok, "sendPhoto", {"chat_id": str(to_), "caption": f"📷 {nk} → AI"}, {"photo": ("p.jpg", base64.b64decode(m_["ph"].split(",", 1)[1]))}, 60)
-                ids.append(r2_["message_id"])
-            except Exception as e: log.info("aibot ph: %s", str(e)[:120])
+    st_ = (app_cfg(load_db_ro()).get("aib_last") or {}).get(dev) or {}
+    nk = nk or st_.get("nk") or dev[:6]
+    txt_, kb_ = aibot_view(dev, nk, new_n)
+    r_ = await asyncio.to_thread(ab_api, tok, "sendMessage", {"chat_id": to_, "text": txt_, "parse_mode": "HTML", "reply_markup": kb_})
+    mid = r_["message_id"]; old = [i_ for i_ in list(st_.get("ids") or []) + [x_ for x_ in extra_del if x_] if i_ != mid]
+    for i_ in dict.fromkeys(old):
+        try: await asyncio.to_thread(ab_api, tok, "deleteMessage", {"chat_id": to_, "message_id": i_})
+        except Exception as e: log.info("aibot del: %s", str(e)[:100])
     def f(a_):
+        L_ = a_.setdefault("aib_last", {}); L_.pop(dev, None); L_[dev] = {"ids": [mid], "nk": nk}
+        while len(L_) > 300: L_.pop(next(iter(L_)))
         m2_ = a_.setdefault("aib_tg", {})
-        for i_ in ids: m2_[str(i_)] = dev
+        for i_ in old: m2_.pop(str(i_), None)
+        m2_[str(mid)] = dev
         if len(m2_) > 600:
             for k_ in list(m2_)[:200]: m2_.pop(k_, None)
     app_mut(f)
     return True
+
+def aibot_track(dev, mid):
+    """Kişiye ait ek mesaj (fotoğraf, «cevabını yaz») — sonraki yenilemede silinsin."""
+    if not mid: return
+    def f(a_):
+        e_ = (a_.setdefault("aib_last", {})).setdefault(dev, {}); e_["ids"] = (list(e_.get("ids") or []) + [mid])[-30:]
+    app_mut(f)
+
+async def aibot_forward(a, dev, nk, msgs):
+    """Aýratyn bota: kişinin bütün yazışması tek mesajda (eskisi silinir), täzeler 🆕, suratlar düwme. Dönüş: ugradyldymy."""
+    new_n = len([m_ for m_ in msgs if m_["x"].strip() or m_["ph"].startswith("data:image") or m_["st"]])
+    return await aibot_show(a, dev, nk, new_n)
 
 async def aibot_handle(cfg_, u):
     tok, me = cfg_["tok"], int(cfg_["uid"])
@@ -7438,31 +7500,31 @@ async def aibot_handle(cfg_, u):
     if cq:
         if int((cq.get("from") or {}).get("id") or 0) != me:
             await asyncio.to_thread(ab_api, tok, "answerCallbackQuery", {"callback_query_id": cq["id"], "text": "⛔"}); return
-        d_ = str(cq.get("data") or ""); act, _, dev = d_.partition(":")
+        d_ = str(cq.get("data") or ""); act, _, rest = d_.partition(":"); dev, _, arg = rest.partition(":")
         if not DEV_RE.match(dev): return
+        cmid = (cq.get("message") or {}).get("message_id")
         note = None
         if act == "r":
             AB_ST[me] = dev
-            await send(f"✍️ <code>{dev[:6]}</code> için cevabını yaz — <b>AI hesabından</b> gidecek. (Sadece yazı)")
-        elif act == "h":
-            H_ = aidm_hist(dev)
-            if not H_: note = "Kayıt yok"
+            r_ = await send(f"✍️ <code>{dev[:6]}</code> için cevabını yaz — <b>AI hesabından</b> gidecek. (Sadece yazı)")
+            aibot_track(dev, (r_ or {}).get("message_id"))
+        elif act == "h":   # köne habarlardaky «Tüm mesajlar» düwmesi — täze tek habar bilen çalşyrylýar
+            await aibot_show(app_cfg(load_db_ro()), dev, extra_del=[cmid])
+        elif act == "p":
+            p_ = aidm_ph_path(dev, arg)
+            if not p_: note = "Fotoğraf bulunamadı (7 günden eski olabilir)"
             else:
-                L_ = [("👤 " if i_.get("r") == "u" else "🤖 ") + esc(aibot_line(i_)[:1500]) for i_ in H_]
-                ch_, cur = [], ""
-                for l_ in L_:
-                    if len(cur) + len(l_) > 3600: ch_.append(cur); cur = ""
-                    cur += l_ + "\n"
-                if cur: ch_.append(cur)
-                for j_, c_ in enumerate(ch_):
-                    await send(f"📜 <code>{dev[:6]}</code> — tüm mesajlar ({len(H_)})" + (f" · {j_ + 1}/{len(ch_)}" if len(ch_) > 1 else "") + "\n" + c_,
-                               **({"reply_markup": aibot_kb(dev, len(H_))} if j_ == len(ch_) - 1 else {}))
+                with open(p_, "rb") as f_: b_ = f_.read()
+                r_ = await asyncio.to_thread(ab_api, tok, "sendPhoto", {"chat_id": str(me), "caption": f"📷 {dev[:6]}", "reply_to_message_id": cmid}, {"photo": ("p.jpg", b_)}, 60)
+                aibot_track(dev, (r_ or {}).get("message_id"))
         elif act in ("b", "u"):
             on_ = act == "b"
             app_mut(lambda x: x.__setitem__("aidm_blk", sorted((set(x.get("aidm_blk") or []) | {dev}) if on_ else (set(x.get("aidm_blk") or []) - {dev}))))
             note = "🚫 Engellendi — bu kişiden bildirim gelmez" if on_ else "✅ Engel kaldırıldı"
-            try: await asyncio.to_thread(ab_api, tok, "editMessageReplyMarkup", {"chat_id": me, "message_id": (cq.get("message") or {}).get("message_id"),
-                                                                                  "reply_markup": aibot_kb(dev, len(aidm_hist(dev)), on_)})
+            try:
+                st_ = (app_cfg(load_db_ro()).get("aib_last") or {}).get(dev) or {}
+                txt_, kb_ = aibot_view(dev, st_.get("nk") or dev[:6])
+                await asyncio.to_thread(ab_api, tok, "editMessageText", {"chat_id": me, "message_id": cmid, "text": txt_, "parse_mode": "HTML", "reply_markup": kb_})
             except Exception as e: log.info("aibot kb: %s", str(e)[:100])
         await asyncio.to_thread(ab_api, tok, "answerCallbackQuery", dict({"callback_query_id": cq["id"]}, **({"text": note, "show_alert": True} if note else {})))
         return
@@ -7470,15 +7532,18 @@ async def aibot_handle(cfg_, u):
     if int((m_.get("from") or {}).get("id") or 0) != me or (m_.get("chat") or {}).get("type") != "private": return
     t_ = str(m_.get("text") or m_.get("caption") or "").strip()
     if t_.startswith("/start") or t_.startswith("/help"):
-        await send("🤖 Burada AI'ye (Mergen) yazılan özel mesajlar görünür.\n• «✍️ Jogap ber» ya da bildirimi yanıtla — cevap AI hesabından gider\n• «📜 Tüm mesajlar» — o kişiyle bütün yazışma\n• «🚫 Engelle» — o kişiden bildirim gelmez")
+        await send("🤖 Burada AI'ye (Mergen) yazılan özel mesajlar görünür — her kişi için tek mesaj, yeni yazınca eskisi silinir.\n• «✍️ Jogap ber» ya da mesajı yanıtla — cevap AI hesabından gider\n• «📷 N» — o fotoğrafı göster\n• «🚫 Engelle» — o kişiden bildirim gelmez")
         return
     rp_ = str(((m_.get("reply_to_message") or {}).get("message_id")) or "")
     dev = (app_cfg(load_db()).get("aib_tg") or {}).get(rp_) if rp_ else None
     dev = dev or AB_ST.get(me)
-    if not dev: await send("❓ Kime? Bildirimdeki «✍️ Jogap ber»e bas ya da bildirimi yanıtla."); return
+    if not dev: await send("❓ Kime? Mesajdaki «✍️ Jogap ber»e bas ya da mesajı yanıtla."); return
     if not t_: await send("⚠️ Sadece yazı gönderilebilir."); return
     AB_ST.pop(me, None)
-    await send(await aidm_reply_core(dev, t_))
+    res_ = await aidm_reply_core(dev, t_)
+    if not res_.startswith("✅"): await send(res_); return
+    try: await aibot_show(app_cfg(load_db_ro()), dev, extra_del=[m_.get("message_id")])   # cevap 🤖 olarak görünür; yazılan mesaj silinir
+    except Exception as e: log.info("aibot show: %s", str(e)[:120]); await send(res_)
 
 async def aibot_loop(app):
     """Aýratyn AI botunyň täzelikleri (getUpdates). Token /aibot bilen bazada; ýok bolsa garaşýar."""

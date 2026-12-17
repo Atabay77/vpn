@@ -20,6 +20,14 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**150.** 17.12.2026 — Ayrı AI botu (Mergen'e yazılan DM'ler) sadeleştirildi (kullanıcı: «arka arkaya yazınca sadece son mesajda hepsi görünsün, eskiler durmasın, fotoğraflar buton olsun»).
+`subbot.py`: her kişi için botta TEK mesaj (`aibot_show`, `aibot_view`): yeni mesaj gelince / cevap verilince eski mesaj(lar) silinir (`aib_last`),
+yenisi bütün yazışmayla gönderilir (👤 kullanıcı, 🆕 yeni gelenler, 🤖 bizim cevap; 3300 harfe sığmayan eskiler «… +N eski mesaj»). Fotoğraflar
+otomatik gönderilmez: diskte `aidm_ph/` (7 gün, `aidm_ph_save`), mesajın altında «📷 N» düğmesi → basınca fotoğraf gelir (sonraki yenilemede o da silinir).
+«Tüm mesajlar» düğmesi kaldırıldı (hepsi zaten görünüyor); eski mesajlardaki düğme yeni tek mesajla değiştirir. Cevap yazınca: yazılan mesaj ve
+«cevabını yaz» isteği silinir, kart 🤖 satırıyla yeniden gelir. Engelle / kaldır kartı yerinde düzenler. Sahte Telegram ile test edildi (2 kişi, fotoğraf,
+cevap, eski düğme, engel, 80 mesaj kırpma) — gerçek botta denenmedi. Eski (güncelleme öncesi) fotoğraflar kaydedilmediği için düğmesi yok.
+
 **149.** (17.12.2026) Kullanıcı `/chatai` ekranı: «AI çalışmıyor; pro modeller dolu ama free'ye geçmesi lazımdı; yeni API nasıl eklerim — biri bitince diğerinden devam, aynı site, aynı model».
   - ⚠️ Son hata `okamak: string index out of range` = BENİM 144'teki hatam: `RUN["g_recent"]` adı `app_gmod_core`'da başka yapı için zaten kullanılıyordu
     (mesaj kimliği → …); `app_gmod_after` onu (dev → [(id, ts)]) sanıp çöktü → Mergen döngüsü her turda düştü, AI'ya hiç sorulmadı. 144'teki test RUN'u
