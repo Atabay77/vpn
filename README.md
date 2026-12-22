@@ -30,6 +30,9 @@ TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 - **ms / bağlanma (koddan):** `State.pings` kalıcı değil ve ağa göre ayrılmıyor; `app_cm` tek ortalama (operatör ayrımı yok); `premFirst` kendi ölçümü yoksa kalabalık ms'i en düşük koda kontrolsüz bağlanıyor, `app_cm_keep` 3 güne kadar eski ms verebiliyor; liste >30 dk ise 5 sn yenileme beklenir. Free 3–5 sn bekleme sahibin isteği.
 - **Bu konteynerden kod testi YAPMA:** 443 çıkışını vekil karşılıyor (var olmayan 203.0.113.7:443 «açık»), diğer portlar kapalı → sonuç yanlış. VPS ya da Termux kullan.
 - Çelişen öneri yok: tünelde otomatik geçiş, hepsini birden ölçme, Free'de indirme testi, TM dışı telefon ölçümü önerilmedi.
+- **Sınırlar:** 151 sn kaydı 1.47.79'dan, 13.12'deki `app_free_ms`'ten (Free'de az ölü kod) önce → 1.48.9'da güncel `/olcum` ile doğrulanmalı. Çoğu çalışan listede (137 / 90) benzetim 86 → 45 sn. Yeni sıra listeyi hızlı doldurur, bağlanmayı hızlandırmaz (ilk ms hepsinde ~1 sn).
+  Ağ başına hafıza varsayım (`/natest` operatör satırı gösterir). Premium 3'lü yarış ≤2 sn bekleme ekler, 1.47.81'deki «Premium beklemesin» isteğiyle çelişir → sahibin kararı. CDN kodlarına `S["rate"]` karar versin. Eski iki kaynak çıkarılmayabilir (ETag, zararsız).
+- Sıra kesin değil: önce «Kod avı» paneli hunisi (1 sa / 24 sa), güncel `/olcum`, `/natest`.
 Önerilen sıra: (1) bot: ömür kaydı, kaynaklar, aynı adresten 3 kod, 3 günlük yasak, vmess / trojan sayımı; (2) APK: ölçüm sırası, ağ başına hafıza, Premium 3'lü yarış, sakin ikinci ölçüm; (3) veri gelince dağıtma, engel saati kontrolü, operatöre göre ms, hız puanı. Karar kullanıcıda.
 
 **153.** 22.12.2026 — Uygulama (1.48.9) + bot analizi (kullanıcı: «eskisi daha iyi gibi; araştırma, testler, sorunlar, kasma, öneriler hepsini yazsın»). SADECE ANALİZ, kod değişmedi.
