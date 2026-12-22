@@ -20,6 +20,11 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**156.** 22.12.2026 — Test APK'sı onaylandı (ölçüm sırası + PUBG önce + telefon hafızası + yeni ana ekran). Kullanıcı: «arka plandaki ateş VPN kapalıyken de kapanmasın, dokunma; APK'dan önce 3 farklı örnek sun, beğendiğimi yaparız».
+Çalışan 3 örnek özel artifact'ta («Üç yeni ana ekran»): **1 Halı** (krem panel, halı nakışı, 24 nakışlı halka), **2 Zümrüt** (şimdiki renkler + yuvarlak düğme, altta kutular), **3 Köz** (ateş ortada ve büyük, bağlan düğmesi en altta geniş). Üçünde ateş hep yanık (fotoğraf değişmiyor), dil / gizle /
+Telegram / açar / mugt kod / süs / müzik menüde, Free'de «Wagty uzalt» durum yazısının altında. Bakılan: gece / gündüz / akşam / yılbaşı, Premium / Free, kapalı / bağlanıyor / bağlı, menü, liste; sayfa 360–1700 genişlik. Uygulama koduna dokunulmadı — seçim bekleniyor.
+Uygulamaya geçerken: 360×640 kısa ekran, RU / TR metinleri, satıcı / sahibi rolleri, açar süresi, okunmamış sayıları, TalkBack etiketleri.
+
 **155.** 22.12.2026 — Kullanıcı «Kod avı» paneli, `/olcum`, `/natest` çıktılarını gönderdi → okundu, bot tarafında n/a kodlar için ilk düzeltme (dosya verildi, bota yüklemek kullanıcıda).
 - **Kod avı (24 sa):** bulunan 3,82 mln, yeni 1906, VPS testi 1908 (geçen 506), programa giren 135, silinen 709; kuyruk 0; kalıcı yasak 224.564. **Onaylı 293 kod var ama listeye `HUNT_KEEP`=150'si giriyor** → listedeki kod sayısını kaynak azlığı değil bu sınır belirliyor.
   Seçim tek telefonun son ms'ine göreydi (`hunt_listed` → `tm`), çoğunlukta çalışıp çalışmadığına bakılmıyordu.
