@@ -20,6 +20,17 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**151.** 22.12.2026 — Bot: admin girişi / Premium verme / isim değiştirme yavaşlığı (kullanıcı: «birine premium vermek için 40 dakika bekledim»).
+Bulgu (koddan + sahte bazayla yük testinden; gerçek botta henüz ölçülmedi): telefonlardan gelen bütün istekler tek sırada işleniyordu, admin isteği ping
+raporlarının arkasında bekliyordu; 15 dakikadan eski admin isteği cevapsız atılıyor. `subbot.py`: 4 sıra (`app_lane_put` / `app_lane_work`: adm, user, view, tele),
+10 dakikadan eski ping raporu atlanır, `msg_since` toplumun admin / kullanıcı işleri bitince ilerler, yedek yol (`m/`) da aynı sıralara gider ve `fs_since`
+toplumda bir kez yazılır, ping raporu `app_mut_later` ile toplu yazılır (28 → 1 ms), admin bildirimleri `bg_notify` ile fonda (cevap Telegram'ı beklemez).
+Yük testi (12 000 sahte cihaz, saniyede 150 istek): panel 0.7–15.7 → 0.3 sn; Premium 16–31 sn ya da cevap yok → 1.1–1.5 sn; isim 16–31 sn ya da cevap yok → 0.1–0.2 sn.
+`/chathiz` başına sıra durumu eklendi. Yeni `/yer`: diskte en büyük dosyalar + RAM; `/yer temizle` sadece botun artıkları (7 günden eski `.broken-*`, 1 günden eski
+`.pre-restore` / `.tmp`). «subbot çok MB»: dosya 1.69 MB, içindeki 3 resim (208 KB) kullanılıyor → silinmedi; sunucudaki yer `/yer` çıktısından görülecek.
+Testler: `test_gchat_bot` 36 ✅ / 3 ❌ ve `test_davet_bot` (KeyError) eski kodda da aynı; `test_mergen_rules` eski / yeni aynı sonuç.
+VPN dışı: ynsanperwerlik T12–T14 resmî raspisanie fotoğrafına göre 22–24.12'ye alındı, tek zip (yeni kurallar CLAUDE.md'de).
+
 **150.** 17.12.2026 — Ayrı AI botu (Mergen'e yazılan DM'ler) sadeleştirildi (kullanıcı: «arka arkaya yazınca sadece son mesajda hepsi görünsün, eskiler durmasın, fotoğraflar buton olsun»).
 `subbot.py`: her kişi için botta TEK mesaj (`aibot_show`, `aibot_view`): yeni mesaj gelince / cevap verilince eski mesaj(lar) silinir (`aib_last`),
 yenisi bütün yazışmayla gönderilir (👤 kullanıcı, 🆕 yeni gelenler, 🤖 bizim cevap; 3300 harfe sığmayan eskiler «… +N eski mesaj»). Fotoğraflar

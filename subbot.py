@@ -1524,11 +1524,13 @@ def app_x_report(dev, pr, ver=None, why=None, pm=0):
         dd = x.get("xdead") or {}
         for k in [k for k, t in dd.items() if now - t > APP_TGS_DEAD]: dd.pop(k, None)   # 1.47.52: diňe 6 sagatlyk barlag üçin gerek (öň 14 gün — baza ~0.8 MB ulalýardy, her nusgada)
         return len(gone)
-    n_ = app_mut(f)
-    if why == "dl":   # 1.47.50: sanawdan gizlenýär (app_df_bad) — kod awy / mugt sanaw hasabyna goşulmaýar (ping işleýär)
-        if n_: vlog(f"🚫 {n_} serwer: ping bar, ýöne 2 sagatda {APP_X_PHONES} dürli telefonda maglumat geçmedi (hiç zat açylmaýar) — sanawdan gizlendi (2 sagat)"); RUN["app_dirty"] = True
-        return
-    if n_: vlog(f"🗑 {n_} kod 5 dürli telefonda işlemedi — aýryldy"); RUN["app_dirty"] = True
+    def fin(x):   # 22.12.2026: app_mut_later — 2 sekuntda bir toplumlaýyn (öň her hasabatda ýazylyp, bazanyň okalýan nusgasy her gezek täzeden gurulýardy)
+        n_ = f(x)
+        if n_ and why == "dl": vlog(f"🚫 {n_} serwer: ping bar, ýöne 2 sagatda {APP_X_PHONES} dürli telefonda maglumat geçmedi (hiç zat açylmaýar) — sanawdan gizlendi (2 sagat)")
+        elif n_: vlog(f"🗑 {n_} kod 5 dürli telefonda işlemedi — aýryldy")
+        if n_: RUN["app_dirty"] = True
+    app_mut_later(fin)
+    if why == "dl": return   # 1.47.50: sanawdan gizlenýär (app_df_bad) — kod awy / mugt sanaw hasabyna goşulmaýar (ping işleýär)
     try:   # 1.46.8: mugt serwer işlemedi — mugt sanaw derrew barlansyn (minutda iň köp bir gezek)
         fr_ = set(RUN.get("free_hps") or ())
         if fr_ and any(str(h) in fr_ and int(m) <= 0 for h, m in list(pr.items())[:400]) and time.time() - RUN.get("free_chk", 0) > 60:
@@ -8405,13 +8407,15 @@ async def app_msg_loop(app):
                         RUN["fs_next"] = now_ + (0 if a.get("fs_fast") or now_ - RUN.get("fs_act", 0) < 120 else APP_FS_IDLE)
                         done = []
                         for name, b, t in got:
-                            app_mut(lambda a_: a_.__setitem__("fs_since", t)); done.append(name)
+                            done.append(name)
                             pt = app_dec(fid, b)
                             if not pt: continue
                             try: o = json.loads(pt)
                             except Exception: continue
+                            if o.get("k") not in ("gp", "ref") and app_lane_put(fid, o, fs_epoch(t)): continue   # 22.12.2026: hatarlar
                             try: await app_on_msg(app, fid, o)
                             except Exception: log.exception("app msg (fs)")
+                        if got: app_mut(lambda a_: a_.__setitem__("fs_since", got[-1][2]))   # 22.12.2026: toplumda bir gezek (öň her habarda)
                         if done: await asyncio.to_thread(fs_delete, a["fs_proj"], done)
                         RUN.pop("fs_err", None)
                         if now_ - RUN.get("gmod_at", 0) >= (APP_GMOD_FAST if a.get("fs_fast") else APP_GMOD_EVERY):
@@ -8437,6 +8441,59 @@ async def app_on_msg_safe(app, fid, o):
     try: await app_on_msg(app, fid, o)
     except Exception: log.exception("app msg (task)")
 
+# 22.12.2026 (eýesi: «Premium bermek üçin 40 minut garaşdym; admin girişi, nik üýtgetmek aşa haýal»): öň telefonlardan gelen ÄHLI habar ýeke nobatda
+# yzly-yzyna işlenýärdi — admin / nik haýyşy müňlerçe ping hasabatynyň yzynda garaşýardy, 15 minutdan köne admin haýyşy bolsa jogapsyz taşlanýar.
+# Indi 4 hatar: adm — admin paneli; user — ulanyjynyň öz haýyşlary (nik, açar, sowgat, synag…); view — sahypa görmek; tele — hasabatlar (ping, ulanyş…).
+# Her hataryň içinde tertip saklanýar (app_adm: soň gelen «get» öňki «prem»-den öňe geçse, prem taşlanardy). Köne hasabat (10 minut) taşlanýar:
+# kod kararlary üçin eýýäm könelen, täzesi gelýär.
+LANE_TELE = {"pr", "pe", "pu", "use", "mt", "cs", "cc", "stall", "reach", "fcmerr", "alog"}
+LANE_VIEW = {"lvlq", "lvof", "payq", "usq", "utag"}   # diňe görmek (dereje, baha, gözleg) — nik / açar / sowgat haýyşlaryny saklamasyn
+LANE_OLD = 600
+
+def app_lane_put(fid, o, ts, b=None):
+    """Habary hataryna goýmak. ts — habar serwerine gelen wagty; b — relaý toplumy [galan habar sany, belgi]. Hatarlar entek ýok bolsa False."""
+    q_ = RUN.get("relq")
+    if not q_: return False
+    k_ = o.get("k"); ln = "adm" if k_ == "adm" else "tele" if k_ in LANE_TELE else "view" if k_ in LANE_VIEW else "user"
+    if b and ln != "tele": b[0] += 1   # hasabatlar belgini saklamaýar (bot täzeden açylsa ulanyjy haýyşlary gaýtalanmasyn)
+    q_[ln].put_nowait((fid, o, float(ts or time.time()), b if ln != "tele" else None))
+    S_ = RUN.setdefault("lane_in", {}); m_ = int(time.time() // 60); S_[(m_, ln)] = S_.get((m_, ln), 0) + 1
+    if len(S_) > 120:
+        for x in [x for x in S_ if m_ - x[0] > 20]: S_.pop(x, None)
+    return True
+
+def app_lane_done():
+    """Relaý belgisi (msg_since): iň köne toplumlar doly işlenen bolsa öňe süýşýär."""
+    Q_ = RUN.get("lane_b") or []; last = None
+    while Q_ and Q_[0][0] <= 0: last = Q_.pop(0)[1]
+    if last: app_mut_later(lambda a_, i_=last: a_.__setitem__("msg_since", i_))
+
+async def app_lane_work(app, ln, q_):
+    while True:
+        fid, o, ts, b = await q_.get(); t0_ = time.time(); RUN.setdefault("lane_now", {})[ln] = (ts, str(o.get("k")), t0_)
+        try:
+            if ln == "tele" and t0_ - ts > LANE_OLD: RUN["lane_drop"] = RUN.get("lane_drop", 0) + 1
+            else:
+                await app_on_msg(app, fid, o)
+                L_ = RUN.setdefault("lane_lat", {}).setdefault(ln, []); L_.append((int(t0_), str(o.get("k"))[:8], round(t0_ - ts, 1), round(time.time() - t0_, 2))); del L_[:-200]
+        except Exception: log.exception("app msg (%s)", ln)
+        RUN["lane_now"].pop(ln, None)
+        if b: b[0] -= 1; app_lane_done()
+
+def app_lane_txt():
+    """/chathiz: hatarlaryň ýagdaýy — nobatda näçe, iň köne garaşýany, soňky haýyşlar näçe garaşdy, 1 minutda näçe gelýär."""
+    q_ = RUN.get("relq")
+    if not q_: return "📥 Bot kuyruğu henüz başlamadı"
+    now = time.time(); m_ = int(now // 60); out = ["📥 <b>Bot kuyruğu</b> (telefonlardan gelen istekler)"]
+    for ln, nm in (("adm", "👑 Admin paneli / Premium"), ("user", "👤 İsim, key, hediye"), ("view", "👁 Sayfa açma"), ("tele", "📊 Ping raporları")):
+        L_ = [x for x in (RUN.get("lane_lat") or {}).get(ln, []) if now - x[0] < 1800]
+        w_ = [t_ for t_ in [(RUN.get("lane_now") or {}).get(ln, (0,))[0], *(x[2] for x in list(q_[ln]._queue)[:1])] if t_]
+        in_ = sum(v for (a_, b_), v in (RUN.get("lane_in") or {}).items() if b_ == ln and m_ - 5 <= a_ < m_) / 5
+        out.append(f"{nm}: sırada <b>{q_[ln].qsize()}</b>" + (f" (en eskisi {now - min(w_):.0f} sn)" if w_ else "")
+                   + (f" · bekleme ort. {sum(x[2] for x in L_) / len(L_):.1f} / en çok {max(x[2] for x in L_):.0f} sn · iş ort. {sum(x[3] for x in L_) / len(L_):.2f} sn" if L_ else "") + f" · dakikada {in_:.0f}")
+    if RUN.get("lane_drop"): out.append(f"🗑 10 dakikadan eski, atlanan ping raporu: {RUN['lane_drop']}")
+    return "\n".join(out)
+
 RELAY_EX = ThreadPoolExecutor(1, thread_name_prefix="relay")   # 1.47.62: relaýy okamak beýleki işleriň (32 umumy sapak) yzynda garaşmasyn
 
 async def app_relay_loop(app):
@@ -8444,16 +8501,8 @@ async def app_relay_loop(app):
     1.47.62: okamak işlemekden aýry — beýleki habarlar (ýürek urgusy, admin, sowgat…) yzly-yzyna işlenýänçä relaý okalmaýardy:
     Global chat habary şolaryň yzynda 2–10 sn garaşýardy. Indi okamak hiç zada garaşmaýar; chat habary şol bada, galanlary nobatda."""
     await asyncio.sleep(15)
-    q_ = RUN["relq"] = asyncio.Queue()
-    async def work():
-        while True:
-            fid, batch, last = await q_.get()
-            for o in batch:
-                try: await app_on_msg(app, fid, o)
-                except Exception: log.exception("app msg (relay)")
-            try: await asyncio.to_thread(app_mut, lambda a_, i_=last: a_.__setitem__("msg_since", i_))   # 1.47: toplumda bir gezek; işlenenden soň
-            except Exception as e: log.info("relay since: %s", e)
-    asyncio.create_task(work())
+    RUN["relq"] = {ln_: asyncio.Queue() for ln_ in ("adm", "user", "view", "tele")}   # 22.12.2026: 4 hatar
+    RUN["lane_tasks"] = [asyncio.create_task(app_lane_work(app, ln_, q_)) for ln_, q_ in RUN["relq"].items()]
     cur = None   # [fid, relay, since] — ýatda (bazadaky msg_since diňe işlenenden soň)
     while True:
         try:
@@ -8463,7 +8512,7 @@ async def app_relay_loop(app):
             t0_ = time.time()
             got = await asyncio.get_running_loop().run_in_executor(RELAY_EX, ntfy_poll, app_topic(fid) + "m", cur[2], 25)
             if not got and time.time() - t0_ < 1: await asyncio.sleep(2)   # köne habar serweri garaşmaýar — aýlaw gyzmasyn
-            rest = []
+            b_ = [0, got[-1].get("id")] if got else None
             for j in got:
                 pt = app_dec(fid, j.get("message", ""))
                 if not pt: continue
@@ -8473,8 +8522,8 @@ async def app_relay_loop(app):
                     o["_rt"] = float(j.get("time") or 0); o["_pk"] = time.time()   # 1.47.53: gijikme ölçegi (/chathiz)
                     asyncio.create_task(app_on_msg_safe(app, fid, o)); continue
                 if o.get("k") == "ref": asyncio.create_task(app_on_msg_safe(app, fid, o)); continue   # 1.47.75: dost kody hem nobata garaşmaýar (ekranda «Barlanýar…» garaşýar)
-                rest.append(o)
-            if got: cur[2] = got[-1].get("id"); q_.put_nowait((fid, rest, cur[2]))
+                app_lane_put(fid, o, j.get("time"), b_)
+            if got: cur[2] = b_[1]; RUN.setdefault("lane_b", []).append(b_); app_lane_done()
         except Exception as e:
             if RUN.get("rel_err") != str(e)[:100]: RUN["rel_err"] = str(e)[:100]; log.info("relay loop: %s", e)
             await asyncio.sleep(3)
@@ -8734,6 +8783,10 @@ def app_adm_out(dev, pw, resp):
 
 APW_FAIL = {}   # dev -> [nädogry synanyşyk sany, gulp wagty]
 
+def bg_notify(*a_, **k_):
+    """22.12.2026: eýesine bildiriş fonda — admin panelindäki jogap Telegram-a garaşmaýar."""
+    T_ = RUN.setdefault("bgn", set()); t_ = asyncio.create_task(notify_founders(*a_, **k_)); T_.add(t_); t_.add_done_callback(T_.discard)
+
 async def app_adm(app, dev, o):
     """Programdan admin haýyşy."""
     now = time.time()
@@ -8767,7 +8820,7 @@ async def app_adm(app, dev, o):
     app_mut(touch)
     if act == "logout":
         if e.get("once"): app_mut(lambda x: (x.get("apw") or {}).pop(aid, None))   # 1 girişlik açar çykanda ýanýar
-        await notify_founders(app, f"🔒 <b>Programma admini çykdy</b> — {esc(e.get('name') or '?')}", silent=True); return
+        bg_notify(app, f"🔒 <b>Programma admini çykdy</b> — {esc(e.get('name') or '?')}", silent=True); return
     if act == "imgc" and f_:   # 1.16: habaryň suraty bölekleýin gelýär (her bölek ~5 KB)
         key_ = aid + ":" + re.sub(r"[^\w]", "", str(r.get("id") or ""))[:12]
         bx = RUN.setdefault("bcimg", {})
@@ -8776,7 +8829,7 @@ async def app_adm(app, dev, o):
         e2["parts"][int(r.get("i") or 0)] = str(r.get("d") or "")[:6000]
         return
     if act == "login":
-        await notify_founders(app, f"🔓 <b>Programma admin paneline girildi</b>\n<blockquote>{esc(e.get('name') or '?')} · {app_who(app_cfg(load_db()), dev)}</blockquote>", silent=True)
+        bg_notify(app, f"🔓 <b>Programma admin paneline girildi</b>\n<blockquote>{esc(e.get('name') or '?')} · {app_who(app_cfg(load_db()), dev)}</blockquote>", silent=True)
     msg, err = "", ""
     tid = str(int(r.get("tid") or 0))
     t_ = (app_cfg(load_db()).get("tickets") or {}).get(tid)
@@ -8815,7 +8868,7 @@ async def app_adm(app, dev, o):
                 msg = f"prem:{dv}:{exp_}"
                 if not f_:   # satyjy berdi — eýesine Telegram-da we programda
                     plan_ = "1 ýyl" if d_ == 365 else "1 hepde" if d_ == 7 else "1 aý"
-                    await notify_founders(app, f"👑 <b>{esc(who)}</b> Premium berdi: {esc(nk_)} · {plan_}\n<blockquote>{app_who(app_cfg(load_db()), dv)}</blockquote>")
+                    bg_notify(app, f"👑 <b>{esc(who)}</b> Premium berdi: {esc(nk_)} · {plan_}\n<blockquote>{app_who(app_cfg(load_db()), dv)}</blockquote>")
                     for fd_ in app_founder_devs():
                         try: await asyncio.to_thread(app_send, fd_, {"k": "pgv", "n": nk_[:32], "dev": dv, "d": d_, "by": who[:32]})
                         except Exception as e2: log.info("pgv %s: %s", fd_, e2)
@@ -8839,7 +8892,7 @@ async def app_adm(app, dev, o):
                     msg = f"ptrial:{dv}:{exp_}"
                     if not f_:
                         nk_ = ((a.get("devs") or {}).get(dv) or {}).get("nick") or "?"
-                        await notify_founders(app, f"⏱ <b>{esc(who)}</b> 15 minutlyk synag Premium berdi: {esc(nk_)}", silent=True)
+                        bg_notify(app, f"⏱ <b>{esc(who)}</b> 15 minutlyk synag Premium berdi: {esc(nk_)}", silent=True)
         elif act == "preqx":   # 1.43: satyn almak haýyşy ýapyldy (satyjy / eýesi)
             qid = str(r.get("id") or "")
             app_mut(lambda x: (x.get("preq") or {}).get(qid, {}).update({"st": "done", "by": who, "dt": int(now)}) if qid in (x.get("preq") or {}) else None)
@@ -8873,7 +8926,7 @@ async def app_adm(app, dev, o):
                 try: RUN.__setitem__("app_dirty", True)   # 1.47: fonda (admin jogaby garaşmasyn)
                 except Exception as e2: RUN["app_err"] = str(e2)[:150]
                 msg = "key:" + k_
-                if not f_: await notify_founders(app, f"🛠 <b>{esc(who)}</b> programdan açar döretdi: <code>{k_}</code> · {d_ or '♾'} gün · {n_} adam", silent=True)
+                if not f_: bg_notify(app, f"🛠 <b>{esc(who)}</b> programdan açar döretdi: <code>{k_}</code> · {d_ or '♾'} gün · {n_} adam", silent=True)
         elif act in ("kedit", "kdel") and full:   # 1.16.3: açary dolandyrmak (kömekçi — diňe öz döreden açarlary)
             k_ = str(r.get("k") or "").strip().upper()
             v_ = (a.get("keys") or {}).get(k_)
@@ -8893,7 +8946,7 @@ async def app_adm(app, dev, o):
                 try: RUN.__setitem__("app_dirty", True)   # 1.47: fonda (admin jogaby garaşmasyn)
                 except Exception as e2: RUN["app_err"] = str(e2)[:150]
                 msg = "kdel" if act == "kdel" else "kok"
-                if not f_: await notify_founders(app, f"🛠 <b>{esc(who)}</b> açary {'pozdy' if act == 'kdel' else 'üýtgetdi'}: <code>{k_}</code>", silent=True)
+                if not f_: bg_notify(app, f"🛠 <b>{esc(who)}</b> açary {'pozdy' if act == 'kdel' else 'üýtgetdi'}: <code>{k_}</code>", silent=True)
             else: err = "açar tapylmady"
         elif act == "apwclean" and F1:   # 1.47.54: ulanylmaýan adminleriň ýazgylary — hiç girmedik, möhleti geçen ýa-da 30 günden bäri programmany açmadyk (eýesi galýar)
             now_ = time.time(); dv_ = a.get("devs") or {}
@@ -8911,11 +8964,11 @@ async def app_adm(app, dev, o):
         elif act == "premown" and f_:   # 1.47.9: Premium diňe eýesiniň abunasyndan (mugtdan kod almaýar)
             on_ = bool(r.get("on")); app_mut(lambda x: x.__setitem__("prem_own", True) if on_ else x.pop("prem_own", None)); RUN["app_dirty"] = True
             msg = "premown:" + ("1" if on_ else "0")
-            if not F1: await notify_founders(app, f"👑 {esc(who)}: Premium — {'diňe öz abunasy' if on_ else 'garyşyk (mugtdan hem)'}", silent=True)
+            if not F1: bg_notify(app, f"👑 {esc(who)}: Premium — {'diňe öz abunasy' if on_ else 'garyşyk (mugtdan hem)'}", silent=True)
         elif act == "pubgfree" and f_:   # 1.47: mugt PUBG serwerini öçürmek / açmak (trafik köp bolanda)
             on_ = bool(r.get("on")); app_mut(lambda x: x.pop("pubg_free_off", None) if on_ else x.__setitem__("pubg_free_off", True)); RUN["app_dirty"] = True
             msg = "pubgfree:" + ("1" if on_ else "0")
-            if not F1: await notify_founders(app, f"🎮 {esc(who)}: mugt PUBG serweri {'açdy' if on_ else 'öçürdi'}", silent=True)
+            if not F1: bg_notify(app, f"🎮 {esc(who)}: mugt PUBG serweri {'açdy' if on_ else 'öçürdi'}", silent=True)
         elif act == "xadd" and f_:
             n_ = app_x_add(r.get("t"), who)
             try: RUN.__setitem__("app_dirty", True)   # 1.47: fonda (admin jogaby garaşmasyn)
@@ -9055,7 +9108,7 @@ async def app_adm(app, dev, o):
             if r.get("on") and (dv == dev or dv in fdevs_ or (dv in staff_ and not F1)): err = "admini gadagan edip bolmaýar"; dv = ""   # 1.47: eýesi owner 2-ni / adminleri gadagan edip bilýär
             elif not f_ and not r.get("on"): err = "diňe eýesi açyp bilýär"; dv = ""
             if DEV_RE.match(dv) and r.get("on") and not f_:
-                try: await notify_founders(app, f"🚫 <b>Satyjy VPN-den doly gadagan etdi</b>: {esc(e.get('name') or '?')} → {app_who(a, dv)}", silent=True)
+                try: bg_notify(app, f"🚫 <b>Satyjy VPN-den doly gadagan etdi</b>: {esc(e.get('name') or '?')} → {app_who(a, dv)}", silent=True)
                 except Exception: pass
             if DEV_RE.match(dv):
                 on_ = bool(r.get("on"))
@@ -9107,18 +9160,18 @@ async def app_adm(app, dev, o):
                 if not pw_: err = "bu açar eýýäm bar — başga söz ýazyň"
                 else:
                     msg = "adm:" + pw_
-                    await notify_founders(app, f"🔑 Programdan 1 girişlik admin açary döredildi · {APW_PERM.get(perm_)}", silent=True)
+                    bg_notify(app, f"🔑 Programdan 1 girişlik admin açary döredildi · {APW_PERM.get(perm_)}", silent=True)
         elif act == "fast" and f_:   # 1.34: çalt rejim — Firestore tölegi açylandan soň
             on_ = bool(r.get("on"))
             app_mut(lambda x: x.__setitem__("fs_fast", on_)); RUN["app_dirty"] = True; msg = "fast:" + ("1" if on_ else "0")
-            await notify_founders(app, "⚡ Çalt rejim: <b>" + ("açyk" if on_ else "öçük") + "</b>" + (" — Firestore tölegi açyk bolmaly, ýogsa mugt çäk sagat içinde dolar" if on_ else ""), silent=True)
+            bg_notify(app, "⚡ Çalt rejim: <b>" + ("açyk" if on_ else "öçük") + "</b>" + (" — Firestore tölegi açyk bolmaly, ýogsa mugt çäk sagat içinde dolar" if on_ else ""), silent=True)
         elif act == "sess" and f_:   # 1.32: mugt birikme wagty — 0 (wagtsyz) ýa-da 15…1440 minut
             try: m_ = int(r.get("m"))
             except Exception: m_ = -1
             if m_ != 0 and not 15 <= m_ <= 1440: err = "wagt nädogry (15 minut … 24 sagat)"
             else:
                 app_mut(lambda x: x.__setitem__("sess", m_)); RUN["app_dirty"] = True; msg = f"sess:{m_}"
-                await notify_founders(app, f"⏱ Mugt birikme wagty: <b>{app_sess_txt(m_)}</b>", silent=True)
+                bg_notify(app, f"⏱ Mugt birikme wagty: <b>{app_sess_txt(m_)}</b>", silent=True)
         elif act == "payset" and f_:   # 1.22: «Açar satyn al» sahypasynyň töleg bölümi (tekst + surat)
             t_ = str(r.get("t") or "").strip()[:1500]
             img_ = a.get("pay_img") or ""
@@ -11288,7 +11341,7 @@ async def cmd_chathiz(u: Update, c: ContextTypes.DEFAULT_TYPE):
     if not is_fo(u.effective_user.id): return
     L = list(RUN.get("gp_lat") or [])[-20:]
     if not L:
-        await c.bot.send_message(u.effective_user.id, "Bot açylandan bäri chat habary gelmedi (ýa-da köne wersiýa).", parse_mode="HTML"); return
+        await c.bot.send_message(u.effective_user.id, app_lane_txt() + "\n\nBot açylandan bäri chat habary gelmedi (ýa-da köne wersiýa).", parse_mode="HTML"); return
     def med(i):
         xs = sorted(r[i] for r in L if r[i] is not None)
         return f"{xs[len(xs) // 2]:.1f}" if xs else "—"
@@ -11305,11 +11358,53 @@ async def cmd_chathiz(u: Update, c: ContextTypes.DEFAULT_TYPE):
     newl_ = (f"🆕 <b>1.47.56+</b>: {len(new_)} habar · jemi ortanca <b>{tot_[len(tot_) // 2] if tot_ else '—'}</b> sn · ätiýaçlyk ýoldan (baza): <b>{nb_}</b>"
              + (" ⚠️ relay-a POST barmaýar" if nb_ else "") + "\n") if new_ else "🆕 1.47.56+ habar entek ýok\n"
     await c.bot.send_message(u.effective_user.id,
+        app_lane_txt() + "\n\n"
         f"⏱ <b>Chat gijikmesi</b> (soňky {len(L)} habar, sekunt, ortanca)\n"
         f"📱→🖥 telefon → relay: <b>{med(1)}</b> <i>(telefonyň nobaty + internet; telefonyň sagady nädogry bolsa ýalňyş)</i>\n"
         f"   ⏳ telefonda nobat: <b>{med5(5)}</b> · 🌐 internetde ýol: <b>{med5(6)}</b> <i>(1.47.56+)</i>\n"
-        f"🖥→🤖 relay → bot: <b>{med(2)}</b>" + (f" · beýleki habarlar nobatda: {RUN['relq'].qsize()} toplum" if RUN.get("relq") else "") + f"\n🤖 bot nobaty: <b>{med(3)}</b>\n✅ chata goýmak: <b>{med(4)}</b>\n" + newl_ +
+        f"🖥→🤖 relay → bot: <b>{med(2)}</b>" + f"\n🤖 bot nobaty: <b>{med(3)}</b>\n✅ chata goýmak: <b>{med(4)}</b>\n" + newl_ +
         f"<blockquote expandable>{rows}</blockquote>", parse_mode="HTML")
+
+def yer_scan(clean=False):
+    """22.12.2026: /yer — botuň we relaýyň diskde tutýan ýeri. clean: diňe botuň öz galyndylary (bozuk baza nusgasy 7 günden, .pre-restore / .tmp 1 günden köne)."""
+    root = os.path.dirname(DB_FILE) or "."; now = time.time(); L = []; junk = []; freed = 0
+    def size(p):
+        if os.path.islink(p): return 0
+        if os.path.isfile(p): return os.path.getsize(p)
+        n = 0
+        for d_, _, fs_ in os.walk(p):
+            for f_ in fs_:
+                try: n += os.lstat(os.path.join(d_, f_)).st_size
+                except OSError: pass
+        return n
+    for p in [os.path.join(root, f) for f in os.listdir(root)] + [RELAY_DATA]:
+        try:
+            if os.path.exists(p): L.append((size(p), p))
+        except OSError: pass
+    db_ = os.path.basename(DB_FILE)
+    for n, p in L:
+        b_ = os.path.basename(p)
+        if not os.path.isfile(p): continue
+        age = now - os.path.getmtime(p)
+        if (b_.startswith(db_ + ".broken-") and age > 7 * 86400) or (b_ in (db_ + ".pre-restore", db_ + ".tmp", "app_out.json.tmp", "hunt.json.tmp") and age > 86400): junk.append((n, p))
+    if clean:
+        for n, p in junk:
+            try: os.remove(p); freed += n
+            except OSError as e: log.info("yer: %s", e)
+    return sorted(L, reverse=True), junk, freed
+
+async def cmd_yer(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """/yer — botun sunucuda tuttuğu yer (dosyalar, klasörler, RAM); /yer temizle — eski artıkları siler."""
+    if not is_fo(u.effective_user.id): return
+    clean = (c.args or [""])[0].lower() == "temizle"
+    L, junk, freed = await asyncio.to_thread(yer_scan, clean)
+    mb = lambda n: f"{n / 1048576:.1f} MB"
+    try: ram = int(re.search(r"VmRSS:\s+(\d+)", open("/proc/self/status").read()).group(1)) * 1024
+    except Exception: ram = 0
+    du = shutil.disk_usage(os.path.dirname(DB_FILE) or ".")
+    rows = "\n".join(f"{mb(n)} — {esc(p)}" for n, p in L[:15] if n > 100_000)
+    await c.bot.send_message(u.effective_user.id, f"💾 <b>Sunucuda yer</b>: dolu {mb(du.used)} / {mb(du.total)}\n🧠 Bot RAM: <b>{mb(ram)}</b> · 📄 subbot.py: {mb(os.path.getsize(SELF))}\n<blockquote>{rows}</blockquote>\n"
+        + (f"🧹 Silindi: {len(junk)} dosya, {mb(freed)}" if clean else f"🧹 Gereksiz artık: {len(junk)} dosya, {mb(sum(n for n, _ in junk))}" + (" — silmek için <code>/yer temizle</code>" if junk else "")), parse_mode="HTML")
 
 async def cmd_tazelenme(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """1.47.27: /tazelenme — täze wersiýany programmalara yglan etmek (ac) ýa-da saklamak (dur); /sayt — ýükleme sahypasy (sabit da.gd/tmvpn2)."""
@@ -11369,7 +11464,8 @@ CMD_HELP = {
     "synag": "Herkese deneme Premium: aç / kapat / süre (dakika, saat) — /synag 20 48",
     "sowgatlar": "7 günlük sowgat açarları: kime verildi / neden verilmedi (/sowgatlar ID ile tek kişi)",
     "synaglar": "20 dk deneme Premium alanlar (7 gün) + süre bitince modla Premium kullananlar 🚨 — «⛔ Engelle»",
-    "chathiz": "Global chat gecikmesi: telefon → sunucu → bot → chat (saniye)",
+    "chathiz": "Bot kuyruğu (admin / Premium / isim istekleri kaç sn bekliyor) + Global chat gecikmesi",
+    "yer": "Botun sunucuda tuttuğu yer: en büyük dosyalar, RAM — <code>/yer temizle</code> eski artıkları siler",
     "yeniyil": "Uygulamada Yeni yıl modu (arka plan, kar, şapka, müzik) — <code>/yeniyil ac</code> / <code>kapat</code> (rütbeler kalır)",
     "kanalkod": "@happvpn ve @supervpntm kodları her zaman Premium + Free'de (silinmez) — <code>/kanalkod ac</code> / <code>kapat</code>",
     "indirim": "Yeni yıl indirimi: haftalık / aylık / yıllık yeni Premium fiyatı (0 = değiştirme) → uygulamada eski fiyat üstü çizili + «Habarlar» duyurusu + AI",
@@ -18965,6 +19061,7 @@ def main():
     app.add_handler(CommandHandler("aimodel", cmd_aimodel))
     app.add_handler(CommandHandler("aikey", cmd_aikey))   # 17.12.2026   # 12.12.2026   # 7.12.2026: Final / sessiz wersiýa
     app.add_handler(CommandHandler("chathiz", cmd_chathiz))   # 1.47.53
+    app.add_handler(CommandHandler("yer", cmd_yer))   # 22.12.2026
     app.add_handler(CommandHandler("olcum", cmd_olcum))   # 1.47.78
     app.add_handler(CommandHandler("donma", cmd_donma))   # 13.12.2026
     app.add_handler(CommandHandler("natest", cmd_natest))   # 13.12.2026: n/a kodlar

@@ -91,6 +91,9 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
   3. `subbot.py`: relay'i okuma işlemekten ayrı, chat mesajı diğer işlerin arkasında beklemez.
   4. Uygulama (1.47.60): gidemeyen mesaj kuyruğu tıkamaz, 4xx atılır, eski chat (10 dk) / admin (90 sn) istekleri gönderilmez.
   Teşhis: botta `/chathiz`, VPS'te `tools/diag_chat.sh`. «Kutular eski haline dönüyor» ayrı bir çizim sorunudur, yavaşlık değil.
+- **Admin paneli / Premium verme / isim değiştirme yavaş (22.12.2026, günlük 151):** telefon istekleri tek sırada ping raporlarının arkasında bekliyordu.
+  Şimdi 4 ayrı sıra (`app_lane_put`: adm / user / view / tele); her sıra kendi içinde SIRALI kalmalı (`app_adm` eski `ts`'i atar — istek başına create_task yapma).
+  `app_x_report` `app_mut_later` ile yazar, admin bildirimi `bg_notify` ile fonda. Tek sıraya geri dönme. Teşhis: `/chathiz` (sıra), `/yer` (disk / RAM).
 - **Ping kuralları (1.47.74):** ölçülmeyen sunucuya ASLA -1 («n/a») yazma — `State.pings` bota gider (`report` → `pr`), bot -1'e göre
   kod siler (yeni kod avı kodu tek telefonun -1'iyle hemen silinir). 1.47.72–73 bunu yapıyordu; bot bu sürümlerin -1'ini saymaz
   (`app_fail_ok`). Açılan Premium kodlar `Sub.list`'in EN SONUNA eklenir (`Sub.expandPrem`) — gruplar `State.groups`
@@ -156,6 +159,8 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
   Bu tür iş gelince ÖNCE oradaki «Düzgünler — meýilnama, raspisanie, slaýt» belgesini oku (araçlar: `araclar.zip`).
   Bu işin isim / birlik bilgilerini bu depoya yazma (depo açık).
 - **13.12.2026 isteği:** raspisanie yapınca HER ZAMAN o haftanın meýilnamalarını da birlikte yap (ayrıca istenmesini bekleme). Sadece docx.
+- **22.12.2026 isteği:** kullanıcı ayrıca istemeden SLAYT / PROJEKTÖR RESMİ YAPMA (aşağıdaki 13.12 kuralı sadece istenince geçerli). Raspisanie HER ZAMAN
+  pazartesiden başlar. Hepsi TEK zip'te; Word adında tarih + tema: `GG.AA.YYYY - Tema N - <tema adı>.docx`. Resmî raspisanie fotoğrafı verilirse gün / saat ondan alınır.
 - **13.12.2026 isteği (slayt yerine resim):** ynsanperwerlik derslerine pptx/tasarım slaydı YAPMA. Meýilnamanın kendi metni (Tema, Okuw soraglary,
   Esasy bölüm — sözü sözüne) büyük yazıyla PNG resimler (1920×1080) olur; esgerler projektörde bakıp deftere yazar. Araç: Drive gizli klasörde `surat3.py`.
   13.12 isteği: FOTO sadece metinle İLGİLİ sayfada (yanında, metin öbür tarafta); ilgisiz sayfa tam genişlik sadece metin. En sonda «Sapak ýolbaşçysy» + rütbe/ad sayfası.
