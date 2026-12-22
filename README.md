@@ -20,6 +20,18 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**154.** 22.12.2026 — Sunucu bulma / ms ölçümü / bağlanma araştırması (kullanıcı: «en önemli kısmı VPN ve sunucular: daha çok sunucu bulma, daha hızlı bağlanma, her telefona göre ya da toplu daha iyi ms yöntemleri araştır»). SADECE ARAŞTIRMA, kod değişmedi. Rapor özel artifact'ta («Sunucu ve ms araştırması»).
+- **Ölçüm süre sınırına takılıyor:** `/olcum` kaydı (günlük 18, 1.47.79: 123 kod, 151 sn) = `waitFor(123, 12)` 120 sn + `retry` 30 sn; Premium 40 kod: 51 + 30 = 81 sn (günlük 15). Neden: ölü kod `measure` firstMs 7 sn × `TRIES` 3 = 21 sn bir yuvayı tutuyor.
+  Benzetim (PAR=12 aynı, 400 tekrar, çalışan kodların %80'i bulunana kadar): şimdiki 106 sn → önce herkese 1 deneme 61 → + TCP elek 52 → + kalabalıkta çalışan önce 41 (bu satır varsayıma dayalı). 40 kod / 14 çalışan: 32 → 11. Telefonda denenmedi.
+- **Kaynaklar (bugün sayıldı, vless / ss / hy2 host:port):** şimdiki 10 toplayıcı 6931 (CDN'siz 5830). MhdiTaheri 0 yeni, MatinGhanbari 10 yeni (gereksiz). Eklenebilir: `Argh94/V2RayAutoConfig` configs/Vless.txt, `mheidari98/.proxy` all, `sakha1370/OpenRay` output/all_valid_proxies.txt,
+  `V2RayRoot/V2RayConfig` Config/vless.txt, `Leon406/SubCrawler` sub/share/vless → CDN'siz +6761. Leon406'nın 15647 adresi 7575 hesap, 13078'i CDN türü (tekrarı ayıkla). Sayı = bulunan adres, çalışan değil.
+- **Kaçan kodlar:** 1010 host:port'ta 2+ farklı kod (id / sni / host / pbk / sid'e göre), 1596 kod denenmiyor (`hps_of` ilkini alır, VPS'te ölürse host:port kalıcı `seen`). VPS testi tek deneme 6 sn. Sadece vmess / trojan olan 6256 adres hiç okunmuyor (canlı oranı bilinmiyor → önce VPS'te say).
+- **Engel türü (dış kaynak, bizim verimizle doğrulanmadı — net4people #523):** TM IP'leri protokole değil trafiğe göre, çoğunlukla günde bir kez (15:00, bazen 17:00 TM) kapatıyor. `APP_USE_TOP`=3 trafiği 3 koda topluyor → önce sunucu ömrü kaydı (GB, yaşam süresi, ölüm saati), kanıtlanırsa 10–15 koda dağıt.
+- **ms / bağlanma (koddan):** `State.pings` kalıcı değil ve ağa göre ayrılmıyor; `app_cm` tek ortalama (operatör ayrımı yok); `premFirst` kendi ölçümü yoksa kalabalık ms'i en düşük koda kontrolsüz bağlanıyor, `app_cm_keep` 3 güne kadar eski ms verebiliyor; liste >30 dk ise 5 sn yenileme beklenir. Free 3–5 sn bekleme sahibin isteği.
+- **Bu konteynerden kod testi YAPMA:** 443 çıkışını vekil karşılıyor (var olmayan 203.0.113.7:443 «açık»), diğer portlar kapalı → sonuç yanlış. VPS ya da Termux kullan.
+- Çelişen öneri yok: tünelde otomatik geçiş, hepsini birden ölçme, Free'de indirme testi, TM dışı telefon ölçümü önerilmedi.
+Önerilen sıra: (1) bot: ömür kaydı, kaynaklar, aynı adresten 3 kod, 3 günlük yasak, vmess / trojan sayımı; (2) APK: ölçüm sırası, ağ başına hafıza, Premium 3'lü yarış, sakin ikinci ölçüm; (3) veri gelince dağıtma, engel saati kontrolü, operatöre göre ms, hız puanı. Karar kullanıcıda.
+
 **153.** 22.12.2026 — Uygulama (1.48.9) + bot analizi (kullanıcı: «eskisi daha iyi gibi; araştırma, testler, sorunlar, kasma, öneriler hepsini yazsın»). SADECE ANALİZ, kod değişmedi.
 Karar: eski ana ekran görünümü kalıyor. Rapor özel artifact'ta («Türkmen VPN analizi»). Ölçümler bilgisayarda (Playwright, yazılım çizimi) — telefonda ölçülmedi, sayılar göreli.
 - **Kasma (ölçüldü, ana ekran, tek çekirdek yüzdesi):** kapalı 54, bütün animasyonlar durunca 5; bağlı 56 → 10; kar / sweep / mpulse / ldp / flow durunca 33 (o turda taban 60); yeni tasarım örneği 0–7 (köprüsüz).
