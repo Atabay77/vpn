@@ -54,7 +54,7 @@ open class Main : Activity() {
     // tizlik
     private var lastRx = -1L; private var lastTx = -1L; private var lastT = 0L; private var rx0 = -1L; private var tx0 = -1L
     @Volatile private var dRate = 0L; @Volatile private var uRate = 0L; @Volatile private var rxSum = 0L; @Volatile private var txSum = 0L
-    private var msAt = 0L; private var msFails = 0
+    private var msAt = 0L
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(b: Bundle?) {
@@ -194,7 +194,7 @@ open class Main : Activity() {
     // ---------- ýagdaý ----------
     private fun onState() {
         val st = State.now
-        if (lastState == State.WAIT && st == State.ON) { Snd.play(this, R.raw.on); msAt = System.currentTimeMillis() - 8000; msFails = 0 }
+        if (lastState == State.WAIT && st == State.ON) { Snd.play(this, R.raw.on); msAt = System.currentTimeMillis() - 8000 }
         if (lastState == State.WAIT && st == State.FAIL && State.noNet) { State.noNet = false; info(noNet()) }
         if (lastState == State.WAIT && st == State.FAIL && State.noPing) State.noPing = false   // 14.12.2026: «3-5 minut» ýazgysy aýryldy (sanawda diňe işleýän kodlar)
         if (lastState == State.WAIT && st == State.FAIL && State.err == "izin yok") { State.err = ""; vpnConflict() }   // 1.47
@@ -249,7 +249,7 @@ open class Main : Activity() {
         msAt = now
         Thread {
             val v = runCatching { State.core?.measureDelay(State.PING) ?: -1L }.getOrDefault(-1L)
-            if (v > 0) { State.ms = v; msFails = 0 } else if (++msFails >= 2 || State.ms <= 0) State.ms = -1
+            if (v > 0) { State.ms = v; State.hl.alive(); State.dead = State.hl.dead } else if (State.ms <= 0) State.ms = -1   // 1.48.10: jogapsyz — soňky ms galýar (işlemeýändigini Health aýdýar)
         }.start()
     }
 
@@ -337,7 +337,7 @@ open class Main : Activity() {
             }.start()
         }
         @JavascriptInterface fun test() = measure()
-        @JavascriptInterface fun srvPage(on: Boolean) { srvPage = on; if (on && System.currentTimeMillis() - State.pingAt > 15_000L) ui { measure(true) } }   // 1.47.31
+        @JavascriptInterface fun srvPage(on: Boolean) { srvPage = on; if (on && System.currentTimeMillis() - State.pingAt > (if (State.now == State.ON) Health.measureEvery(true, true) else 15_000L)) ui { measure(true) } }   // 1.47.31
         /** 1.19: açar satyn almak — töleg çekiniň suraty Firestore-a (gi/), sargyt bota. */
         @JavascriptInterface fun buy(json: String) {
             val o = runCatching { JSONObject(json) }.getOrNull() ?: return
@@ -516,9 +516,11 @@ open class Main : Activity() {
     private fun autoPing() {
         val now = System.currentTimeMillis()
         if (testing || State.warming() || Sub.list.isEmpty()) return
-        if (State.now == State.ON && android.os.SystemClock.elapsedRealtime() - backAt < 12_000L) return   // 1.47.94: fondan gaýdyp gelende ekran ilki açylsyn (ölçeg 12 sn soň)
-        if (now - State.pingAt > (if (srvPage) 30_000L else 120_000L)) { measure(true); return }
-        if (now - State.fullAt > 30 * 60_000L && now - fullTry > 5 * 60_000L && State.pings.values.any { it > 0 }) {   // 1.47.32: doly barlag 30 minutda bir — birikmezden öň bilinsin
+        val on = State.now == State.ON
+        // 1.47.94: fondan gaýdyp gelende ekran ilki açylsyn (ölçeg 12 sn soň). 1.48.10: birikme şübheli (jogap gijä galýar) — öz ölçegimiz hatda päsgel bermesin
+        if (on && (android.os.SystemClock.elapsedRealtime() - backAt < 12_000L || State.hl.shaky)) return
+        if (now - State.pingAt > Health.measureEvery(on, srvPage)) { measure(true); return }
+        if (!on && now - State.fullAt > 30 * 60_000L && now - fullTry > 5 * 60_000L && State.pings.values.any { it > 0 }) {   // 1.47.32: doly barlag 30 minutda bir — birikmezden öň bilinsin
             fullTry = now; testing = true
             // trafik az bolsun: diňe ulanyjynyň saýlap bilýän iň çalt 15 serweri (her biri ~100 KB) + ähli PUBG serwerleri (ýurt)
             val c = this

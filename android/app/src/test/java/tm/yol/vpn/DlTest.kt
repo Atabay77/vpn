@@ -50,6 +50,21 @@ class DlTest {
         assertEquals(null, State.dlOk(p.localPort, listOf("http://example.invalid/gone", "http://example.invalid/cut"))); p.close()
     }
 
+    /** 1.48.10: haýal hat (gowşak internet) — wagt dolýança 100 KB gelmedi, ýöne maglumat akyp durdy: serwer erbet däl. Doňan (16 KB-dan soň duran) — erbet. */
+    private fun drip(chunk: Int, everyMs: Long, total: Int): ServerSocket {
+        val ss = ServerSocket(0)
+        thread(isDaemon = true) { while (true) { val c = runCatching { ss.accept() }.getOrNull() ?: break
+            thread(isDaemon = true) { runCatching { c.use {
+                val r = it.getInputStream().bufferedReader(); while (true) { val l = r.readLine() ?: break; if (l.isEmpty()) break }
+                val o = it.getOutputStream(); o.write("HTTP/1.1 200 X\r\nContent-Length: 102400\r\nConnection: close\r\n\r\n".toByteArray()); o.flush()
+                var n = 0; while (n < total) { o.write(ByteArray(chunk)); o.flush(); n += chunk; Thread.sleep(everyMs) }
+                Thread.sleep(1500)
+            } } } } }
+        return ss
+    }
+    @Test fun slowButFlowingOk() { val p = drip(4000, 60, 100_000); assertEquals(true, State.dlOk(p.localPort, one, maxMs = 900)); p.close() }
+    @Test fun frozenBad() { val p = drip(4000, 20, 16_000); assertEquals(false, State.dlOk(p.localPort, one, maxMs = 900)); p.close() }
+
     /** Barlag salgylary: öli salgylar ýok, hemmesi uly CDN-lerdäki üýtgemeýän faýllar. */
     @Test fun urlsAlive() {
         assertFalse(State.DL_URLS.any { "100kb.test" in it || "tele2" in it })

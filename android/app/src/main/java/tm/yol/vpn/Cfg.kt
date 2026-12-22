@@ -129,7 +129,7 @@ object Cfg {
             .put(JSONObject().put("tag", "direct").put("protocol", "freedom"))
             .put(JSONObject().put("tag", "dns-out").put("protocol", "dns"))
             .also { if (tun && game) it.put(outbound(uri).put("tag", "pudp")) })   // 1.47.41: PUBG — UDP üçin şol serwer, aýratyn sanaç
-        if (tun && game) {
+        if (tun) {   // 1.48.10: hemme serwerde (öň diňe PUBG) — «gyzyl» düzgüni serwerden maglumat gelýändigini şundan bilýär (Health)
             c.put("stats", JSONObject())
             c.put("policy", JSONObject().put("system", JSONObject().put("statsOutboundUplink", true).put("statsOutboundDownlink", true)))
         }

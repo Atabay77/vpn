@@ -400,7 +400,7 @@ object Msg {
             if ((visible || on) && relOn() && now - onAt > 60_000L) { onAt = now; runCatching { onlineNow() } }   // 1.47: onlaýn sany / sanaw üýtgedimi — her minut
             if ((visible || on) && relOn() && now - cmAt > 60_000L) { cmAt = now; runCatching { crowdNow() } }   // 1.47.81: ortaça ms — her minut (açylan badyna hem)
             if (visible || on) runCatching { State.pingExtra(c) }
-            if (visible) runCatching { Probe.run(c, 24, every = 5 * 60_000L) }   // 1.46: bot tapan kodlary Türkmenistanyň interneti bilen synamak (1.47.41: 5 minutda bir — täze kodlar çalt sanawa)
+            if (visible && !on) runCatching { Probe.run(c, 24, every = 5 * 60_000L) }   // 1.46: bot tapan kodlary Türkmenistanyň interneti bilen synamak (1.47.41: 5 minutda bir — täze kodlar çalt sanawa)
             else if (on) runCatching { Probe.run(c, 12, every = 10 * 60_000L) }   // 1.46.3: VPN açyk — fonda hem (1.48.4: 30 minutda 10 → 10 minutda 12; programmanyň öz trafigi VPN-siz — Türkmen interneti bilen)
             if (visible && Fs.on() && now - newsAt > (if (fast) 60_000L else 120_000L)) { newsAt = now; runCatching { newsFs() } }
             synchronized(lock) { runCatching { lock.wait(if (fast && visible) 700L else if (watchG || Chat.watch != null || (hot && visible)) 2000L else 5000L) } }
@@ -563,7 +563,7 @@ object Msg {
             }
             if (o.optString("k") == "trialno" && o.optString("why") == "wait" && o.optLong("left") > 0) p.edit().putLong("trAt", System.currentTimeMillis() - (Sub.trH * 3600L - o.optLong("left")) * 1000).apply()
             if (o.optString("k") == "punprem") Lic.setOwnOff(c, true) else if (o.optString("k") == "prem") Lic.setOwnOff(c, false)   // 1.46.4: eýesi hem
-            if (o.optString("k") == "prem" || o.optString("k") == "punprem" || (o.optString("k") == "lvl" && o.optString("key").isNotEmpty())) subDue = true   // 1.43: täze açar abuna faýlynda — derrew täzele (1.45: Premium aýryldy hem)
+            if (o.optString("k") == "prem" || o.optString("k") == "punprem" || o.optString("key").isNotEmpty()) subDue = true   // 1.43: täze açar abuna faýlynda — derrew täzele (1.45: Premium aýryldy hem; 1.48.10: islendik açar — sowgat, çagyryş, satyn alnan)
             if (o.optString("k") == "uban") {   // 1.47.21: möhletsiz gadaganlyk — VPN derrew kesilýär; açylanda abuna sanawyna garaşylmaýar
                 val on = o.optBoolean("on"); Lic.setBanned(c, on)
                 if (!on) Sub.ubans = Sub.ubans - dev(c)

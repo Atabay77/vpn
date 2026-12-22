@@ -92,7 +92,7 @@ object Upd {
     /** 1.47.92: serwer ölçegi / birikme barýarka ýükleme garaşýar (30 KB/s hat dykylmasyn, ms ýoýulmasyn; iň köp 3 minut). */
     private fun pause() {
         val t0 = System.currentTimeMillis()
-        while ((Pinger.act.get() > 0 || State.now == State.WAIT) && System.currentTimeMillis() - t0 < 180_000L) Thread.sleep(500)
+        while ((Pinger.act.get() > 0 || State.now == State.WAIT || State.now == State.ON && State.hl.shaky) && System.currentTimeMillis() - t0 < 180_000L) Thread.sleep(500)
     }
 
     /**

@@ -20,6 +20,15 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**161.** 22.12.2026 — **Test APK 1.48.10** (yayın değil): kırmızı düğme, ölçüm sırası, yeni ana ekran «Ateşten doğan».
+- **Kırmızı düğme (`Health.kt`, 10 test):** önce «bir adres iki kez cevap vermedi» = kırmızıydı. Kullanıcı programa geri dönünce program bağlıyken bütün sunucuları (~130) yeniden ölçüyor, 1–3 dakika TM hattını kendisi
+  tıkıyordu → cevap 6 saniyeye yetişmiyor → sunucu çalışırken kırmızı. Şimdi kırmızı için: iki ayrı adres de cevapsız **ve** sunucudan veri gelmiyor **ve** o sırada kendi ölçümümüz yok (en çok 90 sn mazeret) — iki kez üst üste.
+  Şüphe varsa 4 saniyede bir yeniden bakılır, ilk cevapta hemen yeşil olur. DNS ayrı: 13 sn beklenir (Xray üç DNS sunucusunu 4'er sn dener; eskiden 7 sn'de kesiliyordu), 3 kez.
+- VPN açıkken otomatik ölçüm 2 dakika yerine 10 dakikada bir (sunucular sayfası açıkken 2 dakika); ek ölçümler (100 KB indirme listesi, Avrupa pingi, 24 kodluk deneme) VPN açıkken yok / az. Yeni sürüm indirmesi bağlantı şüpheliyken bekler.
+- Bağlandıktan sonraki 100 KB denemesi: 12 saniyede yetişmeyen ama akmaya devam eden (≥32 KB) indirme artık «sunucu kötü» sayılmaz (zayıf internet).
+- Kırmızı raporuna süre, geçen KB ve «ölçüm var mıydı» eklendi (`/kirmizi`). Anahtar taşıyan her mesajda liste hemen yenilenir (hediye / davet anahtarı 5 dakika beklemesin).
+- `tools/android_ortam.sh`: CMake 3.22.1 eklendi (yeni ortamda imzalı derleme onsuz kalıyordu).
+
 **160.** 22.12.2026 — Kullanıcı `/olcum` ve `/natest` çıktılarını yolladı: «geliştirmek için yapabildiğin her şeyi yap; bazı kişilerde çok az kod ms veriyor, biraz kötü internette de çalışan sunucu bulsa; bağlandıktan
   3–4 dakika sonra düğme kırmızı oluyor diyorlar». Bu kayıt **bot** tarafı (APK gerekmez); telefon tarafı 1.48.10'da.
 - **Kanıtlanan sorun — liste boş yere «değişiyordu»:** botun «liste değişti, hemen yenile» işareti dosyanın tamamının özetiydi; ms, çevrimiçi sayısı ya da bir kişinin anahtarı değişince de yeni oluyordu. Yerel denemede

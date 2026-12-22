@@ -202,13 +202,15 @@ object State {
         if (xs.isEmpty()) return r
         val got = ConcurrentHashMap<String, Long>()
         val pool = java.util.concurrent.Executors.newFixedThreadPool(minOf(xs.size, threads))
-        xs.forEach { s -> pool.execute {
+        Pinger.act.incrementAndGet()   // 1.48.10: bu hem öz ölçegimiz (hat meşgul)
+        try { xs.forEach { s -> pool.execute {
             val v = if (s.proto != "Hysteria" && !tcpOk(s, 2000)) { why[s.key] = "TCP: serwere birikip bolmady"; -1L }
                 else runCatching { Libv2ray.measureOutboundDelay(Cfg.full(s.uri, false), PING) }
                     .onFailure { e -> why[s.key] = (e.message ?: e.javaClass.simpleName).replace(Regex("\\s+"), " ").take(140) }.getOrDefault(-1L)
             if (v > 0) { why.remove(s.key); got[s.key] = v; runCatching { cb(s, v) } } else if (!why.containsKey(s.key)) why[s.key] = "jogap ýok"
         } }
         pool.shutdown(); pool.awaitTermination(30, java.util.concurrent.TimeUnit.SECONDS); pool.shutdownNow()
+        } finally { Pinger.done() }
         r.putAll(got)
         return r
     }
@@ -272,11 +274,12 @@ object State {
         val now = System.currentTimeMillis()
         if (now - repAt < 10 * 60_000L || pings.values.none { it > 0 }) return   // 1.47.41: 20 → 10 minut (10 minut n/a düzgüni çalt işlesin)
         repAt = now
+        val on = this.now == ON
         val o = org.json.JSONObject(); pings.forEach { (k, v) -> o.put(k.substringAfter('|'), v) }
         val m = org.json.JSONObject().put("k", "pr").put("p", o)
         if (Reach.outside() == true) m.put("nt", 1)   // 1.48.4: Türkmen internetinde däl — bot hasaba almaýar
         Msg.send(ctx, m)
-        pingEu(ctx)
+        if (!on) pingEu(ctx)   // 1.48.10: VPN açyk — goşmaça ölçeg ýok (hat VPN-e galsyn)
     }
 
     /** 1.47.18: PUBG (Ýewropa — Frankfurt) pingi: telefon → VPN serwer → Frankfurt. Türkmen internetinden haýsy serweriň PUBG-da gowy
@@ -313,7 +316,8 @@ object State {
         }.start()
     }
 
-    @Volatile var dead = false     // 1.36: bagly serwer jogap bermeýär (2 gezek yzly-yzyna) — baş sahypada gyzyl duýduryş
+    @Volatile var dead = false     // 1.36: bagly serwer jogap bermeýär — baş sahypada gyzyl duýduryş (1.48.10: düzgüni — Health)
+    val hl = Health()
     /** 1.47.50: bagly serwerden islendik jogap (2000+, 5000 ms hem) — işleýär, diňe haýal (Happ ýaly ms görkezilýär, «işlemeýär» diýilmeýär).
      *  Öň 3000 ms-den uly ping hem «jogap ýok» hasaplanýardy — Türkmen internetinde işleýän serwer gyzyl bolup «işlemeýär» diýýärdi. */
     fun pingAlive(v: Long) = v > 0
@@ -465,7 +469,7 @@ object State {
     val DL_URLS = listOf("http://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.js", "http://code.jquery.com/jquery-3.7.1.js", "http://cachefly.cachefly.net/1mb.test")
     /** 1.47.39: VPN arkaly (ýerli HTTP proksi) 100 KB ýüklenýärmi. true — hawa; false — hiç birinden gelmedi (wagt geçdi, kesildi, 5xx — Xray özi 503 berýär);
      *  null — 1.47.49: belli däl — saýt özi jogap berdi (3xx/4xx, meselem faýl aýrylypdyr): maglumat VPN-den geçýär, günä barlag faýlynda, serwer erbet däl. */
-    fun dlOk(port: Int, urls: List<String> = DL_URLS): Boolean? {
+    fun dlOk(port: Int, urls: List<String> = DL_URLS, maxMs: Long = 12_000L): Boolean? {
         val proxy = java.net.Proxy(java.net.Proxy.Type.HTTP, java.net.InetSocketAddress("127.0.0.1", port))
         var answered = false
         for (u in urls) {
@@ -477,8 +481,11 @@ object State {
                     val code = c.responseCode
                     if (code in 300..499) answered = true
                     if (code != 200) 0 else c.inputStream.use { inp ->
-                        val buf = ByteArray(16384); var got = 0; val end = System.currentTimeMillis() + 12_000
-                        while (got < 100_000 && System.currentTimeMillis() < end) { val k = inp.read(buf); if (k < 0) break; got += k }
+                        val buf = ByteArray(16384); var got = 0; val end = System.currentTimeMillis() + maxMs
+                        while (got < 100_000) {
+                            if (System.currentTimeMillis() >= end) { if (got >= DL_SLOW) got = 100_000; break }   // 1.48.10: wagt doldy, ýöne maglumat akyp dur — haýal hat, serwer erbet däl
+                            val k = inp.read(buf); if (k < 0) break; got += k
+                        }
                         got
                     }
                 } finally { c.disconnect() }
@@ -487,7 +494,15 @@ object State {
         }
         return if (answered) null else false
     }
+    const val DL_SLOW = 32_000   // doňýan (ilkinji ~16–20 KB-dan soň durýan) birikmeden köp
     const val PING = "https://www.gstatic.com/generate_204"
+    const val PING2 = "http://cp.cloudflare.com/generate_204"   // 1.48.10: ikinji salgy — başga kompaniýa, TLS-siz (haýal hatda çalt)
+    /** Bagly serwer arkaly (ýerli HTTP proksi) ikinji salgy jogap berýärmi. Xray serwere ýetip bilmese 503 berýär. */
+    fun plainOk(port: Int, url: String = PING2): Boolean = runCatching {
+        val c = java.net.URL(url).openConnection(java.net.Proxy(java.net.Proxy.Type.HTTP, java.net.InetSocketAddress("127.0.0.1", port))) as java.net.HttpURLConnection
+        c.connectTimeout = 3000; c.readTimeout = 9000; c.useCaches = false; c.instanceFollowRedirects = false
+        try { c.responseCode in 200..399 } finally { c.disconnect() }
+    }.getOrDefault(false)
 }
 
 class Svc : VpnService() {
@@ -513,12 +528,12 @@ class Svc : VpnService() {
     private var movedAt = 0L
     private var deadHp = ""; private var deadAt = 0L
     private var hcAt = 0L
-    private var bad = 0
     private val tick = object : Runnable {
         override fun run() {
             val now0 = System.currentTimeMillis()
-            if (want && State.now == State.ON && !hcBusy && now0 - hcAt > 15_000 && now0 - State.onAt > 20_000) {
-                hcAt = now0; hcBusy = true; Thread { try { health() } finally { hcBusy = false } }.start()
+            if (want && State.now == State.ON && !hcBusy && now0 - hcAt > (if (State.hl.shaky) 3_500 else 15_000) && now0 - State.onAt > 20_000) {
+                hcAt = now0; hcBusy = true; val me = this
+                Thread { try { health() } finally { hcBusy = false; if (want && State.hl.shaky) { h.removeCallbacks(me); h.postDelayed(me, 4_000) } } }.start()   // 1.48.10: şübhe bar — indiki barlag çalt
             }
             if (want && (Lic.banned(this@Svc) || Lic.muted(this@Svc))) { stop(); return }   // 1.48.3: sesi öçürilen hem   // 1.47.21: birikip durka gadagan edildi — derrew kesilýär
             // 1 sagat dolunca (key yoksa) VPN durur; kullanıcı elle yeniden başlatır
@@ -543,7 +558,7 @@ class Svc : VpnService() {
                 beatAt = System.currentTimeMillis(); Thread { Stats.beat(this@Svc, true) }.start()
                 runCatching { useReport() }
             }
-            if (want) h.postDelayed(this, 10_000)
+            if (want) { h.removeCallbacks(this); h.postDelayed(this, if (State.hl.shaky) 4_000 else 10_000) }
         }
     }
 
@@ -566,7 +581,7 @@ class Svc : VpnService() {
         }
     }
 
-    @Volatile private var dnsPort = 0; @Volatile private var dnsBad = 0; @Volatile private var dnsAt = 0L
+    @Volatile private var dnsPort = 0; @Volatile private var dnsAt = 0L
     @Volatile private var dlAt = 0L
     /** Bagly serwer ýüklemeden geçmedi: erbet diýip bellenýär (40 minut saýlanmaýar), bota habar, başga serwere geçilýär. */
     private fun dlFail() {
@@ -574,7 +589,7 @@ class Svc : VpnService() {
         val now = System.currentTimeMillis()
         State.chk[a.key] = Pinger.Full(maxOf(State.ms, 1L), true, "", 0) to now   // 1.47.47: 0 — ölçendi, gelmedi (-1 indi «belli däl»)
         State.why[a.key] = "birikip durka 100 KB ýüklenmedi"
-        runCatching { Msg.send(this, org.json.JSONObject().put("k", "pr").put("p", org.json.JSONObject().put(a.hp, -1)).put("why", "dl")) }
+        runCatching { Msg.send(this, redMsg(a, "dl")) }
         if (!Sub.autoSw) return   // 1.47.47: başga serwere özi geçmek öçük (eýesiniň islegi; bot /otogecis ac bilen açýar) — diňe bota habar
         if (now - movedAt < 60_000L) return
         movedAt = now
@@ -588,9 +603,7 @@ class Svc : VpnService() {
     private val uw = ArrayDeque<LongArray>()   // soňky 3 ölçeg (15 sn-dan): [iberilen, gelen] baýt
     @Volatile private var uDown = 0L; @Volatile private var uOkSent = false
     private fun udpWatch(a: Server) {
-        val q = runCatching { core?.queryAllOutboundTrafficStats() }.getOrNull() ?: return
-        var up = 0L; var dn = 0L
-        for (e in q.split(';')) { val p = e.split(','); if (p.size == 3 && p[0] == "pudp") { val v = p[2].toLongOrNull() ?: 0L; if (p[1] == "uplink") up += v else if (p[1] == "downlink") dn += v } }
+        val up = fUp; val dn = fUd; fUp = 0L; fUd = 0L
         synchronized(uw) { uw.addLast(longArrayOf(up, dn)); while (uw.size > 3) uw.removeFirst() }
         uDown += dn
         if (!uOkSent && uDown >= 100_000L) {   // oýun hakykatdan işledi — bota (bu serwer PUBG-a ýaraýar)
@@ -614,41 +627,70 @@ class Svc : VpnService() {
         runCatching { startService(Intent(this, Svc::class.java)) }
     }
 
+    // ---- 1.48.10: bagly serwer barlagy (haçan gyzyl — Health.kt) ----
+    @Volatile private var fDn = 0L; @Volatile private var fSum = 0L   // serwerden gelen baýt: soňky barlagdan bäri / birikenden bäri
+    @Volatile private var fUp = 0L; @Volatile private var fUd = 0L    // PUBG UDP: iberilen / gelen (udpWatch)
+    /** Xray sanajy okalanda nollanýar — şonuň üçin diňe şu ýerde okalýar. */
+    private fun flow() {
+        val m = Health.stats(runCatching { core?.queryAllOutboundTrafficStats() }.getOrNull() ?: return)
+        m["pudp"]?.let { fUp += it[0]; fUd += it[1] }
+        val d = (m["proxy"]?.get(1) ?: 0L) + (m["pudp"]?.get(1) ?: 0L)
+        fDn += d; fSum += d
+    }
+    /** Bagly serwer jogap berýärmi: ms; 0 — diňe ikinji salgy jogap berdi; -1 — hiç biri. Birinjisi 3 sn-da jogap bermese ikinjisi hem başlaýar. */
+    private fun reach(c: CoreController, port: Int): Long {
+        val v = java.util.concurrent.atomic.AtomicLong(-1L)
+        val t = Thread { v.set(runCatching { c.measureDelay(State.PING) }.getOrDefault(-1L)) }.apply { isDaemon = true; start() }
+        t.join(3_000); if (State.pingAlive(v.get())) return v.get()
+        if (port > 0 && State.plainOk(port)) return maxOf(v.get(), 0L)
+        t.join(13_000); return if (State.pingAlive(v.get())) v.get() else -1L
+    }
+    /** Öz ölçegimiz barýar ýa-da şu barlagyň içinde gutardy — hat meşguldy. */
+    private fun busySince(t: Long) = Pinger.act.get() > 0 || Pinger.endAt >= t
+    /** Bota: bagly serwer işlemedi — sebäbi, birikenden näçe sekunt soň, näçe KB geçipdi, öz ölçegimiz barmydy (/kirmizi). */
+    private fun redMsg(a: Server, why: String): org.json.JSONObject {
+        val now = System.currentTimeMillis()
+        val m = org.json.JSONObject().put("k", "pr").put("p", org.json.JSONObject().put(a.hp, -1))
+            .put("sec", (now - State.onAt) / 1000).put("kb", fSum / 1024).put("m", if (busySince(now - 30_000L)) 1 else 0)
+        return if (why.isEmpty()) m else m.put("why", why)
+    }
+    private fun red(why: String) {
+        val a = State.active ?: return; val now = System.currentTimeMillis()
+        if (a.hp == deadHp && now - deadAt < 300_000L) return
+        deadHp = a.hp; deadAt = now
+        runCatching { Msg.send(this, redMsg(a, why)) }   // 1.46.8: bota derrew (mugt serwerler bloklananda Premium-dan biri berilsin)
+    }
+
     private fun health() {
         val c = core ?: return
+        val g = gen; val hl = State.hl; val t0 = System.currentTimeMillis()
+        val gone = { g != gen || State.now != State.ON }   // barlag wagtynda öçürildi / serwer çalşyldy — netije köne serweriňki
+        flow()
         State.active?.takeIf { it.game }?.let { runCatching { udpWatch(it) } }   // 1.47.41
-        val v = runCatching { c.measureDelay(State.PING) }.getOrDefault(-1L)
-        if (State.pingAlive(v)) {
-            State.ms = v; bad = 0
-            // 1.47.31: ms bar, ýöne DNS işlemeýär — telefonda hiç zat açylmaýar (mugt serwerlerde bolýar). 2 gezek yzly-yzyna — işlemeýär diýip bellenýär.
-            val now = System.currentTimeMillis()
-            if (dnsPort > 0 && now - dnsAt > 45_000L) {
-                dnsAt = now
-                if (Dns.ok(dnsPort, 7000)) dnsBad = 0
-                else if (++dnsBad >= 2 && State.online(this)) {
-                    State.dead = true
-                    State.active?.let { a -> Msg.send(this, org.json.JSONObject().put("k", "pr").put("p", org.json.JSONObject().put(a.hp, -1)).put("why", "dns")) }
-                    return
-                }
-            }
-            if (dnsBad < 2) State.dead = false
-            // 1.47.39: hakyky ýükleme — 2,5 minutda bir (birikenden ~20 sn soň ilkinji) 100 KB. Ping bar, ýöne maglumat gelmeýär (YouTube açylmaýar,
-            // «birikýär ↔ birikdi») — serwer erbet diýip bellenýär we iň gowy başga serwere özi geçilýär (eýesiniň islegi).
-            val port = State.socks
-            // 1.47.49: başga serwere geçmek öçük bolsa (adaty) — 10 minutda bir (her 2,5 minutda 100 KB mobil interneti iýmesin); belli däl (null) — erbet däl
-            if (dnsBad < 2 && port > 0 && now - dlAt > (if (Sub.autoSw) 150_000L else 600_000L) && State.online(this)) {
-                dlAt = now
-                if (State.dlOk(port) == false && State.dlOk(port) == false && State.now == State.ON && State.online(this)) dlFail()
-            }
-            return
+        val v = if (fDn >= Health.FLOW && !hl.shaky) 0L else reach(c, State.socks)   // serwerden maglumat gelip dur — goşmaça sorag gerek däl (az trafik)
+        if (gone()) return
+        if (v > 0) State.ms = v else if (v < 0) flow()   // jogapsyz — barlag wagtynda gelen maglumat hem hasaba alynýar
+        val dn = fDn; fDn = 0L
+        if (hl.ping(v >= 0, dn, busySince(t0), System.currentTimeMillis()) { State.online(this) }) red("")
+        State.dead = hl.dead
+        if (v < 0) return
+        // 1.47.31: ms bar, ýöne DNS işlemeýär — telefonda hiç zat açylmaýar (mugt serwerlerde bolýar)
+        val now = System.currentTimeMillis()
+        if (dnsPort > 0 && now - dnsAt > (if (hl.dnsShaky) 8_000L else 45_000L)) {
+            dnsAt = now
+            val ok = Dns.ok(dnsPort, Health.DNS_MS)
+            if (gone()) return
+            if (hl.dns(ok, busySince(now)) { State.online(this) }) red("dns")
+            State.dead = hl.dead
         }
-        if (++bad >= 2) {
-            State.dead = State.online(this)   // telefonyň öz interneti ýok bolsa serwer günäkär däl
-            val a = State.active   // 1.46.8: bagly serwer jogap bermeýär — bota derrew (mugt serwerler bloklananda Premium-dan biri berilsin)
-            if (State.dead && a != null && (a.hp != deadHp || System.currentTimeMillis() - deadAt > 300_000L)) {
-                deadHp = a.hp; deadAt = System.currentTimeMillis()
-                runCatching { Msg.send(this, org.json.JSONObject().put("k", "pr").put("p", org.json.JSONObject().put(a.hp, -1))) }
-            }
+        if (hl.shaky) return
+        // 1.47.39: hakyky ýükleme (birikenden ~20 sn soň ilkinji) 100 KB. Ping bar, ýöne maglumat gelmeýär (YouTube açylmaýar) — serwer erbet diýip bellenýär.
+        val port = State.socks
+        // 1.47.49: başga serwere geçmek öçük bolsa (adaty) — 10 minutda bir (her 2,5 minutda 100 KB mobil interneti iýmesin); belli däl (null) — erbet däl.
+        // 1.48.10: öz ölçegimiz barýarka däl (hat meşgul — ýalňyş «ýüklenmedi»)
+        if (port > 0 && Pinger.act.get() == 0 && now - dlAt > (if (Sub.autoSw) 150_000L else 600_000L) && State.online(this)) {
+            dlAt = now
+            if (State.dlOk(port) == false && State.dlOk(port) == false && !gone() && !busySince(now) && State.online(this)) dlFail()
         }
     }
 
@@ -709,13 +751,13 @@ class Svc : VpnService() {
             if (!keep && !Lic.prem(this)) { val until = tStart + 3000 + java.security.SecureRandom().nextInt(2001)
                 while (System.currentTimeMillis() < until) { if (!want || g != gen) return; Thread.sleep(100) } }
             if (keep) stopLoop()
-            State.noPing = false; State.noNet = false; State.ms = 0; State.dead = false; bad = 0
+            State.noPing = false; State.noNet = false; State.ms = 0; State.dead = false; State.hl.reset()
             if (sel != null) State.ms = State.pings[sel.key]?.takeIf { it > 0 && System.currentTimeMillis() - State.pingAt < 5 * 60_000 } ?: State.crowdOf(sel) ?: 0L   // 1.47.81: ýok bolsa ortaça ms
             State.active = s
             val port = 20000 + java.security.SecureRandom().nextInt(20000)
             val cfg = Cfg.full(s.uri, true, port, port + 1, s.game)   // 1.47.41: PUBG serweri — UDP gözegçiligi we diňe IPv4
-            synchronized(uw) { uw.clear() }; uDown = 0L; uOkSent = false
-            dnsPort = port + 1; dnsBad = 0; dnsAt = System.currentTimeMillis() - 40_000L   // ilkinji DNS barlagy birikenden ~20 sn soň
+            synchronized(uw) { uw.clear() }; uDown = 0L; uOkSent = false; fDn = 0L; fSum = 0L; fUp = 0L; fUd = 0L
+            dnsPort = port + 1; dnsAt = System.currentTimeMillis() - 40_000L   // ilkinji DNS barlagy birikenden ~20 sn soň
             dlAt = System.currentTimeMillis() - 600_000L   // 1.47.39: ilkinji ýükleme barlagy hem ~20 sn soň (1.47.49: 10 minutlyk aralykda hem)
             Libv2ray.initCoreEnv(filesDir.absolutePath, "")
             val b = Builder().setSession(getString(R.string.app_name)).setMtu(1500)
@@ -797,7 +839,7 @@ class Svc : VpnService() {
     }
 
     private fun stop() {
-        want = false; gen++; wasOn = false; State.dead = false
+        want = false; gen++; wasOn = false; State.dead = false; State.hl.reset()
         h.removeCallbacks(tick)
         Lic.setStart(this, 0)
         State.set(State.OFF)

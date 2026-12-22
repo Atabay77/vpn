@@ -17,7 +17,7 @@ if [ ! -x $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager ]; then
   mv $ANDROID_HOME/cmdline-tools/cmdline-tools $ANDROID_HOME/cmdline-tools/latest
 fi
 yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null 2>&1 || true
-$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" "ndk;$NDK" >/tmp/sdkm.log 2>&1
+$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" "cmake;3.22.1" "ndk;$NDK" >/tmp/sdkm.log 2>&1
 echo "sdk.dir=$ANDROID_HOME" > $R/android/local.properties
 echo "✅ SDK: $ANDROID_HOME"
 if [ ! -s "$AAR" ]; then
