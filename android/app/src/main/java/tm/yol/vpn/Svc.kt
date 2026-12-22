@@ -72,6 +72,8 @@ object State {
     @Volatile var pingAt = 0L
     /** 14.12.2026: her kodyň soňky ms alnan wagty (pingAt — islendik ölçegiň wagty, şol kod ölçenmedik bolsa hem). */
     val pingTs = ConcurrentHashMap<String, Long>()
+    /** 1.48.10: her kodyň soňky netijesiniň wagty (ms hem, n/a hem) — bota diňe täze netijeler iberilýär (saklanan ölçegden soň köne n/a gaýtadan gitmesin). */
+    private val gotTs = ConcurrentHashMap<String, Long>()
     const val FRESH_MS = 120_000L
     /** Soňky 2 minutda öz ölçegi ms berdi (iň soňky netijesi n/a däl). */
     fun fresh(s: Server, now: Long = System.currentTimeMillis()) = (pings[s.key] ?: -1L) > 0 && now - (pingTs[s.key] ?: 0L) < FRESH_MS
@@ -100,20 +102,22 @@ object State {
     }.getOrDefault(false)
     fun ping(s: Server): Long = runCatching {
         if (s.proto != "Hysteria" && !tcpOk(s, 1400)) -1L else Libv2ray.measureOutboundDelay(Cfg.full(s.uri, false), PING)
-    }.getOrDefault(-1L).let { if (it > 0) it else -1L }.also { pings[s.key] = it; if (it > 0) pingTs[s.key] = System.currentTimeMillis() }
+    }.getOrDefault(-1L).let { if (it > 0) it else -1L }.also { pings[s.key] = it; gotTs[s.key] = System.currentTimeMillis(); if (it > 0) pingTs[s.key] = System.currentTimeMillis() }
 
     /** 1.47.31: köp serwer birden — Happ ýaly (bir Xray, KeepAlive, Pinger). Pinger işläp bilmese köne usul (her serwer aýratyn).
      *  each — her netije; stop — true bolsa galanlaryna garaşylmaýar. Netijeler pings-e ýazylýar (köne bahalar öçürilmeýär — «n/a» ýalpyldamasyn). */
     fun pingAll(list: List<Server>, each: ((Server, Long) -> Unit)? = null, stop: ((Server, Long) -> Boolean)? = null, maxWaitMs: Long = 9000, parallel: Int = 16,
-                excl: Boolean = true, again: Boolean = true, tries: Int = 1): Map<String, Long> {
+                excl: Boolean = true, again: Boolean = true, tries: Int = 1, sieve: Boolean = false, cancel: (() -> Boolean)? = null, skip: ((Server) -> Boolean)? = null): Map<String, Long> {
         if (list.isEmpty()) return emptyMap()
         val cb = cbOf(each)
-        var r = Pinger.run(list, each = cb, stop = stop, maxWaitMs = maxWaitMs, parallel = parallel, excl = excl, tries = tries)
+        val run = { Pinger.run(list, each = cb, stop = stop, maxWaitMs = maxWaitMs, parallel = parallel, excl = excl, tries = tries, sieve = sieve, cancel = cancel, skip = skip) }
+        var r = run()
         if (r == null) {   // başga ölçeg dowam edýär — gutarmagyna garaş, soň ýene synanyş
             val t0 = System.currentTimeMillis()
-            while (System.currentTimeMillis() - t0 < maxWaitMs && r == null) { Thread.sleep(150); r = Pinger.run(list, each = cb, stop = stop, maxWaitMs = maxWaitMs, parallel = parallel, excl = excl, tries = tries) }
+            while (System.currentTimeMillis() - t0 < maxWaitMs && r == null) { Thread.sleep(150); r = run() }
         }
-        if (r == null || (r.isEmpty() && list.isNotEmpty())) {   // Xray açylmady — köne usul
+        // Xray açylmady — köne usul. 1.48.10: elekli ölçegde (Sweep) boş netije «wagt doldy / saklandy» diýmek — diňe Xray hakykatdan açylmadyk bolsa
+        if (r == null || r.isEmpty() && (!sieve || list.any { Pinger.err[it.key]?.startsWith("Xray") == true })) {
             val got = ConcurrentHashMap<String, Long>(); val done = java.util.concurrent.atomic.AtomicBoolean(false)
             val pool = java.util.concurrent.Executors.newFixedThreadPool(minOf(list.size, 8))
             list.forEach { s -> pool.execute { if (!done.get()) { val v = ping(s); got[s.key] = v; runCatching { each?.invoke(s, v) }; if (stop?.invoke(s, v) == true) done.set(true) } } }
@@ -127,7 +131,7 @@ object State {
         pingAt = System.currentTimeMillis()
         return r
     }
-    private fun cbOf(each: ((Server, Long) -> Unit)?): (Server, Long) -> Unit = { s, v -> pings[s.key] = if (v > 0) v else -1L; if (v > 0) pingTs[s.key] = System.currentTimeMillis(); each?.invoke(s, v) }
+    private fun cbOf(each: ((Server, Long) -> Unit)?): (Server, Long) -> Unit = { s, v -> val t = System.currentTimeMillis(); pings[s.key] = if (v > 0) v else -1L; gotTs[s.key] = t; if (v > 0) pingTs[s.key] = t; each?.invoke(s, v) }
 
     /** 1.47.74: ölçeg tertibi — 1) Premium, 2) PUBG, 3) Free. Açylan Premium kodlar sanawyň iň soňuna goşulýar (Sub.expandPrem):
      *  1.47.69–73-de Premium nobatyň soňunda galyp, wagt dolanda asla ölçenmeýärdi («…»). Bu ulanyja ýapyk serwerler (Premium-syz
@@ -144,6 +148,18 @@ object State {
     const val TRIES = 3
     fun par(i: Int, n: Int) = minOf(PAR, maxOf(n, 1))
     fun waitFor(n: Int, par: Int) = 12_000L + 9_000L * ((maxOf(n, 1) - 1) / maxOf(par, 1)) + 9_000L * (TRIES - 1)   // her «tolkun» ~9 sn; gaýtadan synanyşyklar üçin goşmaça
+    /** 1.48.10: şu telefonda soňky ölçeglerde işlän kodlar (iň täzesi öňde) — indiki ölçegde we awtomatik birikmede ilki şolar synanylýar. */
+    private const val OWN_N = 20
+    fun own(ctx: Context): List<String> = (ctx.getSharedPreferences("p", 0).getString("own", "") ?: "").split(' ').filter { it.isNotEmpty() }
+    private fun ownSave(ctx: Context, since: Long) {
+        val got = Sub.list.filter { (pings[it.key] ?: -1L) > 0 && (pingTs[it.key] ?: 0L) >= since }.sortedBy { pings[it.key] ?: Long.MAX_VALUE }.map { it.hp }.filter { ' ' !in it }
+        if (got.isNotEmpty()) ctx.getSharedPreferences("p", 0).edit().putString("own", (got.take(OWN_N) + own(ctx)).distinct().take(OWN_N).joinToString(" ")).apply()
+    }
+    /** Ölçeg tertibi: öz işlän kodlary, soň ähli telefonlaryň ortaça ms-i boýunça, soň galanlary (öňki tertipde). */
+    internal fun sortFirst(l: List<Server>, own: List<String>, crowd: Map<String, Long>): List<Server> {
+        val o = HashMap<String, Int>(); own.forEachIndexed { i, hp -> if (hp !in o) o[hp] = i }
+        return l.sortedWith(compareBy({ o[it.hp] ?: Int.MAX_VALUE }, { crowd[it.hp] ?: Long.MAX_VALUE }))
+    }
     /** 1.47.80: toparlaryň tertibi — Premium-ly telefonda ilki Premium (+PUBG), beýlekilerde ilki Free. */
     fun order(prem: Boolean): List<Int> = if (prem) listOf(0, 1) else listOf(1, 0)
     /** 1.47.80: Free we Premium (+PUBG) AÝRY, ýöne YZLY-YZYNA ölçenýär (öň — 1.47.77–79 — bir wagtda). /olcum (14:21–14:42, 10 ölçeg):
@@ -152,19 +168,26 @@ object State {
      *  Free kodlaryň köpüsi ýeňil Shadowsocks, Premium — TLS-li VLESS / Hysteria: hat bölünende Premium utulýar. Birbada iň köp PAR. */
     fun measureAll(ctx: Context?, each: ((Server, Long) -> Unit)?, step: (() -> Unit)? = null) {
         val t0 = System.currentTimeMillis()
-        val gs = groups(Sub.list.toList()) { allowed(ctx, it) }
+        // 1.48.10: ölçeg wagtynda birikmek başlasa — ölçeg saklanýar (hat birikmä galsyn); netijesiz galan kodlara -1 ýazylmaýar
+        val on0 = now == ON; val halt = { now == WAIT || (now == ON) != on0 }
+        // ölçeg wagtynda sanaw täzelendi (açylyşda köplenç şeýle — /olcum: 15–95 «soň gelen») — aýrylan kodlar ölçenmeýär
+        var l0 = Sub.list; var keys: Set<String> = l0.mapTo(HashSet()) { it.key }
+        val gone = { s: Server -> val l = Sub.list; if (l !== l0) { keys = l.mapTo(HashSet()) { it.key }; l0 = l }; s.key !in keys }
+        val ownL = ctx?.let { own(it) } ?: emptyList(); val cr = if (t0 - crowdAt < 12 * 60_000L) crowd else emptyMap()
+        val gs = groups(Sub.list.toList()) { allowed(ctx, it) }.map { sortFirst(it, ownL, cr) }
         val st = Array(gs.size) { LongArray(8) }   // 1.47.78: ölçeg wagt çyzgysy (bota «mt» — Premium näme üçin gijä galýar, hakyky telefondan görmek üçin)
         val prem = ctx != null && runCatching { Lic.prem(ctx) }.getOrDefault(false)
         order(prem).forEach { i -> val g = gs[i]
-            if (g.isNotEmpty()) runCatching {
+            if (g.isNotEmpty() && !halt()) runCatching {
                 val p = par(i, g.size); val a = st[i]; a[0] = g.size.toLong()
                 val first = java.util.concurrent.atomic.AtomicLong(0)
                 val ev: (Server, Long) -> Unit = { s, v -> if (v > 0) first.compareAndSet(0, System.currentTimeMillis() - t0); each?.invoke(s, v) }
-                val r = pingAll(g, ev, maxWaitMs = waitFor(g.size, p), parallel = p, excl = false, again = false, tries = TRIES)
-                a[1] = r.values.count { it > 0 }.toLong(); a[2] = r.values.count { it <= 0 }.toLong(); a[3] = (g.size - r.size).toLong()
+                val r = pingAll(g, ev, maxWaitMs = waitFor(g.size, p), parallel = p, excl = false, again = false, tries = TRIES, sieve = true, cancel = halt, skip = gone)
+                val g2 = g.filter { !gone(it) || it.key in r }; a[0] = g2.size.toLong()
+                a[1] = r.values.count { it > 0 }.toLong(); a[2] = r.values.count { it <= 0 }.toLong(); a[3] = (g2.size - r.size).toLong()
                 a[4] = first.get(); a[5] = System.currentTimeMillis() - t0
                 step?.invoke()
-                val r2 = retry(g, r, cbOf(each)); step?.invoke()
+                val r2 = if (halt()) r else retry(g2, r, cbOf(each)); step?.invoke()
                 a[6] = (r2.values.count { it > 0 } - a[1]); a[7] = System.currentTimeMillis() - t0
             }
         }
@@ -172,11 +195,13 @@ object State {
         // 1.47.78: ölçeg başlanda sanawda ýok bolan (soň gelen, meselem Premium açylan) serwerler — garaşman derrew ölçülýär
         val seen = gs.flatten().mapTo(HashSet()) { it.key }
         val late = Sub.list.filter { it.key !in seen && allowed(ctx, it) && !pings.containsKey(it.key) }
-        if (late.isNotEmpty()) runCatching {
+        if (late.isNotEmpty() && !halt()) runCatching {
             val p = par(0, late.size)
-            val r = pingAll(late, each, maxWaitMs = waitFor(late.size, p), parallel = p, excl = false, again = false, tries = TRIES)
-            step?.invoke(); retry(late, r, cbOf(each)); step?.invoke()
+            val r = pingAll(late, each, maxWaitMs = waitFor(late.size, p), parallel = p, excl = false, again = false, tries = TRIES, sieve = true, cancel = halt)
+            step?.invoke(); if (!halt()) retry(late, r, cbOf(each)); step?.invoke()
         }
+        ctx?.let { ownSave(it, t0) }
+        if (halt()) return   // ýarym galan ölçeg — bota wagt çyzgysy iberilmeýär
         // 1.47.79: netije gelmedik serwer — sebäbi (diňe adminlere görünýär; pings-e -1 ÝAZYLMAÝAR)
         (gs.flatten() + late).forEach { if (!pings.containsKey(it.key) && !why.containsKey(it.key)) why[it.key] = "ölçeg: netije gelmedi (wagt ýetmedi)" }
         ctx?.let { mtReport(it, st, late.size, System.currentTimeMillis() - t0) }
@@ -195,16 +220,16 @@ object State {
      *  aýratyn Xray, birikmedäki sazlama, HTTPS) ýene bir gezek. Öň diňe Hysteria-dy; köp serwer (SS, VLESS hem) nähak n/a görünýärdi.
      *  Sebäbi why-a ýazylýar (diňe adminlere görkezilýär). */
     val why = ConcurrentHashMap<String, String>()
-    private fun retry(list: List<Server>, r0: Map<String, Long>, cb: (Server, Long) -> Unit, threads: Int = 8): Map<String, Long> {
+    private fun retry(list: List<Server>, r0: Map<String, Long>, cb: (Server, Long) -> Unit, threads: Int = 4): Map<String, Long> {
         val r = HashMap(r0)
         list.forEach { if ((r[it.key] ?: -1L) > 0) why.remove(it.key) }
-        val xs = list.filter { (r[it.key] ?: -1L) <= 0 }
+        val xs = list.filter { val v = r[it.key]; v == null || v <= 0 && why[it.key] != Pinger.TCP_WHY }   // 1.48.10: porty açylmadyk (iki gezek barlandy) — gaýtadan gerek däl (öň 8–30 sn alýardy, +0…+2 kod)
         if (xs.isEmpty()) return r
         val got = ConcurrentHashMap<String, Long>()
         val pool = java.util.concurrent.Executors.newFixedThreadPool(minOf(xs.size, threads))
         Pinger.act.incrementAndGet()   // 1.48.10: bu hem öz ölçegimiz (hat meşgul)
         try { xs.forEach { s -> pool.execute {
-            val v = if (s.proto != "Hysteria" && !tcpOk(s, 2000)) { why[s.key] = "TCP: serwere birikip bolmady"; -1L }
+            val v = if (s.proto != "Hysteria" && !tcpOk(s, 2000)) { why[s.key] = Pinger.TCP_WHY; -1L }
                 else runCatching { Libv2ray.measureOutboundDelay(Cfg.full(s.uri, false), PING) }
                     .onFailure { e -> why[s.key] = (e.message ?: e.javaClass.simpleName).replace(Regex("\\s+"), " ").take(140) }.getOrDefault(-1L)
             if (v > 0) { why.remove(s.key); got[s.key] = v; runCatching { cb(s, v) } } else if (!why.containsKey(s.key)) why[s.key] = "jogap ýok"
@@ -239,7 +264,7 @@ object State {
         val one = { Pinger.runFull(list, big = big, each = { s, f ->
             // 1.47.36: barlagyň özi serwere ýetip bilmedi (ms ýok) — netije belli däl, «işlemeýär» diýilmeýär (öň n/a bolýardy, ähli serwerlerde)
             if (f.ms > 0) {
-                chk[s.key] = f to System.currentTimeMillis(); pings[s.key] = f.ms; pingTs[s.key] = System.currentTimeMillis()
+                chk[s.key] = f to System.currentTimeMillis(); pings[s.key] = f.ms; pingTs[s.key] = System.currentTimeMillis(); gotTs[s.key] = System.currentTimeMillis()
                 if (big) bigAt[s.key] = System.currentTimeMillis() else bigAt.remove(s.key)
                 val w = if (!f.dns) "DNS işlemeýär" else if (f.kbps in 0 until Pinger.MIN_KBPS) "ýükleme: ${maxOf(f.kbps, 0)} KB/s" else if (s.game && f.udp < 0) "PUBG: UDP geçmeýär (oýna girip bolmaýar)" else ""
                 if (w.isNotEmpty()) why[s.key] = w else why.remove(s.key)
@@ -270,12 +295,15 @@ object State {
     @Volatile private var repAt = 0L
     /** 1.16.6: ping netijeleri bota (Telegram kanalynyň işlemeýän kodlary aýrylsyn). Iň köp 20 minutda bir;
      *  hiç bir kod jogap bermese (internet ýok bolup biler) iberilmeýär — ýalňyş «işlemeýär» diýilmesin. */
+    private const val REP_TTL = 15 * 60_000L
     fun report(ctx: Context) {
         val now = System.currentTimeMillis()
-        if (now - repAt < 10 * 60_000L || pings.values.none { it > 0 }) return   // 1.47.41: 20 → 10 minut (10 minut n/a düzgüni çalt işlesin)
+        if (now - repAt < 10 * 60_000L) return   // 1.47.41: 20 → 10 minut (10 minut n/a düzgüni çalt işlesin)
+        val new = pings.filter { (k, _) -> now - (gotTs[k] ?: 0L) < REP_TTL }   // 1.48.10
+        if (new.values.none { it > 0 }) return
         repAt = now
         val on = this.now == ON
-        val o = org.json.JSONObject(); pings.forEach { (k, v) -> o.put(k.substringAfter('|'), v) }
+        val o = org.json.JSONObject(); new.forEach { (k, v) -> o.put(k.substringAfter('|'), v) }
         val m = org.json.JSONObject().put("k", "pr").put("p", o)
         if (Reach.outside() == true) m.put("nt", 1)   // 1.48.4: Türkmen internetinde däl — bot hasaba almaýar
         Msg.send(ctx, m)
@@ -425,9 +453,11 @@ object State {
         val tp = topPick(fc)
         val now = System.currentTimeMillis()
         (tp.firstOrNull { fresh(it, now) } ?: fc.filter { fresh(it, now) }.minByOrNull { pings[it.key] ?: Long.MAX_VALUE })?.let { ms = pings[it.key] ?: 0L; return it }
-        val order = tp + fc.filter { it !in tp }.shuffled()
+        // 1.48.10: şu telefonda soňky işlän kodlar hem öňde (gowşak internetde az kod işleýär — tötänleýin tertipde 8 sn-da tapylmaýardy); TCP elegi; tapylýança iň köp 22 sn (öň 8 sn + köne usul 14 sn)
+        val ownL = app?.let { own(it).toSet() } ?: emptySet(); val mine = fc.filter { it.hp in ownL && it !in tp }.shuffled().take(PAR / 2)
+        val order = (mine + tp + fc.shuffled()).distinct()
         val first = java.util.concurrent.atomic.AtomicReference<Server?>(null)
-        pingAll(order, each = { s, v -> if (v > 0) first.compareAndSet(null, s) }, stop = { _, v -> v > 0 }, maxWaitMs = 8000, parallel = PAR, tries = 2)
+        pingAll(order, each = { s, v -> if (v > 0) first.compareAndSet(null, s) }, stop = { _, v -> v > 0 }, maxWaitMs = 22_000, parallel = PAR, tries = 2, sieve = true)
         return first.get()?.also { ms = pings[it.key] ?: 0L }
     }
     /** 1.47.91: şu gezekki ölçeg jogap bermedi, ýöne sanawda ms görünýän serwer bar — «Internetiňiz ýok» diýmän şoňa birikilýär (eýesiniň islegi). */

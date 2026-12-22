@@ -28,6 +28,13 @@ TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 - Bağlandıktan sonraki 100 KB denemesi: 12 saniyede yetişmeyen ama akmaya devam eden (≥32 KB) indirme artık «sunucu kötü» sayılmaz (zayıf internet).
 - Kırmızı raporuna süre, geçen KB ve «ölçüm var mıydı» eklendi (`/kirmizi`). Anahtar taşıyan her mesajda liste hemen yenilenir (hediye / davet anahtarı 5 dakika beklemesin).
 - `tools/android_ortam.sh`: CMake 3.22.1 eklendi (yeni ortamda imzalı derleme onsuz kalıyordu).
+- **Ölçüm sırası (`Sweep.kt`, 11 test):** 10 telefonun `/olcum` çıktısı: cevap vermeyen kodların ~%90'ının portu TM'de kapalı (telefon başına 45–130 kod); her biri 12 ölçüm yerinden birini 3 × 7 sn tutuyordu, çalışan kodlar
+  arkada bekliyordu (ölçüm 77–190 sn, 2–24 kod hiç ölçülmeden kalıyordu). Şimdi: (1) önce kapı açık mı diye çok hafif bakılır (24'ü birden, 4 sn; açılmayana sonda bir şans daha), kapalı kod ölçüm yeri tutmaz; (2) önce herkese
+  bir deneme, ikinci / üçüncü deneme sadece cevap vermeyene; (3) aynı anda kaç ölçüm yapılacağı hattın gücüne göre 2–12 arası kendini ayarlar (zayıf hatta 12 TLS birden hiçbiri yetişmiyordu); (4) bu telefonda son çalışan 20 kod
+  en önde, sonra bütün telefonların ortalaması iyi olanlar; (5) ölçüm sürerken liste yenilenirse çıkarılan kodlar ölçülmez; (6) kullanıcı bağlanmaya basınca ölçüm hemen durur, hat bağlantıya kalır.
+  Bilgisayarda benzetim (10 telefonun sayılarıyla): normal hatta tam ölçüm ~120 → ~45 sn, çalışanların yarısı 30–65 sn yerine 7–12 sn'de; 5 KB/s hatta 93 çalışandan 1–2 yerine ~70'i bulunuyor. Gerçek telefonda `/olcum` ile kontrol edilecek.
+- «Çalışmıyor» (-1) sadece son denemeden sonra yazılır; yarıda kesilen ölçüm yazmaz. Bota sadece son 15 dakikanın sonuçları gider (eski n/a'lar yeniymiş gibi tekrar gitmesin).
+- «Awtomatik» Free bağlanırken bu telefonda son çalışan kodları da öne alır; bulunana kadar en çok 22 sn (toplam süre eskisiyle aynı).
 
 **160.** 22.12.2026 — Kullanıcı `/olcum` ve `/natest` çıktılarını yolladı: «geliştirmek için yapabildiğin her şeyi yap; bazı kişilerde çok az kod ms veriyor, biraz kötü internette de çalışan sunucu bulsa; bağlandıktan
   3–4 dakika sonra düğme kırmızı oluyor diyorlar». Bu kayıt **bot** tarafı (APK gerekmez); telefon tarafı 1.48.10'da.

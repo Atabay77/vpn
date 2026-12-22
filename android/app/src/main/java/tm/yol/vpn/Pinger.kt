@@ -269,12 +269,48 @@ object Pinger {
         return try { socks.map { it.localPort }.toIntArray() } finally { socks.forEach { runCatching { it.close() } } }
     }
 
+    const val TCP_WHY = "TCP: serwere birikip bolmady"
+    /** 1.48.10: serwer porty açylýarmy (Sweep elegi). true — açyldy ýa-da TCP bilen bilip bolmaýar (Hysteria / h3 / kcp — UDP; telefon ady çözüp bilmedi): Xray özi görýär. */
+    fun tcpOpen(s: Server, ms: Int = 4_000): Boolean {
+        val l = runCatching { Cfg.link(s.uri) }.getOrNull() ?: return true
+        if (s.proto == "Hysteria" || l.q["type"] == "kcp" || l.q["type"] == "quic" || l.q["alpn"] == "h3") return true
+        val ips = runCatching { java.net.InetAddress.getAllByName(l.host) }.getOrNull() ?: return true
+        ips.take(3).forEachIndexed { i, ip ->
+            if (runCatching { Socket().use { it.connect(InetSocketAddress(ip, l.port), if (i == 0) ms else ms / 2) }; true }.getOrDefault(false)) return true
+        }
+        return false
+    }
+    /** 1.48.10: şu telefonyň haty birbada näçe ölçegi çekýär (Sweep öwrenýär) — indiki ölçeg şundan başlaýar. */
+    @Volatile var line = 8
+
+    /** used: [serweriň belgisi → ýerli port]. 1.47.77: Türkmen internetinde ilkinji synanyşyk köplenç boşa gidýär (Termux synagy: şol bir kod bir gezek
+     *  x/400, beýleki gezek ms) — «tries» gezege çenli täze birikme bilen gaýtadan. 1.47.74: wagt dolup kesilen ölçege -1 ýazylmaýar. 1.48.10: tertibi — Sweep. */
+    internal fun sweep(list: List<Server>, used: Map<Int, Int>, res: MutableMap<String, Long>, host: String, path: String, parallel: Int, maxWaitMs: Long,
+                       each: ((Server, Long) -> Unit)?, stop: ((Server, Long) -> Boolean)?, tries: Int, sieve: Boolean, cancel: (() -> Boolean)?, skip: ((Server) -> Boolean)?) {
+        val halt = AtomicBoolean(false); val ix = used.keys.sorted()
+        val sw = Sweep(ix.size, parallel, maxOf(1, tries), if (sieve) line + 2 else parallel,
+            tcp = if (sieve) { k -> tcpOpen(list[ix[k]]) } else null,
+            ping = { k, r -> measure(used.getValue(ix[k]), host, path, firstMs = if (r > 1) 10_000 else 7_000) },
+            done = { k, ms, open ->
+                val s = list[ix[k]]
+                if (ms <= 0 && sieve) err[s.key] = if (open) "jogap ýok" else TCP_WHY
+                res[s.key] = ms
+                runCatching { each?.invoke(s, ms) }
+                if (stop != null && runCatching { stop(s, ms) }.getOrDefault(false)) halt.set(true)
+            },
+            skip = { k -> skip?.invoke(list[ix[k]]) == true })
+        sw.run(maxWaitMs) { halt.get() || cancel?.invoke() == true }
+        if (sieve) sw.learned?.let { line = it }
+    }
+
     /**
      * Ähli serwerleri ölçeýär. each — her netije gelende (UI täzelenmesi). stop — true dolansa galanlary garaşylmaýar
      * (meselem 200 ms-den az ilkinji serwer tapyldy). Dönüş: {server.key → ms}; Xray açylmasa null (köne usul ulanylsyn).
+     * 1.48.10: tertibi — Sweep; sieve — ilki TCP elegi; cancel — true bolsa ölçeg saklanýar (netijesizlere -1 ýazylmaýar).
      */
     fun run(list: List<Server>, host: String = HOST, path: String = PATH, parallel: Int = 16, maxWaitMs: Long = 9000,
-            each: ((Server, Long) -> Unit)? = null, stop: ((Server, Long) -> Boolean)? = null, excl: Boolean = true, tries: Int = 1): Map<String, Long>? {
+            each: ((Server, Long) -> Unit)? = null, stop: ((Server, Long) -> Boolean)? = null, excl: Boolean = true, tries: Int = 1,
+            sieve: Boolean = false, cancel: (() -> Boolean)? = null, skip: ((Server) -> Boolean)? = null): Map<String, Long>? {
         if (list.isEmpty()) return emptyMap()
         // 1.47.74: excl=false — Serwerler sahypasynyň ölçegi fondaky ölçeglere (Ýewropa pingi, kanal kodlary, doly barlag) garaşmaýar: öz Xray-y
         if (excl && !busy.compareAndSet(false, true)) return null
@@ -298,26 +334,7 @@ object Pinger {
                 if (runCatching { Socket().use { it.connect(InetSocketAddress("127.0.0.1", p0), 200) }; true }.getOrDefault(false)) break
                 Thread.sleep(40)
             }
-            val done = AtomicBoolean(false); val over = AtomicBoolean(false)
-            val pool = Executors.newFixedThreadPool(minOf(parallel, used.size))
-            used.forEach { (i, port) ->
-                val s = list[i]
-                pool.execute {
-                    if (done.get() || over.get()) return@execute
-                    // 1.47.77: Türkmen internetinde ilkinji synanyşyk köplenç boşa gidýär (Termux synagy: şol bir kod bir gezek x/400, beýleki
-                    // gezek ms) — işlän kody tapmak üçin «tries» gezege çenli täze birikme bilen gaýtadan
-                    var ms = -1L
-                    for (a in 0 until maxOf(1, tries)) { if (over.get() || done.get()) break; ms = measure(port, host, path); if (ms > 0) break }
-                    if (over.get() && ms <= 0) return@execute   // 1.47.74: wagt dolup Xray ýapylanda kesilen ölçeg — «işlemeýär» diýilmeýär (bota-da gitmeýär)
-                    res[s.key] = ms
-                    runCatching { each?.invoke(s, ms) }
-                    if (stop != null && runCatching { stop(s, ms) }.getOrDefault(false)) done.set(true)
-                }
-            }
-            pool.shutdown()
-            val end = System.currentTimeMillis() + maxWaitMs
-            while (!pool.isTerminated && !done.get() && System.currentTimeMillis() < end) pool.awaitTermination(50, TimeUnit.MILLISECONDS)
-            over.set(true); pool.shutdownNow()
+            sweep(list, used, res, host, path, parallel, maxWaitMs, each, stop, tries, sieve, cancel, skip)
             return res
         } catch (e: Throwable) {
             // 1.47.76: Xray açylmady — bir ýaramaz kod ähli topary (Premium) haýal köne usula iberýärdi («…», ms gijä galýardy).
@@ -327,7 +344,7 @@ object Pinger {
                 val h = list.size / 2; val p2 = maxOf(1, parallel / 2)   // 1.47.79: ýarymlaryň her biri parallel/2 — öň ikisi hem doly parallel bilen
                 // işleýärdi, her bölünişikde birbada ölçeg iki esse köpelýärdi (Türkmen internetinde hat dykylýar — Premium «…» galýardy)
                 listOf(list.subList(0, h), list.subList(h, list.size)).map { part ->
-                    Thread { run(part, host, path, p2, maxWaitMs, each, stop, excl = false, tries = tries)?.let { res.putAll(it) } }.apply { start() }
+                    Thread { run(part, host, path, p2, maxWaitMs, each, stop, excl = false, tries = tries, sieve = sieve, cancel = cancel, skip = skip)?.let { res.putAll(it) } }.apply { start() }
                 }.forEach { it.join() }
                 return res
             }

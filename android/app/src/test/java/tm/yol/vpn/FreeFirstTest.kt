@@ -52,6 +52,12 @@ class FreeFirstTest {
         } finally { clean(); State.crowd = emptyMap(); State.crowdAt = 0L }
     }
 
+    @Test fun measureOrderOwnThenCrowdThenRest() {   // 1.48.10: gowşak internetde şu telefonda işläni belli kodlar ilki ölçülýär
+        val s = (1..5).map { srv("1.0.1.$it") }
+        val l = State.sortFirst(s, listOf(s[3].hp, s[1].hp), mapOf(s[4].hp to 200L, s[0].hp to 90L))
+        assertEquals(listOf(s[3], s[1], s[0], s[4], s[2]), l)
+    }
+
     @Test fun pingTimestamp() {
         val a = srv("1.0.0.9"); val t0 = System.currentTimeMillis()
         State.pings[a.key] = 120; State.pingTs[a.key] = t0
