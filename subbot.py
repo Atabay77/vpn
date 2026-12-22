@@ -8455,8 +8455,9 @@ def app_lane_put(fid, o, ts, b=None):
     q_ = RUN.get("relq")
     if not q_: return False
     k_ = o.get("k"); ln = "adm" if k_ == "adm" else "tele" if k_ in LANE_TELE else "view" if k_ in LANE_VIEW else "user"
-    if b and ln != "tele": b[0] += 1   # hasabatlar belgini saklamaýar (bot täzeden açylsa ulanyjy haýyşlary gaýtalanmasyn)
-    q_[ln].put_nowait((fid, o, float(ts or time.time()), b if ln != "tele" else None))
+    if ln not in ("adm", "user"): b = None   # hasabat / görmek belgini saklamaýar (bot täzeden açylsa işlenen admin / ulanyjy haýyşlary gaýtalanmasyn)
+    if b: b[0] += 1
+    q_[ln].put_nowait((fid, o, float(ts or time.time()), b))
     S_ = RUN.setdefault("lane_in", {}); m_ = int(time.time() // 60); S_[(m_, ln)] = S_.get((m_, ln), 0) + 1
     if len(S_) > 120:
         for x in [x for x in S_ if m_ - x[0] > 20]: S_.pop(x, None)
@@ -8472,7 +8473,7 @@ async def app_lane_work(app, ln, q_):
     while True:
         fid, o, ts, b = await q_.get(); t0_ = time.time(); RUN.setdefault("lane_now", {})[ln] = (ts, str(o.get("k")), t0_)
         try:
-            if ln == "tele" and t0_ - ts > LANE_OLD: RUN["lane_drop"] = RUN.get("lane_drop", 0) + 1
+            if t0_ - ts > {"tele": LANE_OLD, "view": 180}.get(ln, 9e9): RUN["lane_drop"] = RUN.get("lane_drop", 0) + 1
             else:
                 await app_on_msg(app, fid, o)
                 L_ = RUN.setdefault("lane_lat", {}).setdefault(ln, []); L_.append((int(t0_), str(o.get("k"))[:8], round(t0_ - ts, 1), round(time.time() - t0_, 2))); del L_[:-200]
@@ -8491,7 +8492,7 @@ def app_lane_txt():
         in_ = sum(v for (a_, b_), v in (RUN.get("lane_in") or {}).items() if b_ == ln and m_ - 5 <= a_ < m_) / 5
         out.append(f"{nm}: sırada <b>{q_[ln].qsize()}</b>" + (f" (en eskisi {now - min(w_):.0f} sn)" if w_ else "")
                    + (f" · bekleme ort. {sum(x[2] for x in L_) / len(L_):.1f} / en çok {max(x[2] for x in L_):.0f} sn · iş ort. {sum(x[3] for x in L_) / len(L_):.2f} sn" if L_ else "") + f" · dakikada {in_:.0f}")
-    if RUN.get("lane_drop"): out.append(f"🗑 10 dakikadan eski, atlanan ping raporu: {RUN['lane_drop']}")
+    if RUN.get("lane_drop"): out.append(f"🗑 Eskidiği için atlanan ping raporu / sayfa isteği: {RUN['lane_drop']}")
     return "\n".join(out)
 
 RELAY_EX = ThreadPoolExecutor(1, thread_name_prefix="relay")   # 1.47.62: relaýy okamak beýleki işleriň (32 umumy sapak) yzynda garaşmasyn
