@@ -5430,7 +5430,6 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Premium wagtynda açar ýazyp BOLMAÝAR («Premium wagtynda açar ýazyp bolmaýar» diýen ýazgy çykýar). Öňki adaty açar (sowgat / dost / satyn alnan gün) Premium wagtynda DURÝAR — galan günleri ýitmeýär, Premium gutaranda özi dowam edýär. Premium wagtynda gelen sowgat açary hem Premium gutarandan soň işleýär. Dostuňa gün sowgat etmek diňe adaty açardan (Premium günleri sowgat edilmeýär).
 - Premium AÇAR BILEN ALYNMAÝAR: Premium-y diňe satyjy ulanyjynyň profilinden açýar (baş sahypa → «Premium» → satyjy). Programmadaky «Satyn al» ýok. Açar diňe wagt çägini aýyrýar (Premium bermeýär). Premium açaryny başga adama berip bolmaýar — ol diňe öz telefonynda işleýär.
 - Ana menýuda «Premium» düwmesiniň sagynda tegelek 🔑 düwme — basanda ähli açarlaryň (häzirki, Premium wagtynda duran, öňki) ýarym-dury penjirede görünýär. 7 gün yzly-yzyna sowgat alnanda berilýän 2 günlük açar hem şol ýerde (özi goýulýar).
-- BAŞ SAHYPADA DÜWMELERIŇ ÝERI wersiýa bagly — «... nirede» soralsa ilki ulanyjynyň wersiýasyna seret. 1.48.10 we ondan täze: VPN öçükkä ýanýan Derweze durýar, birikende kraterden uly Dünýä çykýar (üstünde birikilen ýurduň baýdagy, ady, ms-i we Türkmenistandan çyzyk). Ýokary sagda: habarlar (jaň), dil (baýdak), menýu (☰). Onuň aşagynda: «Premium», dereje, TM-ID (basylsa göçürilýär). Uly düwmäniň edil ýokarsynda: Premium / Auto / Free we PUBG. Uly düwmäniň çepinde «VPN-i gizle» we «Açar» (ähli açarlaryň), sagynda «Telegram» we «Aýdym». Iň aşakdaky zolakda: çepde serwer (basylsa Serwerler açylýar), sagda Global chat. Galan wagt ýokarda ýazylýar, «Uzalt» onuň içinde. ❄️ (Ýeni ýyl tertibi) — «Birikdirildi» ýazgysynyň sagynda. 1.48.9 we köne wersiýalarda düwmeleriň ýeri beýleki maddalardaky ýaly.
 - Telefonyň ýokarky perdesindäki (bildiriş paneli) «Türkmen VPN» düwmesi programmany açmazdan VPN-i göni açýar / öçürýär. Programma diňe gerek bolanda açylýar: ilkinji gezek VPN rugsady, täzelenme taýýar bolsa ýa-da serwerler entek barlanýan bolsa. Bu düwme ýok bolsa: perdäni aşak çekiň → «✏️» (redaktirle) → «Türkmen VPN»-i süýşürip goşuň.
 - Serwer tapylmasa «3-5 minut» ýazgysy indi çykmaýar (sanawda diňe işleýän kodlar görünýär); diňe internet ýok bolsa «Internetiňiz ýok» çykýar.
 - VPN birikende 3 sekuntlyk ýazgy: «Eger hiç zat açylmasa — VPN-i öçürip täzeden ýakyň, özi başga ýurda birikýär». Chatdaky berkidilen düzgünlere bassaň — düzgünler doly ýarym-dury penjirede açylýar (✕ bilen ýapylýar).
@@ -5476,8 +5475,15 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Arka fondan VPN açyk wagty programma açylanda indi doňmaýar / gara ekran bolmaýar. Sazlamalar → diag basylsa telefonyň senesi / wagty we serwer sany görünýär (goldaw üçin skrinşot).
 Jogaby diňe şu JSON görnüşinde ber: {"answer": "..."} — ýa-da jogap gerek däl habar üçin diňe {"react": "emoji"}."""
 
-def app_ai_rules_base(a):
-    """1.47.46: AI düzgünleri (birikme wagty, PUBG fakty) — goldaw AI-sy we Global chat AI-sy üçin."""
+APP_HOME_VER = "1.48.10"   # 22.12.2026: täze baş ekran («Ateşten doğan») — düwmeleriň ýeri başga; çap edilmese we ulanyjyda ýok bolsa AI-a berilmeýär
+APP_HOME_RULE = ("\n🏠 BAŞ SAHYPADA DÜWMELERIŇ ÝERI — " + APP_HOME_VER + " we ondan täze wersiýada (köne wersiýada ýokarky maddalardaky ýaly; ulanyjynyň wersiýasy belli bolsa diňe şonuňkyny aýt): "
+                 "VPN öçükkä ýanýan Derweze durýar, birikende kraterden uly Dünýä çykýar (üstünde birikilen ýurduň baýdagy, ady, ms-i we Türkmenistandan çyzyk). "
+                 "Ýokary sagda: habarlar (jaň), dil (baýdak), menýu (☰). Onuň aşagynda: «Premium», dereje, TM-ID (basylsa göçürilýär). "
+                 "Uly düwmäniň edil ýokarsynda: Premium / Auto / Free we PUBG. Uly düwmäniň çepinde «VPN-i gizle» we «Açar» (ähli açarlaryň), sagynda «Telegram» we «Aýdym». "
+                 "Iň aşakdaky zolakda: çepde serwer (basylsa Serwerler açylýar), sagda Global chat. Galan wagt ýokarda ýazylýar, «Uzalt» onuň içinde. ❄️ (Ýeni ýyl tertibi) — «Birikdirildi» ýazgysynyň sagynda.")
+
+def app_ai_rules_base(a, ver=""):
+    """1.47.46: AI düzgünleri (birikme wagty, PUBG fakty) — goldaw AI-sy we Global chat AI-sy üçin. ver — soraýanyň wersiýasy (belli bolsa)."""
     sm_ = app_sess(a)
     rules_ = APP_AI_RULES.replace("her birikme 1 sagat dowam edýär (profilde nigini üýtgedenlere 1,5 sagat), soň täzeden birigip bolýar",
                                   "birikme wagty çäksiz" if sm_ == 0 else f"her birikme {app_sess_txt(sm_)} dowam edýär (profilde nigini üýtgedenlere {app_sess_txt(sm_ + 30)}), soň täzeden birigip bolýar")
@@ -5494,6 +5500,7 @@ def app_ai_rules_base(a):
         rules_ += (f"\n📦 IŇ TÄZE WERSIÝA: {lv_}. Kim haýsy wersiýa iň täze diýip sorasa — {lv_} diý. Ondan köne wersiýadakylar: täze wersiýa programmanyň özüne gelýär "
                    "(Sazlamalarda «Ýüklenýär… %», soň «Täzele» → «Gurna»); gelmese ýa-da 1.47.92-den köne bolsa — brauzerde da.gd/tmvpn2. "
                    "Täze wersiýanyň täzelikleri — FAKTLAR-daky wersiýa belgisiz maddalar (açarlarym 🔑, bildiriş panelindäki «Türkmen VPN» düwmesi, Premium diňe satyjydan we ş.m.).")
+    if max(_vk(lv_), _vk(ver)) >= _vk(APP_HOME_VER): rules_ += APP_HOME_RULE
     if not app_st_cfg(a)["on"]:   # 14.12.2026: /synag dur — synag öçük bolsa AI-ň köne «20 minut mugt synap gör» düzgünini ulanmasyn
         rules_ += ("\n⛔ MUGT SYNAG PREMIUM HÄZIR ÖÇÜK: «🎁 ... minut mugt synap gör» düwmesi programmada ýok. Ony teklip etme / maslahat berme; "
                    "soraýana: «Häzir mugt synag ýok — Premium üçin baş sahypadaky «👑 Premium» → satyja ýazyň» diý (satyjydan 15 minutlyk synag soramak bolýar).")
@@ -5570,8 +5577,8 @@ async def app_ai_reply(app, tid):
             imgs_.append({"type": "image", "source": {"type": "base64", "media_type": mt_, "data": base64.b64encode(raw_).decode()}})
     if imgs_: msgs[-1] = {"role": "user", "content": imgs_ + [{"type": "text", "text": msgs[-1]["content"] + "\n(Ulanyjy suraty iberdi — suraty gör we şoňa görä jogap ber.)"}]}
     notes = load_db().get("ai_notes", [])   # botuň öz ýeňilikleri programma degişli däl: diňe eýesiniň goşan maglumatlary
-    rules_ = app_ai_rules_base(a)
     u_ = (a.get("devs") or {}).get(t["dev"]) or {}; latest_ = str((a.get("upd_link") or {}).get("ver") or "")
+    rules_ = app_ai_rules_base(a, u_.get("ver"))
     rules_ += ("\n\nULANYJY HAKDA (diňe zerur bolanda ulan, ulanyja sanama): programmasynyň wersiýasy: v" + str(u_.get("ver") or "?")
                + (f"; iň täze wersiýa: v{latest_}" if latest_ else "")
                + (" — KÖNE WERSIÝA: VPN işlemeýär / haýal / açylanok diýse ILKI programmany täzelemegi aýt (da.gd/tmvpn2); täzelänsoň hem işlemese — adaty maslahat" if app_dev_old(a, t["dev"]) else "") + f"; Premium: {'bar' if app_dev_prem(a, t['dev']) else 'ýok'}"

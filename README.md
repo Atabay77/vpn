@@ -46,8 +46,9 @@ TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
     düğme parıltısı «Telegram» yazısını soldurmuyor; telefonun üst / alt siyah şeridi resme yumuşak geçiyor; sunucu sayısı RU / TR dilinde de çevrili.
   - Test: `tools/test_ui_14810.js` — 9 rol × 3 dil × 5 durum × 6 ekran boyu (1134 durum) + her düğmenin işi: 5737 denetim, 0 hata. `test_ui_1485` 27/0 (sabit kurallar bölümü 1486–1487'de), `1486` 18/0, `1487` 17/0.
     `test_ui_1487b` silindi (sadece eski düğme yerlerini ölçüyordu).
-- AI kuralları (`APP_AI_RULES`): düğmelerin yeni yeri — kullanıcının sürümüne göre (1.48.10+ yeni, eskiler eski tarif).
-- Son kontrol: telefon birim testleri 141/0; bot testleri `liste` 47/0, `nabad` 9/0, `gchat` 39/0, `davet` 10/0, `mergen` 127/0. İmzalı APK (kod 213). **Gerçek telefonda denenmedi** — kullanıcı deneyecek.
+- AI kuralları: düğmelerin yeni yeri (`APP_HOME_RULE`) AI'ye sadece soran 1.48.10+ kullanıyorsa ya da bu sürüm yayınlandıysa verilir — test sürümü Global chatte ağızdan kaçmasın.
+- Sürüm karşılaştırmaları kontrol edildi («1.48.10» harf sırasıyla «1.48.9»dan küçük görünür): uygulama (`Upd.newer`), bot (`_vk`, `app_ver_ge`, `VER_FIND`), `/taze` + `/indir test`, `apk_srv` — hepsi sayıyla karşılaştırıyor, sorun yok.
+- Son kontrol: telefon birim testleri 141/0; bot testleri `liste` 50/0, `nabad` 9/0, `gchat` 39/0, `davet` 10/0, `mergen` 127/0. İmzalı APK (kod 213). **Gerçek telefonda denenmedi** — kullanıcı deneyecek.
 
 **160.** 22.12.2026 — Kullanıcı `/olcum` ve `/natest` çıktılarını yolladı: «geliştirmek için yapabildiğin her şeyi yap; bazı kişilerde çok az kod ms veriyor, biraz kötü internette de çalışan sunucu bulsa; bağlandıktan
   3–4 dakika sonra düğme kırmızı oluyor diyorlar». Bu kayıt **bot** tarafı (APK gerekmez); telefon tarafı 1.48.10'da.
