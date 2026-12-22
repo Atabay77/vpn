@@ -20,6 +20,20 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**153.** 22.12.2026 — Uygulama (1.48.9) + bot analizi (kullanıcı: «eskisi daha iyi gibi; araştırma, testler, sorunlar, kasma, öneriler hepsini yazsın»). SADECE ANALİZ, kod değişmedi.
+Karar: eski ana ekran görünümü kalıyor. Rapor özel artifact'ta («Türkmen VPN analizi»). Ölçümler bilgisayarda (Playwright, yazılım çizimi) — telefonda ölçülmedi, sayılar göreli.
+- **Kasma (ölçüldü, ana ekran, tek çekirdek yüzdesi):** kapalı 54, bütün animasyonlar durunca 5; bağlı 56 → 10; kar / sweep / mpulse / ldp / flow durunca 33 (o turda taban 60); yeni tasarım örneği 0–7 (köprüsüz).
+  Tek tek (kapalı): kar 35, spin 21, sweep 18, mpulse 16, ldp 13, mshine 6, taban 5 (toplanmaz). `html.lite` (zayıf telefon) ana ekranda sadece 60 → 50: kar / sweep / spin / mpulse açık kalıyor.
+- **Sayfa açılışı (CPU 6 kat yavaş):** Global chat 300 mesaj 0,72–1,07 sn, 60 mesaj 0,18, boş 0,10 (`app.js` `gl.slice(-300)`; `content-visibility` pek yardım etmedi); servers 150 kod 0,28, 60 kod 0,16.
+- **BOT HATASI (kanıtlandı):** `app_g_purge` iki kez tanımlı (5084 ve 14.12'de eklenen 8039); `gdelall` (9104) tek argümanla çağırıyor → TypeError. «Bu kişinin bütün mesajları» 14.12'den beri silinmiyor, uygulama «silindi» diyor.
+- **APK:** 38,8 MB; `geoip.dat` + `geosite.dat` (6,9 MB, kodda kullanım yok) + `bg_*.webp` (1,7 MB) gereksiz görünüyor — çıkarınca bağlantı telefonda denenmeli.
+- **Koddan:** `onRenderProcessGone` yok (WebView çökerse süreç + VPN gider); `Svc` START_NOT_STICKY, sistem kapatınca haber yok; ağ değişimi dinlenmiyor (15 sn'lik `health`, 2. hatada `dead`) — son madde varsayım, telefonda denenmeli.
+- **Arayüz:** Premium / Auto / Free dokunma yüksekliği 20 px (360 ekranda), Telegram / PUBG 28 px; «Birikmek üçin düwmä basyň» 6 fonun 5'inde zor okunuyor.
+- **Bot veritabanı (sahte veri):** `load_db()` 381 yerde tam kopya (10 bin telefon 19 ms, 20 bin 48 ms), `load_db_ro()` 77 yerde; diske yazma 185 / 382 ms.
+- **Testler:** Kotlin 118/118 (`SUB_URL` sahte), Mergen 127/127, arayüz 1486 / 1487 / 1487b temiz, 892 metin üç dilde tam, 320 / 360'ta taşma yok. Eskimiş testler (hata botta değil): `test_gchat_bot`
+  (sabit 13.12 tarihi; düzeltilmiş kopya 39/39), `test_davet_bot` (`sg` / `ver` göndermiyor; düzeltilmiş kopya 10/10), `test_ui_1485` (eski kurallar resmi penceresini arıyor). Lint'in Tile hatası yanlış alarm (SDK 34 ayrımı var).
+Önerilen sıra: (1) bot: gdelall + `load_db_ro` + testler; (2) APK: animasyonlar, lite, chat 60 + kaydırınca devam, yazı, dokunma alanı, render çökmesi; (3) geo dosyaları, VPN kapandı bildirimi, ağ değişimi. Karar kullanıcıda.
+
 **152.** 22.12.2026 — Ana ekranın yeniden tasarım ÖRNEĞİ (kullanıcı: «VPN ana ekranını yeniden tasarla, farkı göreyim»). Uygulama koduna dokunulmadı.
 Çalışan örnek claude.ai artifact'ında («Yeni ana ekran»), şimdiki ekranın gerçek görüntüleriyle yan yana. Fikir: bağlı değilken Derweze sönük, bağlanınca yanıyor
 (aynı fotoğrafın iki hâli, opacity geçişi); altta düz krem panel (Premium / Auto / Free, sunucu, PUBG, Global chat), üstte 4 düğme; gizle / dil / Telegram / açar / süs / müzik menüde;
