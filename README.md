@@ -20,6 +20,15 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**158.** 22.12.2026 — Kullanıcı 157'deki «Dünýä» fikrini beğendi, diğer ikisini istemedi: «son dünyalı çok iyi fikirmiş, onu geliştir… ondan farklı farklı tarzlar çıkart, bağlandıktan sonra çıksın mesela, kendi fikirlerini de yap». Beş ayrı dünya ekranı yapıldı, aynı özel artifact güncellendi («Dünyalı ana ekran», sürüm 3). Uygulama koduna dokunulmadı — seçim bekleniyor.
+- **1 Gün doğumu:** dev Dünya hep ateşin arkasında; kapalıyken gece ve şehir ışıkları, bağlanınca üstüne gün doğar. **2 Ateşten doğan** (kullanıcının örneği): kapalıyken gök boş, basınca Dünya kraterden çıkar, bağlanınca göğe yükselir; yılbaşında ağacın yıldızı Dünya olur.
+  **3 Uzaydan:** kamera Derweze'den uzaya çıkar, bütün Türkmenistan, sonra küre (bağlıyken ateş görünmez). **4 Kıvılcım:** ateşin kıvılcımları noktalı küreyi kurar. **5 Cam küre:** düğmenin kendisi 3B cam Dünya, parmakla döner.
+- VPN kapalıyken Derweze ateşi beşinde de yanıyor (kullanıcı isteği). Gece / akşam / gündüz, Premium / Free, TK / RU / TR ve yılbaşı fotoğrafı hepsinde çalışır; yılbaşı göğü yukarı uzatıldı (ağaç başlıkla çakışmasın). Bağlanınca 15 sn'lik «öçürip, täzeden birikdiriň» kartı yerinde.
+- Kontrol: 1200 hâl (boy 640–900, 3 dil, 4 durum, Premium / Free, yılbaşı) → 0 taşma / çakışma; sayfa 320–1920 genişlikte taşmıyor; beş ekranın tam ekranı açılıp kapandı. İşlemci (4 kat yavaşlatılmış): kapalıyken ve bağlı dururken beşi de ≈%0 (bugünkü ekran %19 / %35);
+  bağlanırken 1–3 ≈%2–3, 4 ≈%48, 5 ≈%99 (test ortamında ekran kartı yok, 3B yazılımla çizildi — gerçek telefonda ölçülmeli; bugünkü ekran %22). Eklenen boyut: 0,4 / 0,4 / 0,85 / 0,1 / 0,1 MB.
+- Düzeltilen kendi hatalarım: Cam küre'de kara / deniz tersti; Uzaydan'da yama kenarı görünüyordu; etiket yol çizilmeden beliriyordu; Rusça «Скрыть VPN» sığmıyordu; 640 boyda bayraklar başlığa değiyordu. 3B açılmazsa resimli yedek var.
+- Kaynak `tools/ana_ekran/` yenilendi (önceki üç örnek commit `ef4df7d`'de).
+
 **157.** 22.12.2026 — Kullanıcı 156'daki üç örneği beğenmedi: «Hepsi çok kötü, hiç profesyonellik yok mu sende». Haklıydı: fotoğrafın üstünde düz opak kutular vardı, arka plan kaydırılıp büyütülmüştü, özellikler menüye saklanmıştı.
 Üçü de sıfırdan yapıldı, aynı özel artifact güncellendi («Üç yeni ana ekran», sürüm 2). Uygulama koduna dokunulmadı — seçim bekleniyor.
 - **1 Kadran:** bugünkü düzene en yakını; düğme 3B saat kadranı (gece safir, gündüz firuze, akşam akik, bağlıyken zümrüt), çevresinde göl halkası, yanlarda 4 küçük altın düğme. **2 Gülýaka:** Türkmen yaka takısı; 24 taş bağlanırken tek tek yanar, Free'de kalan süreyle söner.

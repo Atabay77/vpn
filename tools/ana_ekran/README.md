@@ -1,10 +1,14 @@
-# Ana ekran örnekleri (22.12.2026)
+# Dünyalı ana ekran örnekleri (22.12.2026)
 
-Üç örneğin (1 Kadran, 2 Gülýaka, 3 Dünýä) kaynağı. Çalışan sayfa ve bütün hazır resimler (`i/`, `f/`, `c/`) özel artifact'ta: «Üç yeni ana ekran».
+Beş örneğin kaynağı: 1 Gün doğumu, 2 Ateşten doğan, 3 Uzaydan, 4 Kıvılcım, 5 Cam küre. Çalışan sayfa ve hazır resimler (`i/`, `f/`) özel artifact'ta: «Dünyalı ana ekran».
+Önceki üç örnek (Kadran, Gülýaka, Dünýä) commit `ef4df7d`'de.
 
-- `src/scr.js` + `src/scr.css`: ekranların kendisi (390 px genişlik, yükseklik `--H`; `fit()` boya göre yerleştirir). `src/run.js`: durumlar. `src/page.*`: örnek sayfası.
-- `build.py` → `page/index.html` ve deneme sayfaları. `shot.js` kontak kopya çeker, `geo.js` 162 hâlde taşma / çakışma arar.
-- `3d/`: resimlerin çizimi. `bpy` 5.3.1 (Blender, CPU) ve numpy + Pillow ister; çıktı `r/` klasörüne gider.
-  Kadran: `dialA.py {n|d|s|on} 720 96` → `polish.py n d s on` (altın çerçeve + cam parlaması). Halka `ring.py`, takı `brooch.py` + `lit.py`, küçük düğme `mini.py`,
-  dünya `globe.py` + `geo.py` + `horizon.py` (NASA Blue / Black Marble, Natural Earth), sayfa için webp `export.py`.
-- Arka plan fotoğrafları uygulamanınkiler (`bg3_*`), değiştirilmedi.
+- `src/scr.js` + `src/scr.css`: ekranlar. `D[n]()` işaretleme, `INIT[n](s)` hareket; genişlik 390, yükseklik `--H`; `fit()` ufku (`_hz`) ve yılbaşı kaymasını (`--ns`) hesaplar.
+  `src/run.js`: durumlar (`G`: st, pl, ph, lang, pg, g, ny, tip), `set()`, `power()`, bağlanınca 15 sn'lik kart. `src/data.js`: küre yolları, şehirler, noktalar. `src/mask.css`: gömülü maskeler
+  (`file://`'da dosyadan maske ve WebGL dokusu açılmıyor → data: adresi şart; APK'da da böyle yapılacak). `src/page.*`: örnek sayfası.
+- `build.py` → `page/index.html` (yayın) ve `page/_lab.html` (`?d=1&st=on&pl=f&ph=n&l=ru&h=693&ny=1&still=1`).
+- `test/`: `geo.js` 1200 hâlde taşma / çakışma, `w5.js` sayfa genişlikleri + tam ekran, `perf5.js` işlemci (kapalı / bağlanırken / bağlı), `rest.js` durunca işlemci,
+  `film.js` gerçek basışla kareler, `shot.js` kontak kopya, `q3.js` Uzaydan yakınlaştırması, `gk.js` Cam küre yedek resmi.
+- `py/`: resimlerin hesabı (numpy + Pillow): `disc.py` + `comp.py` küre ve bölge resimleri, `geo5.py` + `data5.py` sınırlar ve nokta küre, `nyext.py` yılbaşı göğünün uzatılması, `misc.py` maskeler.
+  Ufuk profili `hz_*.npy`: commit `ef4df7d` → `3d/horizon.py`. Ham veri depoda yok: NASA GIBS (Blue Marble, Black Marble, VIIRS bulut), Natural Earth 50m.
+- Eklenen boyut (KB): 1 → 418, 2 → 430, 3 → 853, 4 → 95, 5 → 125.
