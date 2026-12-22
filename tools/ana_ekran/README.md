@@ -1,7 +1,7 @@
 # Dünyalı ana ekran örnekleri (22.12.2026)
 
 Beş örneğin kaynağı: 1 Gün doğumu, 2 Ateşten doğan, 3 Uzaydan, 4 Kıvılcım, 5 Cam küre. Çalışan sayfa ve hazır resimler (`i/`, `f/`) özel artifact'ta: «Dünyalı ana ekran».
-**Seçilen: 2 Ateşten doğan** (günlük 159). Dünya'nın yarıçapı sabit 150 birim (yüksekliğe bağlı değil), segment + PUBG bağlanma düğmesinin üstünde (`.d2 .rowx`).
+**Seçilen ve onaylanan: 2 Ateşten doğan** (günlük 159; kullanıcı 22.12.2026: «şimdi güzel, bunu kaydet, testte de kullanacağız») — test APK'sı bununla yapılır, tasarım değiştirilmez. Resimleri `i2/` (gece / gündüz / akşam fotoğrafları uygulamadaki `img/bg3_*.jpg` ile aynı). Dünya'nın yarıçapı sabit 150 birim (yüksekliğe bağlı değil), segment + PUBG bağlanma düğmesinin üstünde (`.d2 .rowx`).
 Örnek sayfası artık sadece bunu gösterir; beşli sayfa commit `ede68a3`'te. Deneme: `test/w6.js` (genişlikler, tam ekranda Dünya oranı), `test/off.js` (kapanma).
 
 Önceki üç örnek (Kadran, Gülýaka, Dünýä) commit `ef4df7d`'de.

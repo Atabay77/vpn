@@ -22,6 +22,10 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
 - Kullanıcıya vermeden ÖNCE kendin gör: ekran görüntüsü al (Playwright, tüm durumlar), dikkatle bak, hata ve çirkinlik ara, düzelt; sonra teslim et.
   Kendi hatanı bulmaya çalış (kenar durumları, eski sürümler, HTML kaçışları, çakışmalar).
 
+## Ana ekran tasarımı (22.12.2026 — kullanıcı onayladı: «şimdi güzel, bunu kaydet, testte de kullanacağız»)
+- Seçilen: **«Ateşten doğan»** (`tools/ana_ekran`, `d2`): kapalıyken Derweze ateşi yanar ve gök boş, basınca Dünya kraterden çıkar, bağlanınca göğe yükselir.
+  Dünya her ekranda aynı büyük boyda (300 birim), Premium / Auto / Free / PUBG düğmeleri bağlanma düğmesinin tam üstünde. Kullanıcı istemeden değiştirme.
+
 ## Çalışma günlüğü (6 Aralık 2026 isteği)
 - Her oturumda yapılan HER ŞEY (küçük / gereksiz görünse bile: inceleme, bulgu, değişiklik, commit, açık soru) `README.md` → «Çalışma günlüğü»
   bölümüne ayrıntılı yazılır (en yeni en üstte) ve commit + push edilir. Gizli bilgi (API anahtarı, tam Drive kimliği, şifre) yazılmaz.
