@@ -110,6 +110,8 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
   tek başına yetmez, engelli kod 3 saat listede kalıyordu (koddan kanıtlı — geri alma). Ek koruma (VARSAYIM, veriyle doğrulanacak): TM dışı
   telefonların (reach testinde TM'de kapalı sitelerden ≥5'i açık: yurt dışı / başka VPN) ping raporu sayılmaz (`app_notm_devs`, `reach_n`).
   Karar `/natest` çıktısına göre: n/a kodlara ms diyenler 🌍 değilse korumayı değil başka nedeni ara; şüphede `/natest kapat`.
+- **Çoğu telefonda n/a kod (22.12.2026, günlük 155):** `app_cm_bad` ≥30 telefonun %10'undan azında ms veren kod avı kodunu 2 saat listeden gizler (silmez), yerine sıradaki
+  onaylı kod girer. `app_dead10` («hiç yerde») tek başına yetmez: 2–3 telefonun ms'i ölü kodu listede tutuyordu. Kanal / Premium / elle eklenen koda uygulanmaz.
 - **Global chat küfür susturması seviyeli (13.12.2026, kullanıcı isteği):** hafif 2 sa, normal 6 sa, anneye/aileye 24 sa (`gm_bad_level`). Tek süreye geri indirme.
   `amyňa/amyna` kelime sınırlı — sınırı kaldırma (adamyna, egzamina yanlış susturuluyordu). Hafif hakaret (samsyk, esek, haywan) susturulmaz.
   14.12.2026: sögünç / 18+ / 31-69 susturmasında o kişinin son 3 dk mesajları + Mergen'in onlara cevabı da silinir, Mergen ona cevap vermez (`app_g_purge`);

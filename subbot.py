@@ -1421,6 +1421,25 @@ def app_cm(now=None, prem=()):
             if ok and (len(ok) >= na or hp in prem): out[hp] = [int(round(sum(ok) / len(ok))), len(ok), na]
     return out
 
+CM_BAD_MIN, CM_BAD_PCT, CM_BAD_SEC = 30, 10, 2 * 3600
+def app_cm_bad(now=None):
+    """22.12.2026: köp telefonda ölçelen, ýöne gaty az telefonda ms berýän kodlar ({host:port}). /natest: sanawdaky 152 kodyň 31-i şeýle (meselem ms 4 /
+    n/a 234): «10 minut hiç ýerde işlemedi» düzgüni 2–3 telefonyň ms-i sebäpli işlemeýärdi — ölçegi haýalladyp, sanawda ýer tutýardylar.
+    Soňky 20 minutda ≥ CM_BAD_MIN telefon ölçän we CM_BAD_PCT%-den azy ms beren — CM_BAD_SEC gizlenýär (soň ýene synanyşylýar). Kodlaryň
+    ýarysyndan köpüsi şeýle bolsa (Türkmen interneti özi erbet) — täze kod gizlenmeýär. Kod pozulmaýar, diňe sanawda görkezilmeýär."""
+    now = now or time.time(); H = RUN.setdefault("cm_bad", {}); n_, bad = 0, []
+    with CM_LOCK:
+        for hp, C in (RUN.get("cm") or {}).items():
+            e = [v[0] for v in C.values() if now - v[1] < APP_CM_WIN]
+            if len(e) < CM_BAD_MIN: continue
+            n_ += 1
+            if sum(1 for m in e if m > 0) * 100 < CM_BAD_PCT * len(e): bad.append(hp)
+        if len(bad) * 2 <= n_:
+            for hp in bad:
+                if now - H.get(hp, 0) >= CM_BAD_SEC: H[hp] = now
+        for hp in [h_ for h_, t_ in H.items() if now - t_ >= CM_BAD_SEC]: H.pop(hp, None)
+        return set(H)
+
 CM_KEEP_DAYS = 3
 def app_cm_keep(cm, prem, now=None):
     """1.47.82: Premium ortaça ms-i saklanýar (bazada «cm_keep», bot täzeden açylsa hem) — täze ölçeg ýok bolsa soňky belli ortaça
@@ -3081,9 +3100,9 @@ def hunt_probe_write(cfg):
 def hunt_codes(a):
     """Programa goşulýan aw kodlary (diňe Türkmenistanda tassyklananlar): «🇩🇪 Germaniýa · aw»."""
     if not a.get("hunt_on", True): return []
-    now = time.time()
+    now = time.time(); bad_ = app_cm_bad(now)   # 22.12.2026: köp telefonda n/a — ýerine indiki tassyklanan kod girýär (çäk HUNT_KEEP)
     with HUNT_SL:
-        lst = sorted((int(v.get("tm") or 9999), v["c"]) for v in hunt_st()["pool"].values() if hunt_listed(v, now))[:HUNT_KEEP]
+        lst = sorted((int(v.get("tm") or 9999), v["c"]) for hp, v in hunt_st()["pool"].items() if hp not in bad_ and hunt_listed(v, now))[:HUNT_KEEP]
     if not lst: return []
     try: geo = geo_lookup([code_host(c) for _, c in lst if code_host(c)])
     except Exception: geo = {}
@@ -11281,6 +11300,7 @@ async def cmd_natest(u: Update, c: ContextTypes.DEFAULT_TYPE):
     hid_ = [h for h in ch_ if h not in frs_]
     out.append(f"📋 Şu an liste: Free <b>{len(fr_)}</b> kod · Premium'da kanal kodu <b>{len(bo_)}</b> · listeden gizlenen kanal kodu <b>{len(hid_)}</b> "
                f"(10 dk n/a: {sum(1 for h in hid_ if app_dead10(hm_.get(h) or [], now))})")
+    out.append(f"🙈 Telefonların %{CM_BAD_PCT}'undan azında ms verdiği için gizlenen kod avı kodu: <b>{sum(1 for h in list(RUN.get('cm_bad') or {}) if h in hunt_st()['pool'])}</b> (2 saat sonra tekrar denenir)")
     cm_ = RUN.get("cm") or {}; cx_ = RUN.get("cm_x") or {}; ok_n = no_n = 0; per = {}; nal = []
     lst_ = list(dict.fromkeys(list(fr_) + list(bo_) + list(RUN.get("prem_hps") or [])))
     for h in lst_:
@@ -14136,7 +14156,7 @@ async def cb(u: Update, c: ContextTypes.DEFAULT_TYPE):
                   + (f"⏳ <b>Tarama sürüyor:</b> {esc(RUN.get('hunt_prog') or '…')}\n" if HUNT_LOCK.locked() else "")
                   + (f"Son tarama: {datetime.datetime.fromtimestamp(st_['at']).strftime('%d.%m %H:%M')} ({st_.get('dur', 0) // 60} dk) · {st_.get('uniq', 0)} yeni kod · "
                      f"{st_.get('tested', 0)} test · {st_.get('ok', 0)} bot testini geçti\n" if st_.get("at") else "Henüz tarama yok\n")
-                  + f"📱 <b>Programda: {hv_['listed']}</b> kod — Türkmenistan'da 2 kez onaylı (Free'de en fazla {HUNT_FREE}, Premium'da en fazla {HUNT_KEEP})\n"
+                  + f"📱 <b>Programda: {hv_['listed']}</b> kod — Türkmenistan'da 2 kez onaylı (listeye en fazla {HUNT_KEEP} tanesi girer)\n"
                   + f"Telefon testi bekleyen: {hv_['pool']} (1 kez çalışan: {hv_['wait1']}) · kuyruk: {hv_['q']} kod\n"
                   + f"📡 Kanallar: {hv_['ch']} ({hv_['ch_tm']} Türkmen, {hv_['ch_code']} kod paylaşan) · denenen ad: {hv_['tried']}/{hv_['names']}"
                   + (f" · son taramada {st_.get('tg_new', 0)} yeni ad, {st_.get('ch_new', 0)} yeni kanal" if st_.get("at") else "") + "\n"

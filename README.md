@@ -20,6 +20,17 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**155.** 22.12.2026 — Kullanıcı «Kod avı» paneli, `/olcum`, `/natest` çıktılarını gönderdi → okundu, bot tarafında n/a kodlar için ilk düzeltme (dosya verildi, bota yüklemek kullanıcıda).
+- **Kod avı (24 sa):** bulunan 3,82 mln, yeni 1906, VPS testi 1908 (geçen 506), programa giren 135, silinen 709; kuyruk 0; kalıcı yasak 224.564. **Onaylı 293 kod var ama listeye `HUNT_KEEP`=150'si giriyor** → listedeki kod sayısını kaynak azlığı değil bu sınır belirliyor.
+  Seçim tek telefonun son ms'ine göreydi (`hunt_listed` → `tm`), çoğunlukta çalışıp çalışmadığına bakılmıyordu.
+- **`/natest`:** listede 152 kod, 120'si ms, 31'i çoğunda n/a — 31'inin hepsine en az bir telefon ms demiş (ör. ms 4 / n/a 234), bu yüzden `app_dead10` («hiç yerde») tetiklenmiyor. Operatör payı %62–70, büyük fark yok → operatöre göre ayrı ms öncelikten düştü.
+- **`/olcum` (1.48.9, 9 telefon):** Free 121–148 kod, ilk ms 1–11 sn, bitiş 78–160 sn; 2 telefonda 38 / 47 kod cevapsız (süre doldu) → 154'teki 151 sn bulgusu 1.48.9'da da geçerli. Free önce ölçüldüğü için Premium'suz telefonda PUBG'nin (1–5 kod) ilk ms'i 95–171. sn'de → APK adayı: PUBG'yi önce ölç.
+  Not: «TCP: serwere birikip bolmady» sayısı o turun değil, açılıştan beri birikir (`State.why` listeden çıkan kodu silmez) — oran hesaplama.
+- **Yapılan (`subbot.py`):** `app_cm_bad` — son 20 dk'da ≥30 telefon ölçmüş ve %10'dan azı ms vermiş kod avı kodu 2 saat listeye girmez, yerine sıradaki onaylı kod girer; kod havuzdan silinmez. Kodların yarısından fazlası böyleyse (TM interneti kötü) yeni kod gizlenmez.
+  Kanal, Premium ve elle eklenen kodlara dokunmaz. `/natest`'te 🙈 satırı. Panelde yanlış «Free'de en fazla 5, Premium'da 150» → «listeye en fazla 150 tanesi girer».
+- Test: yeni `tools/test_nabad_bot.py` 9/0 (gerçek `/natest` sayılarıyla). `test_davet_bot.py` değişiklikten önce de aynı yerde düşüyor (eski test). Canlı etki ölçülmedi — yükledikten 1–2 saat sonra `/natest` + `/olcum`.
+- Sırada (onay bekliyor): APK'da ölçüm sırası + PUBG önce + telefon hafızası; yeni kaynaklar artık ikinci sırada. «Bütün mesajlarını sil» hatası için soru hâlâ açık.
+
 **154.** 22.12.2026 — Sunucu bulma / ms ölçümü / bağlanma araştırması (kullanıcı: «en önemli kısmı VPN ve sunucular: daha çok sunucu bulma, daha hızlı bağlanma, her telefona göre ya da toplu daha iyi ms yöntemleri araştır»). SADECE ARAŞTIRMA, kod değişmedi. Rapor özel artifact'ta («Sunucu ve ms araştırması»).
 - **Ölçüm süre sınırına takılıyor:** `/olcum` kaydı (günlük 18, 1.47.79: 123 kod, 151 sn) = `waitFor(123, 12)` 120 sn + `retry` 30 sn; Premium 40 kod: 51 + 30 = 81 sn (günlük 15). Neden: ölü kod `measure` firstMs 7 sn × `TRIES` 3 = 21 sn bir yuvayı tutuyor.
   Benzetim (PAR=12 aynı, 400 tekrar, çalışan kodların %80'i bulunana kadar): şimdiki 106 sn → önce herkese 1 deneme 61 → + TCP elek 52 → + kalabalıkta çalışan önce 41 (bu satır varsayıma dayalı). 40 kod / 14 çalışan: 32 → 11. Telefonda denenmedi.
