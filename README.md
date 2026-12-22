@@ -20,6 +20,10 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**159.** 22.12.2026 — Ana ekran seçildi: **2 Ateşten doğan** (kullanıcı). İstekleri: Dünya tam ekranda da önizlemedeki gibi büyük olsun; PUBG / Free / Auto / Premium
+  bağlanma düğmesinin tam üstünde. Sebep: Dünya'nın çapı ekran yüksekliğine bağlıydı (844'te 286, 640'ta ~165 birim). Şimdi sabit 300 birim; kısa ekranda altı düğmelerin
+  arkasına girer. Uyarı kartı düğme sırasının üstüne alındı. Örnek sayfasında iki hata da düzeldi: tam ekranda alt çubuk basık çıkıyordu (aynı sınıf adı), çok kısa ekranda üst kısım
+  kesiliyordu. Kontrol: 1200 hâl taşma / çakışma 0; 8 ekran boyunda Dünya / genişlik oranı hep 0,769; açılma ve kapanma kare kare bakıldı. Kaynak `tools/ana_ekran`. APK'ya henüz konmadı.
 **158.** 22.12.2026 — Kullanıcı 157'deki «Dünýä» fikrini beğendi, diğer ikisini istemedi: «son dünyalı çok iyi fikirmiş, onu geliştir… ondan farklı farklı tarzlar çıkart, bağlandıktan sonra çıksın mesela, kendi fikirlerini de yap». Beş ayrı dünya ekranı yapıldı, aynı özel artifact güncellendi («Dünyalı ana ekran», sürüm 3). Uygulama koduna dokunulmadı — seçim bekleniyor.
 - **1 Gün doğumu:** dev Dünya hep ateşin arkasında; kapalıyken gece ve şehir ışıkları, bağlanınca üstüne gün doğar. **2 Ateşten doğan** (kullanıcının örneği): kapalıyken gök boş, basınca Dünya kraterden çıkar, bağlanınca göğe yükselir; yılbaşında ağacın yıldızı Dünya olur.
   **3 Uzaydan:** kamera Derweze'den uzaya çıkar, bütün Türkmenistan, sonra küre (bağlıyken ateş görünmez). **4 Kıvılcım:** ateşin kıvılcımları noktalı küreyi kurar. **5 Cam küre:** düğmenin kendisi 3B cam Dünya, parmakla döner.

@@ -1,6 +1,9 @@
 # Dünyalı ana ekran örnekleri (22.12.2026)
 
 Beş örneğin kaynağı: 1 Gün doğumu, 2 Ateşten doğan, 3 Uzaydan, 4 Kıvılcım, 5 Cam küre. Çalışan sayfa ve hazır resimler (`i/`, `f/`) özel artifact'ta: «Dünyalı ana ekran».
+**Seçilen: 2 Ateşten doğan** (günlük 159). Dünya'nın yarıçapı sabit 150 birim (yüksekliğe bağlı değil), segment + PUBG bağlanma düğmesinin üstünde (`.d2 .rowx`).
+Örnek sayfası artık sadece bunu gösterir; beşli sayfa commit `ede68a3`'te. Deneme: `test/w6.js` (genişlikler, tam ekranda Dünya oranı), `test/off.js` (kapanma).
+
 Önceki üç örnek (Kadran, Gülýaka, Dünýä) commit `ef4df7d`'de.
 
 - `src/scr.js` + `src/scr.css`: ekranlar. `D[n]()` işaretleme, `INIT[n](s)` hareket; genişlik 390, yükseklik `--H`; `fit()` ufku (`_hz`) ve yılbaşı kaymasını (`--ns`) hesaplar.

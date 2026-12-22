@@ -158,7 +158,11 @@
 .scr[data-ph=d].d1 .atm{opacity:.45}
 
 /* ============ 2 · ATEŞTEN DOĞAN ============ */
-.d2{--R:calc((var(--hz) - 181px) / 2 + 3px);--X:195px;--Y:calc((181px + var(--hz)) / 2 - 1px);--dl:.95s;--a:calc(var(--H) - 40 * var(--u) - var(--Y));--b:calc(var(--hz) + 84px - var(--Y))}
+/* Dünya hep aynı büyüklükte (300 birim); kısa ekranda küçülmez, altı düğmelerin arkasına girer */
+.d2{--R:150px;--tp:min(182px,var(--H) - 476px);--X:195px;--Y:calc(var(--tp) + var(--R) + max(0px,(var(--H) - 276px - var(--tp) - 300px) * .22));--dl:.95s;--a:calc(var(--H) + 30px - var(--Y));--b:calc(max(var(--hz) + 84px,var(--Y) + 96px) - var(--Y))}
+.d2[data-sm='1'][data-pl=p]{--tp:153px}
+.d2 .rowx{top:auto;bottom:234px}
+.d2 .seg,.d2 .pg{background:rgba(var(--tn),.78)}
 .d2 .gw{transform:translateY(var(--a)) scale(.94);visibility:hidden;transition:transform .95s cubic-bezier(.5,0,.8,.5),visibility 0s .95s;pointer-events:none}
 .scr[data-st=con].d2 .gw{transform:translateY(var(--b)) scale(1);visibility:visible;transition:transform 1.35s cubic-bezier(.16,.8,.3,1)}
 .scr[data-st=on].d2 .gw{transform:none;visibility:visible;transition:transform 1.25s cubic-bezier(.45,.02,.2,1.08)}
@@ -182,11 +186,13 @@
 .d2 .cb{left:50%;bottom:82px;width:136px;height:136px;margin-left:-68px}
 .d2 .cb .ec{inset:-24px}.d2 .cb .arc{inset:-7px;width:150px;height:150px}
 .d2 .ib{bottom:126px;display:flex;text-shadow:var(--ts)}.d2 .ib .icb{height:50px;width:56px}.d2 .ib .icb[data-a=calc],.d2 .ib .icb[data-a=note]{width:62px}
+.d2[data-sm='1'] .ib{bottom:112px}
+.scr[data-sm='1'][data-tip='1'].d2 .tag{opacity:0;transition:opacity .3s}
 .d2 .bar{left:12px;right:12px;bottom:12px;height:60px;border-radius:20px;display:grid;grid-template-columns:1fr 1fr;background:rgba(var(--tn),.62);color:var(--ink)}
 .d2 .bar>button{display:flex;align-items:center;gap:9px;padding:0 10px 0 13px;min-width:0;position:relative}
 .d2 .bar>button+button::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:1px;background:var(--h2)}
 .d2 .bar .big{font-size:15px;margin-top:2px}.d2 .bar .ch{color:var(--gold);margin-left:auto}
-.d2 .tip{bottom:auto;top:calc(var(--hz) + 47px)}
+.d2 .tip{bottom:284px}
 
 /* ============ 3 · UZAYDAN ============ */
 .d3 .rowx,.d4 .rowx{top:112px}.d3 .stx,.d4 .stx{top:163px}
