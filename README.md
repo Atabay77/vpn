@@ -48,7 +48,8 @@ TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
     `test_ui_1487b` silindi (sadece eski düğme yerlerini ölçüyordu).
 - AI kuralları: düğmelerin yeni yeri (`APP_HOME_RULE`) AI'ye sadece soran 1.48.10+ kullanıyorsa ya da bu sürüm yayınlandıysa verilir — test sürümü Global chatte ağızdan kaçmasın.
 - Sürüm karşılaştırmaları kontrol edildi («1.48.10» harf sırasıyla «1.48.9»dan küçük görünür): uygulama (`Upd.newer`), bot (`_vk`, `app_ver_ge`, `VER_FIND`), `/taze` + `/indir test`, `apk_srv` — hepsi sayıyla karşılaştırıyor, sorun yok.
-- Son kontrol: telefon birim testleri 141/0; bot testleri `liste` 50/0, `nabad` 9/0, `gchat` 39/0, `davet` 10/0, `mergen` 127/0. İmzalı APK (kod 213). **Gerçek telefonda denenmedi** — kullanıcı deneyecek.
+- Son kontrol: telefon birim testleri 141/0; bot testleri `liste` 50/0, `nabad` 9/0, `gchat` 39/0, `davet` 10/0, `mergen` 127/0. İmzalı APK (kod 213, 39 MB) `apk` dalında; telefon ve VPS linkinden indirildi, SHA-256 aynı. **Gerçek telefonda denenmedi** — kullanıcı deneyecek.
+- Açık soru (kullanıcıya soruldu): admin panelindeki «Bu adamyň ähli habarlaryny poz» çalışmıyor — `app_g_purge` 14.12'de ikinci kez tanımlandı, eski çağrı hata veriyor. İzin gelmeden düzeltilmedi.
 
 **160.** 22.12.2026 — Kullanıcı `/olcum` ve `/natest` çıktılarını yolladı: «geliştirmek için yapabildiğin her şeyi yap; bazı kişilerde çok az kod ms veriyor, biraz kötü internette de çalışan sunucu bulsa; bağlandıktan
   3–4 dakika sonra düğme kırmızı oluyor diyorlar». Bu kayıt **bot** tarafı (APK gerekmez); telefon tarafı 1.48.10'da.
