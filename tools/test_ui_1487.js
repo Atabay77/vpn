@@ -2,7 +2,7 @@
 // Ulanylyşy: node tools/test_ui_1487.js android/app/src/main/assets/ui /tmp/out  (Playwright; http.server özi açylýar)
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
-const UI = process.argv[2], OUT = process.argv[3], PORT = 8773;
+const UI = process.argv[2], OUT = process.argv[3], PORT = 8773, KEY = '.h2-ibl button:nth-child(2)';
 let ok = 0, bad = 0;
 const chk = (n, c, x) => { if (c) ok++; else bad++; console.log((c ? '✅ ' : '❌ ') + n + (c ? '' : '   → ' + JSON.stringify(x))); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -51,14 +51,10 @@ const bodyHas = (p, t) => p.evaluate((x) => document.body.innerText.includes(x),
     // ---------- 1) ana menýu: 🔑 Premium-yň sagynda, basanda penjire ----------
     { const { p, errs } = await page(b, { list: LIST, pings: PINGS, ki: KI });
       await p.evaluate(() => window.C.setState({ page: 'main' })); await sleep(700);
-      const g = await p.evaluate(() => { const a = document.querySelector('.ppill'), k = document.querySelector('.kyb'), i = [...document.querySelectorAll('button')].find((x) => x.innerText.includes('🪪'));
-        const r = (e) => e && e.getBoundingClientRect(); return { a: r(a), k: r(k), i: r(i) }; });
-      chk('🔑 düwme bar', !!g.k, g);
-      chk('🔑 Premium-yň sagynda, şol setirde', g.a && g.k && g.k.left >= g.a.right && Math.abs((g.k.top + g.k.height / 2) - (g.a.top + g.a.height / 2)) < 4, g);
-      chk('🔑 tegelek', await p.evaluate(() => getComputedStyle(document.querySelector('.kyb')).borderRadius === '18px'), null);
-      chk('ID düwmesi bilen çakyşmaýar', !g.i || g.k.right <= g.i.left || g.k.bottom <= g.i.top || g.k.top >= g.i.bottom, g);
+      // 1.48.10: 🔑 indi birikme düwmesiniň çep gapdalynda («Açar»); ýerleşişi tools/test_ui_14810.js barlaýar
+      chk('🔑 düwme bar', !!(await p.$(KEY)), null);
       await p.screenshot({ path: OUT + '/ui_keybtn.png' });
-      await p.click('.kyb'); await sleep(500);
+      await p.click(KEY); await sleep(500);
       const t = await p.evaluate(() => (document.querySelector('.pinov') || {}).innerText || '');
       chk('penjire: Premium açar däl — kody ýok, «satyjy açdy»', !t.includes('PREM-AAAA-BBBB') && t.includes('👑 Premium') && t.includes('satyjy açdy') && t.includes('Häzir işleýär'), t);
       chk('Premium setirinde 📋 ýok, sowgat setirinde bar', await p.evaluate(() => { const r = [...document.querySelectorAll('.kyrow')]; return r.length === 2 && !r[0].querySelector('button') && !!r[1].querySelector('button'); }), null);
@@ -74,7 +70,7 @@ const bodyHas = (p, t) => p.evaluate((x) => document.body.innerText.includes(x),
     // ---------- 2) açarsyz: düşündiriş ----------
     { const { p, errs } = await page(b, { list: LIST, pings: PINGS, info: { prem: false, pexp: 0 } });
       await p.evaluate(() => window.C.setState({ page: 'main' })); await sleep(500);
-      await p.click('.kyb'); await sleep(400);
+      await p.click(KEY); await sleep(400);
       chk('açarsyz: 7 gün düşündirişi', await p.evaluate(() => (document.querySelector('.pinov') || {}).innerText.includes('7 gün yzly-yzyna')), null);
       chk('ýalňyşlyk ýok (2)', errs.length === 0, errs);
       await p.close(); }

@@ -1,4 +1,4 @@
-// 1.48.5 UI synagy: «Birikdi» kartasy, n/a gizlemek (Free / Premium / PUBG), berkidilen düzgünleriň suraty.
+// 1.48.5 UI synagy: «Birikdi» kartasy, n/a gizlemek (Free / Premium / PUBG).
 // Ulanylyşy: node tools/test_ui_1485.js android/app/src/main/assets/ui /tmp/out  (Playwright; http.server özi açylýar)
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
@@ -104,15 +104,15 @@ const bodyHas = (p, t) => p.evaluate((x) => document.body.innerText.includes(x),
       chk('on: karta çykdy', await bodyHas(p, 'Eger hiç zat açylmasa'), null);
       chk('on: «Birikdi» sözbaşy', await bodyHas(p, 'Birikdi'), null);
       await p.screenshot({ path: OUT + '/ui_tip.png' });
-      await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.closest('[role=status]') && x.textContent.trim() === '✕' && x.closest('[role=status]').innerText.includes('Birikdi')); b.click(); }); await sleep(500);
+      await p.click('.h2-card .h2-x'); await sleep(300);
       chk('✕: karta ýapyldy', !(await bodyHas(p, 'Eger hiç zat açylmasa')), null);
-      // täzeden: off → wait → on, 15 sn soň özi gizlenýär
+      // täzeden: off → wait → on, 3 sn soň özi gizlenýär
       await p.evaluate(() => { window.S.st = 'off'; }); await sleep(1200);
       await p.evaluate(() => { window.S.st = 'wait'; }); await sleep(1200);
       await p.evaluate(() => { window.S.st = 'on'; window.S.onAt = Date.now(); }); await sleep(1500);
       chk('ikinji birikme: karta ýene çykdy', await bodyHas(p, 'Eger hiç zat açylmasa'), null);
-      await sleep(15500);
-      chk('15 sn soň karta özi gizlendi', !(await bodyHas(p, 'Eger hiç zat açylmasa')), null);
+      await sleep(3500);
+      chk('3 sn soň karta özi gizlendi', !(await bodyHas(p, 'Eger hiç zat açylmasa')), null);
       // off → on (wait-siz, mysal: programma açylanda eýýäm bagly) — karta çykmaly däl
       chk('ýalňyşlyk ýok (5)', errs.length === 0, errs);
       await p.close(); }
@@ -122,37 +122,7 @@ const bodyHas = (p, t) => p.evaluate((x) => document.body.innerText.includes(x),
       chk('ýalňyşlyk ýok (6)', errs.length === 0, errs);
       await p.close(); }
 
-    // ---------- 5) berkidilen düzgünler ----------
-    const PIN = { id: 'm-old-1', n: 'Mergen', t: '📜 Global chatyň düzgünleri — suratda', pi: 'rulesimg1' };
-    const IMG = 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="red"/></svg>').toString('base64');
-    { const { p, errs } = await page(b, { list: LIST, pings: PINGS, info: { gpin: PIN } });
-      await p.evaluate(() => window.C.setState({ page: 'global' })); await sleep(800);
-      chk('📌 bant görünýär', await p.evaluate(() => !!document.querySelector('.tgpin')), null);
-      await p.click('.tgpin'); await sleep(400);
-      chk('📌 basyldy: surat soraldy (NB.img g rulesimg1)', await p.evaluate(() => window.SENT.includes('img:g:rulesimg1')), await p.evaluate(() => window.SENT.filter((x) => typeof x === 'string' && x.startsWith('img:'))));
-      chk('📌 basyldy: «köne — ekranda ýok» ýazgysy ÝOK', !(await bodyHas(p, 'köne')), null);
-      await p.evaluate((d) => { window.EV.push({ k: 'img', kind: 'g', id: 'rulesimg1', d }); }, IMG); await sleep(900);
-      chk('surat gelende özi açyldy (zoom)', await p.evaluate(() => !!document.querySelector('.zoomw .zoomi')), null);
-      await p.screenshot({ path: OUT + '/ui_pin_zoom.png' });
-      await p.click('.zoomw'); await sleep(400);
-      await p.click('.tgpin'); await sleep(400);
-      chk('ikinji basyş: suraty derrew açýar (önbellek)', await p.evaluate(() => !!document.querySelector('.zoomw .zoomi')), null);
-      chk('ýalňyşlyk ýok (7)', errs.length === 0, errs);
-      await p.close(); }
-    { const { p, errs } = await page(b, { list: LIST, pings: PINGS, info: { gpin: Object.assign({}, PIN, { pi: 'rulesimg2' }) } });
-      await p.evaluate(() => window.C.setState({ page: 'global' })); await sleep(800);
-      await p.click('.tgpin'); await sleep(15800);
-      chk('surat gelmedi: 15 sn soň düşündiriş', await bodyHas(p, 'Surat ýüklenmedi'), await p.evaluate(() => document.body.innerText.slice(0, 300)));
-      await p.evaluate((d) => { window.EV.push({ k: 'img', kind: 'g', id: 'rulesimg2', d }); }, IMG); await sleep(900);
-      chk('gijä galan surat özi açylmaýar (garaşmak gutardy)', !(await p.evaluate(() => !!document.querySelector('.zoomw .zoomi'))), null);
-      chk('ýalňyşlyk ýok (8)', errs.length === 0, errs);
-      await p.close(); }
-    { const { p, errs } = await page(b, { list: LIST, pings: PINGS, info: { gpin: { id: 'm-old-2', n: 'Mergen', t: 'köne berkidilen' } } });
-      await p.evaluate(() => window.C.setState({ page: 'global' })); await sleep(800);
-      await p.click('.tgpin'); await sleep(500);
-      chk('pi-siz berkidilen: öňki ýaly (habara geçiş / «köne»)', await bodyHas(p, 'köne'), null);
-      chk('ýalňyşlyk ýok (9)', errs.length === 0, errs);
-      await p.close(); }
+    // berkidilen düzgünleriň penjiresi: test_ui_1486.js / test_ui_1487.js (1.48.7-den .pinov)
   } catch (e) { bad++; console.log('❌ HARNESS: ' + (e && e.stack || e)); }
   await b.close(); srv.kill();
   console.log(ok + ' ✅ / ' + bad + ' ❌');

@@ -1,0 +1,63 @@
+/* 1.48.10: baş ekran «Ateşden doglan» — hasap bölegi. Görnüşi main.dc.html-de (.h2 …), ýurt nokatlary geo.js-de, asyl tasarym tools/ana_ekran (2-nji nusga). */
+(function () {
+  'use strict';
+  const L = { tk: ['Açar', 'onlaýn', 'Habar ýazyň'], ru: ['Ключ', 'онлайн', 'Напишите в чат'], tr: ['Anahtar', 'çevrimiçi', 'Mesaj yazın'] };
+  const G = window.GEO || {}, TM = G.TM || [620.8, 410.5, ''], K = 0.3, f = (x) => Math.round(x * 10) / 10, RT = {};
+  let LR = null, RN = '';   // LR — soňky ýol, RN — ekrana goýlan ýol
+
+  /** Kwadrat Bezye: çyzyk we uzynlygy (stroke-dasharray üçin; pathLength köne WebView-de ýok). */
+  function arc(x, y, h) {
+    const cx = (TM[0] + x) / 2, cy = (TM[1] + y) / 2 - Math.hypot(x - TM[0], y - TM[1]) * h; let l = 0, px = TM[0], py = TM[1];
+    for (let i = 1; i <= 24; i++) { const t = i / 24, u = 1 - t, qx = u * u * TM[0] + 2 * u * t * cx + t * t * x, qy = u * u * TM[1] + 2 * u * t * cy + t * t * y; l += Math.hypot(qx - px, qy - py); px = qx; py = qy; }
+    l = Math.ceil(l) + 2;
+    return { d: 'M' + TM[0] + ' ' + TM[1] + 'Q' + f(cx) + ' ' + f(cy) + ' ' + x + ' ' + y, l: '--l:' + l + 'px;--nl:-' + l + 'px' };
+  }
+  function route(fc) {
+    const k = String(fc || '').toUpperCase(); if (RT[k]) return RT[k];
+    const c = k === 'TM' ? null : G[k]; if (!c) return (RT[k] = { on: false, x: TM[0], y: TM[1], o: '', s: '', sl: '', d: '', dl: '', pin: '', fc: fc || 'xx' });
+    const a = arc(c[0], c[1], 0.58), b = arc(c[0], c[1], 0.139);
+    return (RT[k] = { on: true, x: c[0], y: c[1], o: c[2] || '', d: a.d, dl: a.l, s: b.d, sl: b.l, pin: 'left:' + c[0] / 10 + '%;top:' + c[1] / 10 + '%', fc });
+  }
+  /** Ýurduň belligi: nokadyň aşagynda; Türkmenistanyň üstüni ýapsa — gapdala; ekrandan çykmaýar (şaryň guty koordinaty, 300×300, çepi 45). */
+  function tag(rt, w) {
+    const x = rt.x * K, y = rt.y * K, tx = TM[0] * K, ty = TM[1] * K, top = Math.min(y + 18, 236), h = w / 2;
+    if (Math.abs(top + 11 - ty) < 32 && x - h < tx + 12 && x + h > tx - 12)
+      return x <= tx ? 'right:' + f(300 - Math.max(w - 37, Math.min(x + w * 0.1, tx - 12))) + 'px;top:' + f(top - 5) + 'px' : 'left:' + f(Math.min(337 - w, Math.max(x - w * 0.1, tx + 12))) + 'px;top:' + f(top) + 'px';
+    return 'left:' + f(Math.max(h - 37, Math.min(337 - h, x))) + 'px;top:' + f(top) + 'px;transform:translate(-50%,0)';
+  }
+  /** Beýiklige görä ýerler (390 inli ekran): gorizont, şaryň merkezi, çykýan ýeri. */
+  function geom(H, prem) {
+    const u = Math.max(390 / 1080, H / 1935), v = Math.max(390 / 1080, H / 2500), hz = H - 877 * u, ns = Math.max(0, 202 - (H - 1530 * v)), tp = Math.min(H < 760 && prem ? 153 : 182, H - 446);
+    const Y = tp + 150 + Math.max(0, (H - 576 - tp) * 0.22), sy = H - 1530 * v + ns;
+    return { ns, Y, v: '--Y:' + f(Y) + 'px;--a:' + f(H + 30 - Y) + 'px;--b:' + f(Math.max(hz + 84, Y + 96) - Y) + 'px;--hz:' + f(hz) + 'px;--sy:' + f(sy) + 'px;--s:' + f(sy - Y) + 'px' };
+  }
+  const strip = (t) => String(t || '').replace(/^[^\wА-яЁёÀ-ž]+/, '');
+
+  /** r — ekran bahalary, s — ýagdaý, o = { H, prem, sess (minut), online } */
+  function vals(r, s, o) {
+    const tx = r.tx, on = s.st === 'on', dead = !!s.dead && on, T = L[s.lang] || L.tk, g = geom(o.H, o.prem), cur = r.cur || {}, off = r.offCard || {};
+    // täze ýol: ilki ýerine goýulýar (h2-nort), indiki kadrda açylýar — şonda çyzyk çyzylyp, baýdak Dünýä göge göterilenden soň çykýar
+    if (on) LR = route(cur.fc);
+    const rt = LR || route(''), nw = on && rt.on && RN !== rt.fc; if (!on) RN = ''; else if (nw) { RN = rt.fc; requestAnimationFrame(() => requestAnimationFrame(() => DC.schedule())); }
+    const ms = on && s.ms > 0 ? s.ms + ' ms' : '…', nm = String(cur.name || '');
+    r.h2Ms = ms; r.h2MsOk = ms !== '…' && !dead; r.h2MsC = s.ms >= 800 ? 'h2-r' : s.ms >= 300 ? 'h2-y' : '';
+    r.h2Rt = Object.assign({ tag: rt.on ? tag(rt, 20 + nm.length * 7.1 + (r.h2MsOk ? 6 + ms.length * 7 : 0)) : '' }, rt); r.h2Tm = TM[2] || '';
+    r.h2Time = on && !dead && !o.prem && r.timer !== '♾'; r.h2Hint = !!r.hintText && !r.h2Time;
+    r.h2ArcOn = r.h2Time && r.showUl && o.sess > 0; r.h2Arc = r.h2ArcOn ? f(414.7 * Math.max(0, Math.min(1, s.left / (o.sess * 60)))) : 0;
+    // kartalaryň çak beýikligi (3 dilde ölçeldi): iň ýokarkysy ýurduň belligine ýetse — bellik gizlenýär (ady aşakda hem bar)
+    const cd = [r.deadOn && 111, r.ksHold && 95, r.showRateAsk && 97, r.tipOn && 61, r.showUpd && 61, r.showNewsBan && 61, r.showWarn && 61].concat((r.qAlerts || []).map(() => 61)).filter(Boolean);
+    const lo = o.H < 760 && !r.h2Time, top = o.H - 284 - Math.min(o.H - (lo ? 434 : 474), cd.reduce((a, h) => a + h + 8, -8)), card = cd.length && rt.on && top < g.Y - 150 + parseFloat((/top:([\d.]+)/.exec(r.h2Rt.tag) || [0, 0])[1]) + 29;
+    r.h2Cls = 'h2 h2-' + (on ? 'on' : s.st === 'wait' ? 'con' : 'off') + (o.H < 760 ? ' h2-sm' : '') + (lo ? ' h2-lo' : '') + (dead ? ' h2-dead' : '') + (card ? ' h2-cd' : '') + (rt.on && !nw ? '' : ' h2-nort'); r.h2V = g.v;
+    r.h2PrC = o.prem ? 'h2-hl' : 'h2-vip' + (r.premPillCls === 'ppill-hb' ? ' h2-hb' : '');
+    r.h2Rkl = String(r.rkName || '').length > 10 ? 'h2-rkl' : '';
+    r.h2M0 = r.pmCls ? 'h2-gld' : ''; r.h2M1 = r.bhCls ? 'h2-gld' : ''; r.h2M2 = r.frCls ? 'h2-gld' : '';
+    r.h2Pon = s.pubg ? 'h2-pon' : ''; r.h2PgA = s.pubg ? 'true' : 'false'; r.h2PgS = String(r.pgSub || '').replace('● ', '');
+    r.h2Dg = r.dgCls ? 'h2-act' : ''; r.h2Mu = r.muCls === 'mu-on' ? 'h2-act' : ''; r.h2Key = T[0];
+    const sv = on ? cur : s.pick >= 0 ? off : {};
+    r.h2SvF = sv.fc || ''; r.h2SvE = !sv.fc && sv.f ? sv.f : ''; r.h2SvB = !sv.f;
+    r.h2Gift = strip(r.autoFreeT); r.h2Cap = r.homeFree ? '' : tx.sv_pickL; r.h2Q = strip(tx.q_title);
+    r.h2Onl = o.online > 0 ? o.online + ' ' + T[1] : tx.p_global;
+    const tk = (r.ticker || []).slice(-1)[0] || {}, no = !tk.n || tk.n === '🌐'; r.h2TkN = no ? '' : tk.n; r.h2TkT = no ? T[2] : tk.t || '';
+  }
+  window.HOME = { vals, geom, route, tag };
+})();
