@@ -20,6 +20,15 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**157.** 22.12.2026 — Kullanıcı 156'daki üç örneği beğenmedi: «Hepsi çok kötü, hiç profesyonellik yok mu sende». Haklıydı: fotoğrafın üstünde düz opak kutular vardı, arka plan kaydırılıp büyütülmüştü, özellikler menüye saklanmıştı.
+Üçü de sıfırdan yapıldı, aynı özel artifact güncellendi («Üç yeni ana ekran», sürüm 2). Uygulama koduna dokunulmadı — seçim bekleniyor.
+- **1 Kadran:** bugünkü düzene en yakını; düğme 3B saat kadranı (gece safir, gündüz firuze, akşam akik, bağlıyken zümrüt), çevresinde göl halkası, yanlarda 4 küçük altın düğme. **2 Gülýaka:** Türkmen yaka takısı; 24 taş bağlanırken tek tek yanar, Free'de kalan süreyle söner.
+  **3 Dünýä:** ateşin arkasından dünya doğar, Türkmenistan altın çizgili, sunucular bayrak, bağlanınca yol çizilir; düğme altta. Üçünde fotoğraf ve ateş aynı (`bg3_*` dokunulmadı), kraterin üstünde kutu yok, bugünkü özellikler ekranda.
+- Resimler Blender ile çizildi (kaynak `tools/ana_ekran/`). İlk kadranın üst çerçevesi gri, cam altı lekeli çıkmıştı → altın tonlaması ve cam parlaması yeniden yapıldı.
+- Bakılan: 162 hâl (3 örnek × TK / RU / TR × 360×640, 390×844, uzun ekran × kapalı / bağlanıyor / bağlı × Premium / Free) — taşan ya da çakışan yazı yok; gece / akşam / gündüz ve yılbaşı fotoğrafı göz ile; sayfa 360–1440 genişlik.
+- Kasma ölçümü (işlemci 4 kat yavaşlatılmış): bugünkü ekran boştayken ana iş %24, bağlıyken %35; örnekler ~%0 (sürekli dönen animasyon yok). Örneklerde uygulamanın kendi kodu çalışmıyor → gerçek sayı APK'da yeniden ölçülecek.
+- APK'ya geçerken çizilecekler: satıcı istek düğmesi, OWNER etiketi, chat şeridinin yerine gelen kartlar (ölü sunucu, güncelleme, «Birikdi» ipucu, haber, puan), yılbaşı kar düğmesi; 1 ve 2'de yılbaşı ağacının tepesi durum yazısının arkasına geliyor → yazıya gölge / yer ayarı.
+
 **156.** 22.12.2026 — Test APK'sı onaylandı (ölçüm sırası + PUBG önce + telefon hafızası + yeni ana ekran). Kullanıcı: «arka plandaki ateş VPN kapalıyken de kapanmasın, dokunma; APK'dan önce 3 farklı örnek sun, beğendiğimi yaparız».
 Çalışan 3 örnek özel artifact'ta («Üç yeni ana ekran»): **1 Halı** (krem panel, halı nakışı, 24 nakışlı halka), **2 Zümrüt** (şimdiki renkler + yuvarlak düğme, altta kutular), **3 Köz** (ateş ortada ve büyük, bağlan düğmesi en altta geniş). Üçünde ateş hep yanık (fotoğraf değişmiyor), dil / gizle /
 Telegram / açar / mugt kod / süs / müzik menüde, Free'de «Wagty uzalt» durum yazısının altında. Bakılan: gece / gündüz / akşam / yılbaşı, Premium / Free, kapalı / bağlanıyor / bağlı, menü, liste; sayfa 360–1700 genişlik. Uygulama koduna dokunulmadı — seçim bekleniyor.

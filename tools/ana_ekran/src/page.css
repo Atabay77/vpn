@@ -1,0 +1,38 @@
+/* ============ SAYFA ============ */
+:root{color-scheme:light dark;--pbg:light-dark(#EDE6DA,#14100D);--pink:light-dark(#1F1812,#F5ECDC);--pink2:light-dark(#5E5145,#BFB2A0);--pl:light-dark(#CDBFA9,#3A2F26);--pc:light-dark(#FBF7EF,#221B16);--pa:light-dark(#A3231B,#F0B85A);--pai:light-dark(#FFFFFF,#241503)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body{margin:0;background:var(--pbg);color:var(--pink);font:500 16px/1.5 Manrope,'Segoe UI',system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1320px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.pg-h{padding-block:22px 12px}
+.pg-h h1{font:800 clamp(28px,7.4vw,42px)/1.08 Montserrat,Manrope,sans-serif;letter-spacing:-.025em;margin:0}
+.pg-h p{margin:8px 0 0;color:var(--pink2);max-width:60ch;font-size:15.5px}
+.tabs-p{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--pbg)}
+body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--pbg);z-index:21}
+.tabs-p .w{display:flex;gap:6px;padding-block:7px}
+.tabs-p button,.ctl button,.go{appearance:none;border:0;font:700 14px/1 Manrope,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tabs-p button{flex:1 1 auto;height:44px;border-radius:13px;background:transparent;color:var(--pink2);padding:0 8px;white-space:nowrap}
+.tabs-p button[aria-selected=true]{background:var(--pa);color:var(--pai)}
+.rail-p{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-block:8px 14px;padding-left:max(16px,calc((100vw - 1320px)/2 + 16px));padding-right:max(16px,calc((100vw - 1320px)/2 + 16px));scroll-padding-inline:max(16px,calc((100vw - 1320px)/2 + 16px))}
+.rail-p::-webkit-scrollbar{display:none}
+.card{flex:0 0 min(calc(100vw - 32px),390px);scroll-snap-align:center;min-width:0}
+.ph{position:relative;width:100%;aspect-ratio:390/844;border-radius:30px;overflow:hidden;background:#06100B;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 0 0 5px light-dark(#2A211A,#000),0 0 0 6px light-dark(#8A7458,#5A4A38),0 26px 44px -20px rgba(20,8,0,.55);margin:6px 0}
+.ph>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.card h2{font:800 21px/1.15 Montserrat,Manrope,sans-serif;letter-spacing:-.015em;margin:20px 0 4px}
+.card p{margin:0;font-size:15px;color:var(--pink2)}
+.card .go{height:46px;padding:0 20px;border-radius:14px;background:var(--pink);color:var(--pbg);margin-top:12px}
+.ctl{position:sticky;bottom:0;z-index:20;background:var(--pbg);border-top:1px solid var(--pl);padding-bottom:env(safe-area-inset-bottom,0px)}
+.ctl .w{display:flex;gap:8px;padding-block:8px;padding-inline:10px;overflow-x:auto;scrollbar-width:none}
+.gr{display:flex;background:var(--pc);border:1px solid var(--pl);border-radius:13px;padding:2px;flex:none}
+.gr:first-child{margin-left:auto}.gr:last-child{margin-right:auto}
+.gr button{height:40px;min-width:40px;padding:0 10px;border-radius:10px;background:transparent;color:var(--pink2);display:grid;place-items:center;font-size:13.5px}
+.gr button[aria-pressed=true]{background:var(--pa);color:var(--pai)}
+button:focus-visible{outline:3px solid var(--pa);outline-offset:2px}
+.note{font-size:13px;color:var(--pink2);padding-block:6px 26px}.note p{margin:0;max-width:92ch}
+.note a{color:inherit}
+.full{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+.full .bar{height:40px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 16px;color:#F5ECDC;font:700 14px/1 Manrope,sans-serif}
+.full .bar button{appearance:none;border:0;background:transparent;color:#FFD58A;font:800 14px/1 Manrope,sans-serif;height:40px;padding:0 12px;cursor:pointer}
+.full .fx{position:relative;flex:1;min-height:0;overflow:hidden;width:100%;max-width:520px;margin:0 auto}
+@media(min-width:1180px){.tabs-p{display:none}.rail-p{overflow:visible;gap:26px}.card{flex:1 1 0}.ctl .w{padding-inline:16px}.gr:first-child{margin-left:0}.pg-h{padding-block:30px 10px}}
+@media(prefers-reduced-motion:reduce){.scr *{animation-duration:0s!important}}
+@media(max-width:430px){.ctl .w{gap:4px;padding-inline:5px}.gr button{padding:0 6.5px;min-width:35px;font-size:13px}}
