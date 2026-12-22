@@ -20,6 +20,21 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**160.** 22.12.2026 — Kullanıcı `/olcum` ve `/natest` çıktılarını yolladı: «geliştirmek için yapabildiğin her şeyi yap; bazı kişilerde çok az kod ms veriyor, biraz kötü internette de çalışan sunucu bulsa; bağlandıktan
+  3–4 dakika sonra düğme kırmızı oluyor diyorlar». Bu kayıt **bot** tarafı (APK gerekmez); telefon tarafı 1.48.10'da.
+- **Kanıtlanan sorun — liste boş yere «değişiyordu»:** botun «liste değişti, hemen yenile» işareti dosyanın tamamının özetiydi; ms, çevrimiçi sayısı ya da bir kişinin anahtarı değişince de yeni oluyordu. Yerel denemede
+  20 dakikada 20 kez değişti: programı açık olan her telefon dakikada bir ~190 KB indiriyordu (TM hattında 6+ sn) — ölçüm ve bağlantı aynı anda yavaşlıyordu. Şimdi işaret sadece gerçek değişiklikte yenilenir
+  (haber, yasak, ayar, sürüm, kanal / elle eklenen / Premium kod): aynı denemede 0 kez. Dosya da iki kat base64'tü → ~%25 küçüldü (telefon 1.2'den beri ikisini de okuyor). `app_sub_sv`, `app_sub_text`.
+- Bu değişiklik yüzünden hediye / davet / seviye anahtarı telefonda 5 dakikaya kadar geç geçerli olurdu (eskiden her dakikalık indirme bunu örtüyordu) → bot anahtarı önce listeye yazar, sonra sadece o telefona yeniletir
+  (`app_lvl_check(…, key)`). Premium verme / deneme zaten böyleydi — anında kalır; Premium alma ve taşınmada da sıra düzeltildi.
+- **Zayıf internet:** kodun puanı artık telefonların ağırlıklı oyu: 100 kodu çalışan telefonun «ms»'i az, sadece 3 kodu çalışanınki çok sayılır (`app_weak`). 150'lik liste ve sıra önce bu puana, sonra ms'e göre. Zayıf telefonların en az
+  %10'unda çalışan kod «çoğu yerde n/a» diye gizlenmez. Kodların %3'ünden azı çalışan telefonun n/a'ları kodlara yazılmaz (internet kendisinde yok) — telefonların yarısından çoğu böyleyse yine yazılır (gerçek engel).
+- **«Awtomatik» herkesi 3 sunucuya yığıyordu** → 10 sunucu; en az 2 telefonun kullandığı, telefonların yarısından çoğunda ms veren ve sık kırmızı olmayan kodlar.
+- **Yeni komutlar:** `/kirmizi` — bağlandıktan kaç dakika sonra, neden (ping / DNS / indirme), hangi sunucuda kırmızı oluyor, o sırada telefon ölçüm mü yapıyordu, kırmızıdan sonra internet çalışmaya devam etti mi (yanlış kırmızı).
+  `/zayif` — kaç telefonda kaç kod çalışıyor (operatörle), zayıf internette hangi tür / port / kod çalışıyor, liste boyu. Kayıt sadece bellekte: bot yeniden açılınca sıfırlanır, 2–3 saat sonra bakmak iyi olur.
+- Ölçüm çıktılarından not: 10 telefonun hepsinde ücretsiz PUBG kodları 0 ms (hiç çalışmıyor).
+- Testler: `tools/test_liste_bot.py` (47 kontrol, 10 tur), `test_nabad_bot.py` 9, `test_gchat_bot.py` 39, `test_davet_bot.py` 10, `test_mergen_rules.py` 127. Davet ve sohbet testleri bu işten önce de kalıyordu: testler eskimişti
+  (eski sürümlü telefon taklidi, sabit tarih) — düzeltildi, botta hata yoktu. Hesap yükü: 1500 telefon × 140 kodda 5 dakikada bir ~0,13 sn.
 **159.** 22.12.2026 — Ana ekran seçildi: **2 Ateşten doğan** (kullanıcı). İstekleri: Dünya tam ekranda da önizlemedeki gibi büyük olsun; PUBG / Free / Auto / Premium
   bağlanma düğmesinin tam üstünde. Sebep: Dünya'nın çapı ekran yüksekliğine bağlıydı (844'te 286, 640'ta ~165 birim). Şimdi sabit 300 birim; kısa ekranda altı düğmelerin
   arkasına girer. Uyarı kartı düğme sırasının üstüne alındı. Örnek sayfasında iki hata da düzeldi: tam ekranda alt çubuk basık çıkıyordu (aynı sınıf adı), çok kısa ekranda üst kısım

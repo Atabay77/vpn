@@ -1421,6 +1421,53 @@ def app_cm(now=None, prem=()):
             if ok and (len(ok) >= na or hp in prem): out[hp] = [int(round(sum(ok) / len(ok))), len(ok), na]
     return out
 
+WEAK_OK, WEAK_MIN = 5, 30   # 22.12.2026: «zaýyf telefon» — ≥30 kod ölçäp, iň köp 5 kodda ms alan
+def app_weak(now=None):
+    """22.12.2026 (eýesi: «erbet internetde hem işleýän sunucular»): soňky 20 minutdaky ölçegler (5 minut ýatda) →
+    dev {telefon: [ms, ölçän]}, sc {host:port: bal}, sh {host:port: [ms, ölçän]}, wk {host:port: [ms, ölçän]} — diňe zaýyf telefonlarda, avg — ortaça bal.
+    Bal — kodyň işlän paýy, ýöne her telefonyň sesi 1/(onda işleýän kod sany): 100 kody işleýän telefonyň «ms»-i az zat aýdýar, diňe 3 kody
+    işleýän telefonyň «ms»-i köp. Hiç bir kod işlemedik telefon — maglumat däl. Az ölçelen kod ortaça bala çekilýär."""
+    now = now or time.time(); c_ = RUN.get("weak")
+    if c_ and abs(now - c_[0]) < 300: return c_[1]
+    D, SH, rows = {}, {}, []
+    with CM_LOCK:
+        for hp, C in (RUN.get("cm") or {}).items():
+            for d_, v in C.items():
+                if now - v[1] >= APP_CM_WIN: continue
+                ok = 1 if v[0] > 0 else 0; rows.append((hp, d_, ok))
+                e = D.setdefault(d_, [0, 0]); e[0] += ok; e[1] += 1
+                e = SH.setdefault(hp, [0, 0]); e[0] += ok; e[1] += 1
+    bl_ = {d_ for d_, v in dict(RUN.get("blank") or {}).items() if v[1] and now - v[0] < APP_CM_WIN}   # boş telefonyň n/a-lary ýazylmandyr, ýöne işlän ýeke-täk kody — iň gymmatly maglumat
+    W = {d_: 1.0 / max(WEAK_OK, ok) for d_, (ok, n) in D.items() if ok and (n >= WEAK_MIN or d_ in bl_)}
+    A, WK, tw, to = {}, {}, 0.0, 0.0
+    for hp, d_, ok in rows:
+        w = W.get(d_)
+        if not w: continue
+        e = A.setdefault(hp, [0.0, 0.0]); e[1] += w; e[0] += w * ok; tw += w; to += w * ok
+        if D[d_][0] <= WEAK_OK and D[d_][1] >= WEAK_MIN: e = WK.setdefault(hp, [0, 0]); e[0] += ok; e[1] += 1
+    p_ = to / tw if tw else 0.0
+    out = {"dev": D, "sc": {hp: (a_ + p_) / (b_ + 1.0) for hp, (a_, b_) in A.items()}, "sh": SH, "wk": WK, "avg": p_}
+    RUN["weak"] = (now, out); return out
+
+def app_wk_key(hp, now=None):
+    """Tertip üçin: ýokary bal ilki (0.1 ädim — owunjak tapawut sanawy garyşdyrmasyn); maglumat ýok — ortaça bal."""
+    w = app_weak(now); return -round(w["sc"].get(str(hp)[:80], w["avg"]), 1)
+
+def app_blank(dev, pr, now=None):
+    """22.12.2026: telefonyň sanawynda (≥30 kod) 3%-den azy ms berdi — bu telefonyň internetiniň hasabaty, kodlaryň däl: n/a-lary hasaba alynmaýar
+    (ms-leri alynýar). Soňky 20 minutda telefonlaryň ýarysyndan köpüsi şeýle bolsa (kodlar hakykatdan bloklandy) — n/a hasaba alynýar."""
+    now = now or time.time(); n = ok = 0
+    for v in pr.values():
+        try: n += 1; ok += int(v) > 0
+        except Exception: pass
+    if n < WEAK_MIN: return False
+    B = RUN.setdefault("blank", {}); b = ok * 100 < 3 * n; B[str(dev)[:12]] = (now, b)
+    if len(B) > 3000:
+        for d_ in [d_ for d_, v in B.items() if now - v[0] >= APP_CM_WIN]: B.pop(d_, None)
+    if not b: return False
+    L = [v[1] for v in list(B.values()) if now - v[0] < APP_CM_WIN]
+    return not (len(L) >= 10 and sum(L) * 2 > len(L))
+
 CM_BAD_MIN, CM_BAD_PCT, CM_BAD_SEC = 30, 10, 2 * 3600
 def app_cm_bad(now=None):
     """22.12.2026: köp telefonda ölçelen, ýöne gaty az telefonda ms berýän kodlar ({host:port}). /natest: sanawdaky 152 kodyň 31-i şeýle (meselem ms 4 /
@@ -1428,11 +1475,14 @@ def app_cm_bad(now=None):
     Soňky 20 minutda ≥ CM_BAD_MIN telefon ölçän we CM_BAD_PCT%-den azy ms beren — CM_BAD_SEC gizlenýär (soň ýene synanyşylýar). Kodlaryň
     ýarysyndan köpüsi şeýle bolsa (Türkmen interneti özi erbet) — täze kod gizlenmeýär. Kod pozulmaýar, diňe sanawda görkezilmeýär."""
     now = now or time.time(); H = RUN.setdefault("cm_bad", {}); n_, bad = 0, []
+    wk_ = app_weak(now)["wk"]   # 22.12.2026: zaýyf telefonlaryň iň az 2-sinde we 10%-inde işleýän kod gizlenmeýär — olarda başga kod ýok
     with CM_LOCK:
         for hp, C in (RUN.get("cm") or {}).items():
             e = [v[0] for v in C.values() if now - v[1] < APP_CM_WIN]
             if len(e) < CM_BAD_MIN: continue
             n_ += 1
+            w_ = wk_.get(hp)
+            if w_ and w_[0] >= 2 and w_[0] * 100 >= CM_BAD_PCT * w_[1]: H.pop(hp, None); continue
             if sum(1 for m in e if m > 0) * 100 < CM_BAD_PCT * len(e): bad.append(hp)
         if len(bad) * 2 <= n_:
             for hp in bad:
@@ -1493,6 +1543,7 @@ def app_x_report(dev, pr, ver=None, why=None, pm=0):
             if len(X_) > 1500: RUN["cm_x"] = {h_: e for h_, e in X_.items() if any(now_ - v[1] < APP_CM_WIN for v in e.values())}
         return
     fok_ = app_fail_ok(ver)   # 1.47.31–1.47.35 işleýän serweri hem n/a görkezýärdi — olaryň n/a-sy hiç ýerde hasaba alynmaýar
+    if why in (None, "", "chk") and str(pm or 0) == "0" and app_blank(dev, pr): fok_ = False   # 22.12.2026: internet ýok telefon — diňe ms-leri hasaba alynýar
     if why in (None, "", "chk"):   # 1.47.81: ortaça ms (ähli telefonlar) — «dl» / «dns» (birikip durka) ping däl
         try: app_cm_add(dev, pr, fok_)
         except Exception as e: log.info("cm add: %s", e)
@@ -1858,17 +1909,82 @@ def app_pu_report(dev, p, w="", ver=None):
     if res.get("chg"): RUN["app_dirty"] = True
     return bool(res.get("chg"))
 
+# ---- 22.12.2026: gyzyl depderi — birikenden näçe minut soň we näme sebäpli düwme gyzyl bolýar (/kirmizi). Diňe ýatda (bot täzeden açylsa arassalanýar) ----
+RED_WHY_TR = {"": "ping 2 kez cevapsız", "dns": "DNS 2 kez cevapsız", "dl": "100 KB inmedi", "ping": "ping cevapsız"}
+def app_red_conn(dev, o, now=None):
+    """«cs» — telefon serwere birikdi."""
+    now = now or time.time(); hp = str(o.get("hp") or "")[:80]
+    if ":" not in hp or dev in (RUN.get("notm") or (0, ()))[1]: return   # Türkmen internetinde däl telefon — hasap däl
+    C = RUN.setdefault("red_c", {}); C[str(dev)[:12]] = {"t": now, "ts": float(o.get("ts") or 0), "hp": hp, "fr": bool(o.get("fr")), "ver": str(o.get("ver") or "?")[:12], "w": str(o.get("w") or "")[:12], "red": 0}
+    H = RUN.setdefault("red_h", []); H.append((now, hp, bool(o.get("fr"))))
+    if len(H) > 20000: del H[:5000]
+    if len(C) > 6000:
+        for d_ in sorted(C, key=lambda k_: C[k_]["t"])[:2000]: C.pop(d_, None)
+
+def app_red_pr(dev, o, now=None):
+    """Ping hasabatynyň içinden gyzyl: ýeke kod, ≤0, bagly serwer. Her birikmede diňe ilkinjisi."""
+    p_ = o.get("p"); why = str(o.get("why") or "")[:12]
+    if not isinstance(p_, dict) or len(p_) != 1 or o.get("pm") or why == "chk": return False
+    now = now or time.time(); hp, ms = next(iter(p_.items())); c_ = (RUN.get("red_c") or {}).get(str(dev)[:12])
+    try:
+        if int(ms) > 0: return False
+    except Exception: return False
+    if not c_ or c_["hp"] != str(hp)[:80] or c_["red"]: return False
+    c_["red"] = now
+    try: s_ = float(o.get("ts") or 0) - c_["ts"]   # telefonyň öz sagady — habar gijä galsa hem dogry
+    except Exception: s_ = -1
+    if not c_["ts"] or not 0 <= s_ <= now - c_["t"] + 120: s_ = now - c_["t"]
+    R = RUN.setdefault("red", []); R.append({"t": now, "dev": str(dev)[:12], "hp": c_["hp"], "fr": c_["fr"], "ver": c_["ver"], "w": c_["w"], "s": int(s_), "why": why, "use": 0})
+    if len(R) > 3000: del R[:1000]
+    return True
+
+def app_red_use(dev, hp, now=None):
+    """Gyzyldan 5–20 minut soň şol serwerde ýene ≥2 MB geçdi — gyzyl ýalňyş eken («use» soňky 5 minudy aňladýar, şonuň üçin 5 minutdan irkisi hasap däl)."""
+    now = now or time.time(); d_ = str(dev)[:12]
+    for e in reversed(RUN.get("red") or []):
+        if now - e["t"] > 1200: break
+        if e["dev"] == d_ and e["hp"] == str(hp)[:80] and now - e["t"] >= 300: e["use"] = 1; return True
+    return False
+
+def app_red_mt(dev, total_ms, now=None):
+    """«mt» — telefonyň uly ölçegi gutardy: [başlan, gutaran] (gyzyl şol wagta gabat geldimi)."""
+    now = now or time.time()
+    try: s = min(600.0, max(0.0, float(total_ms or 0) / 1000))
+    except Exception: return
+    M = RUN.setdefault("red_m", {}); L = M.setdefault(str(dev)[:12], []); L.append((now - s, now)); del L[:-6]
+    if len(M) > 6000:
+        for k_ in list(M)[:2000]: M.pop(k_, None)
+
+RED_MIN, RED_PCT = 5, 40
+def app_red_bad(now=None):
+    """Soňky 3 sagatda ≥5 dürli telefonda gyzyl bolan we birikmeleriň ≥40%-i gyzyl bilen gutaran serwerler — «Awtomatik» sanawyna (#tvtop) girmeýär."""
+    now = now or time.time(); c_ = RUN.get("red_bad")
+    if c_ and abs(now - c_[0]) < 60: return c_[1]
+    D, N = {}, {}
+    for e in list(RUN.get("red") or []):
+        if now - e["t"] < 3 * 3600: D.setdefault(e["hp"], {}).setdefault(e["dev"], 0); D[e["hp"]][e["dev"]] += 1
+    D = {hp: sum(x.values()) for hp, x in D.items() if len(x) >= RED_MIN}
+    for t_, hp, _ in list(RUN.get("red_h") or []) if D else ():
+        if now - t_ < 3 * 3600 and hp in D: N[hp] = N.get(hp, 0) + 1
+    out = {hp for hp, n in D.items() if n * 100 >= RED_PCT * max(1, N.get(hp, 0))}
+    RUN["red_bad"] = (now, out); return out
+
 APP_USE_WIN = 3 * 3600   # 1.47.78: «köp ulanylýan mugt kod» — soňky 3 sagat
-APP_USE_TOP = 3          # «Awtomatik» şu kodlaryň arasyndan tötänleýin saýlaýar (hemmeler bir koda dykylmasyn)
+APP_USE_TOP = 10         # «Awtomatik» şu kodlaryň arasyndan tötänleýin saýlaýar (hemmeler bir koda dykylmasyn); 22.12.2026: 3 → 10 — hemme telefon 3 serwere dykylýardy
 
 def app_use_top(a, free_=None, now=None):
-    """1.47.78: soňky APP_USE_WIN-de iň köp DÜRLI telefonyň hakykatdan ulanan (maglumat geçen) mugt kodlary — iň köp APP_USE_TOP."""
+    """1.47.78: soňky APP_USE_WIN-de iň köp DÜRLI telefonyň hakykatdan ulanan (maglumat geçen) mugt kodlary — iň köp APP_USE_TOP.
+    22.12.2026: köp telefonda n/a ýa-da birikenden soň köp gyzyl bolýan kod ýok; ≥2 telefon ulanan (ýok bolsa — bir telefon hem); tertip — ady boýunça
+    (telefon özi garyşdyrýar, MB üýtgände sanaw täzeden ýazylmasyn)."""
     now = now or time.time(); fs_ = set(free_) if free_ is not None else None; sc = []
     for hp, ds in (a.get("fuse") or {}).items():
         if fs_ is not None and hp not in fs_: continue
         live = [v for v in ds.values() if now - float(v[0]) < APP_USE_WIN]
         if live: sc.append((len(live), sum(float(v[1]) for v in live), hp))
-    return [hp for _, _, hp in sorted(sc, reverse=True)[:APP_USE_TOP]]
+    red_ = app_red_bad(now); sh_ = app_weak(now)["sh"]
+    no_ = {hp for hp, (ok, n) in sh_.items() if n >= 10 and ok * 2 < n}
+    sc = [x for x in sc if x[2] not in red_ and x[2] not in no_]
+    return sorted(hp for _, _, hp in sorted([x for x in sc if x[0] >= 2] or sc, reverse=True)[:APP_USE_TOP])
 
 def app_use_report(dev, hp, mb):
     """1.47.78: telefon bagly mugt kodda hakykatdan internet ulandy (≥ 2 MB / 5 minut) — {hp: {telefon: [wagt, MB]}}."""
@@ -1878,7 +1994,6 @@ def app_use_report(dev, hp, mb):
     except Exception: return False
     now = int(time.time()); key_ = str(dev or "")[:12]
     def f(x):
-        before = app_use_top(x, now=now)
         fu = x.setdefault("fuse", {}); e = dict(fu.get(hp) or {})
         old = e.get(key_) or [now, 0]
         e[key_] = [now, round((float(old[1]) if now - float(old[0]) < APP_USE_WIN else 0) + mb, 1)]
@@ -1886,7 +2001,9 @@ def app_use_report(dev, hp, mb):
         for h_ in list(fu):
             fu[h_] = {k_: v_ for k_, v_ in fu[h_].items() if now - float(v_[0]) < 2 * APP_USE_WIN}
             if not fu[h_]: fu.pop(h_, None)
-        if app_use_top(x, now=now) != before: RUN["app_dirty"] = True   # abuna täzeden ýygnalsyn (#tvtop)
+        if now - RUN.get("top_chk", 0) >= 60:   # 22.12.2026: her habarda däl — minutda bir
+            RUN["top_chk"] = now
+            if app_use_top(x, (RUN.get("fin_lists") or [None])[0], now) != (RUN.get("use_top") or []): RUN["app_dirty"] = True   # abuna täzeden ýygnalsyn (#tvtop)
     app_mut_later(f)   # gyssagly däl — 2 sekuntda bir toplumlaýyn
     return True
 
@@ -3102,7 +3219,7 @@ def hunt_codes(a):
     if not a.get("hunt_on", True): return []
     now = time.time(); bad_ = app_cm_bad(now)   # 22.12.2026: köp telefonda n/a — ýerine indiki tassyklanan kod girýär (çäk HUNT_KEEP)
     with HUNT_SL:
-        lst = sorted((int(v.get("tm") or 9999), v["c"]) for hp, v in hunt_st()["pool"].items() if hp not in bad_ and hunt_listed(v, now))[:HUNT_KEEP]
+        lst = [x[1:] for x in sorted((app_wk_key(hp, now), int(v.get("tm") or 9999), v["c"]) for hp, v in hunt_st()["pool"].items() if hp not in bad_ and hunt_listed(v, now))[:HUNT_KEEP]]   # 22.12.2026: ilki zaýyf internetde hem işleýänler, soň ms
     if not lst: return []
     try: geo = geo_lookup([code_host(c) for _, c in lst if code_host(c)])
     except Exception: geo = {}
@@ -3154,6 +3271,21 @@ async def hunt_loop(app):
             if a.get("hunt_on", True): await asyncio.to_thread(hunt_probe_write, a)
         except Exception as e: log.exception("hunt loop"); RUN["hunt_err"] = str(e)[:200]
         await asyncio.sleep(60)
+
+SV_SOFT = ("#tvn:", "#tvk:", "#tvkp:", "#tvtu:", "#tvon:", "#tvtop:", "#tvfree:", "#tvboth:", "#tvy:", "#tvx:", "#tvpq:", "#tvrt:", "#tvban:")
+def app_sub_sv(meta, a, php):
+    """22.12.2026: programmalara «sanaw üýtgedi, derrew täzele» diýen belgi (minutda bir barlanýar). Öň tutuş faýlyň hash-y bolany üçin
+    ms-ler, onlaýn sany, bir adamyň açary üýtgese hem HER minut täze bolýardy — açyk programmalar her minut ~190 KB ýükleýärdi (Türkmen
+    internetinde 6+ sn ähli hat: ölçeg we birikme şol wagt haýallaýardy). Indi diňe hakyky üýtgeşme: habar, gadagan, sazlama, wersiýa, kanal /
+    elle goşulan / Premium kodlar. Galanyny programma özi alýar: açyk wagty 5 minutda, fonda 10 minutda bir."""
+    x_ = sorted(code_key(v["c"]) for v in (a.get("xcodes") or {}).values() if v.get("src") in ("m", "tg"))
+    x_ += [json.dumps([n_.get("id"), n_.get("t"), n_.get("x"), n_.get("img"), n_.get("btn"), {k_: v_ for k_, v_ in (n_.get("poll") or {}).items() if k_ != "c"}], sort_keys=True, default=str) for n_ in (a.get("news") or [])[:NEWS_MAX]]   # anketiň sesleri hasap däl
+    return hashlib.sha256("\n".join([l for l in meta if not l.startswith(SV_SOFT)] + x_ + sorted(php or ())).encode()).hexdigest()[:16]
+
+def app_sub_text(meta, codes):
+    """n/sub-yň içi — açyk tekst (şifri app_enc edýär). 22.12.2026: öň goşmaça base64 bardy (+33% göwrüm); programma ikisini-de okaýar (Sub.body, 1.2-den bäri)."""
+    t = base64.b64decode(build_text("vpn", "", meta + codes)).decode("utf-8"); RUN["sub_sz"] = len(t) * 4 // 3
+    return t
 
 def app_sync(force=False, fast=False):
     """Admin bölümünde eklenen aboneliklerin kodlarını toplar, programın Drive dosyasına yazar.
@@ -3261,18 +3393,23 @@ def app_sync(force=False, fast=False):
         codes = app_list_keep(codes, free_, php)   # 1.47.41: mugtdan çykarylan (n/a, PUBG däl…) kodlar Premium-a düşmesin — sanawdan aýrylýar
         if (fb_ or {}).get("hp") != (cfg.get("fborrow") or {}).get("hp"): vlog(f"🔁 Mugt serwer: {'Premium-dan wagtlaýyn ' + fb_['hp'] if fb_ else 'wagtlaýyn Premium serwer yzyna alyndy'}")   # 1.43.2: mugt — her ýurtdan iň gowy işleýän bir kod + kanal + 2 PUBG
         try:   # 1.47.17: Türkmenistanda telefonlarda işleýändigi ölçülen kodlar sanawyň başynda — programma ilki şolary barlaýar (9 s içinde işleýän tapylsyn)
-            hm_ = cfg.get("hp_ms") or {}
+            hm_ = cfg.get("hp_ms") or {}; av_ = RUN.get("cm_last") or {}   # av_ — ähli telefonlaryň ortaça ms-i
             now_r = time.time()
             def _rank(c):   # 0 — soňky 3 sagatda işledi (ms boýunça), 1 — näbelli, 2 — soňky 1 sagatda işlemedi
                 v_ = hm_.get(app_x_hp(c))
                 try:
                     ms_, ts_ = int(v_[0]), float(v_[1])
-                    if ms_ > 0 and now_r - ts_ < 3 * 3600: return (0, ms_)
-                    if ms_ <= 0 and now_r - ts_ < 3600: return (2, 0)
+                    ok_ = float(v_[2]) if len(v_) > 2 else (ts_ if ms_ > 0 else 0)   # 22.12.2026: soňky IŞLÄN wagty — öň bir telefonyň n/a-sy gowy kody sanawyň iň soňuna zyňýardy
+                    if now_r - ok_ < 3 * 3600 and not app_dead10(v_, now_r): return (0, app_wk_key(app_x_hp(c), now_r), int(av_.get(app_x_hp(c)) or 0) or (ms_ if ms_ > 0 else 9999))
+                    if ms_ <= 0 and now_r - ts_ < 3600: return (2, 0, 0)
                 except Exception: pass
-                return (1, 0)
+                return (1, 0, 0)
             codes = sorted(codes, key=_rank)
         except Exception as e: log.info("rank: %s", e)
+        try:
+            RUN["pubg_hps"] = [app_x_hp(c) for c in codes if app_is_game(c)]
+            RUN["hp_ty"] = {app_x_hp(c): hunt_keys(c)[0][2:] + ":" + app_x_hp(c).rsplit(":", 1)[-1] for c in codes}   # 22.12.2026: /zayif — görnüş we port
+        except Exception as e: log.info("hp ty: %s", e)
         codes = app_brand_names(codes)   # 1.29: abunanyň atlary görünmesin
         free_set = set(free_)
         both_ = [h for h in ch_hp_ if h in free_set and app_ch_ms_ok(cfg.get("hp_ms"), h)]   # 1.47.41: Premium-da diňe VIP abunasy; 12.12.2026: /kanalkod açyk bolsa kanal kodlary hem; 13.12.2026: Premium-da diňe ms berýänler (Free-de hemmesi galýar)
@@ -3301,14 +3438,18 @@ def app_sync(force=False, fast=False):
             fv_ = app_force_ver(cfg)   # 1.47.50: zorunlu täzelenme — köne wersiýa sanawy açyp bilmeýär
             meta.append(app_y_line(cfg, fv_ or APP_YVER, fcodes, inner, ysec))
             if not cfg.get("xoff"):   # geçiş döwri: 1.47.0–1.47.15 köne şifr (#tvx) bilen işleýär — eýesi /koruma bilen öçürende diňe asyl 1.47.16+ işleýär
-                meta.append(f"#tvx: {fv_ or APP_XVER} {app_enc(cfg['fid'], chr(10).join(all_codes))}")
+                xt_ = chr(10).join(all_codes)   # 22.12.2026: nonce mazmundan (#tvy ýaly) — mazmun üýtgemese faýl hem üýtgemeýär
+                meta.append(f"#tvx: {fv_ or APP_XVER} {app_enc(cfg['fid'], xt_, n=hmac.new(ysec, b'x|' + hashlib.sha256(xt_.encode()).digest(), hashlib.sha256).digest()[:12])}")
             codes = [APP_OLD_STUB]
         dig = hashlib.sha256("\n".join(meta + codes).encode()).hexdigest()[:16]
+        sv_ = app_sub_sv(meta, app_cfg(load_db_ro()), php)
+        def _sv():   # n/sub ýazylandan SOŇ — telefon täze belgini görüp köne sanawy almasyn
+            if RUN.get("sub_dig") != sv_: L_ = RUN.setdefault("sv_ch", []); L_.append(time.time()); del L_[:-500]
+            RUN["sub_dig"] = sv_
         if fast:   # 6.12.2026: diňe n/sub — Drive, baza, synag sanawy yzyndaky adaty ýaýratmada
-            fs_write(cfg["fs_proj"], "n/sub", app_enc(cfg["fid"], build_text("vpn", "", meta + codes).decode("utf-8")), None, False)
-            RUN["sub_gen"] = RUN.get("sub_gen", 0) + 1; RUN["sub_fs"] = dig; RUN["sub_fs_at"] = time.time(); RUN["sub_dig"] = dig; RUN["app_dirty"] = True
+            fs_write(cfg["fs_proj"], "n/sub", app_enc(cfg["fid"], app_sub_text(meta, codes)), None, False)
+            RUN["sub_gen"] = RUN.get("sub_gen", 0) + 1; RUN["sub_fs"] = dig; RUN["sub_fs_at"] = time.time(); _sv(); RUN["app_dirty"] = True
             return len(codes), errs
-        RUN["sub_dig"] = dig   # 1.47: programmalar her minut barlaýar — üýtgän badyna täzeleýär
         svc = new_service()
         if not svc: raise RuntimeError("drive-sa.json bulunamadı")
         fid = cfg.get("fid")
@@ -3323,8 +3464,9 @@ def app_sync(force=False, fast=False):
         if RUN.get("sub_gen", 0) != gen0: RUN["app_dirty"] = True   # 6.12.2026: şu wagt çalt ýazgy (synag açary) boldy — köne sanaw onuň üstüne ýazylmasyn, yzyndan täzesi
         elif cfg.get("fs_ok") and cfg.get("fs_proj") and (force or RUN.get("sub_fs") != dig or time.time() - RUN.get("sub_fs_at", 0) > 1800):   # 1.45.3: sanaw öz VPS-de hem (n/sub) — programma ilki şondan alýar
             try:
-                fs_write(cfg["fs_proj"], "n/sub", app_enc(fid, build_text("vpn", "", meta + codes).decode("utf-8")), None, False); RUN["sub_fs"] = dig; RUN["sub_fs_at"] = time.time()
+                fs_write(cfg["fs_proj"], "n/sub", app_enc(fid, app_sub_text(meta, codes)), None, False); RUN["sub_fs"] = dig; RUN["sub_fs_at"] = time.time()
             except Exception as e: log.info("sub fs: %s", e)
+        if RUN.get("sub_fs") == dig or not (cfg.get("fs_ok") and cfg.get("fs_proj")): _sv()   # 1.47: programmalar her minut barlaýar — hakyky üýtgeşmede derrew täzeleýär (n/sub ýazylan bolsa)
         try: hunt_probe_write(dict(app_cfg(load_db()), fid=fid))   # 1.47: telefonlar üçin synag sanawy (n/probe + bölekler) — üýtgände
         except Exception as e: log.info("probe fs: %s", e)
         if force or dig != cfg.get("dig"):
@@ -5018,6 +5160,7 @@ def app_migrate(old, new, who):
 async def app_mig_finish(app, old, new, res):
     """Göçürilenden soň täze telefona açar / nik / admin girişi iberilýär."""
     ks = sorted(res.get("keys") or [], key=lambda kv: (not app_key_prem(kv[1]), -(kv[1].get("exp") or 10 ** 12)))
+    if ks: await app_key_fast()   # 22.12.2026: açar täze telefona bagly sanaw ilki ýazylsyn — «migok» gelende programma sanawy täzeleýär
     if ks:
         k_, v = ks[0]; exp_ = int(v.get("exp") or 0)
         d_ = 0 if not exp_ else max(1, round((exp_ - time.time()) / 86400))
@@ -5580,16 +5723,23 @@ def app_xp(a, dev):
     return max(0, int(u.get("ad") or 0) * 10 + inv * 50 + bx + int(u.get("pb") or 0)), inv + max(0, bx // 50)   # pb: Premium-yň goşmaça ballary (2 esse)
 def app_lvl(xp): return sum(1 for t_ in APP_LVL if xp >= t_)
 
-def app_lvl_check(dev, tell=False):
-    """Dereje täzelenýär; täze dereje — sowgat günler; telefona häzirki dereje iberilýär."""
+def app_lvl_check(dev, tell=False, key=None):
+    """Dereje täzelenýär; täze dereje — sowgat günler; telefona häzirki dereje iberilýär.
+    key (22.12.2026) — şu telefona ýaňy berlen adaty açar (sowgat / çagyryş): programma «lvl + key» habarynda sanawy derrew täzeleýär (1.43-den bäri),
+    açar şonda güýje girýär. Öň muny ähli telefonlaryň her minut sanawy gaýtadan ýüklemegi ýapýardy (app_sub_sv). Premium-ly telefona iberilmeýär
+    (programma lvl açaryny Premium açaryň ýerine ýazýar)."""
     a = app_cfg(load_db_ro()); xp, inv = app_xp(a, dev); lv = app_lvl(xp)
     u_ = (a.get("devs") or {}).get(dev) or {}
     old = int(u_.get("lv") or 1); top_ = max(old, int(u_.get("lgm") or 1))   # lgm: sowgat berlen iň ýokary dereje (iki gezek berilmesin)
     gift = sum(d_ for l_, d_ in APP_LVL_GIFT.items() if top_ < l_ <= lv)
     if lv != old or lv > top_: app_mut(lambda x: x.setdefault("devs", {}).setdefault(dev, {}).update({"lv": lv, "lgm": max(top_, lv)}))
     k_ = app_prem_give(dev, gift, "Dereje")[0] if gift else None   # 1.47: Premium
+    if not k_ and key and not app_dev_prem(app_cfg(load_db_ro()), dev): k_ = key
     if tell or lv != old:
         nxt = APP_LVL[lv] if lv < len(APP_LVL) else 0
+        if k_:   # açar ilki VPS-däki sanawda bolsun (1–2 sek) — telefon habary alan badyna sanawy çekýär
+            try: app_sync(True, True)
+            except Exception as e: log.info("lvl fast sync: %s", e)
         app_send(dev, {"k": "lvl", "lv": lv, "xp": xp, "cur": APP_LVL[lv - 1], "next": nxt, "inv": inv, "up": lv > old, "days": gift, **({"key": k_} if k_ else {})})
         if k_: RUN["app_dirty"] = True
 
@@ -5781,13 +5931,16 @@ async def app_on_msg(app, fid, o):
             C_ = RUN.setdefault("nt_n", {}); C_[str(dev)[:12]] = [C_.get(str(dev)[:12], [0])[0] + 1, int(time.time())]
             if len(C_) > 3000: RUN["nt_n"] = dict(sorted(C_.items(), key=lambda kv: -kv[1][1])[:2000])
             return
+        app_red_pr(dev, o)   # 22.12.2026: /kirmizi
         await asyncio.to_thread(app_x_report, dev, o.get("p"), o.get("ver"), o.get("why"), o.get("pm")); return
     if k == "pe": await asyncio.to_thread(app_eu_report, dev, o.get("p")); return   # 1.47.18: PUBG Ýewropa pingi
     if k == "use":
         asyncio.create_task(app_pleak_note(app, dev, [o.get("hp")], "use"))   # 6.12.2026
+        app_red_use(dev, o.get("hp"))
         await asyncio.to_thread(app_use_report, dev, o.get("hp"), o.get("mb")); return   # 1.47.78: mugt kodda hakyky ulanyş
     if k == "mt":   # 1.47.78: telefonyň ölçeg wagt çyzgysy (/olcum)
         L_ = RUN.setdefault("mt", []); L_.append([time.time(), str(dev or "")[:12], str(o.get("ver") or "?")[:12], bool(o.get("pr")), o.get("g"), o.get("late"), o.get("t"), o.get("e")]); del L_[:-40]
+        app_red_mt(dev, o.get("t"))
         if not o.get("pr"): asyncio.create_task(app_prem_resync(dev))   # 14.12.2026: telefon «Premium däl», bot «Premium bar» — açar täzeden
         return
     if k == "stall":   # 13.12.2026: programma doňdy (fondan gaýdyp gelende) — haýsy kod garaşdyrdy (/donma)
@@ -5798,6 +5951,7 @@ async def app_on_msg(app, fid, o):
     if k == "cs":   # 1.47.87: telefon nähili serwer saýlady (top / ping / slow / sel), näçe sekuntda, barlagdaky tizlik (/olcum)
         L_ = RUN.setdefault("cs", []); L_.append([time.time(), str(dev or "")[:12], str(o.get("ver") or "?")[:12], str(o.get("hp") or "")[:60], str(o.get("w") or "")[:12],
                                                 o.get("t"), o.get("kb"), bool(o.get("top")), o.get("nt"), bool(o.get("fr"))]); del L_[:-40]
+        app_red_conn(dev, o)
         return
     if k == "pu": await asyncio.to_thread(app_pu_report, dev, o.get("p"), str(o.get("w") or ""), o.get("ver")); return   # 1.47.41: PUBG UDP (telefondan)
     if k == "cc": await asyncio.to_thread(app_cc_report, dev, o.get("hp"), o.get("c")); return   # 1.47.31: PUBG serweriň telefondan çykyş ýurdy
@@ -6003,7 +6157,7 @@ async def app_on_msg(app, fid, o):
         if rk == "dup": await asyncio.to_thread(app_send, dev, {"k": "refok", "c": c} if exp == inv else {"k": "refbad", "why": "used"}); return
         await asyncio.to_thread(app_send, dev, {"k": "refok", "c": c})
         await asyncio.to_thread(app_send, inv, {"k": "key", "key": rk, "why": "ref", "days": max(1, round((exp - time.time()) / 86400)), "invites": cnt})
-        try: await asyncio.to_thread(app_lvl_check, inv)
+        try: await asyncio.to_thread(app_lvl_check, inv, True, rk)
         except Exception as e: log.info("lvl ref: %s", e)
         RUN["app_dirty"] = True
     elif k == "lvlq":   # 1.19: dereje we iň köp çagyranlar
@@ -6071,6 +6225,9 @@ async def app_on_msg(app, fid, o):
         dv_ = a.get("devs") or {}
         await asyncio.to_thread(app_send, tgt, {"k": "key", "why": "kgift", "days": d_, "from": (dv_.get(dev) or {}).get("nick") or "?", **({"key": k2} if k2 else {})})
         await asyncio.to_thread(app_send, dev, {"k": "kgift", "ok": True, "d": d_, "to": (dv_.get(tgt) or {}).get("nick") or to_})
+        if k2:
+            try: await asyncio.to_thread(app_lvl_check, tgt, True, k2)   # 22.12.2026: alan telefon sanawy derrew täzelesin
+            except Exception as e: log.info("lvl kgift: %s", e)
         RUN["app_dirty"] = True
     elif k == "payq":   # 1.19: satyn almak sahypasy — bahalar we töleg maglumaty
         a_ = app_cfg(load_db())
@@ -6120,6 +6277,8 @@ async def app_on_msg(app, fid, o):
         if not gk: gk, _ = app_key_make(2, dev, "gift")
         gift_log(dev, gk, "ok")
         await asyncio.to_thread(app_send, dev, {"k": "key", "key": gk, "why": "gift", "days": 2})
+        try: await asyncio.to_thread(app_lvl_check, dev, True, gk)   # 22.12.2026: telefon sanawy derrew täzelesin — açar güýje girsin
+        except Exception as e: log.info("lvl gift: %s", e)
         RUN["app_dirty"] = True
     elif k == "nick":   # 1.16: öz nigiňi ýazmak — iki adam bir nigi ulanyp bilmeýär
         n_ = re.sub(r"\s+", " ", str(o.get("n") or "")).strip()[:20]
@@ -9075,6 +9234,7 @@ async def app_adm(app, dev, o):
             elif o2 and dv in fdevs_: err = "esasy admin"
             else:
                 app_mut(fp_); RUN["app_dirty"] = True
+                await app_key_fast()   # 22.12.2026: açar sanawdan ilki aýrylsyn — telefon habary alanda täze sanawy çekýär
                 try: await asyncio.to_thread(app_send, dv, {"k": "punprem"})
                 except Exception as e2: log.info("punprem: %s", e2)
                 msg = f"punprem:{len(gone_)}"
@@ -11253,6 +11413,92 @@ async def cmd_olcum(u: Update, c: ContextTypes.DEFAULT_TYPE):
         out.append("\n".join(r_))
     await c.bot.send_message(u.effective_user.id, "\n\n".join(out)[:4000], parse_mode="HTML")
 
+def zayif_txt(now=None):
+    """/zayif teksti (22.12.2026): kimde kaç kod çalışıyor, zayıf internette hangi tür / port / kod çalışıyor, liste ne kadar büyük ve ne sıklıkta «yeni» oluyor."""
+    now = now or time.time(); w = app_weak(now); D = w["dev"]; a = app_cfg(load_db_ro())
+    B = {d_: v[1] for d_, v in dict(RUN.get("blank") or {}).items() if now - v[0] < APP_CM_WIN}
+    ph = {d_: ok for d_, (ok, n) in D.items() if n >= WEAK_MIN or d_ in B}
+    for d_ in B: ph.setdefault(d_, 0)
+    if not ph: return "📉 Son 20 dakikada tam ölçüm gönderen telefon yok — biraz sonra tekrar yaz."
+    G = (("0 kod", 0, 0), ("1–5 kod", 1, 5), ("6–20 kod", 6, 20), ("21–50 kod", 21, 50), ("51+ kod", 51, 10 ** 9)); N = len(ph)
+    rc_ = a.get("reach") or {}
+    out = [f"📉 <b>Zayıf telefonlar</b> <i>(son 20 dk, {N} telefon — kaç kod ms veriyor)</i>"]
+    for nm, lo, hi in G:
+        ds = [d_ for d_, ok in ph.items() if lo <= ok <= hi]; op = {}
+        for d_ in ds: o_ = str((rc_.get(d_) or {}).get("op") or "?")[:12]; op[o_] = op.get(o_, 0) + 1
+        out.append(f"{nm}: <b>{len(ds)}</b> (%{round(100 * len(ds) / N)})" + (" · " + ", ".join(f"{esc(k_)} {v_}" for k_, v_ in sorted(op.items(), key=lambda z: -z[1])[:3]) if ds else ""))
+    nb = sum(1 for v in B.values() if v)
+    if nb: out.append(f"🚫 İnterneti yok sayılan (kodların %3'ünden azı): <b>{nb}</b> — bunların n/a'sı kodları kötü göstermiyor")
+    weak = {d_ for d_, ok in ph.items() if 0 < ok <= 20}; strong = {d_ for d_, ok in ph.items() if ok > 50}; T = {}; ty = RUN.get("hp_ty") or {}
+    lst = set((RUN.get("fin_lists") or [()])[0])
+    with CM_LOCK:
+        for hp, C in (RUN.get("cm") or {}).items():
+            t_ = ty.get(hp)
+            if not t_: continue
+            e = T.setdefault(t_, [0, 0, 0, 0, 0]); e[4] += 1
+            for d_, v in C.items():
+                if now - v[1] >= APP_CM_WIN: continue
+                i_ = 0 if d_ in weak else 2 if d_ in strong else None
+                if i_ is not None: e[i_ + 1] += 1; e[i_] += v[0] > 0
+    pc = lambda x, y: f"%{round(100 * x / y)}" if y else "—"
+    R_ = sorted((x for x in T.items() if x[1][1] >= 20), key=lambda z: -z[1][0] / z[1][1])
+    if R_:
+        out.append("\n🧩 <b>Tür : port</b> — zayıf telefonda (1–20 kod) / güçlü telefonda (51+) çalışma payı")
+        out.append("<blockquote expandable>" + "\n".join(f"<code>{esc(t_)}</code> · {pc(e[0], e[1])} / {pc(e[2], e[3])} · {e[4]} kod" for t_, e in R_[:14]) + "</blockquote>")
+    src_ = RUN.get("hp_src") or {}
+    best = [(hp, b_) for hp, b_ in sorted(w["sc"].items(), key=lambda z: -z[1]) if hp in lst][:10]
+    if best:
+        out.append("🏅 <b>Zayıf internette en iyi kodlar</b> — çalıştığı telefon / ölçen")
+        out.append("<blockquote expandable>" + "\n".join(f"<code>{esc(hp)}</code> {esc(src_.get(hp, ''))} · {w['sh'].get(hp, [0, 0])[0]}/{w['sh'].get(hp, [0, 0])[1]} · puan {b_:.2f}" for hp, b_ in best) + "</blockquote>")
+    sh = w["sh"]; pg = [hp for hp in lst if hp in sh and hp in set(RUN.get("pubg_hps") or ())]
+    if pg: out.append(f"🎮 Free PUBG: {len(pg)} kod · ms veren ölçüm {sum(sh[h][0] for h in pg)}/{sum(sh[h][1] for h in pg)}")
+    ch_ = [t_ for t_ in (RUN.get("sv_ch") or []) if now - t_ < 3600]; sz_ = int(RUN.get("sub_sz") or 0)
+    if sz_: out.append(f"📦 Kod listesi: <b>{sz_ // 1024} KB</b> · son 1 saatte telefonlara «hemen yenile» denildi: <b>{len(ch_)}</b> kez")
+    if RUN.get("use_top"): out.append(f"🔥 «Awtomatik»in öne aldığı kod sayısı: {len(RUN['use_top'])}" + (f" · çok kırmızı olduğu için çıkarılan: {len(app_red_bad(now))}" if app_red_bad(now) else ""))
+    return html_cut("\n".join(out))
+
+async def cmd_zayif(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """22.12.2026: /zayif — az kod çalışan telefonlar: kaç telefonda kaç kod ms veriyor, zayıf internette hangi tür / port / kod çalışıyor, liste boyu."""
+    if not is_fo(u.effective_user.id): return
+    await c.bot.send_message(u.effective_user.id, await asyncio.to_thread(zayif_txt), parse_mode="HTML")
+
+def kirmizi_txt(now=None):
+    """/kirmizi teksti (22.12.2026): bağlandıktan sonra düğme kaçıncı dakikada, neden, hangi sunucuda kırmızı oluyor; yanlış kırmızı var mı."""
+    now = now or time.time(); H = [x for x in list(RUN.get("red_h") or []) if now - x[0] < 86400]; R = [e for e in list(RUN.get("red") or []) if now - e["t"] < 86400]
+    if not H: return "🔴 Bot açılalı bağlantı haberi gelmedi — birkaç dakika sonra tekrar yaz."
+    pc = lambda x, y: f"%{round(100 * x / y)}" if y else "—"; n = len(R)
+    out = [f"🔴 <b>Kırmızı düğme defteri</b> <i>({datetime.datetime.fromtimestamp(H[0][0]):%d.%m %H:%M}'dan beri)</i>",
+           f"🔌 Bağlanma: <b>{len(H)}</b> · kırmızı olan: <b>{n}</b> ({pc(n, len(H))})"]
+    f_ = sum(1 for x in H if x[2]); rf = sum(1 for e in R if e["fr"])
+    out.append(f"   Free {rf}/{f_} ({pc(rf, f_)}) · Premium {n - rf}/{len(H) - f_} ({pc(n - rf, len(H) - f_)})")
+    if not n: return "\n".join(out)
+    B = (("0–1 dk", 0, 60), ("1–3 dk", 60, 180), ("3–5 dk", 180, 300), ("5–10 dk", 300, 600), ("10–30 dk", 600, 1800), ("30+ dk", 1800, 1e12))
+    out.append("⏱ Bağlandıktan kaç dakika sonra: " + " · ".join(f"{nm} <b>{k_}</b>" for nm, lo, hi in B if (k_ := sum(1 for e in R if lo <= e["s"] < hi))))
+    W = {}
+    for e in R: W[e["why"]] = W.get(e["why"], 0) + 1
+    out.append("🧾 Neden: " + " · ".join(f"{RED_WHY_TR.get(k_, esc(k_))} <b>{v_}</b>" for k_, v_ in sorted(W.items(), key=lambda z: -z[1])))
+    M = RUN.get("red_m") or {}; kn = [e for e in R if e["dev"] in M]
+    dm = sum(1 for e in kn if any(a_ - 5 <= e["t"] <= b_ + 5 for a_, b_ in M[e["dev"]]))
+    if kn: out.append(f"📶 Telefon o sırada kendi ms ölçümünü yapıyordu: <b>{dm}</b>/{len(kn)} ({pc(dm, len(kn))})")
+    old = [e for e in R if now - e["t"] >= 660 and e["fr"]]; us = sum(1 for e in old if e["use"])
+    if old: out.append(f"✅ Kırmızıdan sonra internet çalışmaya devam etti (yanlış kırmızı): <b>{us}</b>/{len(old)} ({pc(us, len(old))})")
+    N, K = {}, {}
+    for x in H: N[x[1]] = N.get(x[1], 0) + 1
+    for e in R: K.setdefault(e["hp"], []).append(e["dev"])
+    src_ = RUN.get("hp_src") or {}; ty = RUN.get("hp_ty") or {}; bad = app_red_bad(now)
+    out.append("🖥 <b>En çok kırmızı olan sunucular</b> — kırmızı / bağlanma · telefon")
+    out.append("<blockquote expandable>" + "\n".join(f"<code>{esc(hp)}</code> {esc(ty.get(hp, ''))} {esc(src_.get(hp, ''))} · {len(L)}/{max(N.get(hp, 0), len(L))} · {len(set(L))}" + (" · 🔥 listesinden çıktı" if hp in bad else "")
+                                                      for hp, L in sorted(K.items(), key=lambda z: -len(z[1]))[:12]) + "</blockquote>")
+    V = {}
+    for e in R: V[e["ver"]] = V.get(e["ver"], 0) + 1
+    out.append("📱 Sürüm: " + " · ".join(f"{esc(k_)} {v_}" for k_, v_ in sorted(V.items(), key=lambda z: -z[1])[:6]))
+    return html_cut("\n".join(out))
+
+async def cmd_kirmizi(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """22.12.2026: /kirmizi — bağlandıktan sonra düğmenin kırmızı olması: kaçıncı dakikada, neden, hangi sunucuda, ölçüm sırasında mı, yanlış mı."""
+    if not is_fo(u.effective_user.id): return
+    await c.bot.send_message(u.effective_user.id, await asyncio.to_thread(kirmizi_txt), parse_mode="HTML")
+
 async def cmd_donma(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """13.12.2026: /donma — programma doňan wagty (fondan gaýdyp gelende) haýsy kod garaşdyrdy (1.47.96+)."""
     if not is_fo(u.effective_user.id): return
@@ -11472,6 +11718,8 @@ CMD_HELP = {
     "apikapat": "Mergen API kullanmasın (sadece hazır cevaplar, para harcamaz); <code>/apikapat ac</code> — API'yi geri açar",
     "kurallar": "Global chatta yasakları (kuralları) Mergen'in mesajı olarak yazıp sabitler; <code>/kurallar kaldir</code> — sabiti kaldırır, <code>/kurallar &lt;metin&gt;</code> — kendi metnin",
     "kodtest": "Termux kod testi (1.48.4 yöntemi: TCP elek + Xray 3 deneme): kodlar + betik GitLab'a, Termux komutunu verir; <code>/kodtest xray</code> — xray'i de koyar",
+    "kirmizi": "Bağlandıktan sonra düğme neden kırmızı oluyor: kaçıncı dakika, sebep, sunucu, ölçüm sırasında mı, yanlış kırmızı mı",
+    "zayif": "Az kod çalışan telefonlar: kaç telefonda kaç kod ms veriyor, zayıf internette hangi tür / port / kod çalışıyor, liste boyu",
     "natest": "n/a kod teşhisi: TM dışı / başka VPN'li telefonlar (ölçümü sayılmıyor), listedeki kodların son 20 dk sonucu, operatöre göre; <code>/natest kapat</code> | <code>ac</code>",
     "aiban": "Global chat'te bot / AI'nın susturdukları (sebep, mesaj) — yanlışsa «🔊 Kaldır»",
     "mergen": "AI'nın adı, fotoğrafı, kimliği: /mergen ad &lt;ad&gt;, /mergen foto (veya fotoğraf + altına /mergen), /mergen kimlik &lt;metin&gt;, /mergen bilgi &lt;alan&gt; &lt;metin&gt; (işi, okulu, takımı…), /mergen ogren (API cevaplarından öğrendikleri: gor / sil &lt;kimlik&gt; / kapat / ac), /mergen sifirla",
@@ -19106,6 +19354,8 @@ def main():
     app.add_handler(CommandHandler("indir", cmd_indir))   # 13.12.2026: VPN-siz APK linki (Drive)
     app.add_handler(CommandHandler("gchat", cmd_gchat))   # 1.47.38: Global chat faýl bolup
     app.add_handler(CommandHandler("pubgfree", cmd_pubgfree))
+    app.add_handler(CommandHandler("kirmizi", cmd_kirmizi))   # 22.12.2026
+    app.add_handler(CommandHandler("zayif", cmd_zayif))   # 22.12.2026
     app.add_handler(MessageHandler(filters.COMMAND, other_cmd))
     app.add_handler(CallbackQueryHandler(cb))
     app.add_handler(InlineQueryHandler(inline_ad))

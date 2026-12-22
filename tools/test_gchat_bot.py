@@ -34,7 +34,7 @@ def fake(req, timeout=0, **k):
                 if "sq" in w["update"]["fields"]: SQF[p] = int(w["update"]["fields"]["sq"]["integerValue"])
             return R(200, "{}")
         if url.split("?")[0].endswith(":runQuery"):
-            return R(200, json.dumps([{"document": {"name": "projects/p/databases/(default)/documents/" + p, "fields": {"b": {"stringValue": b}, "t": {"timestampValue": "2026-12-13T10:00:00Z"}}}} for p, b in sorted(DOCS.items()) if p.startswith("gq/")]))
+            return R(200, json.dumps([{"document": {"name": "projects/p/databases/(default)/documents/" + p, "fields": {"b": {"stringValue": b}, "t": {"timestampValue": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}}}} for p, b in sorted(DOCS.items()) if p.startswith("gq/")]))
         if req.get_method() == "GET":
             p = url.split("/documents/")[1].split("?")[0]
             if p not in DOCS: raise urllib.error.HTTPError(url, 404, "nf", {}, io.BytesIO(b"{}"))
