@@ -20,6 +20,12 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**152.** 22.12.2026 — Ana ekranın yeniden tasarım ÖRNEĞİ (kullanıcı: «VPN ana ekranını yeniden tasarla, farkı göreyim»). Uygulama koduna dokunulmadı.
+Çalışan örnek claude.ai artifact'ında («Yeni ana ekran»), şimdiki ekranın gerçek görüntüleriyle yan yana. Fikir: bağlı değilken Derweze sönük, bağlanınca yanıyor
+(aynı fotoğrafın iki hâli, opacity geçişi); altta düz krem panel (Premium / Auto / Free, sunucu, PUBG, Global chat), üstte 4 düğme; gizle / dil / Telegram / açar / süs / müzik menüde;
+halka = 24 halı nakışı (bağlanırken dolar, Free'de süreyle söner). Bakılan durumlar: 4 arka plan, Premium / Free, kapalı / bağlanıyor / bağlı, menü, liste; 360×800 iyi.
+Uygulamaya geçerken: 360×640 gibi kısa ekranda durum yazısı kraterin üstüne biniyor → kısa ekrana ayrı yerleşim gerek; RU / TR metinleri, satıcı / sahibi rolleri denenmedi. Karar kullanıcıda.
+
 **151.** 22.12.2026 — Bot: admin girişi / Premium verme / isim değiştirme yavaşlığı (kullanıcı: «birine premium vermek için 40 dakika bekledim»).
 Bulgu (koddan + sahte bazayla yük testinden; gerçek botta henüz ölçülmedi): telefonlardan gelen bütün istekler tek sırada işleniyordu, admin isteği ping
 raporlarının arkasında bekliyordu; 15 dakikadan eski admin isteği cevapsız atılıyor. `subbot.py`: 4 sıra (`app_lane_put` / `app_lane_work`: adm, user, view, tele),
