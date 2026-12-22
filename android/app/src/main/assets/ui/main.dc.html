@@ -313,6 +313,9 @@ html.ph-s .h2{--tn:44,22,20;--sh:26,12,6;--ink:#FFF6E6;--ink2:rgba(255,246,230,.
 .h2-el{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 /* — sahna — */
 .h2-fg,.h2-shd{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+/* telefonyň sagat we düwme zolaklary (#06100B, Main.kt) surata ýumşak geçýär */
+.h2-shd::before,.h2-shd::after{content:"";position:absolute;left:0;top:0;right:0;height:34px;background:linear-gradient(180deg,#06100B 0,rgba(6,16,11,.72) 22%,rgba(6,16,11,.28) 60%,rgba(6,16,11,0) 100%)}
+.h2-shd::after{top:auto;bottom:0;height:18px;transform:scaleY(-1)}
 .h2-fg{background:var(--bgN,url(img/bg3_n.jpg)) center bottom/cover no-repeat;-webkit-mask:url(img/h2/fg.webp) center bottom/cover no-repeat;mask:url(img/h2/fg.webp) center bottom/cover no-repeat}
 html.ph-m .h2-fg{background-image:var(--bgD,url(img/bg3_d.jpg))}html.ph-s .h2-fg{background-image:var(--bgS,url(img/bg3_s.jpg))}
 html.ny .h2-fg,html.ny .h2-heat{display:none}

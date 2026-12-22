@@ -35,6 +35,19 @@ TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
   Bilgisayarda benzetim (10 telefonun sayılarıyla): normal hatta tam ölçüm ~120 → ~45 sn, çalışanların yarısı 30–65 sn yerine 7–12 sn'de; 5 KB/s hatta 93 çalışandan 1–2 yerine ~70'i bulunuyor. Gerçek telefonda `/olcum` ile kontrol edilecek.
 - «Çalışmıyor» (-1) sadece son denemeden sonra yazılır; yarıda kesilen ölçüm yazmaz. Bota sadece son 15 dakikanın sonuçları gider (eski n/a'lar yeniymiş gibi tekrar gitmesin).
 - «Awtomatik» Free bağlanırken bu telefonda son çalışan kodları da öne alır; bulunana kadar en çok 22 sn (toplam süre eskisiyle aynı).
+- **Yeni ana ekran «Ateşten doğan» programda** (kullanıcının seçtiği 2. örnek; asıl çizim `tools/ana_ekran`): VPN kapalıyken Derweze ateşi yanar, bağlanınca büyük Dünya kraterden çıkıp göğe yükselir; üstünde bağlanılan
+  ülkenin bayrağı, adı, ms'i ve Türkmenistan'dan çizilen yol. Premium / Auto / Free / PUBG düğmenin tam üstünde; VPN-i gizle ve Açar solunda, Telegram ve Aýdym sağında; altta sunucu + Global chat; üstte haber, dil, menü,
+  Premium, rütbe, TM-ID. Yılbaşı tertibi ve gün / akşam / gece renkleri de var.
+  Dosyalar: hesap `ui/home.js`, ülkelerin yeri `ui/geo.js`, resimler `ui/img/h2/`, görünüş `main.dc.html` (`.h2-…`).
+  - Eski dönen küre (canvas), kullanılmayan CSS (~12 KB) ve 4 eski arka plan resmi silindi. Diğer 39 sayfa / pencere × gündüz-gece eski hâliyle piksel piksel karşılaştırıldı: aynı.
+  - **Kasma ölçümü** (bilgisayarda, 4 kat yavaşlatılmış işlemciyle, ana iş parçacığı): kapalı %24–32 → %1,4; bağlanırken %25–33 → %2,6; bağlanma anı %46–53 → %19,6; bağlı dururken %30–37 → %1,6.
+    Yılbaşı tertibinde (kar yağarken) %32–56 → %16–29. Gerçek telefonda ölçülmedi.
+  - Yolda düzeltilenler: uzun rütbe adları ve Rusça yazılar sığıyor; uyarı kartı ülke adının üstüne gelirse ad gizlenir (altta da yazıyor); küçük ekranda (560) kart düğmeleri kesilmiyor; bayrak Dünya'dan önce çıkmıyor;
+    düğme parıltısı «Telegram» yazısını soldurmuyor; telefonun üst / alt siyah şeridi resme yumuşak geçiyor; sunucu sayısı RU / TR dilinde de çevrili.
+  - Test: `tools/test_ui_14810.js` — 9 rol × 3 dil × 5 durum × 6 ekran boyu (1134 durum) + her düğmenin işi: 5737 denetim, 0 hata. `test_ui_1485` 27/0 (sabit kurallar bölümü 1486–1487'de), `1486` 18/0, `1487` 17/0.
+    `test_ui_1487b` silindi (sadece eski düğme yerlerini ölçüyordu).
+- AI kuralları (`APP_AI_RULES`): düğmelerin yeni yeri — kullanıcının sürümüne göre (1.48.10+ yeni, eskiler eski tarif).
+- Son kontrol: telefon birim testleri 141/0; bot testleri `liste` 47/0, `nabad` 9/0, `gchat` 39/0, `davet` 10/0, `mergen` 127/0. İmzalı APK (kod 213). **Gerçek telefonda denenmedi** — kullanıcı deneyecek.
 
 **160.** 22.12.2026 — Kullanıcı `/olcum` ve `/natest` çıktılarını yolladı: «geliştirmek için yapabildiğin her şeyi yap; bazı kişilerde çok az kod ms veriyor, biraz kötü internette de çalışan sunucu bulsa; bağlandıktan
   3–4 dakika sonra düğme kırmızı oluyor diyorlar». Bu kayıt **bot** tarafı (APK gerekmez); telefon tarafı 1.48.10'da.

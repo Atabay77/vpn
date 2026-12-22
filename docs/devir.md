@@ -109,14 +109,17 @@ cd $S/apkwt && git rm -q *.apk && cp /home/user/vpn/android/app/build/outputs/ap
 
 ## 4. Kod haritası
 - `android/app/src/main/assets/ui/main.dc.html` + `app.js`: bütün ekranlar (WebView). Şablon kayıp, doğrudan bu dosyalar düzenlenir.
+  - Ana ekran (1.48.10, «Ateşten doğan»): yerler / yol / kart hesabı `home.js` (`HOME.vals`), ülke noktaları `geo.js` (üreten: `tools/ana_ekran/py/geo_app.py`), resimler `img/h2/`, görünüş `main.dc.html` `.h2-…`.
+    Test: `node tools/test_ui_14810.js` (~50 sn; bütün roller × diller × durumlar × ekran boyları). Eski WebView (Android 7) için CSS'te `inset`, `gap`, `clamp`, `aspect-ratio` kullanma.
 - `android/app/src/main/java/tm/yol/vpn/`:
   - `Main.kt` (ekran ↔ Kotlin köprüsü, ölçüm başlatma), `Svc.kt` (`object State`: ping/grup/ölçüm sırası, VPN servisi),
     `Pinger.kt` (tek Xray çekirdeğiyle toplu ms ölçümü), `Cfg.kt` (abonelik satırı → Xray JSON; DNS tcp-first).
   - `Sub.kt` (abonelik indirme, `#tvy` çözme, Premium zarfı, SEEDS), `Msg.kt` (bot ile haberleşme), `Chat.kt` / `Fs.kt`
     (Firestore: Global chat foto, DM), `Gc.kt` (Global chat Google'da: `gq/` yazma, `gs/last`, sq boşlukları), `Push.kt` (FCM), `Lic.kt` (key), `Dev.kt` (cihaz parmak izi / klon), `Ec.kt` (DM anahtarı).
+  - `Health.kt` (1.48.10: ne zaman «kırmızı» — iki adres + veri akışı + kendi ölçümümüz sürüyor mu), `Sweep.kt` (1.48.10: ölçüm sırası — TCP elek, önce herkese 1 deneme, hatta göre 2–12 eşzamanlı).
   - `Probe.kt` (TM internetinden kod testi), `Reach.kt` (VPN'siz açılan servisler), `Speed.kt`, `Stats.kt`, `Upd.kt` (güncelleme indirme),
     `Tile.kt` (bildirim paneli düğmesi), `Lang.kt` (tm/ru/tr), `Snd.kt`, `Views.kt`, `Dns.kt`.
-- Testler `android/app/src/test/...` (Robolectric). Önemli korumalar: `CfgTest.dnsTcpFirst`, `MeasureOrderTest`, `PremFirstTest`, `PingerTest`.
+- Testler `android/app/src/test/...` (Robolectric). Önemli korumalar: `CfgTest.dnsTcpFirst`, `MeasureOrderTest`, `PremFirstTest`, `PingerTest`, `HealthRuleTest`, `SweepTest`.
 - `subbot.py` (~14.8k satır, tek dosya bot):
   - `APP_AI_RULES`: programın «Admine ýaz» AI'sı, bölümleri ÝYGY SORAGLAR + FAKTLAR;
   - `CMD_HELP`: `/vpn` listesi;

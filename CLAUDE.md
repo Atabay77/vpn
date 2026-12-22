@@ -25,6 +25,8 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
 ## Ana ekran tasarımı (22.12.2026 — kullanıcı onayladı: «şimdi güzel, bunu kaydet, testte de kullanacağız»)
 - Seçilen: **«Ateşten doğan»** (`tools/ana_ekran`, `d2`): kapalıyken Derweze ateşi yanar ve gök boş, basınca Dünya kraterden çıkar, bağlanınca göğe yükselir.
   Dünya her ekranda aynı büyük boyda (300 birim), Premium / Auto / Free / PUBG düğmeleri bağlanma düğmesinin tam üstünde. Kullanıcı istemeden değiştirme.
+  **1.48.10'dan beri programda:** hesap `ui/home.js`, ülke yerleri `ui/geo.js`, resimler `ui/img/h2/`, görünüş `main.dc.html` `.h2-…`. Ana ekrana her dokunuştan sonra `node tools/test_ui_14810.js`
+  (rol × dil × durum × ekran boyu, ~50 sn) 0 hata vermeli. Ana ekranda dururken sürekli dönen animasyon / canvas ekleme (kasmayı eski küre yapıyordu; Yılbaşı karı hariç).
 
 ## Çalışma günlüğü (6 Aralık 2026 isteği)
 - Her oturumda yapılan HER ŞEY (küçük / gereksiz görünse bile: inceleme, bulgu, değişiklik, commit, açık soru) `README.md` → «Çalışma günlüğü»
@@ -109,6 +111,10 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
   her koda `State.TRIES`=3 deneme (`Pinger.run(tries)`). «Premium hepsi birden, sınırsız» (1.47.74–76) geri getirme; `MeasureOrderTest.limitedParallel` / `sequentialUserFirst` korur.
   Ölçüm sorunu çıkınca önce telefonda Termux testi (`--app`, `--par`, `--tek`) — dosyalar ön VPS'ten (CLAUDE.md «VPS komutları»).
   1.47.78+: telefon ölçüm zaman çizelgesini bota gönderir — önce botta `/olcum` çıktısına bak (Premium / Free ayrı, Xray hataları).
+  **1.48.10 `Sweep.kt` (README günlüğü 161; gerçek telefonda `/olcum` ile doğrulanacak):** önce TCP kapı bakışı (24'ü birden; kapalı kod ölçüm yeri tutmaz), herkese bir deneme, sonra cevap vermeyene 2. / 3.; eşzamanlı ölçüm hatta göre
+  2–12 (`State.PAR` üst sınır aynı); bu telefonda son çalışan 20 kod önde. -1 yalnız son denemeden sonra yazılır. `SweepTest` korur.
+- **Bağlandıktan 3–4 dakika sonra düğme kırmızı (22.12.2026, günlük 161):** `Health.kt` — tek adresin iki kez susması YETMEZ: iki ayrı adres cevapsız + sunucudan veri gelmiyor + kendi ölçümümüz sürmüyor, iki kez üst üste.
+  VPN açıkken otomatik ölçüm 10 dakikada bir (2 dakikaya geri indirme: hattı kendi ölçümümüz tıkıyordu). Sebep takibi botta `/kirmizi`. `HealthRuleTest` korur.
 
 - **n/a kodlar (13.12.2026, README günlüğü 106):** kanal kodları da 10 dk kuralına tabi (`app_ch_ms_ok` içinde `app_dead10`) — «son 3 saatte ms»
   tek başına yetmez, engelli kod 3 saat listede kalıyordu (koddan kanıtlı — geri alma). Ek koruma (VARSAYIM, veriyle doğrulanacak): TM dışı
