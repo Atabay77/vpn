@@ -2168,6 +2168,7 @@ PG_NEAR, PG_EU = "https://www.gstatic.com/generate_204", "https://ec2.eu-central
 PG_N, PG_GAP, PG_WAIT = 12, 0.1, 3.0
 PG_ROUND, PG_RETEST, PG_NOREACH, PG_VALID = 240, 6 * 3600, 2 * 3600, 12 * 3600
 PG_FREE, PG_PREM, PG_HOLD = 12, 8, 2 * 3600   # iň köp mugt / Premium PUBG kody (telefon PUBG düwmesinde ählisini ölçeýär, 6-sy birden — has köp bolsa garaşma uzaýar); saýlanan kod iň az 2 sagat durýar (oýnuň ortasynda çalyşmasyn)
+PG_MIN, PG_SLOW = 6, 500   # çägiň aşagynda az kod bar bolsa: UDP-si subut edilen iň gowulary bilen (500 ms-e çenli) şu sana çenli doldurylýar — PUBG bölümi boş galmasyn; eýesi /pubgms N bilen çäk goýan bolsa — ýok
 PG_EX = 40                # VPS serwere ýetip bilmedi — serwer → Frankfurt goşmaçasy näbelli
 
 def app_pg_on(a): return not a.get("pubg_old")   # /pubgms eski — öňki düzgün
@@ -2354,7 +2355,7 @@ def app_pg_pick(a, codes, php, now=None):
     try:
         with HUNT_SL: aw_ = {hp for hp, v in hunt_st()["pool"].items() if hunt_listed(v, now)}
     except Exception: pass
-    F, P, own, dem, seen = [], [], [], [], set(); st = dict(n=0, live=0, udp=0, no=0, unk=0, slow=0, lf=0, lp=0)
+    F, P, own, dem, seen, ol = [], [], [], [], set(), 0; fill = not a.get("eu_raw"); st = dict(n=0, live=0, udp=0, no=0, unk=0, slow=0, lf=0, lp=0)
     for c in codes:
         hp = app_x_hp(c)
         if not hp or hp in seen or app_is_info(c): continue
@@ -2365,22 +2366,25 @@ def app_pg_pick(a, codes, php, now=None):
         st["live"] += live; st["lp" if pr else "lf"] += live
         if live or ru: st["udp" if s_ == 1 else "no" if s_ == 0 else "unk"] += 1
         if pr and app_is_game(c):
-            (dem if s_ == 0 and fl not in ("🇷🇺", "🇺🇿", "🇰🇿", "") and not v_play(a, hp, now) else own).append(hp); continue
+            (dem if s_ == 0 and fl not in ("🇷🇺", "🇺🇿", "🇰🇿", "") and not v_play(a, hp, now) else own).append(hp); ol += bool(live and s_ != 0); continue
         if not fl or s_ != 1 or not pr and off: continue   # baýdaksyz ad telefonda «Russiýa» bolup görünýär
         if ru:
-            if pr: own.append(hp)
+            if pr: own.append(hp); ol += bool(live)
             elif hp in ru_ and not app_dead10(v, now): F.append((0, ms_.get(hp, (999,))[0], hp))
             continue
         if not live or hp not in ms_: continue
         g_, held = ms_[hp][0], hp in prev and now - float(prev[hp]) < PG_HOLD
-        if g_ >= lim and not held: st["slow"] += 1; continue
+        over = g_ >= lim and not held; st["slow"] += over
+        if over and (not fill or g_ >= PG_SLOW): continue
         k_ = g_ + 2 * int(((a.get("pg") or {}).get(hp) or [0, 0])[1]) + (0 if hp in pok else 40 if str(c).lower().startswith("ss://") else 0)   # ss — UDP-ni TCP-siz iberýär: Türkmen internetinde ýapyk bolup biler, telefonda subut edilýänçä yzda
-        (P if pr else F).append((1 if held else 2, k_ * (0.85 if hp in prev else 1), hp))
-    F.sort(); P.sort(); nf = min(PG_FREE, max(3, st["lf"] // 3)); np_ = max(0, min(PG_PREM, st["lp"] // 3) - len(own))
-    fr_ = [x[2] for x in F if x[0] == 0][:PG_FREE - 4]; free = fr_ + [x[2] for x in F if x[0]][:max(3, nf - len(fr_))]; prem = own + [x[2] for x in P[:np_]]
+        (P if pr else F).append((3 if over else 1 if held else 2, k_ * (0.85 if hp in prev else 1), hp))
+    F.sort(); P.sort(); nf = min(PG_FREE, max(3, st["lf"] // 3)); np_ = max(0, min(PG_PREM, st["lp"] // 3) - ol)   # diňe diri PUBG kodlary ýer tutýar
+    fr_ = [x[2] for x in F if x[0] == 0][:PG_FREE - 4]; free = fr_ + [x[2] for x in F if x[0] in (1, 2)][:max(3, nf - len(fr_))]
+    free += [x[2] for x in F if x[0] == 3][:max(0, min(PG_MIN, nf) - len(free))]
+    p_ = [x[2] for x in P if x[0] < 3][:np_]; p_ += [x[2] for x in P if x[0] == 3][:max(0, min(PG_MIN - ol, np_) - len(p_))]; prem = own + p_
     while dem and len(prem) < 3: prem.append(dem.pop(0))   # Premium-yň PUBG bölümi boş galmasyn
     RUN["pg_sel"] = {hp: prev.get(hp, int(now)) for hp in free + prem}
-    RUN["pg_st"] = dict(st, free=len(free), prem=len(prem), dem=len(dem), at=now)
+    RUN["pg_st"] = dict(st, free=len(free), prem=len(prem), dem=list(dem), over=sum(1 for h in free[len(fr_):] + p_ if ms_[h][0] >= lim), at=now)
     return {"free": free, "prem": prem, "dem": set(dem), "st": st}
 
 def v_play(a, hp, now): return now - float(((a.get("pu") or {}).get(str(hp)[:80]) or {}).get("pl") or 0) < APP_PU_KEEP
@@ -2414,6 +2418,8 @@ def app_pg_view(a):
     if not xray_bin(): t += "⚠️ VPS'te Xray bulunamadı — UDP kontrolü yapılamıyor\n"
     if fr: t += "\n<b>Free</b>\n<blockquote expandable>" + "\n".join(map(row, fr[:25])) + "</blockquote>"
     if pr: t += "\n<b>Premium</b>\n<blockquote expandable>" + "\n".join(map(row, pr[:20])) + "</blockquote>"
+    if st.get("dem"): t += f"\n<b>Premium'dan PUBG'den çıkarılan: {len(st['dem'])}</b> — adında PUBG var ama oyun trafiğini geçirmiyor; normal Premium sunucusu olarak duruyor\n<blockquote expandable>" + "\n".join(f"<code>{esc(h[:40])}</code>" for h in st["dem"][:10]) + "</blockquote>"
+    if st.get("over") and not a.get("eu_raw"): t += f"\n<i>Sınırın altında yeterli sunucu olmadığı için en iyi {PG_MIN} taneye kadar biraz yavaşlar da eklendi (en çok {PG_SLOW} ms). İstemezsen <code>/pubgms {lim}</code> yaz — sınır kesin olur.</i>\n"
     n_h = sum(1 for v in (a.get("hp_eu") or {}).values() if v)
     t += (f"\n<i>ms = telefon → VPN → Frankfurt (PUBG Avrupa), en az {APP_EU_PHONES} telefonun ortancası; «~» = telefonun normal ms'i + sunucu→Frankfurt farkı (tahmin). Frankfurt ölçümü olan sunucu: {n_h}. Eski ekran bu sayının yarısını gösteriyordu.\n"
           "kayıp = VPS'ten yollanan oyun paketlerinden kaçı kayboldu.</i>\n"
