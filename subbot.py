@@ -5661,6 +5661,13 @@ APP_HOME_RULE = ("\n🏠 BAŞ SAHYPADA DÜWMELERIŇ ÝERI — " + APP_HOME_VER +
 APP_WEAK_VER = "1.48.12"   # 23.12.2026: zaýyf internet — şol wersiýa çap edilmese AI aýtmaýar
 APP_WEAK_RULE = ("\n📶 INTERNETI GOWŞAK TELEFON — " + APP_WEAK_VER + " we ondan täze wersiýada: Serwerler sahypasynda köp adamyň ulanýan serwerleri ortaça ms bilen derrew görünýär we «Awtomatik» "
                  "telefonyň öz ölçegi gijä galsa şolaryň birine birikýär. Birigip hiç zat açylmasa — VPN-i öçürip täzeden birikdirsin (başga serwer saýlanýar).")
+APP_LIVE_VER = "1.49.0"   # 23.12.2026 (eýesi: «VPN işlemeýär diýýänleri ynandyrjak ýer bolsun, AI şoňa bakmagy aýtsyn») — şol wersiýa çap edilmese AI aýtmaýar
+APP_LIVE_RULE = ("\n✅ «VPN BARLAGY» SAHYPASY — " + APP_LIVE_VER + " we ondan täze wersiýada (ulanyjynyň wersiýasy köne bolsa bu barada aýtma, ilki täzelesin): baş sahypada «Türkmen VPN» ýazgysynyň aşagyndaky "
+                 "ýaşyl nokatly sana («… adam häzir VPN-de») basylýar, ýa-da menýu (ýokarda sagda, mis reňkli 3 çyzyk) → «VPN barlagy». Ol ýerde programma ulanyjynyň ÖZ telefonynda YouTube, Instagram, TikTok we Telegramy "
+                 "«VPN-siz» we «VPN bilen» barlap, haýsynyň açylýandygyny görkezýär; saýtlaryň ony haýsy ýurtda görýändigi, şu wagt näçe adamyň VPN ulanýandygy (soňky 10 minut, hakyky san) we açylmasa näme etmelidigi hem şol ýerde.\n"
+                 "«Işlänok», «hiç zat açylanok», «VPN ýalan», «işleýänini subut et» diýýänlere: 1) VPN-i öçürip täzeden birikdirsin (Awtomatik), 2) birigensoň «VPN barlagy»-ny açyp görsün — «VPN bilen» sütüninde ✓ bar bolsa VPN işleýär, mesele şol bir programmada "
+                 "(ony doly ýapyp täzeden açsyn); hemmesi ✕ bolsa — «Başga serwer»-e bassyn. Sany özüň oýlap tapma — «şol sahypada görünýär» diý.\n"
+                 "Şol wersiýada ähli sahypalar täze görnüşde (düwmeleriň işi öňküsi ýaly); menýu düwmesi ýokarda sagda, mis reňkli; birigensoň çykýan Dünýäni barmagyň bilen aýlap bolýar.")
 
 def app_ai_rules_base(a, ver=""):
     """1.47.46: AI düzgünleri (birikme wagty, PUBG fakty) — goldaw AI-sy we Global chat AI-sy üçin. ver — soraýanyň wersiýasy (belli bolsa)."""
@@ -5682,6 +5689,7 @@ def app_ai_rules_base(a, ver=""):
                    "Täze wersiýanyň täzelikleri — FAKTLAR-daky wersiýa belgisiz maddalar (açarlarym 🔑, bildiriş panelindäki «Türkmen VPN» düwmesi, Premium diňe satyjydan we ş.m.).")
     if max(_vk(lv_), _vk(ver)) >= _vk(APP_HOME_VER): rules_ += APP_HOME_RULE
     if max(_vk(lv_), _vk(ver)) >= _vk(APP_WEAK_VER): rules_ += APP_WEAK_RULE
+    if max(_vk(lv_), _vk(ver)) >= _vk(APP_LIVE_VER): rules_ += APP_LIVE_RULE
     if not app_st_cfg(a)["on"]:   # 14.12.2026: /synag dur — synag öçük bolsa AI-ň köne «20 minut mugt synap gör» düzgünini ulanmasyn
         rules_ += ("\n⛔ MUGT SYNAG PREMIUM HÄZIR ÖÇÜK: «🎁 ... minut mugt synap gör» düwmesi programmada ýok. Ony teklip etme / maslahat berme; "
                    "soraýana: «Häzir mugt synag ýok — Premium üçin baş sahypadaky «👑 Premium» → satyja ýazyň» diý (satyjydan 15 minutlyk synag soramak bolýar).")
@@ -7089,6 +7097,8 @@ GAI_BAD_Q = re.compile(r"(?i)[iı][sş]l[aä]n|[iı][sş]l[aä][nň]ok|[iı][sş
 GAI_LISTEN_W = {"ha", "how", "hov", "he", "hä", "dos", "nm", "näme", "name", "nama", "gerek", "dinleýärin", "dinleyarin", "dinleýän", "dinleyan", "dinleyan",
                 "dinläýin", "diňleýärin", "men", "bar", "слушаю", "да", "что", "нужно", "надо", "boldy", "aý", "ay"}
 GAI_BAD_ANS = ("Mende isleya, Awtomatik sayla", "Cykyp tazeden gir, Awtomatige bas", "Awtomatik sayla, bolmasa skrin ugrat")
+GAI_LIVE_ANS = (("Ocurip tazeden birik, son menyudan VPN barlagy-na gir, nm acylyanyny ozi gorkezya", "VPN birikdir-de menyu → VPN barlagy-na bas, instagram tiktok acylyamy gorersin", "Awtomatik sayla, birigenson VPN barlagy-ny ac, ✓ bar bolsa isleya"),   # 1.49.0-dan täze programma
+                ("Переподключись, потом меню → Проверка VPN, там видно что открывается", "Включи VPN и открой меню → Проверка VPN, сам покажет"))
 def gai_norm(q):
     """«islaaaaannoooook» → «islanok» (harp gaýtalamasy aýrylýar)."""
     return re.sub(r"(\w)\1+", r"\1", str(q or "").lower())
@@ -7359,9 +7369,10 @@ def gai_rule(o, tag, nm="", n_=0, ctx=None, rules_ctx=False, own_id=True):
     if gai_ack(gai_norm(q), nm): return "👍" if tag is True else None
     if GAI_BAD_Q.search(s_):
         if o.get("_old"): return pick(GAI_OLD_ANS[1] if ru_ else GAI_OLD_ANS[0])   # 14.12.2026: köne wersiýa — ilki täzele
-        if ru_: return "У меня работает, выбери Авто"
+        if ru_: return pick(GAI_LIVE_ANS[1]) if o.get("_live") else "У меня работает, выбери Авто"
         if rep_ >= 1: return "Skrin ugrat goreli"
         if GAI_R_NA.search(s_): return "Internete bagly, Awtomatik sayla"
+        if o.get("_live"): return pick(GAI_LIVE_ANS[0])   # 23.12.2026: özi görsün — «VPN barlagy»
         return pick(GAI_BAD_ANS)
     if GAI_R_KIM.search(s_): return "Я тут" if ru_ else pick(["Men bar", "Ba dos", "Men bar nm boldy"])
     now_ = time.time()
@@ -7442,6 +7453,7 @@ def app_gai_answer(a, picks, ctx):
                 + (f"  (→ {str(rp.get('n') or '?')[:20]}: «{str(rp.get('t') or '')[:60]}» habaryna jogap)" if rp.get("i") else "")
                 + ("  🇷🇺 ORSÇA ÝAZDY — jogaby HÖKMAN orsça ýaz" if gai_is_ru(o.get("t")) else "")
                 + ("  📱 KÖNE WERSIÝA ulanýar we VPN şikaýaty ýazdy — ILKI programmany täzelemegi aýt: da.gd/tmvpn2 (wersiýa belgisini ýazma)" if o.get("_old") and gai_is_bad(o.get("t")) else "")
+                + ("  📱 programmasynda «VPN barlagy» sahypasy bar — menýudan şony açyp görmegi aýt (haýsy saýt VPN bilen açylýar)" if o.get("_live") and not o.get("_old") and gai_is_bad(o.get("t")) else "")
                 + (f"  🔁 ŞOL MESELÄNI {int(o.get('_rep') or 0) + 1}-NJI GEZEK ÝAZÝAR — umumy maslahaty gaýtalama, SURATYNY SORA" if int(o.get("_rep") or 0) >= 1 and not o.get("pi") else "")
                 + (f"  👑 EÝESI ŞU HABARA JOGAP BERMEGI BUÝURDY ({str(o.get('_fo_ans'))[:120]}) — şu adama HÖKMAN jogap ber" if o.get("_fo_ans") else "")
                 + ("  👑 EÝESI SENI SUSDURDY — diňe gysga razylyk ber (mysal: Bolýa 🤐), 1 sagat diňe eýesine jogap berýärsiň" if o.get("_fo") == "quiet" else "")
@@ -8211,6 +8223,7 @@ async def app_gai_run(a, picks, ctx):
     for o_, _ in picks:   # 14.12.2026: köne wersiýa — «işlänok» diýse ilki täzelemegi aýdýar (API-li we API-siz)
         if app_dev_old(a, o_.get("i")): o_["_old"] = True
         else: o_.pop("_old", None)
+        if _vk(str(((a.get("devs") or {}).get(str(o_.get("i") or "")) or {}).get("ver") or "0")) >= _vk(APP_LIVE_VER): o_["_live"] = True   # 1.49.0: «VPN barlagy» sahypasy bar
     if a.get("gai_api"): reps = await asyncio.to_thread(app_gai_answer, a, picks, ctx)
     else: reps = app_gai_rules_answer(a, picks, ctx)   # 13.12.2026 gije: /apikapat — API-siz
     by = {str(o.get("id")): o for o, _ in picks}; tg_ = {str(o.get("id")): t for o, t in picks}

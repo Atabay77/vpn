@@ -428,3 +428,5 @@ html.ny .avw.nyh::after{content:'';position:absolute;left:-8px;top:-11px;width:2
 /* Premium: ýüzler hem ilkinji görnüşe sygsyn */
 .n-shh.pr{padding:14px 16px 10px}.pr-f>div{min-height:29px;font-size:13.8px}.pr-pl>button{min-height:56px;padding-top:7px;padding-bottom:7px}.pr-pl>button+button{margin-top:9px}
 .n-sh .n-shb>.n-h:not(:first-child){margin-top:12px}
+.n-br .n-b{padding-left:8px;padding-right:8px}.n-br .n-b .ic{margin-right:6px}
+.lv-h .n-h2{margin-top:14px}

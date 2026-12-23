@@ -169,6 +169,10 @@ a_ = {"devs": {"o": {"ver": "1.47.90"}, "n": {"ver": "1.48.5"}}, "upd_link": {"v
 check("app_dev_old", S.app_dev_old(a_, "o") and not S.app_dev_old(a_, "n") and not S.app_dev_old({"devs": a_["devs"]}, "o"))
 r = S.gai_rule({"t": "vpn işlänok", "_old": True}, "q", "Mergen"); check("köne wersiýa + işlänok → täzele", "da.gd/tmvpn2" in str(r) and "kone" in str(r).lower(), r)
 r = S.gai_rule({"t": "vpn işlänok"}, "q", "Mergen"); check("täze wersiýa + işlänok → adaty", r in S.GAI_BAD_ANS, r)
+r = S.gai_rule({"t": "vpn işlänok", "_live": True}, "q", "Mergen"); check("1.49.0 + işlänok → «VPN barlagy»", "VPN barlagy" in str(r), r)
+r = S.gai_rule({"t": "впн не работает", "_live": True}, "q", "Mergen"); check("1.49.0 + ne rabotaet → «Проверка VPN»", "Проверка VPN" in str(r), r)
+r = S.gai_rule({"t": "vpn işlänok"}, "q", "Mergen"); check("köne programma: «VPN barlagy» aýdylmaýar", "barlagy" not in str(r), r)
+check("AI düzgüni: «VPN BARLAGY» diňe 1.49.0-dan", "«VPN BARLAGY»" in S.app_ai_rules_base({}, "1.49.0") and "«VPN BARLAGY»" not in S.app_ai_rules_base({}, "1.48.12") and "«VPN BARLAGY»" in S.app_ai_rules_base({"upd_link": {"ver": "1.49.0"}}, ""))
 r = S.gai_rule({"t": "Mergen salam", "_old": True}, True, "Mergen"); check("köne wersiýa, salam → täzele diýmeýär", "tmvpn2" not in str(r), r)
 # 14.12.2026 (eýesi: «API-li AI-nyň jogaplaryny ýazsyn, 2-3 görnüşini hem, API ýok wagty şolardan jogap bersin»)
 import tempfile, asyncio, json as _js

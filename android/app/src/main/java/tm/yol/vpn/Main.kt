@@ -375,6 +375,7 @@ open class Main : Activity() {
             pm.setComponentEnabledSetting(if (on) norm else calc, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED, android.content.pm.PackageManager.DONT_KILL_APP)
         }
         @JavascriptInterface fun speed() { if (!Speed.busy) Thread { Speed.run() }.start() }
+        @JavascriptInterface fun proof(id: String) { Thread { Proof.run(id) }.start() }   // 1.49.0: «VPN barlagy»
         @JavascriptInterface fun lang(l: String) { if (l in Lang.codes) Lang.set(this@Main, l) }
         @JavascriptInterface fun snd(on: Boolean) = Snd.setOn(this@Main, on)
         @JavascriptInterface fun tap() = Snd.play(this@Main, R.raw.tap, 0.4f)

@@ -33,14 +33,15 @@
   let C = null, K = '', TO = 0;
 
   /** «VPN barlagy»: şol 4 saýta VPN-siz we VPN arkaly hakyky sorag (Proof.kt); netijeler ýeke-ýekeden «prf» wakasy bilen gelýär. */
-  function run(NB) {
-    const p = C.state.prf; if (p && p.run) return;
+  function run(NB, force) {
+    const p = C.state.prf; if (p && p.run && !force) return;
     const id = Date.now(); C.setState({ prf: { id, run: true, via: C.state.st === 'on', d: {}, v: {} } });
     clearTimeout(TO); TO = setTimeout(() => { const q = C.state.prf; if (q && q.id === id && q.run) C.setState({ prf: Object.assign({}, q, { run: false, at: Date.now() }) }); }, 26000);
-    try { NB.proof(); } catch (e) {}
+    try { NB.proof(String(id)); } catch (e) {}
   }
   function ev(p, e) {
-    p = Object.assign({ d: {}, v: {} }, p); 
+    if (!p || String(p.id) !== String(e.g)) return p;   // köne barlagyň netijesi
+    p = Object.assign({ d: {}, v: {} }, p);
     if (e.s) { const w = e.w === 'v' ? 'v' : 'd'; p[w] = Object.assign({}, p[w]); p[w][e.s] = +e.r || -1; }
     if (e.loc) { p.loc = String(e.loc).toLowerCase(); p.ip = e.ip || ''; }
     if (e.ph === 'done') { p.run = false; p.at = Date.now(); }
@@ -49,7 +50,7 @@
 
   function live(r, s, o, t) {
     const p = s.prf || { d: {}, v: {} }, on = s.st === 'on', key = s.st + (on ? s.onAt || '' : '');
-    if ((on || s.st === 'off' || s.st === 'fail') && K !== key) { K = key; setTimeout(() => { if (C.state.page === 'live') run(o.NB); else K = ''; }, on ? 1500 : 60); }
+    if ((on || s.st === 'off' || s.st === 'fail') && K !== key) { K = key; setTimeout(() => { if (C.state.page === 'live') run(o.NB, true); else K = ''; }, on ? 1500 : 60); }
     const cell = (w, k) => { const v = p[w][k]; return v > 0 ? { t: t.y, c: 'ok', u: 'ok' } : v < 0 ? { t: t.n, c: 'bad', u: 'x' } : { t: p.run && (w === 'd' || p.via) ? '…' : '—', c: 'mu', u: '' }; };
     const good = SITES.filter((q) => p.v[q[0]] > 0).length, tried = SITES.filter((q) => p.v[q[0]] !== undefined).length, fail = on && ((p.via && !p.run && tried > 0 && !good) || !!s.dead);
     const now = Date.now(), H = (s.hist2 || []).filter((h) => h && now - h.at < 7 * 86400000), cur = r.cur || {};
@@ -59,7 +60,7 @@
       cur: on && !fail && !!cur.name, curN: cur.name || '', curMs: s.ms > 0 ? s.ms + ' ms' : '', hasFc: !!cur.fc, fc: cur.fc || 'xx',
       btnOn: !on && s.st !== 'wait' || fail, btn: fail ? t.other : t.con, bu: fail ? 'server' : 'power', go: () => { if (fail) C.setState({ page: 'servers' }); else o.NB.connect(); },
       h1: t.h1, c1: t.c1, c2: t.c2, rows: SITES.map((q) => ({ n: q[1], u: q[2], d: cell('d', q[0]), v: cell('v', q[0]) })),
-      ipOn: !!p.loc && p.via && on, ipT: t.ip, ipFc: p.loc || 'xx', ipA: p.ip || '', ipN: p.loc && p.loc === cur.fc ? cur.name : String(p.loc || '').toUpperCase(),
+      ipOn: !!p.loc && p.via && on, ipT: t.ip, ipFc: p.loc || 'xx', ipA: p.ip || '', ipN: (p.loc && o.cname && o.cname(p.loc)) || String(p.loc || '').toUpperCase(),
       again: p.run ? t.run : t.again, aCls: p.run ? 'spin' : '', re: () => run(o.NB), at: p.at && !p.run ? t.at.replace('{t}', two(new Date(p.at).getHours()) + ':' + two(new Date(p.at).getMinutes())) : '',
       nOn: o.online > 0, n: String(o.online).replace(/\B(?=(\d{3})+$)/g, ' '), nT: t.now, nS: t.nowS,
       my: t.my, st: [[t.sv, String(o.good)], [t.ses, String(H.length)], [t.time, hrs(H.reduce((a, h) => a + (+h.dur || 0), 0), r.tx)], [t.net, o.szKB(H.reduce((a, h) => a + (+h.kb || 0), 0))]].map((q) => ({ k: q[0], v: q[1] })),
