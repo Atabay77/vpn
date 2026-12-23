@@ -20,6 +20,25 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**168.** 23.12.2026 — **Bot: PUBG sunucuları yeniden, AI limiti dolunca otomatik API'siz, başka siteden AI anahtarı, Premium satış sayısı butonu** (kullanıcının 4 maddelik mesajı; uygulama aynı: 1.49.0).
+- **PUBG (kullanıcı: «nerdeyse hiç pubg sunucusu yok, analizi doğru yap»).** Bulunan sebepler: (1) sadece kanal kodları ve adı Rusya olan kod avı kodları PUBG olabiliyordu — listedeki ~150 Free kodun kalanı hiç
+  denenmiyordu, Premium aboneliğinde yalnız adında «PUBG / gaming» yazan kodlar; (2) UDP testi 53. porta TEK DNS sorusuydu: Cloudflare Worker kodları DNS'e cevap verir ama oyunun UDP'sini geçirmez (yanlış «olur»), tek paket kaybolunca iyi kod
+  «olmaz» oluyordu, VPS'in ulaşamadığı sunucu da «UDP yok» sayılıyordu. **Yeni:** listedeki BÜTÜN kodlar VPS'ten Xray ile denenir (`app_pg_check`, `pg_probe`): iki ayrı yere (Cloudflare 3478, Google 19302) 12'şer STUN paketi → geçiyor mu,
+  yüzde kaçı kayboluyor; aynı bağlantıda ikinci HTTPS isteğiyle sunucu → Frankfurt farkı. Üç sonuç: geçiyor / geçmiyor / VPS ulaşamadı (bilinmiyor, 2 saat sonra yeniden). STUN yerleri susarsa hiçbir kod «geçmiyor» yazılmaz, kurucuya haber gider.
+- **Seçim** (`app_pg_pick`, her listede): telefonda son 3 saatte ms veren + UDP geçen + oyundaki tahmini ms sınırın altında (≥3 telefonun Frankfurt ölçümü; yoksa telefonların ms'i + sunucu→Frankfurt farkı). Free'de en çok 12, Premium'da en çok 8
+  (canlı kodların en çok 1/3'ü; normal liste boşalmaz). Gerçekten oynanan sunucu her testten üstün; 2 telefonda UDP geçmeyen çıkar, yerine sıradaki girer; `ss` kodları telefonda kanıtlanana kadar arkada (TM'de UDP kapalı olabilir). Seçilen en az 2 saat
+  kalır (oyunun ortasında değişmesin). Rusya sadece çıkışı kanıtlıysa. Ad kuralı: Free «{gerçek bayrak} · 🎮 tm», Premium «· 🎮 pv» — Premium koda «tm» yazılırsa Free'ye düşer. UDP geçirmeyen «PUBG» adlı Premium kod normal sunucu olur (en az 3 kalır).
+- `/pubgms` yeniden: kaç kod → ms veren → UDP geçen → sınırı aşan, seçilenler (ms, kayıp, kanıt). `/pubgms 200` gerçek ms sınırı (varsayılan 240 = eski kuralın aynısı; eski ekran ölçümün yarısını yazıyordu), `/pubgms eski` / `yeni` kural değiştirir.
+  `/pubgfree kapat` artık Free'deki bütün PUBG kodlarını normal koda çevirir (önce sadece kanal kodlarını etkiliyordu).
+- Eski «ölçüm ÷ 2» şüpheli: 1.47.31'den beri telefon aynı bağlantıda ikinci isteği ölçüyor; Frankfurt `/ping` adresi HTTPS'te bağlantıyı açık tutuyor (denendi), telefonun kullandığı http'de bu ortamdan (vekil sunucu araya giriyor) doğrulanamadı. Bu yüzden sınır
+  değişmedi (ham ölçüm 240 = eski 120 × 2), ekranda ham sayı yazılıyor; oyundaki ms ile karşılaştırıp `/pubgms N` ile ayarlanır.
+- **AI limiti:** ana site (ücretli → ücretsiz modeller) → eklenen siteler → hepsi doluysa Mergen kendiliğinden API'siz moda geçer (o mesajlara da hazır cevap), 5→10→20→30 dk'da bir dener, açılınca geri döner; kurucuya sessiz haber. Kullanıcının `/apikapat` ayarına dokunulmaz.
+- **Başka site:** `/aikey site.com ANAHTAR` — OpenAI ya da Anthropic biçimi kendisi bulunur; modeller fiyatına göre sıralanır (ortanca fiyatın üstü hiç seçilmez; önce ucuz + fotoğraf okuyan), Türkmence soru + JSON + resim testiyle seçilir. `/aikey yenile N`, `model N MODEL`, `sil N`;
+  `/aimodel ucuz` ana sitede ucuz model. Gerçek ikinci site anahtarıyla denenmedi (taklit sunucularla denendi).
+- **👑 Satılan Premium butonu** (kurucu ana menüsü): son bakıştan beri yeni satış, bugün / dün / 7 / 30 gün, plan ve satıcıya göre, son 20 satış. Sadece satıcı satışı (deneme, hediye, kurucu verdiği sayılmaz); kendi kaydı `psale`, eski sayılar ilk seferde `prem_log`'dan (son 300 satır).
+- Testler: yeni `tools/test_pubg_bot.py` (gerçek Xray + yerel STUN / HTTP, iki Xray sürümü) 33/0, `test_ai_bot` 47/0, `test_admin_bot` 22/0, `test_mergen_rules` 131/0, `test_liste_bot` 58/0, `test_gchat_bot` 45/0, `test_nabad_bot` 9/0, `test_davet_bot` 10/0,
+  `test_kodawy_bot` 32/0 (Xray 25.9; 26.11 ile testin kendi yerel sunucusu 127.0.0.1'i engelliyor — 6 sahte hata, eski kodda da aynı). Canlı VPS'te ve gerçek telefonda PUBG oynanarak denenmedi.
+
 **167.** 23.12.2026 — **1.49.0 (test APK): bütün VPN yeniden tasarlandı** (kullanıcı, işaretli Premium ekran görüntüsüyle: kırmızı kutuyu sil, sığmayanları düzelt, «Premium alanlar»da süresi
 dolan görünmesin, menü düğmesi belirgin olsun, her sayfayı yeniden tasarla, bağlanınca çıkan Dünya elle dönsün, VPN kullanan sayısı + «çalışmıyor» diyene kanıt + AI o sayfaya yollasın, profil çerçeveleri düzgün).
 - **Premium penceresi:** işaretli özellik kutusu silindi, fiyat / düğme / yüzler sığıyor. **Bot:** `Premium alanlar` listesi süresi dolanları atıyor (`tools/test_admin_bot.py` 10/0).

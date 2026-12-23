@@ -141,6 +141,10 @@ ile telefondan mesaj gelmiş gibi yap. Uygulama arayüzü: `assets/ui` klasörü
 kullan (`send` / `take` / `state` / `info`). Bot mesajı arayüze `{k:'in', m:{...}}` olayı olarak gelir. `window.C` uygulamanın kendisidir.
 
 ## 5. Açık işler (6 Aralık 2026)
+- **23.12.2026 (README günlüğü 168), canlı VPS / telefonda doğrulanacak:** yeni `subbot.py` kurulduktan ~15 dk sonra botta `/pubgms` — Free / Premium kaç PUBG kodu seçildi, kaçı «UDP geçmiyor»; birkaçında gerçekten PUBG oynat, oyundaki ms'i `/pubgms`
+  sayısıyla karşılaştır (sınır `/pubgms N`; sorun çıkarsa `/pubgms eski`). Kod: `subbot.py` «PUBG serwerleri — täze barlag» (`pg_probe` → `app_pg_check` → `app_pg_pick` → `app_pg_names`), bazada `pg`, `pg_sel`, `eu_raw`, `pubg_old`.
+  PUBG düğmesi telefonda bütün PUBG kodlarını ölçüp bitmesini bekliyor (≤12 sn, `Main.pubg`) — sonraki APK'da ilk ms'te bitirilebilir.
+- **AI sağlayıcıları (23.12.2026):** `/aikey site ANAHTAR` gerçek ikinci siteyle henüz denenmedi; DB `ai_prov`, otomatik API'siz durumu `RUN["ai_auto"]`, `/apikapat durum`. Satış sayısı butonu: `psale_*`, DB `app.psale`.
 - 1.47.89: «Ekrany CPU bilen çyz» KALDIRILDI (kullanıcı: hafif görünümde bile aşırı kasıyordu) — `NB.swr`, pref `swr` okunmaz, `html.swr` CSS yok.
   Yerine sadece Hususy habarlar (DM) sayfası eski tarz opak: `.tgc.dmpg` düz `#06100B` zemin (fon fotoğrafı `.tgbg` gizli), mesajlar `.dmbox`
   kutusunda, balonlar opak (karşı `#14301F`, benim yeşil degrade), gölge / yarı saydam / backdrop-filter yok (Playwright: DM'de yarı saydam

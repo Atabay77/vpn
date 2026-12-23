@@ -1684,7 +1684,7 @@ def app_is_game(c):
     """Oýun (PUBG) kody: adynda 🎮 ýa-da pubg/gaming/oýun/game."""
     nm = orig_name(c)
     if str(c).strip().lower().startswith("vless://"):   # 1.47.16: PUBG-da vless ýok (diňe ss, hy2 we beýlekiler) — adaty serwer bolýar
-        return bool(re.search(r"🎮 tm$|· tm · PUBG \d+ 🎮$", nm.strip()))   # 1.47.18: ýöne telefonlarda PUBG (Frankfurt) pingi gowy subut edilen kanal vless kody — PUBG
+        return bool(re.search(r"🎮 (?:tm|pv)$|· (?:tm|Türkmen VPN) · PUBG \d+ 🎮$", nm.strip()))   # 23.12.2026: «🎮 pv» — Premium abunasynyň PUBG-a saýlanan kody (app_pg_pick); «tm» bolsa mugta düşýär   # 1.47.18: ýöne telefonlarda PUBG (Frankfurt) pingi gowy subut edilen kanal vless kody — PUBG
     return "🎮" in nm or "🇷🇺" in nm or "🇺🇿" in nm or "🇰🇿" in nm or bool(re.search(r"pubg|gaming|oýun|game|uzbek|kazak", nm, re.I))   # 1.45.2: Russiýa serwerleri — PUBG bölüminde (1.47: Özbegistan / Gazagystan hem)
 
 def app_prem_fill(codes, free_, cfg, lo=15, hi=20, keep_free=3):
@@ -1897,6 +1897,10 @@ def app_ru_check():
             h_ = app_x_hp(c_)
             if h_: ch[h_] = c_
     for c_ in app_hunt_ru(a): ch.setdefault(app_x_hp(c_), c_)   # 1.47.54: kod awyndaky Russiýa kodlary hem (hakyky RU bolsa — PUBG)
+    if app_pg_on(a):   # 23.12.2026: adaty abunalaryň Russiýa kodlary hem
+        php_ = set(RUN.get("prem_hps") or ())
+        for h_, c_ in dict(RUN.get("pg_cand") or {}).items():
+            if h_ not in php_ and "🇷🇺" in orig_name(c_): ch.setdefault(h_, c_)
     todo = [c_ for h_, c_ in ch.items() if h_ not in old or now - float(old[h_][1]) > APP_RU_RETEST]
     res = hunt_test(todo[:80], threads=20, batch=40, port0=23000, timeout=8, cc=True) if todo else {}
     new = {h_: v_ for h_, v_ in old.items() if h_ in ch}
@@ -2087,6 +2091,7 @@ def app_pubg_ok(a, now=None):
 
 def app_pubg_udp(a, now=None):
     """1.47.42: oýna goýberýän (UDP geçirýän) kodlar — ýurduna garamazdan: VPS synagy ýa-da Türkmen telefonynda UDP geçen; 2 telefonda geçmedik — ýok."""
+    if app_pg_on(a): return {h for h, c in app_pg_cands(a).items() if app_pg_state(a, h, c, now) == 1}   # 23.12.2026: täze barlag
     pok, pbad = app_pu_sets(a, now)
     return (app_udp_ok(a, now) | pok) - pbad
 
@@ -2101,9 +2106,10 @@ async def app_ru_loop(app):
     while True:
         try: await asyncio.to_thread(app_ru_check)
         except Exception as e: log.info("ru check: %s", e)
-        try: await asyncio.to_thread(app_udp_check)   # 1.47.19
-        except Exception as e: log.info("udp check: %s", e)
-        await asyncio.sleep(APP_RU_EVERY)
+        try: left_ = await asyncio.to_thread(app_pg_check if app_pg_on(app_cfg(load_db_ro())) else app_udp_check)   # 1.47.19; 23.12.2026: täze barlag
+        except Exception as e: log.info("udp check: %s", e); left_ = (0, 0)
+        if RUN.pop("pg_tell", None): await notify_founders(app, "⚠️ <b>PUBG kontrolü</b>: test sunucuları (STUN) cevap vermiyor — bu tur sayılmadı, PUBG listesi olduğu gibi kaldı.\n<i>Durum: /pubgms · eski usule dönmek: /pubgms eski</i>", silent=True)
+        await asyncio.sleep(60 if left_ and left_[0] >= PG_ROUND else APP_RU_EVERY)
 
 APP_EU_KEEP = 6 * 3600   # 1.47.18: PUBG (Frankfurt) ping ölçegleri 6 sagat hasaba alynýar
 APP_EU_PHONES = 3         # 1.47.19: iň az 3 dürli telefonyň interneti (bir telefonyň çalt/haýal interneti netijäni bozmasyn)
@@ -2150,6 +2156,269 @@ def app_eu_good(a, now=None):
     glim = int(a.get("eu_lim") or APP_EU_LIM)   # 1.47.19: oýundaky ms < 120 — Russiýa ölçegi bolmasa hem
     ch = {app_x_hp(v.get("c") or "") for v in (a.get("xcodes") or {}).values() if v.get("src") in ("tg", "tgs")}   # vless hem (eýesiniň islegi: ms gowy bolsa)
     return {h for h, ms in eu.items() if h in ch and h not in ru and (app_eu_game(a, ms) < glim or ms <= lim)}
+
+# ---------- 23.12.2026: PUBG serwerleri — täze barlag (eýesi: «nerdeyse hiç pubg sunucusu yok, analizi doğru yap») ----------
+# Öň: 1) diňe kanal kodlary we ady Russiýa bolan kod awy kodlary PUBG bolup bilýärdi (sanawdaky ~150 mugt kodyň galany hiç barlanmaýardy, Premium abunasynda
+#     diňe adynda «PUBG / gaming» ýazylan kodlar); 2) UDP barlagy — 53-nji porta BIR DNS soragy: Cloudflare Worker kodlary DNS-e jogap berýär, ýöne oýnuň
+#     UDP-sini geçirmeýär (ýalňyş «bolýar»), ýekeje paket ýitse bolsa gowy kod hem «bolmaýar» diýilýärdi.
+# Indi: sanawdaky ÄHLI kodlar barlanýar. VPS-den Xray arkaly: STUN (oýnuňky ýaly adaty UDP, 53 däl port) iki dürli ýere 12 paket — geçýärmi, näçesi ýitýär;
+# serwer → Frankfurt goşmaça ms. Soň Türkmen telefonlarynyň öz ölçegi (ms) we netijesi (hakyky oýunda UDP geçdi / 2 telefonda geçmedi) bilen saýlanýar.
+PG_STUN = (("stun.cloudflare.com", 3478), ("stun.l.google.com", 19302))
+PG_NEAR, PG_EU = "https://www.gstatic.com/generate_204", "https://ec2.eu-central-1.amazonaws.com/ping"   # telefonlaryň ms ölçeýän ýeri / PUBG Ýewropa (Frankfurt)
+PG_N, PG_GAP, PG_WAIT = 12, 0.1, 3.0
+PG_ROUND, PG_RETEST, PG_NOREACH, PG_VALID = 240, 6 * 3600, 2 * 3600, 12 * 3600
+PG_FREE, PG_PREM, PG_HOLD = 12, 8, 2 * 3600   # iň köp mugt / Premium PUBG kody (telefon PUBG düwmesinde ählisini ölçeýär, 6-sy birden — has köp bolsa garaşma uzaýar); saýlanan kod iň az 2 sagat durýar (oýnuň ortasynda çalyşmasyn)
+PG_EX = 40                # VPS serwere ýetip bilmedi — serwer → Frankfurt goşmaçasy näbelli
+
+def app_pg_on(a): return not a.get("pubg_old")   # /pubgms eski — öňki düzgün
+
+def socks_open(port, host, dport, timeout=6):
+    """Ýerli socks5 arkaly TCP birikme (ady serwer özi çözýär)."""
+    s = socket.create_connection(("127.0.0.1", port), timeout=timeout)
+    try:
+        s.sendall(b"\x05\x01\x00")
+        if s.recv(2) != b"\x05\x00": raise OSError("socks")
+        hb = host.encode(); s.sendall(b"\x05\x01\x00\x03" + bytes([len(hb)]) + hb + int(dport).to_bytes(2, "big"))
+        r = s.recv(64)
+        if len(r) < 4 or r[1] != 0: raise OSError("socks connect")
+        return s
+    except Exception: s.close(); raise
+
+def pg_rtt(port, url, timeout=6, n=3):
+    """Bir birikmede yzygiderli n sorag: birinjisi (birikme, TLS) hasap däl, galanynyň iň çaltysy = hakyky gidip-gelme (ms). 0 — jogap bar, ýöne ölçäp bolmady; -1 — jogap ýok."""
+    import http.client, ssl
+    u_ = urllib.parse.urlsplit(url); s = None; got = []; ok = False
+    try:
+        s = socks_open(port, u_.hostname, u_.port or (443 if u_.scheme == "https" else 80), timeout)
+        if u_.scheme == "https": s = ssl.create_default_context().wrap_socket(s, server_hostname=u_.hostname)
+        h = http.client.HTTPConnection(u_.hostname, timeout=timeout); h.sock = s; h.auto_open = 0   # täzeden (göni) birikmesin
+        for k in range(n):
+            t0 = time.time(); h.request("GET", u_.path or "/", headers={"User-Agent": "Mozilla/5.0", "Connection": "keep-alive"}); r = h.getresponse(); r.read()
+            if r.status >= 400: break
+            ok = True
+            if k: got.append(max(1, int((time.time() - t0) * 1000)))
+            if h.sock is None: break
+    except Exception: pass
+    finally:
+        try: s and s.close()
+        except Exception: pass
+    return min(got) if got else 0 if ok else -1
+
+def stun_pkt(): return b"\x00\x01\x00\x00\x21\x12\xa4\x42" + os.urandom(12)
+
+def stun_ips():
+    """STUN salgylary (IPv4) — 1 sagat ýatda; çözülmese ady bilen."""
+    c_ = RUN.get("stun_ip")
+    if c_ and time.time() - c_[0] < 3600: return c_[1]
+    out = []
+    for h, p in PG_STUN:
+        try: out.append((socket.gethostbyname(h), p))
+        except Exception: out.append((h, p))
+    RUN["stun_ip"] = (time.time(), out); return out
+
+def stun_direct(timeout=2):
+    """STUN ýerleri diri mi (VPS-den göni, VPN-siz)."""
+    for a_ in stun_ips():
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.settimeout(timeout)
+        try:
+            for _ in range(2):
+                q = stun_pkt(); s.sendto(q, a_)
+                try:
+                    if s.recvfrom(1500)[0][8:20] == q[8:20]: return True
+                except socket.timeout: pass
+        except Exception: pass
+        finally: s.close()
+    return False
+
+def pg_stun(port, timeout=6):
+    """Oýnuňky ýaly UDP akymy: her STUN ýerine PG_N paket. Dönüş: (ýiten %, ms-iň üýtgeýşi) — iki ýeriň gowusy. Ilkinji 2 paket (birikme açylýan wagty) hasap däl."""
+    import select
+    tcp = udp = None; best = (100, 0)
+    try:
+        tcp = socket.create_connection(("127.0.0.1", port), timeout=timeout); tcp.sendall(b"\x05\x01\x00")
+        if tcp.recv(2) != b"\x05\x00": return best
+        tcp.sendall(b"\x05\x03\x00\x01\x00\x00\x00\x00\x00\x00"); r = tcp.recv(32)
+        if len(r) < 10 or r[1] != 0 or r[3] != 1: return best
+        to_ = (("127.0.0.1" if r[4:8] == b"\x00" * 4 else socket.inet_ntoa(r[4:8])), int.from_bytes(r[8:10], "big"))
+        udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); udp.setblocking(False); sent, rtt = {}, {}
+        T = stun_ips(); t0 = time.time(); k = 0
+        while True:
+            now = time.time()
+            if k < PG_N and now >= t0 + k * PG_GAP:
+                for j, (h, p) in enumerate(T):
+                    q = stun_pkt(); sent[q[8:20]] = (j, k, now)
+                    try: at = b"\x01" + socket.inet_aton(h)
+                    except OSError: at = b"\x03" + bytes([len(h)]) + h.encode()
+                    udp.sendto(b"\x00\x00\x00" + at + p.to_bytes(2, "big") + q, to_)
+                k += 1; continue
+            if k >= PG_N and (len(rtt) >= len(sent) or now > t0 + PG_N * PG_GAP + PG_WAIT): break
+            if select.select([udp], [], [], 0.05)[0]:
+                try: d, _ = udp.recvfrom(2048)
+                except OSError: continue
+                off = 10 if len(d) > 10 and d[3] == 1 else 7 + d[4] if len(d) > 5 and d[3] == 3 else 22
+                if d[off + 8:off + 20] in sent: rtt.setdefault(d[off + 8:off + 20], time.time())
+        for j in range(len(T)):
+            v = [rtt[i_] - t_ for i_, (j_, k_, t_) in sent.items() if j_ == j and k_ >= 2 and i_ in rtt]; ls = 100 - round(100 * len(v) / max(1, PG_N - 2))
+            if ls < best[0]: best = (ls, int(1000 * (sorted(v)[int(len(v) * 0.9)] - min(v))) if v else 0)
+    except Exception: pass
+    finally:
+        for x in (udp, tcp):
+            try: x and x.close()
+            except Exception: pass
+    return best
+
+def pg_probe(port, timeout=6):
+    """Bir kod: (ýagdaý, ýiten %, üýtgeýiş ms, serwer→Frankfurt goşmaça ms ýa-da None, DNS-UDP). Ýagdaý: 1 — oýnuň UDP-si geçýär, 0 — serwer işleýär, ýöne geçmeýär,
+    -1 — VPS bu serwere ýetip bilmedi (hiç zat diýmek bolmaýar)."""
+    nr = pg_rtt(port, PG_NEAR, timeout); eu = pg_rtt(port, PG_EU, timeout)
+    if nr < 0 and eu < 0: return -1, 0, 0, None, 0
+    ls, jt = pg_stun(port, timeout); st = 1 if ls <= 50 else 0
+    return st, ls, jt, (max(-60, min(400, eu - nr)) if nr > 0 and eu > 0 else None), 1 if st or udp_probe(port, 3) else 0
+
+def app_pg_cands(a):
+    """Barlanjak kodlar {host:port: kod}: sanawdaky ählisi (app_sync ýazýar), kanal kodlary, kod awynyň Russiýa kodlary."""
+    out = dict(RUN.get("pg_cand") or {})
+    for v in (a.get("xcodes") or {}).values():
+        h_ = app_x_hp(v.get("c") or "")
+        if h_: out.setdefault(h_, v["c"])
+    return out
+
+def app_pg_check():
+    """VPS barlagy (app_ru_loop, 10 minutda): täze kodlar ilki, soň 6 sagatdan köneler. a["pg"] = {host:port: [ýagdaý, ýiten %, üýtgeýiş, goşmaça ms, wagt]}.
+    STUN ýerleri işlemese (barlag döwük) hiç bir kod «geçirmeýär» diýip bellenmeýär. Dönüş: (barlanan, geçirýän)."""
+    if not xray_bin(): return 0, 0
+    a = app_cfg(load_db()); now = time.time(); old = dict(a.get("pg") or {}); cs = app_pg_cands(a)
+    for c_ in app_hunt_ru(a): cs.setdefault(app_x_hp(c_), c_)
+    todo = sorted((h for h in cs if h not in old or now - float(old[h][4]) > (PG_RETEST if old[h][0] >= 0 else PG_NOREACH)), key=lambda h: float((old.get(h) or [0] * 5)[4]))[:PG_ROUND]
+    res = hunt_test([cs[h] for h in todo], threads=20, batch=40, port0=24000, timeout=6, udp="game") if todo else {}
+    got = {h: res.get(cs[h]) for h in todo}; R = [v for v in got.values() if v and v[0] >= 0]
+    y_, d_ = sum(1 for v in R if v[0]), sum(1 for v in R if not v[0] and v[4])
+    broken = bool(R) and not y_ and (len(R) >= 15 and d_ >= 5 or not stun_direct())
+    new = {h: v for h, v in old.items() if now - float(v[4]) < 2 * PG_VALID}
+    for h, v in got.items():
+        if not v: new[h] = [-1, 0, 0, None, int(now)]
+        elif not (broken and v[0] == 0): new[h] = [v[0], v[1], v[2], v[3], int(now)]
+    RUN["pg_run"] = {"at": now, "n": len(todo), "ok": y_, "reach": len(R), "broken": broken}
+    if broken and now - float(RUN.get("pg_told") or 0) > 86400: RUN["pg_told"] = now; RUN["pg_tell"] = True
+    if todo:
+        app_mut(lambda x: x.__setitem__("pg", new)); RUN["app_dirty"] = True
+        vlog(f"🎮 PUBG barlagy: {len(todo)} kod · serwer işleýär {len(R)} · oýun UDP-si geçýär {y_}" + (" · STUN jogap bermeýär — hasap edilmedi" if broken else ""))
+    return len(todo), y_
+
+def app_pg_weak(c):
+    """CDN-iň (Cloudflare Worker…) arkasyndaky vless: telefonyň DNS-UDP barlagyndan geçse-de oýnuň UDP-sini geçirmän biler."""
+    return str(c).strip().lower().startswith("vless://") and hunt_q(c).get("security") != "reality"
+
+def app_pg_state(a, hp, c, now=None):
+    """Oýun UDP-si: 1 — geçýär, 0 — geçmeýär, None — belli däl. Tertip: 2 telefonda geçmedi → 0; telefonda hakyky oýun oýnaldy → 1; VPS barlagy;
+    hy2 / telefonyň DNS barlagy / öňki VPS barlagy (CDN arkasyndaky vless-de ynanylmaýar)."""
+    now = now or time.time(); e = (a.get("pu") or {}).get(str(hp)[:80]) or {}; s_ = app_pu_state(e, now)
+    if s_ < 0: return 0
+    if now - float(e.get("pl") or 0) < APP_PU_KEEP: return 1
+    v = (a.get("pg") or {}).get(hp)
+    if v and v[0] >= 0 and now - float(v[4]) < PG_VALID: return v[0]
+    if app_is_udp_native(c): return 1
+    o_ = (a.get("udp_ok") or {}).get(hp)
+    if not app_pg_weak(c) and (s_ > 0 or o_ and o_[0] and now - float(o_[1]) < APP_UDP_VALID): return 1
+    return None
+
+def app_pg_lim(a):
+    """Telefon → VPN → Frankfurt ölçeginiň çägi (hakyky ms). Eýesi bermedik bolsa öňki düzgüniň hut şol çägi (eu_lim × eu_div = 240)."""
+    try: return int(a.get("eu_raw") or float(a.get("eu_lim") or APP_EU_LIM) * float(a.get("eu_div") or APP_EU_DIV))
+    except Exception: return int(APP_EU_LIM * APP_EU_DIV)
+
+def app_pg_ms(a, now=None):
+    """{host:port: (ms, ölçegmi)} — oýundaky ms: iň az 3 telefonyň Frankfurt ölçegi; ýok bolsa telefonlaryň adaty ms-i (ortanja / soňky) + serwer → Frankfurt goşmaçasy (VPS barlagy)."""
+    now = now or time.time(); hm = a.get("hp_ms") or {}; pg = a.get("pg") or {}; cl = {}; out = {}
+    try:
+        with HUNT_SL: cl = {hp: int(v.get("tm") or 0) for hp, v in hunt_st()["pool"].items() if hunt_listed(v, now)}
+    except Exception as e: log.info("pg hunt ms: %s", e)
+    for hp, v in hm.items():
+        try:
+            if int(v[0]) > 0: cl[hp] = int(v[0])
+        except Exception: pass
+    for hp, v in (RUN.get("cm_last") or {}).items():
+        try: cl[hp] = int(v[0] if isinstance(v, (list, tuple)) else v) or cl.get(hp, 0)
+        except Exception: pass
+    for hp, m in cl.items():
+        if m > 0: ex = (pg.get(hp) or [0] * 5)[3]; out[hp] = (max(1, m + (PG_EX if not isinstance(ex, (int, float)) or (pg.get(hp) or [-1])[0] < 0 else ex)), False)
+    for hp, m in app_eu_ms(a, now).items(): out[hp] = (m, True)
+    return out
+
+def app_pg_pick(a, codes, php, now=None):
+    """PUBG kodlaryny saýlaýar. codes — sanawdaky ähli kod (öz atlary bilen). Dönüş: {"free": [hp…], "prem": [hp…], "dem": {hp…}, "st": sanlar}.
+    Mugt: diri (soňky 3 sagatda telefonda ms), oýun UDP-si geçýär, oýundaky ms çägiň aşagynda; Russiýa — diňe çykyşy subut edilen (ms çäksiz, ilki).
+    Premium: abunanyň öz PUBG kodlary galýar + UDP-si geçýän, ms-i gowy beýleki kodlary (adaty Premium sanawy boşamasyn — diriniň iň köp 1/3-i)."""
+    now = now or time.time(); hm = a.get("hp_ms") or {}; ms_ = app_pg_ms(a, now); lim = app_pg_lim(a); ru_ = app_ru_proven(a, now); pok, _ = app_pu_sets(a, now); php = set(php or ())
+    prev = RUN.get("pg_sel"); prev = dict((a.get("pg_sel") or {}) if prev is None else prev); off = bool(a.get("pubg_free_off")); aw_ = set()
+    try:
+        with HUNT_SL: aw_ = {hp for hp, v in hunt_st()["pool"].items() if hunt_listed(v, now)}
+    except Exception: pass
+    F, P, own, dem, seen = [], [], [], [], set(); st = dict(n=0, live=0, udp=0, no=0, unk=0, slow=0, lf=0, lp=0)
+    for c in codes:
+        hp = app_x_hp(c)
+        if not hp or hp in seen or app_is_info(c): continue
+        seen.add(hp); st["n"] += 1; nm = orig_name(c); m = re.search(r"[\U0001F1E6-\U0001F1FF]{2}", nm); fl = m.group(0) if m else ""; pr = hp in php
+        v = hm.get(hp[:80]) or []; t_ = float(v[2] or 0) if len(v) > 2 else 0
+        live = (hp in aw_ or app_ch_ms_ok(hm, hp, now)) if not pr else (now - t_ < 86400 and not app_dead10(v, now))
+        s_ = app_pg_state(a, hp, c, now); ru = fl == "🇷🇺"
+        st["live"] += live; st["lp" if pr else "lf"] += live
+        if live or ru: st["udp" if s_ == 1 else "no" if s_ == 0 else "unk"] += 1
+        if pr and app_is_game(c):
+            (dem if s_ == 0 and fl not in ("🇷🇺", "🇺🇿", "🇰🇿", "") and not v_play(a, hp, now) else own).append(hp); continue
+        if not fl or s_ != 1 or not pr and off: continue   # baýdaksyz ad telefonda «Russiýa» bolup görünýär
+        if ru:
+            if pr: own.append(hp)
+            elif hp in ru_ and not app_dead10(v, now): F.append((0, ms_.get(hp, (999,))[0], hp))
+            continue
+        if not live or hp not in ms_: continue
+        g_, held = ms_[hp][0], hp in prev and now - float(prev[hp]) < PG_HOLD
+        if g_ >= lim and not held: st["slow"] += 1; continue
+        k_ = g_ + 2 * int(((a.get("pg") or {}).get(hp) or [0, 0])[1]) + (0 if hp in pok else 40 if str(c).lower().startswith("ss://") else 0)   # ss — UDP-ni TCP-siz iberýär: Türkmen internetinde ýapyk bolup biler, telefonda subut edilýänçä yzda
+        (P if pr else F).append((1 if held else 2, k_ * (0.85 if hp in prev else 1), hp))
+    F.sort(); P.sort(); nf = min(PG_FREE, max(3, st["lf"] // 3)); np_ = max(0, min(PG_PREM, st["lp"] // 3) - len(own))
+    fr_ = [x[2] for x in F if x[0] == 0][:PG_FREE - 4]; free = fr_ + [x[2] for x in F if x[0]][:max(3, nf - len(fr_))]; prem = own + [x[2] for x in P[:np_]]
+    while dem and len(prem) < 3: prem.append(dem.pop(0))   # Premium-yň PUBG bölümi boş galmasyn
+    RUN["pg_sel"] = {hp: prev.get(hp, int(now)) for hp in free + prem}
+    RUN["pg_st"] = dict(st, free=len(free), prem=len(prem), dem=len(dem), at=now)
+    return {"free": free, "prem": prem, "dem": set(dem), "st": st}
+
+def v_play(a, hp, now): return now - float(((a.get("pu") or {}).get(str(hp)[:80]) or {}).get("pl") or 0) < APP_PU_KEEP
+
+def app_pg_names(codes, pk):
+    """Saýlananlara oýun ady (telefon PUBG-ny diňe adyndan tanaýar), saýlanmadyklardan oýun ady aýrylýar. Mugt — «· 🎮 tm», Premium — «· 🎮 pv» (hiç haçan «tm» däl: ol mugta düşýär).
+    Baýdak hemişe hakyky (🇷🇺 bolsa «Awtomatik»-den çykýar)."""
+    fr, pr, dem, out = set(pk["free"]), set(pk["prem"]), pk["dem"], []
+    for c in codes:
+        hp = app_x_hp(c); nm = orig_name(c).strip(); m = re.search(r"[\U0001F1E6-\U0001F1FF]{2}", nm); fl = m.group(0) if m else "🌐"
+        cn = TM_CNAME.get("".join(chr(ord(x) - 0x1F1E6 + 97) for x in fl) if m else "", "Serwer")
+        if hp in fr: c = set_name(c, f"{fl} {cn} · 🎮 tm")
+        elif hp in pr: c = c if app_is_game(c) else set_name(c, f"{fl} {cn} · 🎮 pv")
+        elif hp in dem: c = set_name(c, f"{fl} {cn} · VPN")
+        elif nm.endswith("🎮 tm"): c = set_name(c, f"{fl} {cn} · tm")
+        out.append(c)
+    return out
+
+def app_pg_view(a):
+    """/pubgms — PUBG serwerleri nähili saýlanýar."""
+    now = time.time(); st = RUN.get("pg_st") or {}; r = RUN.get("pg_run") or {}; ms_ = app_pg_ms(a, now); lim = app_pg_lim(a); pg = a.get("pg") or {}; hm = a.get("hp_ms") or {}; php = set(RUN.get("prem_hps") or ()); cs = app_pg_cands(a)
+    if not st: return "🎮 <b>PUBG sunucuları</b>\nListe henüz hazırlanmadı — 2–3 dakika sonra tekrar yaz."
+    def row(hp):
+        c = cs.get(hp) or ""; m = re.search(r"[\U0001F1E6-\U0001F1FF]{2}", orig_name(c)); g = ms_.get(hp); v = pg.get(hp) or []; e = (a.get("pu") or {}).get(hp[:80]) or {}
+        ev = "oyunda denendi" if v_play(a, hp, now) else "telefonda geçti" if app_pu_state(e, now) > 0 else "VPS testi" if v and v[0] == 1 else "telefonda denenmedi"
+        return f"{m.group(0) if m else '🌐'} <b>{('~' if not g[1] else '') + str(g[0]) + ' ms' if g else '— ms'}</b> · kayıp {f'%{v[1]}' if v and v[0] == 1 else '—'} · {ev} · <code>{esc(hp[:40])}</code>"
+    sel = RUN.get("pg_sel") or {}; fr = sorted((h for h in sel if h not in php), key=lambda h: ms_.get(h, (9999,))[0]); pr = sorted((h for h in sel if h in php), key=lambda h: ms_.get(h, (9999,))[0])
+    t = (f"🎮 <b>PUBG sunucuları</b> — Free <b>{len(fr)}</b> · Premium <b>{len(pr)}</b>" + (" · <i>Free PUBG kapalı (/pubgfree ac)</i>" if a.get("pubg_free_off") else "") + "\n"
+         f"<blockquote>Listedeki kod: {st['n']} → telefonda ms veren: {st['live']}\nOyun UDP'si geçiyor: <b>{st['udp']}</b> · geçmiyor: {st['no']} · henüz belli değil: {st['unk']}\nms sınırını aşan: {st['slow']} (sınır {lim} ms)</blockquote>\n")
+    if r: t += f"Son kontrol: {int((now - r['at']) // 60)} dk önce · {r['n']} kod, {r['reach']} tanesine ulaşıldı, {r['ok']} geçti" + ("\n⚠️ <b>Test sunucuları cevap vermiyor</b> — sonuç sayılmadı, liste aynı kaldı" if r.get("broken") else "") + "\n"
+    if not xray_bin(): t += "⚠️ VPS'te Xray bulunamadı — UDP kontrolü yapılamıyor\n"
+    if fr: t += "\n<b>Free</b>\n<blockquote expandable>" + "\n".join(map(row, fr[:25])) + "</blockquote>"
+    if pr: t += "\n<b>Premium</b>\n<blockquote expandable>" + "\n".join(map(row, pr[:20])) + "</blockquote>"
+    n_h = sum(1 for v in (a.get("hp_eu") or {}).values() if v)
+    t += (f"\n<i>ms = telefon → VPN → Frankfurt (PUBG Avrupa), en az {APP_EU_PHONES} telefonun ortancası; «~» = telefonun normal ms'i + sunucu→Frankfurt farkı (tahmin). Frankfurt ölçümü olan sunucu: {n_h}. Eski ekran bu sayının yarısını gösteriyordu.\n"
+          "kayıp = VPS'ten yollanan oyun paketlerinden kaçı kayboldu.</i>\n"
+          "<code>/pubgms 200</code> — ms sınırı (şimdi " + str(lim) + ") · <code>/pubgms eski</code> — önceki kurala dön")
+    return html_cut(t)
 
 def app_x_named(base_codes, a):
     """Goşmaça kodlar programyň sanawyna: ady «🇹🇷 Türkiýe · tm» (şol baýdak öň bar bolsa «Türkiýe 2»), Russiýa — 🎮 oýun bölümi."""
@@ -2644,6 +2913,7 @@ def hunt_test(codes, threads=40, batch=80, port0=21000, timeout=6, cc=False, udp
                 return
             def one(ic):
                 i, c = ic
+                if udp == "game": return c, pg_probe(port_base + i, timeout)   # 23.12.2026: oýun barlagy (UDP + Frankfurt)
                 if udp: return c, udp_probe(port_base + i, timeout)   # 1.47.19: UDP geçirýärmi (PUBG)
                 if cc:   # çykyş ýurdy (ady däl — hakyky çykyş IP)
                     for u_ in ("http://ip-api.com/line/?fields=countryCode", "https://ipinfo.io/country"):
@@ -3501,7 +3771,7 @@ def app_sync(force=False, fast=False):
         try:
             ru_h_ = app_pubg_all(cfg)   # 1.47.54: kod awyndaky Russiýa kody synagda hakyky RU we oýna goýberýär — PUBG (mugt, kanal kody ýaly)
             for c in hunt_codes(app_cfg(load_db())):   # 1.46: kod awy (barlanan, işleýän)
-                if orig_name(c).startswith("🇷🇺") and app_x_hp(c) in ru_h_: c = set_name(c, "🇷🇺 Russia · 🎮 tm")
+                if not app_pg_on(cfg) and orig_name(c).startswith("🇷🇺") and app_x_hp(c) in ru_h_: c = set_name(c, "🇷🇺 Russia · 🎮 tm")   # täze düzgünde (app_pg_pick) aşakda
                 if code_key(c) not in keys: keys.add(code_key(c)); codes.append(c)
         except Exception as e: log.info("hunt codes: %s", e)
         # 1.44.3: Premium — abunalardaky ähli hakyky kodlar (bir baýdakdan bir serwer çägi aýryldy)
@@ -3526,7 +3796,13 @@ def app_sync(force=False, fast=False):
                 if hp_: php.add(hp_)
                 if code_key(c) not in keys: keys.add(code_key(c)); codes.append(c)
         plast = {k_: v_ for k_, v_ in plast.items() if k_ in {hashlib.md5(u.encode()).hexdigest()[:8] for u in psubs}}
-        ru_ok_ = app_pubg_all(cfg)   # 1.47.31: UDP geçirýän kanal kodlary; 1.47.42: Russiýa ýa-da oýun ms-i gowy beýleki ýurtlar
+        pk_ = None
+        if app_pg_on(cfg):   # 23.12.2026: PUBG sanawdaky ÄHLI kodlardan saýlanýar (mugt we Premium aýratyn)
+            try:
+                RUN["pg_cand"] = {app_x_hp(c): c for c in codes if app_x_hp(c) and not app_is_info(c)}
+                pk_ = app_pg_pick(cfg, codes, php); codes = app_pg_names(codes, pk_)
+            except Exception: log.exception("pg pick"); pk_ = None
+        ru_ok_ = set(pk_["free"]) if pk_ else app_pubg_all(cfg)   # 1.47.31: UDP geçirýän kanal kodlary; 1.47.42: Russiýa ýa-da oýun ms-i gowy beýleki ýurtlar
         codes = [c for c in codes if not app_is_game(c) or app_x_hp(c) in php or app_x_hp(c) in ru_ok_]   # 1.47.17: PUBG — Premium abunasy (diňe Premium-da) ýa-da kanaldan synalyp çykyşy Russiýa subut edilen (Free)
         keys = {code_key(c) for c in codes}
         try:   # 1.47.15: her serweriň çeşmesi (diňe eýesiniň admin panelinde görünýär — ulanyjylara gitmeýär)
@@ -3644,6 +3920,7 @@ def app_sync(force=False, fast=False):
         def f(d):
             a = d.setdefault("app", {})
             a.update({"fid": fid, "dig": dig, "last": last, "plast": plast, "n": len(codes), "ts": int(time.time()), "errs": errs})
+            if pk_: a["pg_sel"] = dict(RUN.get("pg_sel") or {})
             if fb_: a["fborrow"] = fb_
             else: a.pop("fborrow", None)
             for kind_, u_ in RUN.pop("sub_404", []):   # 1.47: 404 — abuna ýok edildi: aýrylýar, eýesine habar
@@ -12010,7 +12287,7 @@ CMD_HELP = {
     "chatgorag": "Global chat sadece bot üzerinden (modlu uygulama spam yapamaz)",
     "gchat": "Global chat'in son mesajları (dosya)",
     "pubgfree": "Free'de PUBG sunucusu aç / kapat",
-    "pubgms": "PUBG ms ölçümleri ve sınırı",
+    "pubgms": "PUBG sunucuları nasıl seçildi (UDP, kayıp, ms) · <code>/pubgms 200</code> ms sınırı · <code>/pubgms eski</code> önceki kural",
     "reach": "Kullanıcıların telefonundan hangi siteler açılıyor (TM erişim raporu)",
     "fcm": "Push bildirimleri (FCM) aç / kapat",
     "gfire": "Global chat Google'da (Firebase): durum / kur / test / kapat",
@@ -13164,15 +13441,20 @@ async def cmd_sayt(u: Update, c: ContextTypes.DEFAULT_TYPE):
                              f"Uygulama içinden indirme (Hawa) <code>/vpsip</code> ile ayarlanan VPS'ten.</i>", parse_mode="HTML")
 
 async def cmd_pubgms(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """/pubgms — PUBG sunucuları nasıl seçildi · /pubgms 200 — ms sınırı · /pubgms eski / yeni — önceki / yeni kural."""
     if not is_fo(u.effective_user.id): return
     ar = [x.lower().replace(",", ".") for x in (c.args or [])]
+    if ar and ar[0] in ("eski", "yeni"): app_mut(lambda x: x.__setitem__("pubg_old", True) if ar[0] == "eski" else x.pop("pubg_old", None)); RUN["app_dirty"] = True
+    if app_pg_on(app_cfg(load_db())):
+        if len(ar) == 1 and ar[0].isdigit() and 60 <= int(ar[0]) <= 1000: app_mut(lambda x: x.__setitem__("eu_raw", int(ar[0]))); RUN["app_dirty"] = True
+        await c.bot.send_message(u.effective_user.id, await asyncio.to_thread(app_pg_view, app_cfg(load_db())), parse_mode="HTML"); return
     try:
         if len(ar) == 1 and ar[0].isdigit() and 20 <= int(ar[0]) <= 500:
             app_mut(lambda x: x.__setitem__("eu_lim", int(ar[0]))); RUN["app_dirty"] = True
         elif len(ar) == 2 and ar[0] == "bol" and 1.0 <= float(ar[1]) <= 5.0:
             app_mut(lambda x: x.__setitem__("eu_div", round(float(ar[1]), 2))); RUN["app_dirty"] = True
     except ValueError: pass
-    await c.bot.send_message(u.effective_user.id, app_eu_view(app_cfg(load_db())), parse_mode="HTML")
+    await c.bot.send_message(u.effective_user.id, app_eu_view(app_cfg(load_db())) + "\n<i>Eski kural açık — yenisi: /pubgms yeni</i>", parse_mode="HTML")
 
 async def cmd_koruma(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """1.47.16: /koruma — modlanan (değiştirilmiş) programları izle; /koruma kati — eski şifreyi kapat (sadece asıl 1.47.16+ çalışır); /koruma yumusak — geçiş (eskiler de çalışır)."""

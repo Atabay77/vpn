@@ -124,6 +124,11 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
 - **Premium sırası + zayıf internet (1.48.12, 23.12.2026, günlük 165; kullanıcı isteği):** Premium otomatik: yeşil abonelik (psubs) → yeşil kanal (`#tvboth`) → sarı abonelik → sarı kanal → kırmızılar (`State.premKnown`);
   en iyi 3'ü birden denenir, en çok 2 sn (`State.race`; cevap vermeyene -1 YAZILMAZ). Zayıf internette kutu boş kalmasın diye ortalama ms listenin içinde gelir ve telefonda kalır (`#tvms`, `Sub.avg`, bot `app_ms_line`):
   sadece gösterme / seçme için, `State.pings`'e yazma (bota geri gider, ölü kod yaşar). `WeakNetTest` ve `test_liste_bot.py` korur.
+- **PUBG kodları (23.12.2026, günlük 168; kullanıcı: «nerdeyse hiç pubg sunucusu yok»):** aday = listedeki BÜTÜN kodlar (`app_pg_pick`); UDP testi STUN ile, 53. porta DNS sorusu YETMEZ (Cloudflare Worker DNS'e cevap verir, oyunu geçirmez). VPS'in
+  ulaşamadığı kod «geçmiyor» değil «bilinmiyor»; STUN susarsa kimse elenmez. Ad = veri: Free «🎮 tm» + GERÇEK bayrak (🇷🇺 yazılırsa «Awtomatik»ten çıkar), Premium «🎮 pv» — Premium koda ASLA «tm» yazma (Free'ye düşer). Free ≤12, Premium ≤8 (telefon PUBG düğmesinde
+  hepsini ölçer). Seçilen 2 saat kalır. Dokunduktan sonra `python3 tools/test_pubg_bot.py <klasör> <xray>` 0 hata. Teşhis `/pubgms`, geri dönüş `/pubgms eski`.
+- **AI sırası (23.12.2026, günlük 168):** ana site → eklenen siteler (`/aikey site ANAHTAR`, `ai_prov`) → hepsi doluysa otomatik API'siz (`ai_auto`), açılınca kendisi döner. Eklenen sitede ortanca fiyatın üstü model seçilmez (kullanıcı: «sadece chat için en güçlü modeli kullanıp
+  limiti tüketmesin»). Kurucunun `/apikapat` seçimini otomatik mod değiştirmez.
 - **`dc.js` öğelerinin kendi alanları (23.12.2026, günlük 163):** `el.__h / __a / __k / __tag` dc.js'indir — `app.js`'te öğeye bu adlarla değer yazma (chat yeni mesajda aşağı inmiyordu; şimdi `__sh`).
   Chat'e her dokunuştan sonra `node tools/test_ui_14811.js` 0 hata vermeli.
 - **n/a kodlar (13.12.2026, README günlüğü 106):** kanal kodları da 10 dk kuralına tabi (`app_ch_ms_ok` içinde `app_dead10`) — «son 3 saatte ms»
