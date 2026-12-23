@@ -20,11 +20,11 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
-**170.** 23.12.2026 (gece) — **Bot cevap vermiyor: sebep bulundu** (kullanıcı VPS çıktısını gönderdi; ayrıca «/pubgms'in çalıştığına emin misin»).
+**170.** 23.12.2026 (gece) — **Bot cevap vermiyor: cevaplar yolda kayboluyormuş** (kullanıcı VPS çıktısını gönderdi; ayrıca «/pubgms'in çalıştığına emin misin»).
 - **VPS çıktısı:** servis hiç durmamış (yeniden açılma 0), chat işi 23:10–23:23 arası sürüyor. Yani bot çökmemiş; **Telegram'a giden cevaplar kaybolmuş** (23:10:18 `telegram.error.TimedOut`). Cevap için sınır 5 sn'ydi (kütüphanenin varsayılanı) ve zaman aşımı sessizce yutuluyordu.
   O sırada VPS dolu: RAM 1833 / 1967 MB + 967 MB diske taşmış, bot 1,15 GB, tek çekirdekte yük 2–2,7; dökümde kod avı turu sürüyordu. Kaynak sıkışıklığının zaman aşımını doğrudan yaptığı kuvvetli ihtimal, canlıda ayrıca kanıtlanmadı.
-  İkinci kayıp `/pubgms` (23:24): bot o sırada yeniden açılıyordu, açılırken bekleyen mesajlar atılır (`drop_pending_updates` — bilerek: yüklenen subbot.py tekrar tekrar işlenmesin).
-- **`/pubgms` denetlendi:** metin boş / kısa / en uzun listede Telegram kurallarına uyuyor, 3 sn'den çabuk geliyor. Hatanın kaynağı komut değil. Ama Telegram bir metni reddederse (`BadRequest`, `NetworkError`'un alt sınıfı) bot bunu da sessiz yutuyordu → düzeltildi.
+  İkinci kayıp `/pubgms` (23:24): muhtemelen bot o sırada yeniden açılıyordu (yapıştırılan çıktıda «yeniden açıldı» satırı yok); açılırken bekleyen mesajlar atılır (`drop_pending_updates` — bilerek: yüklenen subbot.py tekrar tekrar işlenmesin).
+- **`/pubgms` denetlendi:** metin boş / kısa / en uzun listede Telegram kurallarına uyuyor, 3 sn'den çabuk geliyor. Yapay veriyle komutta hata bulunmadı; canlı veriyle henüz görülmedi. Ama Telegram bir metni reddederse (`BadRequest`, `NetworkError`'un alt sınıfı) bot bunu da sessiz yutuyordu → düzeltildi.
 - **Düzeltmeler (subbot.py):** (1) Telegram bekleme sınırı 5 → 20–30 sn. (2) Kurucunun komutu cevapsız kalırsa «⚠️ … cevap gönderilemedi: sebep». (3) RAM: `mallopt` (2 bölge, büyük parçalar mmap) + iş bitince `malloc_trim`; kod avı her dosyadan sadece tanınmayan
   adresleri saklar (`hunt_slim`), dosyaları tek tek okur, 5–15 dakikalık test başlamadan okunanları bırakır. (4) Sürekli dönen işler veritabanının tam kopyasını almıyor (`load_db_ro`). (5) Bot 3 sn'den uzun takılırsa zamanı, RAM'i ve hangi satırda olduğu kaydedilir: `/yer`.
 - **Ölçüm (burada, aynı veriyle):** kod avı turunda en yüksek RAM 562 → 286 MB, bitince 364 → 143 MB; bütün bot + 15 000 telefonluk baza: 571 → 369 MB. Canlı VPS'teki düşüş henüz ölçülmedi (`/yer` gösterecek).

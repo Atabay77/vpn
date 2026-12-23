@@ -73,7 +73,7 @@ def hb_watch():
         if not t or time.monotonic() - t < HB_LATE: continue
         fr, w = sys._current_frames().get(me), []
         while fr is not None and len(w) < 4:
-            if os.path.basename(fr.f_code.co_filename) == os.path.basename(__file__): w.append(f"{fr.f_code.co_name}:{fr.f_lineno}")
+            if os.path.basename(fr.f_code.co_filename) == os.path.basename(__file__) and fr.f_code.co_name not in ("main", "<module>"): w.append(f"{fr.f_code.co_name}:{fr.f_lineno}")
             fr = fr.f_back
         while HB["t"] == t: time.sleep(0.5)
         e = (time.time(), round(HB["t"] - t, 1), mem_st()[0], str(RUN.get("hunt_prog") or "—")[:60], " < ".join(w) or "ulgam (CPU / RAM ýetmezçiligi)")

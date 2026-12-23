@@ -82,7 +82,7 @@ def drive():
         if hasattr(sb, "HB"):
             r = say("/yer", want="Sunucuda yer"); check("/yer — RAM, saklanma ýok", r[0] == "OK" and "uzun takılma yok" in r[1] and "Bot RAM" in r[1], r)
             sb.STATE["_loop"].call_soon_threadsafe(sb._synag_agyr); time.sleep(7.5)
-            r = say("/yer", want="Bot takıldı"); check("döwre 5 sn saklansa — /yer wagtyny we ýerini görkezýär", r[0] == "OK" and "_synag_agyr" in r[1], r[1][:600] if r[0] == "OK" else r)
+            r = say("/yer", want="Bot takıldı"); check("döwre 5 sn saklansa — /yer wagtyny we ýerini görkezýär", r[0] == "OK" and "_synag_agyr" in r[1] and "main:" not in r[1], r[1][:600] if r[0] == "OK" else r)
     except Exception as e: import traceback; traceback.print_exc(); R[1] += 1
     print(f"Jemi: {R[0]} / {R[1]}", flush=True); os._exit(1 if R[1] else 0)
 # saklanýan iş: subbot.py-yň içindäki ýaly görünsin (hb_watch diňe şol faýlyň setirlerini ýazýar)
