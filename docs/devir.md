@@ -110,6 +110,7 @@ cd $S/apkwt && git rm -q *.apk && cp /home/user/vpn/android/app/build/outputs/ap
 ## 4. Kod haritası
 - `android/app/src/main/assets/ui/main.dc.html` + `app.js`: bütün ekranlar (WebView). Şablon kayıp, doğrudan bu dosyalar düzenlenir.
   - Ana ekran (1.48.10, «Ateşten doğan»): yerler / yol / kart hesabı `home.js` (`HOME.vals`), ülke noktaları `geo.js` (üreten: `tools/ana_ekran/py/geo_app.py`), resimler `img/h2/`, görünüş `main.dc.html` `.h2-…`.
+  - 1.49.0: öteki sayfaların ortak görünüşü `ui.css` (`.n-…`), «VPN barlagy» sayfası `pages.js` + `Proof.kt`, elle dönen Dünya `globe.js` + `img/h2/gl.webp` (üreten: `tools/ana_ekran/py/globe_tex.py`), SVG ikonlar `index.html` sprite'ında.
     Test: `node tools/test_ui_14810.js` (~50 sn; bütün roller × diller × durumlar × ekran boyları). Eski WebView (Android 7) için CSS'te `inset`, `gap`, `clamp`, `aspect-ratio` kullanma.
 - `android/app/src/main/java/tm/yol/vpn/`:
   - `Main.kt` (ekran ↔ Kotlin köprüsü, ölçüm başlatma), `Svc.kt` (`object State`: ping/grup/ölçüm sırası, VPN servisi),

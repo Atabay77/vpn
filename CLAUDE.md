@@ -27,6 +27,10 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
   Dünya her ekranda aynı büyük boyda (300 birim), Premium / Auto / Free / PUBG düğmeleri bağlanma düğmesinin tam üstünde. Kullanıcı istemeden değiştirme.
   **1.48.10'dan beri programda:** hesap `ui/home.js`, ülke yerleri `ui/geo.js`, resimler `ui/img/h2/`, görünüş `main.dc.html` `.h2-…`. Ana ekrana her dokunuştan sonra `node tools/test_ui_14810.js`
   (rol × dil × durum × ekran boyu, ~50 sn) 0 hata vermeli. Ana ekranda dururken sürekli dönen animasyon / canvas ekleme (kasmayı eski küre yapıyordu; Yılbaşı karı hariç).
+- **1.49.0 (23.12.2026, günlük 167; kullanıcı isteği): bütün sayfalar aynı tarzda.** Ortak stil `ui/ui.css` (`.n-…`: sayfa / kart / satır / düğme / pencere), sayfa mantığı `ui/pages.js`, ikonlar `index.html`'deki SVG sprite (`#i-…`) — emoji ikon
+  koyma, kutu içinde kutu yapma; bakır = ana düğme, altın = sadece Premium. Yeni sınıf adı eklemeden önce `.h2-` / `.n-` içinde ara (`h2-sp` çakıştı). Bütün ekranların görüntüsü: `tools/ekranlar.js`.
+- **Elle dönen Dünya (`ui/globe.js`):** canvas yasağının tek istisnası — WebGL sadece parmak sürünce çalışır, dururken 0 kare. Dokunduktan sonra `node tools/test_dunya.js <klasör>` 0 hata vermeli (duruş, resimle örtüşme, yerine dönüş).
+- **«VPN barlagy» sayfası** (`Proof.kt` + `pages.js`): sadece gerçek ölçüm ve gerçek sayı (son 10 dk VPN'i açık telefon) — sayıyı şişirme.
 
 ## Çalışma günlüğü (6 Aralık 2026 isteği)
 - Her oturumda yapılan HER ŞEY (küçük / gereksiz görünse bile: inceleme, bulgu, değişiklik, commit, açık soru) `README.md` → «Çalışma günlüğü»
