@@ -690,7 +690,6 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
         r.onKdLb = this.onKdLb; r.onKdDays = this.onKdDays; r.onKdN = this.onKdN;
         if (r.isAdmKd) r.pageTitle = tx.bk_edit; }
       r.updLbl = s.bUpd ? tx.s_refing : '⚡ ' + tx.bt_upd;
-      r.botTiles = r.botTiles.map((b, i) => (i === 5 ? Object.assign({}, b, { t: s.bUpd ? tx.s_refing : tx.bt_upd }) : b));
       r.aiNotes = this.notes().map((t, i) => ({ t, del: () => { act('notedel', { i }); A.notes = A.notes.filter((_, j) => j !== i); this.setState({ admTick: (this.state.admTick || 0) + 1 }); } }));
       const au = s.admU && us[s.admU];
       if (au) {
@@ -1037,7 +1036,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
         { const TR = INFO.tr || null, trLeft = TR && TR.at ? Math.max(0, TR.at + (TR.h || 48) * 3600000 - Date.now()) : 0, L3 = ({ ru: 0, tr: 1 })[s.lang];
           r.trOn = !!(TR && TR.on) && !PR && !INFO.clone; r.trCan = r.trOn && trLeft <= 0; r.trBusy = !!s.trBusy;
           const tm_ = Math.max(1, Math.ceil(trLeft / 60000)), hh = Math.floor(tm_ / 60), mm = tm_ % 60, lt = hh > 0 ? hh + (L3 === 0 ? ' ч ' : L3 === 1 ? ' sa ' : ' sag ') + mm + (L3 === 0 ? ' мин' : ' dk') : mm + (L3 === 0 ? ' мин' : L3 === 1 ? ' dk' : ' min');
-          r.trBtnT = s.trBusy ? '⏳ …' : r.trCan ? '🎁 ' + (L3 === 0 ? (TR.m || 20) + ' минут Premium бесплатно — попробовать' : L3 === 1 ? (TR.m || 20) + ' dakika ücretsiz Premium dene' : (TR.m || 20) + ' minut mugt Premium synap gör')
+          r.trBtnT = s.trBusy ? '⏳ …' : r.trCan ? '🎁 ' + (L3 === 0 ? (TR.m || 20) + ' мин Premium бесплатно' : L3 === 1 ? (TR.m || 20) + ' dakika ücretsiz Premium dene' : (TR.m || 20) + ' minut mugt Premium synap gör')
             : '⏳ ' + (L3 === 0 ? 'Следующая проба через ' + lt : L3 === 1 ? 'Sonraki deneme: ' + lt + ' sonra' : 'Indiki synag: ' + lt + ' soň');
           r.trCls = r.trCan && !s.trBusy ? '' : 'tr-off';
           r.trGo = () => { if (!r.trCan || this.state.trBusy) return; NB.send(JSON.stringify({ k: 'trialme' })); const t0 = Date.now(); this.setState({ trBusy: t0 });
@@ -1059,7 +1058,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
           { const mq_ = r.pbList.length >= 5;   // 1.47.46: profiller ýuwaşdan, soňsuz çepden saga süýşýär (basyp saklasaň durýar)
             r.pbMq = mq_ ? 'mq' : ''; r.pbList2 = mq_ ? r.pbList.concat(r.pbList.map((x) => Object.assign({}, x))) : r.pbList; r.pbDur = mq_ ? 'animation-duration:' + Math.max(12, r.pbList.length * 3) + 's' : ''; } }
         r.pshOn = !!s.psh; r.pshX = () => this.setState({ psh: false }); r.pshIsPrem = PR; r.pshHaveT = PR ? (pexp <= 0 ? tx.pr_unl : tx.pr_have.replace('{d}', dlT)) : '';
-        r.pFeat = [['⚡', (({ ru: 'Premium-коды намного мощнее — подключаются за 1–2 секунды', tr: 'Premium kodları çok daha güçlü — 1–2 saniyede bağlanır' })[s.lang] || 'Premium kodlar has güýçli — 1–2 sekuntda birigýär')], ['🌍', tx.pr_f1], ['⏱', tx.pr_f2], ['🎮', tx.pr_f3], ['👑', tx.pr_f4]].map((q) => ({ i: q[0], t: q[1] }));
+        r.pFeat = [['⚡', (({ ru: 'Мощнее коды — вход за 1–2 секунды', tr: 'Daha güçlü kodlar — 1–2 saniyede bağlanır' })[s.lang] || 'Has güýçli kodlar — 1–2 sekuntda birikýär')], ['⏱', tx.pr_f2], ['🎮', tx.pr_f3], ['👑', tx.pr_f4]].map((q) => ({ i: q[0], t: q[1] }));
         const WK = ({ ru: ['1 неделя', 'Попробуйте неделю'], tr: ['1 hafta', 'Bir hafta deneyin'] })[s.lang] || ['1 hepde', 'Bir hepde synap görüň'];   // 1.47: hepdelik Premium 50 TMT
         // 1.47.94: bahalar botdan (#tvpp, /indirim) — arzanladyş bolsa köne baha üsti çyzylan
         const PP = Array.isArray(INFO.pp) && INFO.pp.length === 6 ? INFO.pp : [50, 100, 700, 50, 100, 700],
@@ -1318,6 +1317,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
         r.gdxOne = () => { if (!X) return; act('gdel', { id: X.gk }); gDel[X.gk] = true; this.setState({ gdx: null, gTick: (this.state.gTick || 0) + 1 }); this.say('🗑 ' + tx.gd_done); };
         r.gdxAll = () => { if (!X || !X.dev) return; act('gdelall', { dev: X.dev }); G.forEach((m) => { if (m.i === X.dev) gDel[m.id] = true; }); this.setState({ gdx: null, gTick: (this.state.gTick || 0) + 1 }); this.say('🗑 ' + tx.gd_done); }; }
       if (r.isMain) HOME.vals(r, s, { H: window.__H || 844, prem: !!INFO.prem, sess: SESS, online: +INFO.online || 0 });   // 1.48.10: täze baş ekran
+      PAGES.vals(r, s, { C: this, NB, INFO, online: +INFO.online || 0, good: SV.filter((v) => s.pings[v.id] > 0).length, withFc, hfmt, szKB, cname: (k) => { const q = CO[String(k || '').toUpperCase()]; return q ? q[{ tk: 2, ru: 3, tr: 4 }[s.lang] || 2] : ''; } });   // 1.49.0: täze sahypalar
       return r;
     };
   };
@@ -1862,6 +1862,8 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       LS.set('stViews', SV); up.gTick = (s.gTick || 0) + 1;
     } else if (e.k === 'probe') {   // 1.46
       up.probeRun = false; C.say(e.n < 0 ? '⚠️ ' + tx.pb_none : tx.pb_done.replace('{n}', String(e.n)).replace('{ok}', String(e.ok)));
+    } else if (e.k === 'prf') {   // 1.49.0: «VPN barlagy» — saýt netijesi
+      up.prf = PAGES.ev(up.prf || s.prf, e);
     } else if (e.k === 'online') {   // 1.47: onlaýn sany her minut
       INFO.online = +e.n || 0; up.gTick = (s.gTick || 0) + 1;
     } else if (e.k === 'mig') {   // 1.47: birikmek isledi — ilki göçmek
@@ -2133,7 +2135,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
   ptrEl.textContent = '⟳'; document.body.appendChild(ptrEl);
   const scTop = (el) => { for (let x = el; x && x !== document.body; x = x.parentElement) { const cs = getComputedStyle(x); if (/(auto|scroll)/.test(cs.overflowY) && x.scrollHeight > x.clientHeight + 4) return x.scrollTop; } return 0; };
   document.addEventListener('touchstart', (e) => { const C = window.C; if (!C || e.touches.length !== 1) { ptr = null; return; }
-    const tg = e.target; if (tg && tg.closest && tg.closest('input,textarea,canvas,[data-rp],[data-rxk],.scrim,[role="dialog"]')) { ptr = null; return; }
+    const tg = e.target; if (tg && tg.closest && tg.closest('input,textarea,canvas,[data-rp],[data-rxk],.n-scr,[role="dialog"]')) { ptr = null; return; }
     if (scTop(tg) > 0) { ptr = null; return; } const t = e.touches[0]; ptr = { x: t.clientX, y: t.clientY, d: 0 }; }, { passive: true });
   document.addEventListener('touchmove', (e) => { if (!ptr) return; const t = e.touches[0], dy = t.clientY - ptr.y, dx = t.clientX - ptr.x;
     if (dy <= 0 || Math.abs(dx) > dy) { if (ptr.d) ptrEl.style.display = 'none'; ptr = dy < -6 ? null : ptr; return; }

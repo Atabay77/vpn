@@ -77,7 +77,7 @@ const bodyHas = (p, t) => p.evaluate((x) => document.body.innerText.includes(x),
       await p.evaluate(() => window.C.setState({ page: 'global' })); await sleep(800);
       await p.click('.tgpin'); await sleep(400);
       chk('suratly: surat soraldy', await p.evaluate(() => window.SENT.includes('img:g:rimg')), null);
-      chk('suratly: penjire açyk, ⏳', await p.evaluate(() => !!document.querySelector('.pinov') && document.querySelector('.pinov').innerText.includes('⏳')), null);
+      chk('suratly: penjire açyk, ýüklenýär nyşany', await p.evaluate(() => !!document.querySelector('.pinov') && !!document.querySelector('.pinov .spin')), null);
       await p.evaluate((d) => { window.EV.push({ k: 'img', kind: 'g', id: 'rimg', d }); }, IMG); await sleep(900);
       chk('surat gelende penjirede görünýär', await p.evaluate(() => !!document.querySelector('.pinov img')), null);
       chk('zoom özi açylmady (penjire ýeterlik)', !(await p.evaluate(() => !!document.querySelector('.zoomw'))), null);

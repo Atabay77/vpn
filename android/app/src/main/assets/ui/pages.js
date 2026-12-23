@@ -1,0 +1,121 @@
+/* 1.49.0: täze sahypalaryň (ui.css) goşmaça bahalary: ikon atlary, toparlar, emojisiz ýazgylar we «VPN barlagy» sahypasy.
+   Esasy hasap app.js-de galýar — bu ýerde diňe görnüş üçin gerek zat goşulýar. app.js renderVals-yň iň soňunda çagyrýar. */
+(function () {
+  'use strict';
+  const T = {
+    tk: { live: 'VPN barlagy', now: 'adam häzir VPN ulanýar', nowS: 'Soňky 10 minutda VPN-i açyk telefonlar. San her minut täzelenýär.', gen: 'Umumy', sec: 'VPN we howpsuzlyk', look: 'Görnüş', none: 'Entek habar ýok', on: 'Açyk', off: 'Öçük', free: 'Mugt kod',
+      nick: 'Nik (hemmelere görünýän ady)', tg: '@ belgisi (sizi şunuň bilen tapýarlar)', rk: 'Dereje', chk: 'Kodlar barlanýar. Işleýänleri (ms) şu ýerde özi peýda bolar', find: 'Nik ýa-da @belgi…',
+      ok: 'VPN işleýär', wait: 'Birikýär…', chking: 'Saýtlar barlanýar…', bad: 'Bu serwer jogap bermeýär', badS: 'Başga serwer saýlaň — köplenç şol bada açylýar.', offT: 'VPN öçük', offS: 'Birikdiriň: haýsy saýtlaryň VPN bilen açylýandygyny öz telefonyňyzda görersiňiz.',
+      by: '{n}/4 saýt VPN bilen açyldy', h1: 'Şu telefonda, häzir', c1: 'VPN-siz', c2: 'VPN bilen', y: 'açylýar', n: 'açylmaýar', again: 'Täzeden barla', run: 'Barlanýar…', at: 'Barlandy: {t}', ip: 'Saýtlar sizi şu ýurtda görýär', con: 'VPN-e birik', d1: '+1 gün', other: 'Başga serwer',
+      my: 'Siziň ulanyşyňyz · soňky 7 gün', ses: 'Birikme', time: 'Wagt', net: 'Internet', sv: 'Işleýän serwer', h2: 'Şonda-da açylmasa',
+      st: ['VPN-i öçürip, täzeden birikdiriň — başga serwere birikýär.', 'Serwerlerden ms-i pes (ýaşyl) başga birini saýlaň.', 'Wi-Fi-dan mobil internete (ýa-da tersine) geçip görüň.', 'Ýene bolmasa Global chatda telefonyňyzy we operatoryňyzy ýazyň.'], lvS: 'Saýtlaryň VPN bilen açylýandygyny we näçe adamyň ulanýandygyny görüň', chat: 'Chatda sora' },
+    ru: { live: 'Проверка VPN', now: 'человек сейчас в VPN', nowS: 'Телефоны, где VPN был включён за последние 10 минут. Число обновляется каждую минуту.', gen: 'Общие', sec: 'VPN и безопасность', look: 'Вид', none: 'Новостей пока нет', on: 'Вкл', off: 'Выкл', free: 'Бесплатно',
+      nick: 'Ник (имя, которое видят все)', tg: '@метка (по ней вас находят)', rk: 'Уровень', chk: 'Коды проверяются. Рабочие (с ms) появятся здесь сами', find: 'Ник или @метка…',
+      ok: 'VPN работает', wait: 'Подключение…', chking: 'Проверяем сайты…', bad: 'Этот сервер не отвечает', badS: 'Выберите другой сервер — обычно всё сразу открывается.', offT: 'VPN выключен', offS: 'Подключите: вы увидите на своём телефоне, какие сайты открываются через VPN.',
+      by: 'Через VPN открылось {n} из 4', h1: 'На этом телефоне, сейчас', c1: 'Без VPN', c2: 'С VPN', y: 'открывается', n: 'не открывается', again: 'Проверить снова', run: 'Проверяем…', at: 'Проверено: {t}', ip: 'Сайты видят вас в этой стране', con: 'Подключить VPN', d1: '+1 день', other: 'Другой сервер',
+      my: 'Ваше использование · 7 дней', ses: 'Подключений', time: 'Время', net: 'Интернет', sv: 'Рабочих серверов', h2: 'Если всё равно не открывается',
+      st: ['Выключите VPN и подключите снова — подключится другой сервер.', 'Выберите на странице серверов другой, с низким ms (зелёный).', 'Переключитесь с Wi-Fi на мобильный интернет или наоборот.', 'Не помогло — напишите в Global chat ваш телефон и оператора.'], lvS: 'Посмотрите, что сайты открываются через VPN и сколько людей им пользуется', chat: 'Спросить в чате' },
+    tr: { live: 'VPN kontrolü', now: 'kişi şu an VPN kullanıyor', nowS: 'Son 10 dakikada VPN’i açık olan telefonlar. Sayı her dakika yenilenir.', gen: 'Genel', sec: 'VPN ve güvenlik', look: 'Görünüm', none: 'Henüz haber yok', on: 'Açık', off: 'Kapalı', free: 'Ücretsiz kod',
+      nick: 'Takma ad (herkesin gördüğü isim)', tg: '@etiket (sizi bununla bulurlar)', rk: 'Seviye', chk: 'Kodlar kontrol ediliyor. Çalışanlar (ms) burada kendiliğinden görünecek', find: 'Takma ad veya @etiket…',
+      ok: 'VPN çalışıyor', wait: 'Bağlanıyor…', chking: 'Siteler deneniyor…', bad: 'Bu sunucu yanıt vermiyor', badS: 'Başka sunucu seçin — çoğu zaman hemen açılır.', offT: 'VPN kapalı', offS: 'Bağlanın: hangi sitelerin VPN ile açıldığını kendi telefonunuzda görürsünüz.',
+      by: 'VPN ile 4 siteden {n} tanesi açıldı', h1: 'Bu telefonda, şu an', c1: 'VPN’siz', c2: 'VPN ile', y: 'açılıyor', n: 'açılmıyor', again: 'Tekrar kontrol et', run: 'Deneniyor…', at: 'Kontrol: {t}', ip: 'Siteler sizi bu ülkede görüyor', con: 'VPN’e bağlan', d1: '+1 gün', other: 'Başka sunucu',
+      my: 'Sizin kullanımınız · son 7 gün', ses: 'Bağlantı', time: 'Süre', net: 'İnternet', sv: 'Çalışan sunucu', h2: 'Yine de açılmazsa',
+      st: ['VPN’i kapatıp yeniden bağlanın — başka sunucuya bağlanır.', 'Sunucular sayfasından ms değeri düşük (yeşil) başka birini seçin.', 'Wi-Fi’dan mobil internete (ya da tersine) geçip deneyin.', 'Yine olmazsa Global chat’e telefonunuzu ve operatörünüzü yazın.'], lvS: 'Sitelerin VPN ile açıldığını ve kaç kişinin kullandığını görün', chat: 'Sohbette sor' }
+  };
+  // ýazgynyň başyndaky emoji (ikon şablonda çyzylýar); noE — islendik ýerindäki
+  const E = '(?:[\\uD83C-\\uD83E][\\uDC00-\\uDFFF]|[\\u2300-\\u2BFF]|[\\uFE0F\\u200D])', RX0 = new RegExp('^(?:' + E + '|\\s)+'), RXA = new RegExp(E + '+ ?', 'g');
+  const cut = (t) => String(t == null ? '' : t).replace(RX0, ''), noE = (t) => String(t == null ? '' : t).replace(RXA, '').trim();
+  const SITES = [['yt', 'YouTube', 'play'], ['ig', 'Instagram', 'cam'], ['tt', 'TikTok', 'music'], ['tg', 'Telegram', 'tg']];
+  const EM = { '⚡': 'zap', '🌍': 'globe', '⏱': 'timer', '🎮': 'pad', '👑': 'crown', '📊': 'bars', '🤖': 'bot', '📢': 'mega', '💎': 'gem', '🩼': 'ban', '🧹': 'eraser', '🔑': 'key', '👮': 'shield', '📡': 'radio', '🌐': 'globe', '📱': 'phone', '🔗': 'link', '📄': 'doc', '🖥': 'monitor' };
+  const ico = (e, d) => EM[String(e || '').replace(/\uFE0F/g, '')] || d;
+  const two = (x) => (x < 10 ? '0' : '') + x;
+  const hrs = (x, tx) => (x < 3600 ? Math.round(x / 60) + ' ' + tx.mm : Math.round(x / 3600) + ' ' + tx.hh);
+  let C = null, K = '', TO = 0;
+
+  /** «VPN barlagy»: şol 4 saýta VPN-siz we VPN arkaly hakyky sorag (Proof.kt); netijeler ýeke-ýekeden «prf» wakasy bilen gelýär. */
+  function run(NB) {
+    const p = C.state.prf; if (p && p.run) return;
+    const id = Date.now(); C.setState({ prf: { id, run: true, via: C.state.st === 'on', d: {}, v: {} } });
+    clearTimeout(TO); TO = setTimeout(() => { const q = C.state.prf; if (q && q.id === id && q.run) C.setState({ prf: Object.assign({}, q, { run: false, at: Date.now() }) }); }, 26000);
+    try { NB.proof(); } catch (e) {}
+  }
+  function ev(p, e) {
+    p = Object.assign({ d: {}, v: {} }, p); 
+    if (e.s) { const w = e.w === 'v' ? 'v' : 'd'; p[w] = Object.assign({}, p[w]); p[w][e.s] = +e.r || -1; }
+    if (e.loc) { p.loc = String(e.loc).toLowerCase(); p.ip = e.ip || ''; }
+    if (e.ph === 'done') { p.run = false; p.at = Date.now(); }
+    return p;
+  }
+
+  function live(r, s, o, t) {
+    const p = s.prf || { d: {}, v: {} }, on = s.st === 'on', key = s.st + (on ? s.onAt || '' : '');
+    if ((on || s.st === 'off' || s.st === 'fail') && K !== key) { K = key; setTimeout(() => { if (C.state.page === 'live') run(o.NB); else K = ''; }, on ? 1500 : 60); }
+    const cell = (w, k) => { const v = p[w][k]; return v > 0 ? { t: t.y, c: 'ok', u: 'ok' } : v < 0 ? { t: t.n, c: 'bad', u: 'x' } : { t: p.run && (w === 'd' || p.via) ? '…' : '—', c: 'mu', u: '' }; };
+    const good = SITES.filter((q) => p.v[q[0]] > 0).length, tried = SITES.filter((q) => p.v[q[0]] !== undefined).length, fail = on && ((p.via && !p.run && tried > 0 && !good) || !!s.dead);
+    const now = Date.now(), H = (s.hist2 || []).filter((h) => h && now - h.at < 7 * 86400000), cur = r.cur || {};
+    r.lv = {
+      cls: !on ? 'off' : fail ? 'bad' : 'good', u: !on ? 'power' : fail ? 'warn' : 'shieldok', t: s.st === 'wait' ? t.wait : !on ? t.offT : fail ? t.bad : t.ok,
+      s: !on ? t.offS : fail ? t.badS : p.via && good ? t.by.replace('{n}', String(good)) : p.run ? t.chking : '',
+      cur: on && !fail && !!cur.name, curN: cur.name || '', curMs: s.ms > 0 ? s.ms + ' ms' : '', hasFc: !!cur.fc, fc: cur.fc || 'xx',
+      btnOn: !on && s.st !== 'wait' || fail, btn: fail ? t.other : t.con, bu: fail ? 'server' : 'power', go: () => { if (fail) C.setState({ page: 'servers' }); else o.NB.connect(); },
+      h1: t.h1, c1: t.c1, c2: t.c2, rows: SITES.map((q) => ({ n: q[1], u: q[2], d: cell('d', q[0]), v: cell('v', q[0]) })),
+      ipOn: !!p.loc && p.via && on, ipT: t.ip, ipFc: p.loc || 'xx', ipA: p.ip || '', ipN: p.loc && p.loc === cur.fc ? cur.name : String(p.loc || '').toUpperCase(),
+      again: p.run ? t.run : t.again, aCls: p.run ? 'spin' : '', re: () => run(o.NB), at: p.at && !p.run ? t.at.replace('{t}', two(new Date(p.at).getHours()) + ':' + two(new Date(p.at).getMinutes())) : '',
+      nOn: o.online > 0, n: String(o.online).replace(/\B(?=(\d{3})+$)/g, ' '), nT: t.now, nS: t.nowS,
+      my: t.my, st: [[t.sv, String(o.good)], [t.ses, String(H.length)], [t.time, hrs(H.reduce((a, h) => a + (+h.dur || 0), 0), r.tx)], [t.net, o.szKB(H.reduce((a, h) => a + (+h.kb || 0), 0))]].map((q) => ({ k: q[0], v: q[1] })),
+      h2: t.h2, steps: t.st.map((x, i) => ({ n: String(i + 1), t: x })), other: t.other, svGo: () => C.setState({ page: 'servers' }), chat: t.chat, chGo: () => C.setState({ page: 'global' })
+    };
+  }
+
+  /** o = { C, NB, INFO, A, SV, online, withFc, hfmt, szKB } */
+  function vals(r, s, o) {
+    C = o.C; const tx = r.tx, t = T[s.lang] || T.tk, pg = s.page, set = (k) => () => C.setState({ page: k, menu: false, fan: false }), has = (k) => Array.isArray(r[k]) && r[k].length > 0;
+    r.isLive = pg === 'live'; if (r.isLive) { r.pageTitle = t.live; live(r, s, o, t); } else r.lv = { rows: [], st: [], steps: [] };
+    r.pageTitle = cut(r.pageTitle); r.ttlCls = r.pageTitle.length > 17 ? 'sm' : '';
+    r.goLive = set('live'); r.lvT = t.live; r.lvS = t.lvS;
+    // serwerler
+    r.svTabs = (r.svTabs || []).map((q) => Object.assign({}, q, { t: cut(q.t), vip: q.k !== 'free' })); r.hasSrv = has('srvList'); r.hasGl = has('gList'); r.svEmptyT = cut(r.svEmptyT); if (s.st === 'on' && r.cur && r.cur.name && r.sCur) r.sCur = Object.assign({}, o.withFc(r.cur), { sub: [r.sCur.name !== r.cur.name && r.sCur.name, s.ms > 0 && s.ms + ' ms'].filter(Boolean).join(' · ') });   // birikilen bolsa — bagly serwer
+    r.svOwnNote = cut(r.svOwnNote); r.autoFreeT = t.free;
+    // sazlamalar
+    if (pg === 'settings') { const U = [[tx.s_lang, 'globe', 0], [tx.s_snd, 'vol', 0], [tx.s_ref, 'ref', 0], [tx.s_upd, 'dl', 0], [tx.s_key, 'key', 1], [tx.ks_t, 'shieldok', 1], [tx.ks_sys, 'gear', 1], [tx.s_tile, 'lay', 1], [tx.s_diag, 'pulse', 1], [tx.dg_t, 'eyeoff', 2], [tx.ow_t, 'crown', 2]];
+      const g = [[], [], []], seen = [];
+      U.forEach((u) => { const q = (r.opts || []).find((x) => x.t === u[0]); if (q) { seen.push(q); g[u[2]].push(Object.assign({}, q, { u: u[1], s: cut(q.s), ar: q.icCls === 'spin' ? 'ref' : 'go' })); } });
+      (r.opts || []).forEach((q) => { if (seen.indexOf(q) < 0) g[0].push(Object.assign({}, q, { u: 'gear', s: cut(q.s), ar: 'go' })); });
+      r.optG = [{ t: '', l: g[0] }, { t: t.sec, l: g[1] }, { t: t.look, l: g[2] }].filter((x) => x.l.length); } else r.optG = [];
+    // barada, habarlar, taryh, sowgat, baha
+    r.infoRows = [[t.live, 'shieldok', 'live'], [tx.p_news, 'bell', 'news'], [tx.p_help, 'help', 'help'], [tx.p_rate, 'star', 'rate']].map((q) => ({ t: q[0], u: q[1], go: set(q[2]) }));
+    if (o.INFO.tg) r.infoRows.splice(3, 0, { t: 'Telegram', u: 'tg', go: () => o.NB.open(o.INFO.tg) });
+    r.news = (r.news || []).map((n) => (n.btns ? Object.assign({}, n, { title: cut(n.title), btns: n.btns.map((b) => Object.assign({}, b, { t: cut(b.t) })) }) : Object.assign({}, n, { title: cut(n.title) }))); r.newsNone = !r.news.length; r.newsNoneT = t.none;
+    if (r.refLeftText === '♾') r.refLeftText = '∞'; r.kDays = (r.kDays || []).map((q) => (q.t === '♾' ? Object.assign({}, q, { t: '∞' }) : q));
+    r.hasHist = has('histRows'); r.histRows = (r.histRows || []).map(o.withFc); if (r.cur) r.cur = o.withFc(r.cur);
+    r.claimCls = s.claimed ? '' : 'n-b1'; r.stars = (r.stars || []).map((q, i) => Object.assign({}, q, { on: i < s.stars ? 'on' : '' })); r.rateCls = s.stars ? 'n-b1' : '';
+    // profil
+    r.mePbg = r.hasBg ? 'pf-bgd' : ''; r.meFrOn = r.meFrN && +r.meFrN > 0 ? 'frd' : ''; r.mePrem = !!o.INFO.prem; r.mePremT = 'PREMIUM'; r.pfPhT = cut(r.me && r.me.hasPh ? tx.pf_photoCh : tx.pf_photo); r.pfAnyDel = !!(r.hasBg || (r.me && r.me.hasPh)); r.pfNkL = t.nick; r.pfTgL = t.tg;
+    r.pfStats = (r.pfStats || []).map((q, i) => Object.assign({}, q, { u: ['cal', 'clock', 'users', 'key'][i] || 'info', v: q.v === '♾' ? '∞' : q.v }));
+    r.rkRows = (r.rkRows || []).map((q) => Object.assign({}, q, { isOk: q.st === '✓', isLk: q.st === '🔒', stT: q.st === '✓' || q.st === '🔒' ? '' : q.st, pk: (q.pk || []).map((x) => Object.assign({}, x, { t: noE(x.t) })) })); r.rkmPk = (r.rkmPk || []).map((x) => Object.assign({}, x, { t: noE(x.t) }));
+    ['gPinH', 'pinOvH'].forEach((k) => { if (r[k]) r[k] = cut(r[k]); });
+    { const u = r.up; u.pbg = u.bgImg && u.bgImg !== 'none' ? 'pf-bgd' : ''; u.frOn = u.hasRk ? 'frd' : ''; u.rkLv = t.rk + ' ' + (u.rkT || ''); u.anyRow = !!(u.idOn || u.uiOn || u.hasMute || u.canBlk);
+      ['muteT', 'blockT', 'fbT', 'uiT', 'selT', 'premNow'].forEach((k) => { if (u[k]) u[k] = cut(u[k]); }); if (u.roles) u.roles = u.roles.map((q) => Object.assign({}, q, { t: cut(q.t) })); }
+    // hususy habarlar
+    r.dmQph = t.find; r.dmHas = has('dmRows'); r.dmSHas = has('dmSRows'); r.dmRows = (r.dmRows || []).map((q) => Object.assign({}, q, { selOn: q.sel ? 'on' : '' })); if (r.pk && r.pk.muteT) r.pk.muteT = cut(r.pk.muteT);
+    // menýu
+    { const M = {}; (r.menuItems || []).forEach((m) => { M[m.t] = m; });
+      const it = (k, u) => { const m = M[tx['p_' + k]]; return m && { k, u, t: m.t, go: m.go, cls: k === pg ? 'mi-on' : '', badge: !!m.badge && k !== 'global', bt: k === 'invite' ? t.d1 : cut(m.bt), bc: m.bc || '' }; };
+      const lv = { u: 'shieldok', t: t.live, go: r.goLive, cls: pg === 'live' ? 'mi-on' : '', badge: o.online > 0, bt: String(o.online), bc: 'mbadge-g' };
+      r.mTiles = [it('servers', 'server'), lv, it('speed', 'gauge'), it('global', 'chat'), it('dms', 'dm'), it('invite', 'adduser')].filter(Boolean);
+      r.mRows = [pg !== 'main' && it('main', 'home'), it('admin', 'shield'), it('news', 'bell'), it('gift', 'gift'), it('vip', 'crown'), it('rate', 'star'), it('help', 'help'), it('settings', 'gear'), it('info', 'info')].filter(Boolean); }
+    // Premium
+    { const FT = r.pFeat || []; r.pFeat = FT.map((q) => ({ u: ico(q.i, 'ok'), t: q.t })); r.trU = s.trBusy ? 'ref' : r.trCan ? 'gift' : 'timer'; r.trBtnT = cut(r.trBtnT); r.rtPct = o.INFO.rt ? Math.round((+o.INFO.rt.a || 0) * 20) : 0;
+      r.pSellHas = has('pSellers'); r.pPickT = cut(r.pPickT); r.rqHas = has('rqList'); r.rpHas = has('rpList'); r.slHas = has('slList'); r.byT = cut(r.byT); r.rqTabs = (r.rqTabs || []).map((q) => Object.assign({}, q, { t: cut(q.t) })); }
+    // admin
+    r.usResOn = has('usRes'); r.usHas = has('usList'); r.auTkOn = has('auTk'); r.xHas = has('xList'); r.bnHas = has('bnList'); r.aiHas = has('aiList'); r.aiSwCls = s.aiOn ? 'sw-on' : ''; r.bcSCls = s.bcT && s.bcX ? 'n-b1' : ''; r.bcAiT = cut(r.bcAiT); r.probeT = cut(r.probeT);
+    r.codeList = (r.codeList || []).map((c) => Object.assign({}, c, { u: ico(c.icon, 'shield'), stT: cut(c.stT), info: noE(c.info) })); r.keyList = (r.keyList || []).map((k) => Object.assign({}, k, { sub: noE(k.sub) }));
+    r.botTiles = (r.botTiles || []).map((b) => { const g = /🟢/.test(b.t), x = /🔴/.test(b.t); return Object.assign({}, b, { u: ico(b.i, 'bot'), t: noE(b.t).replace(/:$/, ''), pOn: g || x, pT: g ? t.on : t.off, pC: g ? 'on-g' : 'on-n' }); });
+    r.srcList = (r.srcList || []).map((q) => Object.assign({}, q, { u: ico(q.i, 'server') })); r.alogRows = (r.alogRows || []).map((q) => Object.assign({}, q, { x: cut(q.x) }));
+    r.banNc = /unban|✅/.test(r.banT || '') ? 'n-bg' : 'n-bd'; r.banT = cut(r.banT);
+    // penjireler
+    r.cfOk = cut(r.cfOk); r.cfCls = s.cf && s.cf.danger ? 'n-bd' : 'n-b1'; r.bcBtns = (r.bcBtns || []).map((q) => Object.assign({}, q, { t: cut(q.t) }));
+    if (r.toast) { r.toastCls = /^(⚠|❌|⛔)/.test(r.toast) ? 'er' : ''; r.toast = cut(r.toast); } else r.toastCls = '';
+  }
+  window.PAGES = { vals, ev, run, T };
+})();

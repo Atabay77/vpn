@@ -1,7 +1,7 @@
 /* 1.48.10: baş ekran «Ateşden doglan» — hasap bölegi. Görnüşi main.dc.html-de (.h2 …), ýurt nokatlary geo.js-de, asyl tasarym tools/ana_ekran (2-nji nusga). */
 (function () {
   'use strict';
-  const L = { tk: ['Açar', 'onlaýn', 'Habar ýazyň'], ru: ['Ключ', 'онлайн', 'Напишите в чат'], tr: ['Anahtar', 'çevrimiçi', 'Mesaj yazın'] };
+  const L = { tk: ['Açar', 'adam häzir VPN-de', 'Habar ýazyň'], ru: ['Ключ', 'сейчас в VPN', 'Напишите в чат'], tr: ['Anahtar', 'kişi şu an VPN’de', 'Mesaj yazın'] };
   const G = window.GEO || {}, TM = G.TM || [620.8, 410.5, ''], K = 0.3, f = (x) => Math.round(x * 10) / 10, RT = {};
   let LR = null, RN = '';   // LR — soňky ýol, RN — ekrana goýlan ýol
 
@@ -56,7 +56,7 @@
     const sv = on ? cur : s.pick >= 0 ? off : {};
     r.h2SvF = sv.fc || ''; r.h2SvE = !sv.fc && sv.f ? sv.f : ''; r.h2SvB = !sv.f;
     r.h2Gift = strip(r.autoFreeT); r.h2Cap = r.homeFree ? '' : tx.sv_pickL; r.h2Q = strip(tx.q_title);
-    r.h2Onl = o.online > 0 ? o.online + ' ' + T[1] : tx.p_global;
+    r.h2Onl = tx.p_global; r.h2Lv = o.online > 0 ? String(o.online).replace(/\B(?=(\d{3})+$)/g, ' ') + ' ' + T[1] : ''; r.h2LvNo = !r.h2Lv;   // 1.49.0: soňky 10 minutda VPN-i açyk telefonlar
     const tk = (r.ticker || []).slice(-1)[0] || {}, no = !tk.n || tk.n === '🌐'; r.h2TkN = no ? '' : tk.n; r.h2TkT = no ? T[2] : tk.t || '';
   }
   window.HOME = { vals, geom, route, tag };
