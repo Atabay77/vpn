@@ -9,7 +9,7 @@ echo "saat: $(date '+%d.%m %H:%M:%S')"
 echo "== 2. RAM / disk / CPU"; free -m | head -3; df -h / | tail -1; echo "çekirdek $(nproc) · yük $(cut -d' ' -f1-3 /proc/loadavg)"
 ps -eo pid,pcpu,pmem,rss,etimes,comm --sort=-pcpu | head -6
 echo "== 3. RAM yetmediği için öldürülen"; { journalctl -k --since "-6h" --no-pager -o short 2>/dev/null || dmesg -T; } | grep -iE "out of memory|oom-kill|killed process" | tail -5
-echo "== 4. Açılış / çökme (son 3 saat)"; journalctl -u "$S" --since "-3h" --no-pager -o short 2>/dev/null | grep -E "Started|Stopped|Main process exited|Failed|MemoryError|Killed" | tail -12
+echo "== 4. Açılış / çökme (son 3 saat)"; journalctl -u "$S" --since "-3h" --no-pager -o short 2>/dev/null | grep -E "Started|Stopped|Main process exited|Failed (with|to)|MemoryError|Killed|döwre saklandy" | tail -15; echo "Telegram zaman aşımı (3 saat): $(journalctl -u "$S" --since "-3h" --no-pager -o cat 2>/dev/null | grep -c "^telegram.error.TimedOut")"
 P=$(systemctl show -p MainPID --value "$S"); T=$(date '+%Y-%m-%d %H:%M:%S')
 echo "== 5. Bot şu an nerede bekliyor (pid $P)"
 if [ "${P:-0}" -gt 0 ]; then kill -USR1 "$P"; sleep 3; fi
@@ -38,6 +38,6 @@ for fr in L:
     else: C["boş iş parçacığı"] += 1
 for k, v in C.most_common(30): print(f"{v}x {k}")
 '
-echo "== 6. Son kayıtlar"; journalctl -u "$S" --until "$T" -n 45 --no-pager -o short 2>/dev/null | cut -c1-260
+echo "== 6. Son kayıtlar"; journalctl -u "$S" --until "$T" -n 400 --no-pager -o short 2>/dev/null | grep -v " gp lat " | tail -45 | cut -c1-260
 } 2>&1 | sed -E 's/bot[0-9]+:[A-Za-z0-9_-]+/bot***/g; s/\b(sk|gsk|glpat|AIza)[-_A-Za-z0-9]{8,}/***/g; s/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/***@***/g; s#(vless|vmess|trojan|ss|hy2|hysteria2|tuic)://[^ ]+#\1://***#g; s/([?&](key|token)=)[^& ]+/\1***/g' | tee "$O"
 if [ -z "$NORESTART" ]; then systemctl restart "$S" && sleep 4 && echo "== 7. Bot yeniden açıldı: $(systemctl is-active "$S")"; fi

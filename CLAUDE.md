@@ -105,6 +105,8 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
 - **Admin paneli / Premium verme / isim değiştirme yavaş (22.12.2026, günlük 151):** telefon istekleri tek sırada ping raporlarının arkasında bekliyordu.
   Şimdi 4 ayrı sıra (`app_lane_put`: adm / user / view / tele); her sıra kendi içinde SIRALI kalmalı (`app_adm` eski `ts`'i atar — istek başına create_task yapma).
   `app_x_report` `app_mut_later` ile yazar, admin bildirimi `bg_notify` ile fonda. Tek sıraya geri dönme. Teşhis: `/chathiz` (sıra), `/yer` (disk / RAM).
+- **Bot komuta cevap vermiyor (23.12.2026, günlük 170):** bot çökmemişti — VPS dolunca (RAM + tek çekirdek) Telegram'a giden cevap 5 sn'de zaman aşımına uğrayıp sessizce kayboluyordu. Bekleme sınırı 20–30 sn (geri indirme), `on_error` kurucuya sebebi yazar,
+  `mallopt` + `mem_trim` + `hunt_slim` RAM'i düşük tutar (kod avında dosyaların bütün kodlarını listede biriktirme), sürekli dönen işlerde `load_db()` değil `load_db_ro()` (değiştirme!). Teşhis: önce `/yer` (RAM, takılma, hangi satır), cevap yoksa `tools/bot_teshis.sh`. Dokunduktan sonra `python3 tools/test_cevap_bot.py <klasör>` 0 hata.
 - **Ping kuralları (1.47.74):** ölçülmeyen sunucuya ASLA -1 («n/a») yazma — `State.pings` bota gider (`report` → `pr`), bot -1'e göre
   kod siler (yeni kod avı kodu tek telefonun -1'iyle hemen silinir). 1.47.72–73 bunu yapıyordu; bot bu sürümlerin -1'ini saymaz
   (`app_fail_ok`). Açılan Premium kodlar `Sub.list`'in EN SONUNA eklenir (`Sub.expandPrem`) — gruplar `State.groups`

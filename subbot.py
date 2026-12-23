@@ -18,6 +18,18 @@ warnings.filterwarnings("ignore")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logging.getLogger("httpx").setLevel(logging.WARNING)
 log = logging.getLogger("subbot")
+try:   # 23.12.2026: RAM. glibc her iş parçacygyna aýry ýer açyp, boşanyny ulgama bermeýärdi (kod awy: iň köp 560 MB → bu iki setir bilen 330). M_ARENA_MAX=2, uly bölekler — mmap
+    import ctypes; _LIBC = ctypes.CDLL("libc.so.6"); _LIBC.mallopt(-8, 2); _LIBC.mallopt(-3, 131072)
+except Exception: _LIBC = None
+def mem_trim():
+    """Boşan RAM-y ulgama yzyna bermek (uly işden soň)."""
+    try: _LIBC.malloc_trim(0)
+    except Exception: pass
+def mem_st():
+    """(botuň RAM-y, diske göçen bölegi (swap), VPS-de boş RAM) — MB."""
+    g = lambda p, k_: int((re.search(k_ + r":\s+(\d+)", open(p).read()) or [0, 0])[1]) // 1024
+    try: return g("/proc/self/status", "VmRSS"), g("/proc/self/status", "VmSwap"), g("/proc/meminfo", "MemAvailable")
+    except Exception: return 0, 0, 0
 try:   # 13.12.2026: bot jogap bermese — VPS-de «kill -USR1 <pid>» ähli sapaklaryň ýagdaýyny žurnala ýazýar (nirede garaşýanyny görmek üçin)
     import faulthandler, signal; faulthandler.register(signal.SIGUSR1, all_threads=True)
 except Exception: pass
@@ -48,6 +60,25 @@ except Exception:
 STATE = {}
 LIVE = {}
 RUN = {"last_check": 0.0, "last_msg": "", "next": 0.0, "src": {}, "tm_ts": 0, "tm_line": "📱 Telefon testi: henüz yok", "tm_err": ""}
+
+# 23.12.2026: botuň esasy döwresi (ähli jogaplar şondan gidýär) saklansa — wagty, RAM we näme edýändigi özi ýazylýar (/yer, journal «döwre saklandy»)
+HB_LATE = 3.0
+HB = {"t": 0.0, "log": [], "n": 0}
+async def hb_loop():
+    while True: HB["t"] = time.monotonic(); await asyncio.sleep(0.5)
+def hb_watch():
+    me = threading.main_thread().ident
+    while True:
+        time.sleep(1); t = HB["t"]
+        if not t or time.monotonic() - t < HB_LATE: continue
+        fr, w = sys._current_frames().get(me), []
+        while fr is not None and len(w) < 4:
+            if os.path.basename(fr.f_code.co_filename) == os.path.basename(__file__): w.append(f"{fr.f_code.co_name}:{fr.f_lineno}")
+            fr = fr.f_back
+        while HB["t"] == t: time.sleep(0.5)
+        e = (time.time(), round(HB["t"] - t, 1), mem_st()[0], str(RUN.get("hunt_prog") or "—")[:60], " < ".join(w) or "ulgam (CPU / RAM ýetmezçiligi)")
+        HB["n"] += 1; HB["log"] = (HB["log"] + [e])[-30:]; log.warning("döwre saklandy: %s sn · RAM %s MB · kod awy: %s · %s", *e[1:])
+
 
 
 # ───────── ENV & ADMIN ─────────
@@ -3064,7 +3095,7 @@ def hunt_sub_codes(u):
         for _ in range(2):   # 1.46.8: käbir panel käwagt boş jogap berýär — ýene bir gezek
             try: body = hunt_fetch(v, ua="v2rayNG/1.9.0")[1]; ok_ = True   # abuna paneli diňe VPN programmasyna kod berýär
             except Exception: body = ""
-            got_ = [c for c in hunt_parse(body) if c.lower().startswith(APP_X_PROTOS) and c not in out]
+            has_ = set(out); got_ = [c for c in hunt_parse(body) if c.lower().startswith(APP_X_PROTOS) and c not in has_]
             if got_: out += got_; break
             time.sleep(1.5)
     return out if ok_ else None
@@ -3257,15 +3288,39 @@ def hunt_thin(codes, n=3):
         out.append(c)
     return out
 
-def hunt_gh_file(url, etag="", h="", vt=None):
-    """Faýl täzelendimi: ("same", …) — üýtgemändir (bu «seretmek» hasap edilmeýär); ("new", kodlar, etag, heş); ("err", …)."""
+HUNT_PARSE = threading.Lock()   # uly faýllar birin-birin okalýar (RAM)
+class HuntHps(dict):
+    """{host:port: [kod…]} — diňe entek tanalmadyk salgylar; n — faýldaky ähli salgynyň sany; refs — kodlaryň adyndaky kanallar."""
+    n = 0; refs = ()
+
+def hunt_is_new(S, now, have=()):
+    """Salgy täzemi: howuzda / nobatda / sanawda ýok, garaşyşda ýa gadaganda däl."""
+    pool, q, cool, seen = S["pool"], S["q"], S.setdefault("cool", {}), hunt_seen(); D_, W_ = S.setdefault("_dead", {}), S.setdefault("_wait", {})   # _wait — 13.12.2026: synalmadyk taşlanan, 6 sagat garaşyş (hemişelik däl)
+    return lambda hp: hp not in pool and hp not in q and hp not in have and ((now - cool[hp][0] >= HUNT_COOL) if hp in cool else (hp not in seen and now - W_.get(hp, 0) >= HUNT_WAIT and now - D_.get(hp, 0) >= HUNT_DEAD))
+
+def hunt_slim(codes, now, refs=False):
+    """23.12.2026 (RAM): öň 60–80 faýlyň ähli kody aýlawyň ahyryna çenli RAM-da durýardy (köpüsi eýýäm tanalýan). Indi her faýldan diňe täze salgylar saklanýar."""
+    hps = hunt_hps(codes); out = HuntHps(); out.n = len(hps)
+    if refs: out.refs = hunt_rem_refs(codes[:20000])
+    with HUNT_SL:
+        new_ = hunt_is_new(hunt_st(), now)
+        for hp, cs in hps.items():
+            try: ok_ = new_(hp)
+            except Exception: ok_ = True   # bozuk «cool» ýazgysy — hunt_run arassalaýar
+            if ok_: out[hp] = cs
+    return out
+
+def hunt_gh_file(url, etag="", h="", vt=None, red=None):
+    """Faýl täzelendimi: ("same", …) — üýtgemändir (bu «seretmek» hasap edilmeýär); ("new", kodlar — red berlen bolsa red(kodlar), etag, heş); ("err", …)."""
     try: code_, body, et = hunt_fetch(url, etag)
     except Exception: return "err", [], etag, h
     if code_ == 304: return "same", [], et or etag, h
     h2 = hashlib.md5(body.encode("utf-8", "ignore")).hexdigest()[:16]
     if h2 == h: return "same", [], et, h
-    if vt is not None: vt.extend(hunt_vt_codes(body))
-    return "new", hunt_parse(body), et, h2
+    with HUNT_PARSE:
+        if vt is not None: vt.extend(hunt_vt_codes(body))
+        cs = hunt_parse(body); del body
+        return "new", red(cs) if red else cs, et, h2
 
 def hunt_url_codes(url):
     """Eýesiniň goşan sanawy (GitHub raw / abuna salgysy) — her aýlawda okalýar."""
@@ -3340,7 +3395,7 @@ def hunt_run(force_gh=False):
         newf = [(u, "", "") for u, _ in gh_new if u not in gh][:max(0, HUNT_GH_FILES - len(ghfiles)) + 20]
         res_gh = []
         with ThreadPoolExecutor(4) as ex:
-            for (u, _, _), r in zip(ghfiles + newf, ex.map(lambda x: hunt_gh_file(*x), ghfiles + newf)): res_gh.append((u, r))
+            for (u, _, _), r in zip(ghfiles + newf, ex.map(lambda x: hunt_gh_file(*x, None, lambda c: hunt_slim(c, now, True)), ghfiles + newf)): res_gh.append((u, r))
         lst_names = set()
         for u in gh_lists:
             try:
@@ -3358,12 +3413,15 @@ def hunt_run(force_gh=False):
                         if u not in sreg and u not in nsub: nsub[u] = n
             sjobs += list(nsub)[:20]
         res_sub = []
+        def sub1(u):
+            cs = hunt_sub_codes(u)
+            return None if cs is None else hunt_slim(cs, now)
         with ThreadPoolExecutor(4) as ex:
-            for u, cs in zip(sjobs, ex.map(hunt_sub_codes, sjobs)): res_sub.append((u, cs))
+            for u, cs in zip(sjobs, ex.map(sub1, sjobs)): res_sub.append((u, cs))
         res_url = []
         for u in list(a.get("hunt_url") or [])[:40]:
-            try: res_url.append((u, hunt_url_codes(u)))
-            except Exception: res_url.append((u, None))
+            try: res_url.append((u, hunt_slim(hunt_url_codes(u), now)))
+            except Exception: res_url.append((u, HuntHps()))
         # 13.12.2026: uly ýygyndylar (HUNT_AGG + eýesiniň «hunt_agg»-y) — ETag / heş bilen, diňe üýtgände okalýar; hiç haçan «ölmeýär»
         with HUNT_SL:
             agg = S.setdefault("agg", {})
@@ -3373,16 +3431,13 @@ def hunt_run(force_gh=False):
         res_agg = []; V_ = S.get("vt") or {}
         vt_ = [] if any(int((V_.get(k) or [0])[0]) < HUNT_VT_N for k in ("vmess", "trojan")) else None
         with ThreadPoolExecutor(3) as ex:
-            for (u, _, _), r in zip(aggj, ex.map(lambda x: hunt_gh_file(*x, vt_), aggj)): res_agg.append((u, r))
+            for (u, _, _), r in zip(aggj, ex.map(lambda x: hunt_gh_file(*x, vt_, lambda c: hunt_slim(hunt_thin(c) if x[0] in HUNT_THIN else c, now)), aggj)): res_agg.append((u, r))
         # 4) täze kodlar → nobat (gulp astynda)
         RUN["hunt_prog"] = "Kodlar ayıklanıyor…"
         have = {app_x_hp(x) for v in (a.get("last") or {}).values() for x in v} | {app_x_hp(v["c"]) for v in (a.get("xcodes") or {}).values()}
         tg_hp = [(job, r, hunt_hps(r["codes"]) if isinstance(r, dict) and r.get("ok") else {}) for job, r in res_tg]
-        gh_hp = [(u, r, hunt_hps(r[1]) if r[0] == "new" else {}) for u, r in res_gh]
-        url_hp = [(u, hunt_hps(cs or [])) for u, cs in res_url]
-        sub_hp = [(u, cs, hunt_hps(cs or [])) for u, cs in res_sub]
-        agg_hp = [(u, r, hunt_hps(hunt_thin(r[1]) if u in HUNT_THIN else r[1]) if r[0] == "new" else {}) for u, r in res_agg]
-        rem = hunt_rem_refs([c for _, r, _ in tg_hp if isinstance(r, dict) for c in r.get("codes") or []][:20000] + [c for _, r, _ in gh_hp for c in r[1][:20000]])
+        gh_hp, agg_hp = [[(u, r, r[1] if r[0] == "new" else HuntHps()) for u, r in x_] for x_ in (res_gh, res_agg)]
+        rem = hunt_rem_refs([c for _, r, _ in tg_hp if isinstance(r, dict) for c in r.get("codes") or []][:20000]).union(*(h_.refs for _, _, h_ in gh_hp))
         with HUNT_SL:
             seen = hunt_seen(); pool, q = S["pool"], S["q"]; ch, gh, pst = S["ch"], S["gh"], S["st"]
             pst.update({k: v for k, v in ghst.items() if v is not None})
@@ -3404,9 +3459,7 @@ def hunt_run(force_gh=False):
                 if now - t_ < HUNT_COOL: continue
                 if c_ and hp_ not in pool and hp_ not in have: cool.pop(hp_, None); q.pop(hp_, None); pool[hp_] = {"c": c_, "src": "cool", "ts": int(now), "ok": int(now), "ms": 0}
                 elif not c_ and now - t_ > 7 * 86400: cool.pop(hp_, None)
-            D_ = S.setdefault("_dead", {})
-            W_ = S.setdefault("_wait", {})   # 13.12.2026: synalmadyk taşlanan — 6 sagat garaşyş (hemişelik däl)
-            is_new = lambda hp: hp not in pool and hp not in q and hp not in have and ((now - cool[hp][0] >= HUNT_COOL) if hp in cool else (hp not in seen and now - W_.get(hp, 0) >= HUNT_WAIT and now - D_.get(hp, 0) >= HUNT_DEAD))
+            is_new = hunt_is_new(S, now, have)
             added, found, ch_new, tm_hit = {}, 0, 0, 0
             def enq(hps, src):
                 n_ = 0
@@ -3456,29 +3509,29 @@ def hunt_run(force_gh=False):
                     if now - float(e.get("chg") or e.get("t") or now) > (7 * 86400 if e.get("ok") else 48 * 3600): e["dead"] = "stale"; gh_dead += 1   # 2 gün üýtgemedi (1.47.15: Türkmenistanda işlän kod beren — 7 gün)
                     continue
                 if not e.get("id"): e["id"] = hashlib.md5(u.encode()).hexdigest()[:8]
-                e["h"] = h2; e["chg"] = int(now); e["n"] = len(hps); found += len(hps)
+                e["h"] = h2; e["chg"] = int(now); e["n"] = hps.n; found += hps.n
                 y = enq(hps, "gh:" + e["id"]); e["y"] = y; e["tot"] = int(e.get("tot") or 0) + y
                 if not y and not e.get("ok"): e["dead"] = "no-new"; gh_dead += 1   # 1.47: bu gezek täze serwer ýok — bu faýla hiç gaýtadan seredilmeýär (1.47.15: Türkmenistanda işlän kod beren faýl — yzarlanýar)
             sreg = S.setdefault("subs", {})
-            for u, cs, hps in sub_hp:
+            for u, hps in res_sub:
                 e = sreg.setdefault(u, {"f": nsub.get(u, ""), "t": int(now)}); e["a"] = int(now)
-                if cs is None:
+                if hps is None:
                     e["err"] = int(e.get("err") or 0) + 1
                     if e["err"] >= 5: e["s"] = "dead"
                     continue
                 e.pop("err", None)
-                if not hps:
+                if not hps.n:
                     if e.get("s") != "ok": e["s"] = "none"
                     else:
                         e["z"] = int(e.get("z") or 0) + 1
                         if e["z"] >= 3: e["s"] = "dead"
                     continue
                 if not e.get("id"): e["id"] = hashlib.md5(u.encode()).hexdigest()[:8]
-                e.update(s="ok", z=0, n=len(hps)); found += len(hps); e["y"] = enq(hps, "sub:" + e["id"])
+                e.update(s="ok", z=0, n=hps.n); found += hps.n; e["y"] = enq(hps, "sub:" + e["id"])
             if len(sreg) > 600:
                 for k in sorted([k_ for k_, e in sreg.items() if e.get("s") != "ok"], key=lambda k_: sreg[k_].get("a") or 0)[:len(sreg) - 500]: sreg.pop(k, None)
-            for u, hps in url_hp:
-                found += len(hps); enq(hps, "url:" + hashlib.md5(u.encode()).hexdigest()[:8])
+            for u, hps in res_url:
+                found += hps.n; enq(hps, "url:" + hashlib.md5(u.encode()).hexdigest()[:8])
             agg = S.setdefault("agg", {})
             for u, r, hps in agg_hp:   # 13.12.2026: uly ýygyndylar
                 e = agg.setdefault(u, {"t": int(now)}); stt, _, et, h2 = r; e["a"] = int(now)
@@ -3487,7 +3540,7 @@ def hunt_run(force_gh=False):
                 e.pop("err", None)
                 if stt == "same": continue
                 if not e.get("id"): e["id"] = hashlib.md5(u.encode()).hexdigest()[:8]
-                e["h"] = h2; e["chg"] = int(now); e["n"] = len(hps); found += len(hps)
+                e["h"] = h2; e["chg"] = int(now); e["n"] = hps.n; found += hps.n
                 e["y"] = enq(hps, "agg:" + e["id"]); e["tot"] = int(e.get("tot") or 0) + e["y"]
             if len(gh) > 1500:   # köne ölüleri unut
                 for k in sorted([k_ for k_, e in gh.items() if e.get("dead")], key=lambda k_: gh[k_].get("a") or 0)[:len(gh) - 1200]: gh.pop(k, None)
@@ -3506,6 +3559,8 @@ def hunt_run(force_gh=False):
             test_old = [(hp, v["c"]) for hp, v in pool.items() if not v.get("g") and now - float(v.get("ok") or 0) > 8 * 3600]   # 1.47.15: Türkmenistanda işlän kod VPS-de (Russiýa) gaýtadan barlanmaýar — ol barada diňe telefonlar karar berýär
             alts = {hp: q[hp][3] for hp, _, _ in test_new if len(q[hp]) > 3 and isinstance(q[hp][3], list)}
             S["_qdirty"] = True; hunt_dirty()
+        n_src = {"gh": len(res_gh), "src": len(jobs) + len(res_gh) + len(res_url) + len(res_sub) + len(res_agg), "subs": len(res_sub), "agg": sum(1 for _, r in res_agg if r[0] == "new")}
+        del res_tg, tg_hp, res_gh, gh_hp, res_agg, agg_hp, res_sub, res_url, have, rem; mem_trim()   # 23.12.2026: barlag 5–15 minut — okalan zatlar RAM-da garaşmasyn
         # 5) Xray barlagy (gulp ýok)
         cand = test_old + [(hp, c) for hp, c, _ in test_new]
         RUN["hunt_prog"] = f"{len(cand)} kod test ediliyor…"
@@ -3533,10 +3588,9 @@ def hunt_run(force_gh=False):
                 for hp in low[:len(pool) - HUNT_POOL]: pool.pop(hp, None); wt.append(hp)
             S.setdefault("_dead", {}).update((hp, int(now)) for hp in bad); S["_ddirty"] = True; hunt_wait(S, wt, now)   # 23.12.2026: öň hemişelik «seen»
             nl = sum(1 for v in pool.values() if hunt_listed(v, now))
-            st.update({"tg": len(jobs), "tg_new": len(new_), "ch_new": ch_new, "tm_ch": tm_hit, "gh": len(res_gh), "gh_dead": gh_dead, "found": found, "uniq": len(added),
+            st.update({"tg": len(jobs), "tg_new": len(new_), "ch_new": ch_new, "tm_ch": tm_hit, "gh_dead": gh_dead, "found": found, "uniq": len(added),
                        "tested": len(cand), "ok": len(ok), "q": len(q), "pool": len(pool), "n": nl, "dur": int(time.time() - now), "seen": len(seen),
-                       "src": len(jobs) + len(res_gh) + len(res_url) + len(res_sub) + len(res_agg), "subs": len(res_sub), "agg": sum(1 for _, r in res_agg if r[0] == "new"),
-                       "vbad": len(bad), "wait": len(wt)})
+                       "vbad": len(bad), "wait": len(wt), **n_src})
             alt_n = sum(1 for hp, c, _ in test_new if hp in ok and ok[hp][0] != c)
             hunt_fn(S, now, found=found, uniq=len(added), vt=len(cand), vok=len(ok), va=alt_n)
             S["st"].update(st); S["_qdirty"] = True; hunt_dirty()
@@ -3547,7 +3601,7 @@ def hunt_run(force_gh=False):
         RUN["hunt_list"] = True
         vlog(f"🔎 Kod awy: {st['tg']} kanal ({st['ch_new']} täze), {st['gh']} GitHub faýly · {st['uniq']} täze kod · {st['tested']} barlandy, {st['ok']} işleýär → howuzda {st['pool']}, programda {nl}")
         return st
-    finally: HUNT_LOCK.release(); RUN.pop("hunt_prog", None)
+    finally: HUNT_LOCK.release(); RUN.pop("hunt_prog", None); mem_trim()
 
 # ---------- Türkmenistandaky telefonlar ----------
 def hunt_listed(v, now=None, dead=True):
@@ -3699,7 +3753,7 @@ async def hunt_loop(app):
     await asyncio.sleep(90)
     while True:
         try:
-            a = app_cfg(load_db()); last_ = float((hunt_st().get("st") or {}).get("at") or 0)
+            a = app_cfg(load_db_ro()); last_ = float(((await asyncio.to_thread(hunt_st)).get("st") or {}).get("at") or 0)
             if a.get("hunt_on", True) and ((RUN.get("hunt_now") and time.time() - last_ >= 300) or time.time() - last_ >= HUNT_EVERY):
                 RUN.pop("hunt_now", None)
                 await asyncio.to_thread(hunt_run, bool(RUN.pop("hunt_gh", None)))
@@ -3707,7 +3761,7 @@ async def hunt_loop(app):
             if time.time() - RUN.get("tk_ac", 0) > 600:   # 1.47: köne biletler
                 RUN["tk_ac"] = time.time()
                 for t_ in await asyncio.to_thread(app_tk_autoclose):
-                    try: await asyncio.to_thread(app_send, (app_cfg(load_db())["tickets"][t_]).get("dev"), {"k": "tkst", "st": "closed", "tid": int(t_)})
+                    try: await asyncio.to_thread(app_send, (app_cfg(load_db_ro())["tickets"][t_]).get("dev"), {"k": "tkst", "st": "closed", "tid": int(t_)})
                     except Exception: pass
             await asyncio.to_thread(hunt_save, True)
             if a.get("hunt_on", True): await asyncio.to_thread(hunt_probe_write, a)
@@ -8226,7 +8280,7 @@ async def aibot_loop(app):
     """Aýratyn AI botunyň täzelikleri (getUpdates). Token /aibot bilen bazada; ýok bolsa garaşýar."""
     off, prev = None, None
     while True:
-        cfg_ = app_cfg(load_db()).get("aibot") or {}; tok = cfg_.get("tok")
+        cfg_ = app_cfg(load_db_ro()).get("aibot") or {}; tok = cfg_.get("tok")
         if not (tok and cfg_.get("uid")): await asyncio.sleep(20); continue
         if tok != prev:
             off, prev = None, tok
@@ -8269,7 +8323,7 @@ async def app_aidm_loop(app):
     while True:
         await asyncio.sleep(3)
         try:
-            a = app_cfg(load_db())
+            a = app_cfg(load_db_ro())
             if not (a.get("fid") and a.get("fs_ok") and a.get("fs_proj")): continue
             now = time.time()
             if now - prof_at > 6 * 3600:
@@ -9067,7 +9121,7 @@ async def app_msg_loop(app):
     except Exception: pass
     while True:
         try:
-            a = app_cfg(load_db()); fid = a.get("fid")
+            a = app_cfg(load_db_ro()); fid = a.get("fid")
             if fid:
                 got = [] if app_relay() else await asyncio.to_thread(ntfy_poll, app_topic(fid) + "m", a.get("msg_since") or "2h")   # 1.40.1: VPS — app_relay_loop
                 for j in got:
@@ -10381,10 +10435,10 @@ async def watchdog(app):
                     for fid, nm, _ in hit: sync_file(svc, fid, nm, "", [], exp=True)
                 return hit, warn, ended
             hit, warn, ended = await asyncio.to_thread(job)
-            gone = [(k, dict(s)) for k, s in load_db()["subs"].items() if s.get("pub") and is_exp(s)]
+            gone = [(k, dict(s)) for k, s in load_db_ro()["subs"].items() if s.get("pub") and is_exp(s)]
             for kid, s in gone:
                 if await asyncio.to_thread(delete_vip, kid):
-                    ow = s.get("owner_id"); e = load_db().get("users", {}).get(str(ow), {})
+                    ow = s.get("owner_id"); e = load_db_ro().get("users", {}).get(str(ow), {})
                     kind_tr = {"free": "ücretsiz", "trial": "deneme", "gift": "hediye"}.get(s["pub"], "satın alınan")
                     ulog("del", f"🗑 Kod silindi (süre doldu): {e.get('name', '?')} ({ow}) · {kid} · {kind_tr}")
                     lg = e.get("lang", "tr")
@@ -10393,7 +10447,7 @@ async def watchdog(app):
                         else: await app.bot.send_message(ow, tr(lg, "expired", name=name_of(s, kid)))
                     except Exception: pass
             # satın alınan / hediye kodlar: bitmesine 24 saat kala hatırlat (bir kez)
-            due = [k for k, s in load_db()["subs"].items() if s.get("pub") in ("paid", "gift") and s.get("expires") and not s.get("reminded") and 0 < float(s["expires"]) - time.time() < 86400]
+            due = [k for k, s in load_db_ro()["subs"].items() if s.get("pub") in ("paid", "gift") and s.get("expires") and not s.get("reminded") and 0 < float(s["expires"]) - time.time() < 86400]
             if due:
                 def rf(d):
                     out = []
@@ -10402,7 +10456,7 @@ async def watchdog(app):
                         if s and not s.get("reminded"): s["reminded"] = True; out.append((k, dict(s)))
                     return out
                 for kid, s in mutate(rf):
-                    ow = s.get("owner_id"); lg = lang_of(load_db(), ow)
+                    ow = s.get("owner_id"); lg = lang_of(load_db_ro(), ow)
                     try: await app.bot.send_message(ow, tr(lg, "remind", name=esc(name_of(s, kid)), left=left_txt(s.get("expires"), lg == "ru")), parse_mode="HTML",
                                                     reply_markup=KB([[B(tr(lg, "b_ext"), f"u_ext:{kid}", "success")]]))
                     except Exception: pass
@@ -10432,7 +10486,7 @@ async def watchdog(app):
             past = [h for h in sorted(AUTO_ANN) if h <= now.hour]
             h, day = (past[-1], now.date()) if past else (max(AUTO_ANN), now.date() - datetime.timedelta(days=1))
             slot = f"{day:%Y-%m-%d} {h} {AUTO_ANN[h]}"   # metin değişirse aynı gün de yeniden yazılır
-            db0 = load_db()
+            db0 = load_db_ro()
             if db0.get("auto_ann_on", True) and db0.get("auto_ann_last") != slot:
                 text = AUTO_ANN[h]
                 def ajob():
@@ -10448,7 +10502,7 @@ async def watchdog(app):
         # her sabah günlük rapor (dünün özeti)
         try:
             now = tm_now()
-            if now.hour >= REPORT_HOUR and load_db().get("report_last") != now.strftime("%Y-%m-%d"):
+            if now.hour >= REPORT_HOUR and load_db_ro().get("report_last") != now.strftime("%Y-%m-%d"):
                 mutate(lambda d: d.__setitem__("report_last", now.strftime("%Y-%m-%d")))
                 a0, a1, lbl = day_bounds(-1)
                 await notify_founders(app, await asyncio.to_thread(report_text, a0, a1, f"Günlük rapor · {lbl}"))
@@ -10457,7 +10511,7 @@ async def watchdog(app):
         try:
             now = datetime.datetime.now(); d = now.strftime("%Y-%m-%d")
             slot_ = f"{d}-{now.hour // 6}"   # 1.47: 6 sagatda bir (öň günde bir)
-            if load_db().get("backup_last") != slot_ and now.minute < 30:
+            if load_db_ro().get("backup_last") != slot_ and now.minute < 30:
                 mutate(lambda x: x.__setitem__("backup_last", slot_))
                 data = (await asyncio.to_thread(make_backup)).getvalue()
                 fn = f"Backup_{now:%Y-%m-%d_%H%M}.zip"
@@ -10601,6 +10655,7 @@ async def post_init(app):
     except Exception: log.exception("bot switch")
     global CHECK_LOCK, WAKE
     CHECK_LOCK, WAKE = asyncio.Lock(), asyncio.Event()
+    app.bot_data["hb"] = asyncio.create_task(hb_loop()); threading.Thread(target=hb_watch, name="hb", daemon=True).start()   # 23.12.2026
     app.bot_data["mon"] = asyncio.create_task(monitor(app))
     app.bot_data["wd"] = asyncio.create_task(watchdog(app))
     try: mutate(ensure_own)   # bizim ilan pazarda hep olsun
@@ -12204,11 +12259,11 @@ async def cmd_yer(u: Update, c: ContextTypes.DEFAULT_TYPE):
     clean = (c.args or [""])[0].lower() == "temizle"
     L, junk, freed = await asyncio.to_thread(yer_scan, clean)
     mb = lambda n: f"{n / 1048576:.1f} MB"
-    try: ram = int(re.search(r"VmRSS:\s+(\d+)", open("/proc/self/status").read()).group(1)) * 1024
-    except Exception: ram = 0
+    ram, swp, free_ = mem_st(); lg = sorted(HB["log"], key=lambda e: -e[1])[:5]
+    hb_ = (f"⏱ Bot takıldı: <b>{HB['n']}</b> kez, en uzunları:\n<blockquote>" + "\n".join(f"{datetime.datetime.fromtimestamp(e[0], TM_TZ):%d.%m %H:%M} · <b>{e[1]:.0f} sn</b> · RAM {e[2]} MB · kod avı: {esc(e[3])} · <code>{esc(e[4][:120])}</code>" for e in lg) + "</blockquote>\n") if lg else f"⏱ Bot açıldığından beri {HB_LATE:.0f} saniyeden uzun takılma yok\n"
     du = shutil.disk_usage(os.path.dirname(DB_FILE) or ".")
     rows = "\n".join(f"{mb(n)} — {esc(p)}" for n, p in L[:15] if n > 100_000)
-    await c.bot.send_message(u.effective_user.id, f"💾 <b>Sunucuda yer</b>: dolu {mb(du.used)} / {mb(du.total)}\n🧠 Bot RAM: <b>{mb(ram)}</b> · 📄 subbot.py: {mb(os.path.getsize(SELF))}\n<blockquote>{rows}</blockquote>\n"
+    await c.bot.send_message(u.effective_user.id, f"💾 <b>Sunucuda yer</b>: dolu {mb(du.used)} / {mb(du.total)}\n🧠 Bot RAM: <b>{ram} MB</b> (+ diske taşan {swp} MB) · VPS'te boş {free_} MB\n{hb_}📄 subbot.py: {mb(os.path.getsize(SELF))}\n<blockquote>{rows}</blockquote>\n"
         + (f"🧹 Silindi: {len(junk)} dosya, {mb(freed)}" if clean else f"🧹 Gereksiz artık: {len(junk)} dosya, {mb(sum(n for n, _ in junk))}" + (" — silmek için <code>/yer temizle</code>" if junk else "")), parse_mode="HTML")
 
 async def cmd_tazelenme(u: Update, c: ContextTypes.DEFAULT_TYPE):
@@ -12273,7 +12328,7 @@ CMD_HELP = {
     "sowgatlar": "7 günlük sowgat açarları: kime verildi / neden verilmedi (/sowgatlar ID ile tek kişi)",
     "synaglar": "20 dk deneme Premium alanlar (7 gün) + süre bitince modla Premium kullananlar 🚨 — «⛔ Engelle»",
     "chathiz": "Bot kuyruğu (admin / Premium / isim istekleri kaç sn bekliyor) + Global chat gecikmesi",
-    "yer": "Botun sunucuda tuttuğu yer: en büyük dosyalar, RAM — <code>/yer temizle</code> eski artıkları siler",
+    "yer": "Botun sunucuda tuttuğu yer: en büyük dosyalar, RAM, botun takıldığı anlar — <code>/yer temizle</code> eski artıkları siler",
     "yeniyil": "Uygulamada Yeni yıl modu (arka plan, kar, şapka, müzik) — <code>/yeniyil ac</code> / <code>kapat</code> (rütbeler kalır)",
     "kanalkod": "@happvpn ve @supervpntm kodları her zaman Premium + Free'de (silinmez) — <code>/kanalkod ac</code> / <code>kapat</code>",
     "indirim": "Yeni yıl indirimi: haftalık / aylık / yıllık yeni Premium fiyatı (0 = değiştirme) → uygulamada eski fiyat üstü çizili + «Habarlar» duyurusu + AI",
@@ -17120,8 +17175,8 @@ async def ai_log_watch(app):
     while True:
         await asyncio.sleep(AI_MON_EVERY)
         try:
-            if not ai_key() or not load_db().get("ai_mon", True): continue
-            since = load_db().get("ai_mon_ts") or time.time() - AI_MON_EVERY
+            if not ai_key() or not load_db_ro().get("ai_mon", True): continue
+            since = load_db_ro().get("ai_mon_ts") or time.time() - AI_MON_EVERY
             new_u = [x for x in ulog_lines() if x.get("t", 0) > since][-200:]
             new_v = []
             try:
@@ -17156,7 +17211,7 @@ async def ai_usage_watch(app):
                 sp, cap = float(w.get("spent_usd", 0)), float(w.get("cap_usd", 0))
                 if not cap or sp / cap < AI_ALERT_AT: continue
                 end = int((time.time() + int(w.get("resets_in_sec", 0))) // 1800)   # aynı pencere için tekrar gönderme
-                if load_db().get("ai_alert", {}).get(w.get("kind")) == end: continue
+                if load_db_ro().get("ai_alert", {}).get(w.get("kind")) == end: continue
                 mutate(lambda d: d.setdefault("ai_alert", {}).__setitem__(w.get("kind"), end))
                 rs = datetime.datetime.fromtimestamp(time.time() + int(w.get("resets_in_sec", 0)), TM_TZ)
                 await notify_founders(app, f"⚠️ <b>AI site limiti %{sp / cap:.0%} doldu</b>\n<blockquote>{'⏱ 5 saatlik' if w.get('kind') == 'short' else '📅 7 günlük'} pencere: <b>${sp:.2f} / ${cap:.0f}</b>\n↻ Yenilenme {rs:%d.%m %H:%M}</blockquote>\n<i>Dolarsa yenilenene kadar AI cevap veremez.</i>",
@@ -19825,7 +19880,7 @@ async def proxy_loop(app):
         try: await asyncio.to_thread(px_tick)
         except Exception as e: log.warning("proxy tick: %s", e)
         try:
-            sig = tuple(l for l, _ in (load_db().get("px", {}).get("ok") or [])[:PX_SHOW])
+            sig = tuple(l for l, _ in (load_db_ro().get("px", {}).get("ok") or [])[:PX_SHOW])
             if sig != PX.get("home_sig"):
                 PX["home_sig"] = sig
                 if PX_HOME: await px_home_refresh(app)
@@ -20184,7 +20239,13 @@ async def on_error(update, context):
     if isinstance(context.error, RetryAfter):
         vlog(f"⚠️ Telegram flood limiti: {context.error.retry_after} sn bekleniyor")
         return
-    if isinstance(context.error, NetworkError): return
+    if isinstance(context.error, NetworkError):   # 23.12.2026: öň sessiz ýitýärdi (BadRequest — ýalňyş HTML — hem şu ýere düşýär): eýesiniň buýrugy jogapsyz galmasyn
+        m_ = update.message if isinstance(update, Update) else None; t_ = ((m_.text or "") if m_ else "")[:40]
+        if m_ and t_.startswith("/") and m_.from_user and is_fo(m_.from_user.id):
+            vlog(f"⚠️ Cevap gönderilemedi: {t_} — {str(context.error)[:120]}")
+            try: await context.bot.send_message(m_.from_user.id, f"⚠️ {t_} — cevap gönderilemedi: {str(context.error)[:150]}\nBir daha yaz.")
+            except Exception as e: log.info("on_error note: %s", e)
+        return
     try:
         if isinstance(update, Update) and update.effective_user and update.effective_chat and update.effective_chat.type == "private":
             where = update.callback_query.data if update.callback_query else ((update.message.text or "medya")[:60] if update.message else "?")
@@ -20204,7 +20265,8 @@ def main():
         log.warning("Bu VPS durduryldy (bot täze VPS-de: %s). Gaýtadan işletmek: rm %s", open(RETIRED_FLAG).read().strip(), RETIRED_FLAG)
         while os.path.exists(RETIRED_FLAG): time.sleep(60)
     if not ADMINS: log.warning("ADMIN_IDS yok: kimse giriş yapamaz.")
-    app = ApplicationBuilder().token(token).concurrent_updates(True).post_init(post_init).build()
+    app = (ApplicationBuilder().token(token).concurrent_updates(True).post_init(post_init)
+           .connect_timeout(20).read_timeout(30).write_timeout(30).pool_timeout(20).build())   # 23.12.2026: öň 5 sn — VPS ýüklü wagty jogaplar ýitýärdi (/start, /pubgms)
     app.add_handler(MessageHandler(filters.PHOTO, app_photo), group=-2)   # kurucunun reklam resmi
     app.add_handler(MessageHandler(filters.UpdateType.MESSAGE & ~filters.COMMAND, support_router), group=-1)
     app.add_handler(CommandHandler("start", start))

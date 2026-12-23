@@ -20,6 +20,18 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**170.** 23.12.2026 (gece) — **Bot cevap vermiyor: sebep bulundu** (kullanıcı VPS çıktısını gönderdi; ayrıca «/pubgms'in çalıştığına emin misin»).
+- **VPS çıktısı:** servis hiç durmamış (yeniden açılma 0), chat işi 23:10–23:23 arası sürüyor. Yani bot çökmemiş; **Telegram'a giden cevaplar kaybolmuş** (23:10:18 `telegram.error.TimedOut`). Cevap için sınır 5 sn'ydi (kütüphanenin varsayılanı) ve zaman aşımı sessizce yutuluyordu.
+  O sırada VPS dolu: RAM 1833 / 1967 MB + 967 MB diske taşmış, bot 1,15 GB, tek çekirdekte yük 2–2,7; dökümde kod avı turu sürüyordu. Kaynak sıkışıklığının zaman aşımını doğrudan yaptığı kuvvetli ihtimal, canlıda ayrıca kanıtlanmadı.
+  İkinci kayıp `/pubgms` (23:24): bot o sırada yeniden açılıyordu, açılırken bekleyen mesajlar atılır (`drop_pending_updates` — bilerek: yüklenen subbot.py tekrar tekrar işlenmesin).
+- **`/pubgms` denetlendi:** metin boş / kısa / en uzun listede Telegram kurallarına uyuyor, 3 sn'den çabuk geliyor. Hatanın kaynağı komut değil. Ama Telegram bir metni reddederse (`BadRequest`, `NetworkError`'un alt sınıfı) bot bunu da sessiz yutuyordu → düzeltildi.
+- **Düzeltmeler (subbot.py):** (1) Telegram bekleme sınırı 5 → 20–30 sn. (2) Kurucunun komutu cevapsız kalırsa «⚠️ … cevap gönderilemedi: sebep». (3) RAM: `mallopt` (2 bölge, büyük parçalar mmap) + iş bitince `malloc_trim`; kod avı her dosyadan sadece tanınmayan
+  adresleri saklar (`hunt_slim`), dosyaları tek tek okur, 5–15 dakikalık test başlamadan okunanları bırakır. (4) Sürekli dönen işler veritabanının tam kopyasını almıyor (`load_db_ro`). (5) Bot 3 sn'den uzun takılırsa zamanı, RAM'i ve hangi satırda olduğu kaydedilir: `/yer`.
+- **Ölçüm (burada, aynı veriyle):** kod avı turunda en yüksek RAM 562 → 286 MB, bitince 364 → 143 MB; bütün bot + 15 000 telefonluk baza: 571 → 369 MB. Canlı VPS'teki düşüş henüz ölçülmedi (`/yer` gösterecek).
+- **Kanıt:** eski ve yeni kod avı 3 tur boyunca aynı girdiyle birebir aynı durumu yazdı (kuyruk, havuz, kaynak sayıları; 1,28 MB). Yeni test `tools/test_cevap_bot.py` 10/0 (eski sürümde aynı test 8 sn'lik gecikmede cevabı kaybediyor). Diğerleri: ai 49/0, admin 22/0, mergen 131/0, liste 58/0,
+  gchat 45/0, nabad 9/0, davet 10/0, pubg 37/0, kodawy 32/0.
+- Açık: günlükte Firestore «Listen queries are not supported for this database» hatası birkaç dakikada bir tekrarlıyor (ayrı konu, dokunulmadı). VPS'te relay 334 MB RAM kullanıyor (incelenmedi).
+
 **169.** 23.12.2026 (gece) — **Bot cevap vermiyor** (kullanıcı ekranı: 23:01 `/aimodel ucuz` «⏳»'de kaldı, 23:07 ikincisi «Uygun ucuz model bulunamadı», 23:09 `/pubgms` ve 23:10 iki `/start` cevapsız). **Kesin sebep henüz bilinmiyor** — VPS kaydı gerekiyor.
 - Burada denendi (`main()` sahte Telegram + sahte AI sitesiyle, gerçek komutlar): aynı komutlar hem normal hem site cevap vermezken < 1 sn'de cevap aldı; tek çekirdek + 15 000 telefonluk baza + arka arkaya 240 kodluk PUBG kontrolü altında da öyle (en geç 0,7 sn).
   Olay döngüsü gecikmesi PUBG kontrolünde en çok 7 ms. Kilit sırası (baza / kod avı / liste) tarandı: ters sıra yok. `/pubgms` metni en uzun listede de doğru HTML. Yani 168'deki kod donmayı burada üretmedi; RAM bitmesi, servis çökmesi ya da canlı veriye özgü bir şey olabilir.
