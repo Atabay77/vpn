@@ -27,9 +27,9 @@ TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 - «Aşağı» düğmesindeki yeni mesaj sayısı 300'den çok mesajda hep 0'dı → artık zamana göre sayılır (`C._gTm`).
 - Ekran bölümü (WebView) çökerse program ve VPN kapanmaz, ekran yeniden açılır (10 sn içinde ikinci kez olursa sadece ekran kapanır).
 - Android programı bellek için kapatırsa «Telefon VPN-i ýapdy. Täzeden birikiň.» bildirimi gelir; kendisi yeniden bağlanmaz (sahibin kuralı).
-- Çalışan sunucu hafızası Wi‑Fi ve mobil internet için ayrı (`own_w` / `own_m`). Yeni ölçülmüş Free sunucu varsa liste yenilenmesi 5 sn beklenmez.
+- Çalışan sunucu hafızası Wi‑Fi ve mobil internet için ayrı (`own_w` / `own_m`). Yeni ölçülmüş Free sunucu varsa liste yenilenmesi 5 sn beklenmez (Premium'da eskisi gibi).
 - «use» raporuna 5 dakikadaki en yüksek hız eklendi (`pk`, KB/s).
-- Test: birim 142 / 0, `test_ui_14811.js` 12 / 0, `test_ui_14810.js` 5737 / 0, 1485 / 1486 / 1487 / davet ekran testleri 0 hata. **Gerçek telefonda denenmedi:** bildirim, ekran çökmesi, ağ hafızası.
+- Test: birim 142 / 0, `test_ui_14811.js` 15 / 0 (Global chat + özel mesaj), `test_ui_14810.js` 5737 / 0, 1485 / 1486 / 1487 / davet ekran testleri 0 hata. **Gerçek telefonda denenmedi:** bildirim, ekran çökmesi, ağ hafızası.
 - Ayrıca VPN dışı ders işi (slayt) teslim edildi; kalan planlar bekliyor.
 
 **162.** 23.12.2026 — **Bot: silme düğmesi + raporlardaki önerilerin bot kısmı** (kullanıcı: «Evet onluda duzelt we onerdigin seyleride yap»).

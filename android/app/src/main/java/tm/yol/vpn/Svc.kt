@@ -777,7 +777,7 @@ class Svc : VpnService() {
             val age = System.currentTimeMillis() - Sub.okAt
             val quick = Sub.list.isNotEmpty() && (age < 10 * 60_000L || age < 30 * 60_000L && (!Lic.prem(this) ||   // sanaw täze bolsa; 1.47.94: Free hem 30 minut (3–5 sn)
                 ((!State.pubg(this) && State.selKey(this).let { it == "auto:p" || it == "auto:b" }) || State.selected(this)?.let { it.hp !in Sub.free } == true))
-                || State.freeReady(this))   // 1.48.11: şu telefonda ýaňy ölçenip ms beren serwer bar — köne sanawyň täzelenmegine 5 sn garaşylmaýar
+                || !Lic.prem(this) && State.freeReady(this))   // 1.48.11: Free — şu telefonda ýaňy ölçenip ms beren serwer bar — köne sanawyň täzelenmegine 5 sn garaşylmaýar
             if (!quick) th.join(5000)
             val slow = th.isAlive
             if (Sub.list.isEmpty()) Sub.load(this)

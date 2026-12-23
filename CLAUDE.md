@@ -116,6 +116,8 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
 - **Bağlandıktan 3–4 dakika sonra düğme kırmızı (22.12.2026, günlük 161):** `Health.kt` — tek adresin iki kez susması YETMEZ: iki ayrı adres cevapsız + sunucudan veri gelmiyor + kendi ölçümümüz sürmüyor, iki kez üst üste.
   VPN açıkken otomatik ölçüm 10 dakikada bir (2 dakikaya geri indirme: hattı kendi ölçümümüz tıkıyordu). Sebep takibi botta `/kirmizi`. `HealthRuleTest` korur.
 
+- **`dc.js` öğelerinin kendi alanları (23.12.2026, günlük 163):** `el.__h / __a / __k / __tag` dc.js'indir — `app.js`'te öğeye bu adlarla değer yazma (chat yeni mesajda aşağı inmiyordu; şimdi `__sh`).
+  Chat'e her dokunuştan sonra `node tools/test_ui_14811.js` 0 hata vermeli.
 - **n/a kodlar (13.12.2026, README günlüğü 106):** kanal kodları da 10 dk kuralına tabi (`app_ch_ms_ok` içinde `app_dead10`) — «son 3 saatte ms»
   tek başına yetmez, engelli kod 3 saat listede kalıyordu (koddan kanıtlı — geri alma). Ek koruma (VARSAYIM, veriyle doğrulanacak): TM dışı
   telefonların (reach testinde TM'de kapalı sitelerden ≥5'i açık: yurt dışı / başka VPN) ping raporu sayılmaz (`app_notm_devs`, `reach_n`).

@@ -43,6 +43,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await p.evaluate(() => { [...document.querySelectorAll('.tgc .rpq')].find((e) => /Habar 150/.test(e.innerText)).click(); }); await sleep(1800);
     const vis = await p.evaluate(() => { const el = window.C.chatEl.getBoundingClientRect(), x = [...document.querySelectorAll('.tgc [data-rp]')].find((e) => e.getAttribute('data-rp') === 'm150'); if (!x) return null; const r = x.getBoundingClientRect(); return r.top >= el.top - 1 && r.bottom <= el.bottom + 1; });
     chk('çyzylmadyk asyl habara geçdi', vis === true, vis); if (OUT) await p.screenshot({ path: OUT + '/chatjump.png' });
+    // hususy habar: iň aşakda açylýar, täze habar aşak eltýär, ýokary okalanda ekran süýşmeýär
+    const box = (n) => p.evaluate((x) => { const e = window.C[x]; return { top: e.scrollTop, end: e.scrollHeight - e.clientHeight - e.scrollTop, h: e.scrollHeight }; }, n), PR = '00112233aabb';
+    const dm = Array.from({ length: 40 }, (_, i) => ({ id: 'x' + i, f: i % 2 ? PR : '0123456789ab', x: 'Hat ' + i, t: T + i * 60 }));
+    const dpush = (l) => p.evaluate((a) => { window.EV.push({ k: 'dm', peer: a[1], list: a[0], msgs: a[0], st: 'acc', n: 'Dost' }); }, [l, PR]);
+    await dpush(dm); await sleep(500); await p.evaluate((x) => window.C.openDm(x), PR); await sleep(900); let d = await box('dmEl'); chk('hususy habar: aşakda açylýar', d.h > 900 && d.end < 3, d);
+    dm.push({ id: 'x40', f: PR, x: 'Hat 40', t: T + 2400 }); await dpush(dm); await sleep(700); let d2 = await box('dmEl'); chk('hususy habar: täze hat — aşakda', d2.h > d.h && d2.end < 3, [d, d2]);
+    await p.evaluate(() => { window.C.dmEl.scrollTop = 200; }); dm.push({ id: 'x41', f: PR, x: 'Hat 41', t: T + 2460 }); await dpush(dm); await sleep(700); d = await box('dmEl'); chk('hususy habar: ýokary okalanda süýşmeýär', d.h > d2.h && Math.abs(d.top - 200) < 3, d);
     chk('JS ýalňyşy ýok', !errs.length, errs); await p.close();
   } finally { await b.close(); srv.kill(); }
   console.log(`${ok} ✅ · ${bad} ❌`); process.exit(bad ? 1 : 0);
