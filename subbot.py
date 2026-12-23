@@ -4938,6 +4938,16 @@ def app_key_pause(x, dev, secs, now=None):
         if app_key_devs(v) == [dev] and int(v.get("n") or 1) == 1 and not v.get("prem") and v.get("exp") and v["exp"] > now:
             v["exp"] = int(v["exp"] + secs); v["pz"] = int(v.get("pz") or 0) + int(secs)
 
+PSALE_MAX = 5000
+def app_psale(x):
+    """23.12.2026: satyjylaryň satan Premium-lary — [[wagt, telefon, gün, satyjy], …] (köneden täzä). «prem_log» diňe soňky 300 ýazgyny saklaýar we içinde eýesiniň beren,
+    dereje sowgady hem bar — şonuň üçin aýratyn ýazgy («psale»); ilkinji gezek prem_log-dan doldurylýar (düzgün app_prem_buyers-däki ýaly)."""
+    if isinstance(x.get("psale"), list): return x["psale"]
+    apw_ = [v for v in (x.get("apw") or {}).values() if isinstance(v, dict)]
+    snm_ = {str(v.get("name") or "") for v in apw_ if v.get("perm") == "sel" and v.get("role") != "f"} - {str(v.get("name") or "") for v in apw_ if v.get("role") == "f"} - {""}
+    return sorted([int(q.get("ts") or 0), str(q["dev"]), int(q.get("d") or 0), str(q.get("by") or "")[:32]] for q in x.get("prem_log") or []
+                  if q.get("dev") and int(q.get("d") or 0) >= 0 and (q.get("sold") or str(q.get("by") or "") in snm_))
+
 def app_prem_give(dev, days, who, sold=False):
     """1.43: Premium = telefona baglanan açar. Bar bolsa möhleti uzaldylýar, ýok bolsa täze açar. Dönüş: (açar, möhlet; 0 = çäksiz).
     14.12.2026: diňe Premium açar uzaldylýar — adaty (sowgat / satyn alnan) açar Premium-a öwrülmeýär (öň açaryň ähli galan wagty Premium bolýardy);
@@ -4962,6 +4972,7 @@ def app_prem_give(dev, days, who, sold=False):
             if sold: ks[k_]["sold"] = 1
         for q in (x.get("preq") or {}).values():
             if q.get("dev") == dev and q.get("st") != "done": q.update({"st": "done", "by": who, "dt": int(now)})
+        if sold: x["psale"] = (app_psale(x) + [[int(now), dev, days, str(who)[:32]]])[-PSALE_MAX:]
         x["prem_log"] = ((x.get("prem_log") or []) + [dict({"dev": dev, "d": days, "by": who, "ts": int(now)}, **({"sold": 1} if sold else {}))])[-300:]
         res.update(k=k_, exp=exp)
     app_mut(f)
@@ -13649,7 +13660,7 @@ async def msg_handler(u: Update, c: ContextTypes.DEFAULT_TYPE):
         log.exception("msg_handler")
         await send_error(c, uid, f"mesaj:{act}", e)
 
-FOUNDER_ONLY = {"cmds", "bstat", "src_mode", "px_adm", "px_now", "ban_menu", "ban_find", "hp", "hp_set", "hp_del", "hp_new", "ref_test", "mk_admin", "mk_price", "mk_oph", "mk_ods", "mk_odr", "bal_find", "usearch", "rep_today", "rep_yday", "tickets_bug", "t_cancel", "tickets", "cp_test", "cp", "cp_set", "cp_del", "ai_adm", "ai_set", "ai_lim", "ai_plim", "ai_del", "ai_use", "ai_tsup", "ai_tmon", "ai_notes", "ai_nadd", "ai_learnv", "ai_lclr", "ai_glv", "ai_glclr", "ai_ownv", "ai_ownclr", "ai_gstv", "ai_gstre", "ai_gstclr", "ul_open", "stats", "chans", "ch_add", "pay_set", "bcast", "bcast_yes", "rollback", "rollback_yes", "auto_ann", "toggle_sys", "mk_rev", "ad_post", "ip_need", "ping_max", "admin", "sources", "s_add", "logs", "upd_now", "get_zip", "sa_menu", "sa_add", "bulk_ann", "bulk_title", "bulk_yes"}
+FOUNDER_ONLY = {"cmds", "bstat", "psale", "src_mode", "px_adm", "px_now", "ban_menu", "ban_find", "hp", "hp_set", "hp_del", "hp_new", "ref_test", "mk_admin", "mk_price", "mk_oph", "mk_ods", "mk_odr", "bal_find", "usearch", "rep_today", "rep_yday", "tickets_bug", "t_cancel", "tickets", "cp_test", "cp", "cp_set", "cp_del", "ai_adm", "ai_set", "ai_lim", "ai_plim", "ai_del", "ai_use", "ai_tsup", "ai_tmon", "ai_notes", "ai_nadd", "ai_learnv", "ai_lclr", "ai_glv", "ai_glclr", "ai_ownv", "ai_ownclr", "ai_gstv", "ai_gstre", "ai_gstclr", "ul_open", "stats", "chans", "ch_add", "pay_set", "bcast", "bcast_yes", "rollback", "rollback_yes", "auto_ann", "toggle_sys", "mk_rev", "ad_post", "ip_need", "ping_max", "admin", "sources", "s_add", "logs", "upd_now", "get_zip", "sa_menu", "sa_add", "bulk_ann", "bulk_title", "bulk_yes"}
 OWNED = ("kv", "kt", "kn", "ka", "kd", "kdy")   # alt admin sadece kendi kodunda
 def src_find(db, h): return next((s for s in db["sources"] if hashlib.md5(s.encode()).hexdigest()[:8] == h), None)
 
@@ -13663,7 +13674,7 @@ async def cb(u: Update, c: ContextTypes.DEFAULT_TYPE):
         miss = await missing_channels(c.bot, uid)
         if miss:
             await q.answer(); await safe_edit(q, *join_view(lang_of(load_db(), uid), miss)); return
-    if uid not in ADMINS and (a in FOUNDER_ONLY or a.startswith(("sv:", "se:", "sd:", "sa_del:", "sa_ext:", "sa_lim:", "kx:", "kxs:", "ul:", "chd:", "ord_ok:", "ord_no:", "t_rep:", "t_close:", "t_ai:", "acil_rm:", "tv:", "ug:", "ux:", "uxc:", "ub:", "uv:", "ubal:", "mk_l:", "mk_ok:", "mk_rm:", "mk_ph:", "mk_real:", "mk_fake:", "mk_fakey:", "mk_rv:",  "mk_pok:", "mk_pno:", "mk_prj:", "mk_rjx:", "hl:", "hlp:", "ubn:", "bnd:", "bnq:", "ai_ndel:"))):
+    if uid not in ADMINS and (a in FOUNDER_ONLY or a.startswith(("psale:", "sv:", "se:", "sd:", "sa_del:", "sa_ext:", "sa_lim:", "kx:", "kxs:", "ul:", "chd:", "ord_ok:", "ord_no:", "t_rep:", "t_close:", "t_ai:", "acil_rm:", "tv:", "ug:", "ux:", "uxc:", "ub:", "uv:", "ubal:", "mk_l:", "mk_ok:", "mk_rm:", "mk_ph:", "mk_real:", "mk_fake:", "mk_fakey:", "mk_rv:",  "mk_pok:", "mk_pno:", "mk_prj:", "mk_rjx:", "hl:", "hlp:", "ubn:", "bnd:", "bnq:", "ai_ndel:"))):
         await q.answer(L(uid, "⛔ Erişim yok", "⛔ Нет доступа"), show_alert=True); return
     if a in OWN2_DENY_CB and uid not in ORIG_ADMINS:   # 1.47: owner 2
         await q.answer("⛔ Sadece asıl kurucu.", show_alert=True); return
@@ -13707,6 +13718,10 @@ async def cb(u: Update, c: ContextTypes.DEFAULT_TYPE):
 
     elif a == "bstat":   # 1.47.59: boty ulanýanlaryň statistikasy
         await safe_edit(q, await asyncio.to_thread(bot_users_text), KB([[B("🔄 Yenile", "bstat", "primary")]]))
+
+    elif a == "psale" or a.startswith("psale:"):   # 23.12.2026: satyjylaryň satan Premium sany («psale:<wagt>» — Yenile: «son bakıştan beri» üýtgemesin)
+        t_, since_ = await asyncio.to_thread(psale_text, uid, int(a[6:]) if a[6:].isdigit() else None)
+        await safe_edit(q, t_, KB([[B("🔄 Yenile", f"psale:{since_}", "primary")], [B("◀️ Ana menü", "menu")]]))
 
     elif a == "cmds":   # 1.47.54
         await send_cmd_list(c.bot, uid, c.application)
@@ -15516,7 +15531,7 @@ def _pub_menu_old(db, uid):
 
 def home(uid):
     """1.47.55: hemmä proksi salgylary; esaslandyryja — ýeke «📱 Türkmen VPN programy» düwmesi."""
-    return px_home_text(lang_of(load_db(), uid)), (KB([[B("📱 Türkmen VPN programy", "app_v", "primary")], [B("📣 Herkese habar", "bcast"), B("📋 Komutlar", "cmds")], [B("📊 Bot ulanyjylary", "bstat")]]) if is_fo(uid) else None)
+    return px_home_text(lang_of(load_db(), uid)), (KB([[B("📱 Türkmen VPN programy", "app_v", "primary")], [B("📣 Herkese habar", "bcast"), B("📋 Komutlar", "cmds")], [B("📊 Bot ulanyjylary", "bstat")], [B(psale_btn(uid), "psale")]]) if is_fo(uid) else None)
 
 async def credit_ref(c, uid):
     """Doğrulama + kanal şartı tamamlanınca daveti sayar (bir kez)."""
@@ -16583,6 +16598,38 @@ def stats_text():
             f"🧾 Bekleyen sipariş  <b>{sum(1 for o in orders if o['status'] == 'paid')}</b>\n"
             f"💰 Onaylanan satış  <b>{paid} TMT</b>\n"
             f"📂 Boş kod yeri (Drive)  <b>{pool_count()}</b></blockquote>")
+
+def psale_new(a, uid, since=None):
+    """Şu eýesi soňky gezek bakaly bäri (since) satylanlar; hiç bakmadyk bolsa — hemmesi."""
+    t0 = since if since is not None else int((a.get("psale_seen") or {}).get(str(uid)) or 0)
+    return [q for q in app_psale(a) if q[0] > t0]
+def psale_btn(uid):
+    try: n = len(psale_new(app_cfg(load_db_ro()), uid))
+    except Exception as e: log.info("psale: %s", e); n = 0
+    return "👑 Satılan Premium" + (f" · {n} yeni" if n else "")
+def psale_text(uid, since=None):
+    """23.12.2026 (eýesi: «bota son Premium alanlar kaç tane, buton — ne kadar yeni Premium satıldı, sadece satıcının sattığı»). Dönüş: (tekst, since)."""
+    a = app_cfg(load_db()); now = time.time(); L = app_psale(a); devs = a.get("devs") or {}
+    if since is None: since = int((a.get("psale_seen") or {}).get(str(uid)) or 0)
+    app_mut(lambda x: x.setdefault("psale_seen", {}).__setitem__(str(uid), int(now)))
+    d0 = tm_now().replace(hour=0, minute=0, second=0, microsecond=0).timestamp(); new = psale_new(a, uid, since)
+    cnt = lambda t0, t1=1e12: sum(1 for q in L if t0 <= q[0] < t1)
+    pl = lambda d: {0: "süresiz", 7: "1 hafta", 30: "1 ay", 365: "1 yıl"}.get(d, f"{d} gün")
+    if not L: return "👑 <b>Satılan Premium</b>\n<blockquote>Henüz satıcı satışı yok.</blockquote>", since
+    by, pn = {}, {}
+    for q in L:
+        e = by.setdefault(q[3] or "?", [0, 0]); e[0] += 1; e[1] += q[0] > since
+        pn[q[2]] = pn.get(q[2], 0) + 1
+    row = lambda q: (f"• {esc(short((devs.get(q[1]) or {}).get('nk') or (devs.get(q[1]) or {}).get('nick') or '?', 20))} · <code>{app_ref_code(q[1])}</code> · {pl(q[2])} · "
+                     f"{esc(short(q[3] or '?', 16))} · {tm_fmt(q[0])}" + (" 🆕" if q[0] > since else ""))
+    return ("👑 <b>Satılan Premium</b> <i>(sadece satıcıların sattığı)</i>\n<blockquote>"
+            + (f"🆕 Son bakışından beri (<i>{tm_fmt(since)}</i>): <b>{len(new)}</b>\n" if since else f"🆕 İlk bakış — şimdiye kadar: <b>{len(new)}</b>\n")
+            + f"📅 Bugün <b>{cnt(d0)}</b> · dün <b>{cnt(d0 - 86400, d0)}</b> · 7 gün <b>{cnt(d0 - 6 * 86400)}</b> · 30 gün <b>{cnt(d0 - 29 * 86400)}</b>\n"
+            + f"Σ Toplam <b>{len(L)}</b> <i>({tm_fmt(L[0][0])[:10]} tarihinden beri)</i>\n"
+            + "📦 " + " · ".join(f"{pl(d)}: <b>{n}</b>" for d, n in sorted(pn.items())) + "</blockquote>\n"
+            + "🧑‍💼 <b>Satıcılar</b>\n<blockquote>" + "\n".join(f"{esc(short(n, 24))}: <b>{e[0]}</b>" + (f" (+{e[1]} yeni)" if e[1] and since else "") for n, e in sorted(by.items(), key=lambda z: -z[1][0])[:15]) + "</blockquote>\n"
+            + "🕓 <b>Son satılanlar</b>\n<blockquote expandable>" + "\n".join(row(q) for q in reversed(L[-20:])) + "</blockquote>\n"
+            + "<i>Senin verdiğin, deneme, hediye ve seviye ödülü Premium'lar sayılmaz.</i>"), since
 
 def bot_users_text():
     """1.47.59: Telegram boty ulanýanlar — jemi, täze, işjeň, dil, soňky goşulanlar, 7 günlük grafik (kurucular sayılmaz)."""
