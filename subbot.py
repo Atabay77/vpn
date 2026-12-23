@@ -1567,6 +1567,27 @@ def app_cm_pack(cm, prem=(), free=()):
         out[h_] = v_[0]; n += add_
     return out
 
+AVG_FILL, AVG_MAX = 12, 40
+def app_ms_line(hps, top=(), hm=None, prem=False, now=None):
+    """23.12.2026 (eýesi: «zaýyf internetde serwer gutusy boş galýar — köp adamyň ulanýan serwerleri ortaça ms bilen çyksyn»): ortaça ms sanawyň içinde —
+    «#tvms: host:port=ms,…» (1.48.12+). Canly «cm» habary gelmese-de telefon ýatdaky sanawdan görkezýär we şolara birikýär.
+    Girýär: telefonlaryň azyndan ýarysynda ms berýänler (cm_last), hakykatdan ulanylýanlar (top); AVG_FILL-den az bolsa — iň az 3 telefonda ms
+    berenlerden zaýyf telefonlarda iň gowulary. ms 10-a tegelenen, tertip ady boýunça — sanaw owunjak üýtgeşmede täzeden ýazylmasyn."""
+    now = now or time.time(); hps = list(dict.fromkeys(hps)); hs_ = set(hps); hm = hm or {}; out = {}
+    cl_ = {h: v for h, v in (RUN.get("cm_last") or {}).items() if h in hs_}
+    def last(h):   # soňky 3 sagatda islendik telefonda alnan ms
+        v = hm.get(h) or []
+        try: return int(v[0]) if int(v[0]) > 0 and now - float(v[2] if len(v) > 2 else v[1]) < 3 * 3600 else 0
+        except Exception: return 0
+    with CM_LOCK: med = {h: [v[0] for v in ((RUN.get("cm") or {}).get(h) or {}).values() if v[0] > 0 and now - v[1] < APP_CM_WIN] for h in hps}
+    ms = lambda h: int(cl_.get(h) or 0) or (int(statistics.median(med[h])) if med.get(h) else 0) or last(h)
+    for h in [h for h in top if h in hs_] + sorted(cl_, key=lambda h: (app_wk_key(h, now), cl_[h], h)):
+        if len(out) < AVG_MAX and ms(h) > 0: out[h] = ms(h)
+    if len(out) < AVG_FILL:
+        ok_ = [h for h in hps if h not in out and (len(med.get(h) or ()) >= 3 or (prem and last(h)) or (not RUN.get("cm") and last(h)))]   # not cm — bot ýaňy açyldy
+        for h in sorted(ok_, key=lambda h: (app_wk_key(h, now), h))[:AVG_FILL - len(out)]: out[h] = ms(h)
+    return ["#tvms: " + ",".join(f"{h}={max(10, round(out[h], -1))}" for h in sorted(out))] if out else []
+
 def app_x_report(dev, pr, ver=None, why=None, pm=0):
     """Programdan ping netijeleri: {host:port: ms (-1 = jogap ýok)}.
     why="dl" (1.47.49+): birikip durka maglumat geçmedi (ping bar, ýükleme ýok) — «ms bar, hiç zat açylmaýar» serwer."""
@@ -3417,7 +3438,7 @@ async def hunt_loop(app):
         except Exception as e: log.exception("hunt loop"); RUN["hunt_err"] = str(e)[:200]
         await asyncio.sleep(60)
 
-SV_SOFT = ("#tvn:", "#tvk:", "#tvkp:", "#tvtu:", "#tvon:", "#tvtop:", "#tvfree:", "#tvboth:", "#tvy:", "#tvx:", "#tvpq:", "#tvrt:", "#tvban:")
+SV_SOFT = ("#tvn:", "#tvk:", "#tvkp:", "#tvtu:", "#tvon:", "#tvtop:", "#tvms:", "#tvfree:", "#tvboth:", "#tvy:", "#tvx:", "#tvpq:", "#tvrt:", "#tvban:")
 def app_sub_sv(meta, a, php):
     """22.12.2026: programmalara «sanaw üýtgedi, derrew täzele» diýen belgi (minutda bir barlanýar). Öň tutuş faýlyň hash-y bolany üçin
     ms-ler, onlaýn sany, bir adamyň açary üýtgese hem HER minut täze bolýardy — açyk programmalar her minut ~190 KB ýükleýärdi (Türkmen
@@ -3568,6 +3589,9 @@ def app_sync(force=False, fast=False):
         if both_l_ and not (mv_ and cfg.get("fid") and codes): meta += both_l_   # 17.12.2026: #tvy bar bolsa — diňe Premium zarpynyň içinde (aşakda)
         top_ = app_use_top(cfg, free_) if free_ else []   # 1.47.78: iň köp ulanylýan mugt kodlar — «Awtomatik» şolaryň birine birikýär
         RUN["use_top"] = list(top_)
+        try: msf_, msp_ = app_ms_line(free_, top_, cfg.get("hp_ms")), app_ms_line(sorted(set(php) - free_set), (), cfg.get("hp_ms"), prem=True)   # 23.12.2026: ortaça ms — sanaw bilen telefonda galýar
+        except Exception as e: log.info("ms line: %s", e); msf_, msp_ = [], []
+        if not (mv_ and cfg.get("fid") and codes): meta += msf_ + msp_
         if top_: meta.append("#tvtop: " + ",".join(top_))
         if mv_ and cfg.get("fid") and codes:   # 1.47.16: kodlar programmanyň gol şahadatnamasyna bagly şifrlenýär (#tvy); Premium aýratyn zarpda (#tvpb)
             all_codes = list(codes)
@@ -3579,7 +3603,8 @@ def app_sync(force=False, fast=False):
             # 17.12.2026 (eýesi: «Premium-y ýok ulanyjylarda Premium-daky kanal kodlary açyk görünýär»): #tvboth diňe Premium zarpynyň içinde —
             #   diňe Premium açary bar telefon açyp görýär (Sub.expandPrem → meta); Premium-syz telefonda kanal kodlary diňe Free-de. APK gerek däl.
             both_set_ = set(both_) if both_l_ else set()
-            inner += app_prem_env(cfg, pcodes, ysec, both_l_, [c for c in fcodes if app_x_hp(c) in both_set_])   # 17.12.2026 (eýesi: «iki tarapda-da bolsun, Premium-syzlara Premium-da gulply»)
+            inner += msf_
+            inner += app_prem_env(cfg, pcodes, ysec, both_l_ + (msp_ if pcodes else []), [c for c in fcodes if app_x_hp(c) in both_set_])   # 17.12.2026 (eýesi: «iki tarapda-da bolsun, Premium-syzlara Premium-da gulply»)
             fv_ = app_force_ver(cfg)   # 1.47.50: zorunlu täzelenme — köne wersiýa sanawy açyp bilmeýär
             meta.append(app_y_line(cfg, fv_ or APP_YVER, fcodes, inner, ysec))
             if not cfg.get("xoff"):   # geçiş döwri: 1.47.0–1.47.15 köne şifr (#tvx) bilen işleýär — eýesi /koruma bilen öçürende diňe asyl 1.47.16+ işleýär
@@ -5561,7 +5586,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - 1.47.89: Hususy habarlar köne görnüşde — opak (doly reňkli) gutular, fon suraty we ýarym-aýna ýok: käbir telefonlarda garşy tarapyň habarlary, ady, ýazmak setiri ýitýärdi — düzedildi. «Ekrany CPU bilen çyz» düwmesi AÝRYLDY (programmany aşa kasdyrýardy; öň açan bolsaňyz hem özi öçýär) — ony maslahat berme. Programma / VPN doňýan, hususy habarlary ýa-da gutulary ýitýän / bölekleýin çyzylýan bolsa: täze wersiýany da.gd/tmvpn2 salgysyndan ýükläň.
 - 1.47.88: (köne) CPU çyzgysyna ýeňil görnüş — 1.47.89-da düwme aýryldy.
 - 1.47.87: «Awtomatik» Free diňe ms berýän (barlanan) serwere birikýär (köp ulanylýan kodlar ilki synanylýar); birikip hiç zat açylmasa — VPN-i öçürip täzeden birikdiriň (başga serwer saýlanýar).
-- Free serwere birikmek — adatça 3–5 sekunt: programma ms berýän (işleýän) serwere birikýär, ms bermeýän serwer saýlanmaýar. Birikenden soň barlag fonda dowam edýär: hiç zat açylmasa — VPN-i öçürip täzeden birikdiriň, başga serwer saýlanýar. PUBG serwerleri oýun barlagyndan geçýär.
+- Free serwere birikmek — adatça birnäçe sekunt: programma ms berýän (işleýän) serwere birikýär, ms bermeýän serwer saýlanmaýar. Birikenden soň barlag fonda dowam edýär: hiç zat açylmasa — VPN-i öçürip täzeden birikdiriň, başga serwer saýlanýar. PUBG serwerleri oýun barlagyndan geçýär.
 - Birikenden soň ekranda «✅ Birikdi — Eger hiç zat açylmasa — VPN-i öçürip, täzeden birikdiriň.» ýazgysy çykyp biler (15 sekunt; Free we Premium). Ulanyjy «birikdi, hiç zat açylanok» diýse — şony maslahat ber: VPN-i öçürip täzeden birikdirsin (her gezek başga serwer).
 - 1.47.85: Premium serwerleriň ms-i öňki ölçeglerden derrew görünýär (öz ölçegine garaşmaýar). (Şol wersiýadaky «Ekrany CPU bilen çyz» 1.47.89-da aýryldy.)
 - 1.47.84: Hususy habar sahypasy käbir telefonlarda bölekleýin çyzylýardy (ady, habarlar, ýazmak setiri ýok) — düzedildi; profillerde wersiýa has ygtybarly görünýär; Global chatda AI garaşman (birnäçe sekuntda) jogap berýär.
@@ -5622,7 +5647,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Ýeni ýyl tertibi: baş sahypada Ýeni ýyl arka fon suratlary (ertir / agşam / gijeki arça), ak gar ýagýar, Global chatda awatarlarda Täze ýyl şlýapasy (awataryň çep-ýokarky gyrasynda, çarçuwanyň üstünde; profilde ýok). Baş sahypanyň sagyndaky ❄️ düwmesi bilen öçürip / açyp bolýar (adaty açyk).
 - Aýdym: programma açylanda orta sesde (50%) aýdym çalýar (Ýeni ýyl tertibinde — Ýeni ýyl aýdymy). Baş sahypadaky aýdym düwmesi açma-ýapma görnüşinde (uzyn düwmejik, içinde aýlanýan plastinka): açyk — sagda we aýlanýar, ýapyk — çepde; basyp öçürip / açyp bolýar.
 - 20 minutlyk mugt synag Premium wagty gutaran badyna Premium serwerden özi aýrylýar (telefonyň sagadyny üýtgetmek kömek etmeýär) — Free serwere birikiň ýa-da Premium alyň.
-- Premium kodlar has güýçli — 1–2 sekuntda birikýär (Free — adatça 3–5 sekunt).
+- Premium kodlar has güýçli — 1–2 sekuntda birikýär (Free — adatça birnäçe sekunt).
 - Arka fondan VPN açyk wagty programma açylanda indi doňmaýar / gara ekran bolmaýar. Sazlamalar → diag basylsa telefonyň senesi / wagty we serwer sany görünýär (goldaw üçin skrinşot).
 Jogaby diňe şu JSON görnüşinde ber: {"answer": "..."} — ýa-da jogap gerek däl habar üçin diňe {"react": "emoji"}."""
 
@@ -5632,6 +5657,10 @@ APP_HOME_RULE = ("\n🏠 BAŞ SAHYPADA DÜWMELERIŇ ÝERI — " + APP_HOME_VER +
                  "Ýokary sagda: habarlar (jaň), dil (baýdak), menýu (☰). Onuň aşagynda: «Premium», dereje, TM-ID (basylsa göçürilýär). "
                  "Uly düwmäniň edil ýokarsynda: Premium / Auto / Free we PUBG. Uly düwmäniň çepinde «VPN-i gizle» we «Açar» (ähli açarlaryň), sagynda «Telegram» we «Aýdym». "
                  "Iň aşakdaky zolakda: çepde serwer (basylsa Serwerler açylýar), sagda Global chat. Galan wagt ýokarda ýazylýar, «Uzalt» onuň içinde. ❄️ (Ýeni ýyl tertibi) — «Birikdirildi» ýazgysynyň sagynda.")
+
+APP_WEAK_VER = "1.48.12"   # 23.12.2026: zaýyf internet — şol wersiýa çap edilmese AI aýtmaýar
+APP_WEAK_RULE = ("\n📶 INTERNETI GOWŞAK TELEFON — " + APP_WEAK_VER + " we ondan täze wersiýada: Serwerler sahypasynda köp adamyň ulanýan serwerleri ortaça ms bilen derrew görünýär we «Awtomatik» "
+                 "telefonyň öz ölçegi gijä galsa şolaryň birine birikýär. Birigip hiç zat açylmasa — VPN-i öçürip täzeden birikdirsin (başga serwer saýlanýar).")
 
 def app_ai_rules_base(a, ver=""):
     """1.47.46: AI düzgünleri (birikme wagty, PUBG fakty) — goldaw AI-sy we Global chat AI-sy üçin. ver — soraýanyň wersiýasy (belli bolsa)."""
@@ -5652,6 +5681,7 @@ def app_ai_rules_base(a, ver=""):
                    "(Sazlamalarda «Ýüklenýär… %», soň «Täzele» → «Gurna»); gelmese ýa-da 1.47.92-den köne bolsa — brauzerde da.gd/tmvpn2. "
                    "Täze wersiýanyň täzelikleri — FAKTLAR-daky wersiýa belgisiz maddalar (açarlarym 🔑, bildiriş panelindäki «Türkmen VPN» düwmesi, Premium diňe satyjydan we ş.m.).")
     if max(_vk(lv_), _vk(ver)) >= _vk(APP_HOME_VER): rules_ += APP_HOME_RULE
+    if max(_vk(lv_), _vk(ver)) >= _vk(APP_WEAK_VER): rules_ += APP_WEAK_RULE
     if not app_st_cfg(a)["on"]:   # 14.12.2026: /synag dur — synag öçük bolsa AI-ň köne «20 minut mugt synap gör» düzgünini ulanmasyn
         rules_ += ("\n⛔ MUGT SYNAG PREMIUM HÄZIR ÖÇÜK: «🎁 ... minut mugt synap gör» düwmesi programmada ýok. Ony teklip etme / maslahat berme; "
                    "soraýana: «Häzir mugt synag ýok — Premium üçin baş sahypadaky «👑 Premium» → satyja ýazyň» diý (satyjydan 15 minutlyk synag soramak bolýar).")

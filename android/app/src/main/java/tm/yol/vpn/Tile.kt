@@ -32,7 +32,7 @@ class Tile : TileService() {
         if (Sub.list.isEmpty()) runCatching { Sub.load(c) }   // programma ýapyk (täze proses) — sanaw, açarlar, Premium
         if (Msg.migNeed(c) || Lic.banned(c) || Lic.muted(c)) return false
         if (Upd.available(Msg.ver(c))?.let { u -> Sub.updSite || Upd.ready(c, u.first) } == true) return false
-        if (State.warming() && !Lic.prem(c) && !State.freeReady(c)) return false
+        if (State.warming() && !Lic.prem(c) && !State.freeKnown(c)) return false
         if (VpnService.prepare(c) != null) return false   // rugsat penjiresi diňe programmadan
         return runCatching {
             val i = Intent(c, Svc::class.java)

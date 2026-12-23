@@ -139,6 +139,29 @@ sb.RUN.pop("red_bad", None); check("köp gyzyl bolýan serwer #tvtop-dan çykýa
 sb.RUN.pop("red_bad", None); check("3 sagatdan soň ýene synanyşylýar", hp(12) not in sb.app_red_bad(t + 5 * 3600)); sb.RUN.pop("red_bad", None)
 sb.RUN["notm"] = (time.time(), {"das1"}); conn("das1", hp(1), time.time()); check("Türkmen internetinde däl telefon — hasap däl", "das1" not in sb.RUN["red_c"])
 
+print("— ortaça ms sanawyň içinde (#tvms, 1.48.12) —")
+def yopen():
+    """Telefonyň görýän içi: (#tvy-niň içi, Premium zarpynyň içi)."""
+    c_ = sb.app_cfg(sb.load_db()); tx = sb.app_dec(FID, out["n/sub"]); yl = next(l for l in tx.splitlines() if l.startswith("#tvy:")).split()
+    y = sb.app_dec(sb.app_y_key(FID, yl[2], yl[3]), yl[4]); pk = next(l for l in y.splitlines() if l.startswith("#tvpk:")).split(); pb = next(l for l in y.splitlines() if l.startswith("#tvpb:")).split()[1]
+    ck = sb.hmac.new(sb.app_ysec(c_), ("ck|" + pk[1]).encode(), sb.hashlib.sha256).digest().hex(); return tx, y, sb.app_dec(ck, pb)
+msof = lambda x: {kv.rsplit("=", 1)[0]: int(kv.rsplit("=", 1)[1]) for l in x.splitlines() if l.startswith("#tvms:") for kv in l.split()[1].split(",")}
+sb.fs_write = fsw; sb.RUN.pop("weak", None); sb.RUN["cm"] = {}; sb.RUN["cm_last"] = {hp(i): 100 + i for i in range(20, 60)}; prhp = sb.app_x_hp(sb.fetch_codes("x")[2]); sb.RUN["cm_last"][prhp] = 234
+A(lambda a: a.__setitem__("psubs", ["http://prem.example/x"])); sync(); tx, y, pr = yopen(); fm, pm = msof(y), msof(pr)
+inl = set(l.split(" ", 1)[1] for l in y.splitlines() if l.startswith("#tvfree:")).pop().split(",")
+check("mugt serwerleriň ortaça ms-i #tvy içinde, diňe sanawdakylar", 12 <= len(fm) <= 40 and set(fm) <= set(inl), len(fm))
+check("Premium ms-i diňe Premium zarpynda", prhp in pm and pm[prhp] == 230 and prhp not in y and prhp not in tx, pm.get(prhp))
+check("ms 10-a tegelenen", all(v % 10 == 0 for v in fm.values()))
+b0, s0 = sb.RUN["sub_dig"], out["n/sub"]; sb.RUN["cm_last"][hp(30)] += 90; sync()
+check("ms üýtgedi — «täzele» belgisi üýtgemedi (telefonlar boş ýere ýüklemesin)", sb.RUN["sub_dig"] == b0)
+fr_ = [h for h in inl if h.startswith("5.9.0.")][:30]
+sb.RUN["cm_last"] = {fr_[0]: 80}; tn = time.time(); sb.RUN["cm"] = {fr_[1]: {f"d{i}": (400 + i if i < 5 else -1, tn) for i in range(40)}, fr_[2]: {"d1": (90, tn), "d2": (-1, tn), "d3": (-1, tn)}}; sb.RUN.pop("weak", None)
+l_ = msof("\n".join(sb.app_ms_line(fr_, [fr_[3]], {fr_[3]: [150, int(tn), int(tn), 0, []], fr_[4]: [60, int(tn), int(tn), 0, []]})))
+check("ulanylýan (top) hem, ≥3 telefonda işlän hem girýär; 1 telefonlyk — ýok", set(l_) == {fr_[0], fr_[1], fr_[3]} and l_[fr_[1]] == 400, l_)
+sb.RUN["cm"] = {}; sb.RUN["cm_last"] = None; sb.RUN.pop("weak", None)
+check("bot ýaňy açyldy — soňky 3 sagatdaky ms-ler", msof("\n".join(sb.app_ms_line(fr_, [], {fr_[4]: [60, int(tn), int(tn), 0, []], fr_[5]: [60, int(tn) - 5 * 3600, int(tn) - 5 * 3600, 0, []]}))) == {fr_[4]: 60})
+check("maglumat ýok — setir ýok", sb.app_ms_line(fr_, [], {}) == [])
+
 print("— buýruklar —")
 class B:
     def __init__(s): s.o = []
@@ -164,4 +187,6 @@ hr = lambda v, ver="": "BAŞ SAHYPADA DÜWMELERIŇ ÝERI" in sb.app_ai_rules_bas
 check("AI: çap edilmedik wersiýa aýdylmaýar", not hr("1.48.9") and not hr("1.48.9", "1.48.9") and not hr("", None) and "1.48.10" not in sb.app_ai_rules_base({"upd_link": {"ver": "1.48.9"}}))
 check("AI: täze ekranly ulanyja täze ýerler", hr("1.48.9", "1.48.10") and hr("1.48.9", "1.49.0"))
 check("AI: çap edilenden soň hemmelere", hr("1.48.10") and hr("1.48.11", "1.47.92"))
+wk = lambda v, ver="": "INTERNETI GOWŞAK" in sb.app_ai_rules_base({"upd_link": {"ver": v}}, ver)
+check("AI: zaýyf internet düzgüni diňe 1.48.12-den", not wk("1.48.11", "1.48.11") and wk("1.48.11", "1.48.12") and wk("1.48.12"))
 print(res); sys.exit(1 if res[1] else 0)

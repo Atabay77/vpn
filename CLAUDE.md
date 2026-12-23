@@ -39,6 +39,7 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
   büyük dosyayı 1 MB parçalara böl (`split`), `curl --retry` ile parça parça indir; `curl -m` sınırı koyma.
 
 ## Dosya teslimi
+- **23.12.2026 isteği:** her iş bitince HER ZAMAN ikisini de ver: en son APK linki + `subbot.py` (dosya değişmemiş olsa bile).
 - **APK her zaman GitHub `apk` dalından link olarak verilir** (sohbete dosya olarak GÖNDERME — Claude uygulaması
   dosyayı kendi içinde indiriyor, ilerleme görünmüyor):
   - `apk` dalı «orphan»: içinde sadece en son APK + `SHA256.txt` + `README.txt` durur. Yeni sürümde eski APK silinir,
@@ -116,6 +117,9 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
 - **Bağlandıktan 3–4 dakika sonra düğme kırmızı (22.12.2026, günlük 161):** `Health.kt` — tek adresin iki kez susması YETMEZ: iki ayrı adres cevapsız + sunucudan veri gelmiyor + kendi ölçümümüz sürmüyor, iki kez üst üste.
   VPN açıkken otomatik ölçüm 10 dakikada bir (2 dakikaya geri indirme: hattı kendi ölçümümüz tıkıyordu). Sebep takibi botta `/kirmizi`. `HealthRuleTest` korur.
 
+- **Premium sırası + zayıf internet (1.48.12, 23.12.2026, günlük 165; kullanıcı isteği):** Premium otomatik: yeşil abonelik (psubs) → yeşil kanal (`#tvboth`) → sarı abonelik → sarı kanal → kırmızılar (`State.premKnown`);
+  en iyi 3'ü birden denenir, en çok 2 sn (`State.race`; cevap vermeyene -1 YAZILMAZ). Zayıf internette kutu boş kalmasın diye ortalama ms listenin içinde gelir ve telefonda kalır (`#tvms`, `Sub.avg`, bot `app_ms_line`):
+  sadece gösterme / seçme için, `State.pings`'e yazma (bota geri gider, ölü kod yaşar). `WeakNetTest` ve `test_liste_bot.py` korur.
 - **`dc.js` öğelerinin kendi alanları (23.12.2026, günlük 163):** `el.__h / __a / __k / __tag` dc.js'indir — `app.js`'te öğeye bu adlarla değer yazma (chat yeni mesajda aşağı inmiyordu; şimdi `__sh`).
   Chat'e her dokunuştan sonra `node tools/test_ui_14811.js` 0 hata vermeli.
 - **n/a kodlar (13.12.2026, README günlüğü 106):** kanal kodları da 10 dk kuralına tabi (`app_ch_ms_ok` içinde `app_dead10`) — «son 3 saatte ms»
@@ -137,7 +141,7 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
   yalnız TM telefonlarının ölçümüne dayanır; yurt dışı (ya da başka VPN açık) telefonların raporu sayılmaz (`nt` 1.48.4+, `app_notm_devs`).
   Yurt dışı kullanıcılar için ayrı iş / özellik yapma.
 - **Free göni birikme + n/a gizli (14.12.2026, kullanıcı isteği):** Free (PUBG dışı) Premium gibi ilk ms veren koda bağlanır (`State.freeFirst`;
-  bağlanma öncesi indirme testi YOK — güvenlik bağlandıktan ~20 sn sonra `health()` dlOk). Free 3–5 sn bekleme (1.47.94 sahibin isteği) DURUYOR.
+  bağlanma öncesi indirme testi YOK — güvenlik bağlandıktan ~20 sn sonra `health()` dlOk). Free'nin bilerek beklemesi 1.48.12'den beri 1–2 sn (önce 3–5; 23.12.2026 sahip: «kısalt»).
   Serwer listesinde n/a satırı gösterilmez (sadece görüntü — ölçüm / rapor / «-1 yazma» kuralları aynı; ms verince kendisi görünür).
   Bağlanınca 15 sn kart: «Eger hiç zat açylmasa — VPN-i öçürip, täzeden birikdiriň» (Free + Premium).
 - **Kod avı hunisi + telefon kontrolü (13.12.2026 akşam, README günlüğü 111):** zaman aşımı / taşma → 6 saatlik `_wait` (kalıcı `seen` DEĞİL;
