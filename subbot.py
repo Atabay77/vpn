@@ -9027,9 +9027,10 @@ def app_adm_snap(a, e, dev):
     sln_ = app_seller_devs(a)
     preq_out = [{"id": qid, "dev": q.get("dev"), "n": q.get("n") or "?", "plan": q.get("plan"), "at": app_hm(q.get("ts")), "ts": int(q.get("ts") or 0),
                  "st": q.get("st"), "to": sln_.get(q.get("to"), "") if q.get("to") else "", "by": q.get("by") or ""} for qid, q in pq_[:60]]
-    prem_out = []
+    prem_out = []; prem_live = set()   # prem_live: häzir Premium-y açyk telefonlar («Premium alanlar» sanawy diňe şolary görkezýär)
     for k_, v in keys_.items():
         if (v.get("exp") and v["exp"] <= now) or not app_key_prem(v): continue   # 1.43.4: sowgat açarlary Premium däl
+        prem_live.update(app_key_devs(v))
         by_ = str(v.get("by") or "")
         if not (f_ or full) and by_ != f"prem:{e.get('name') or 'admin'}": continue
         for dv_ in app_key_devs(v):
@@ -9086,7 +9087,7 @@ def app_adm_snap(a, e, dev):
         dvb_ = a.get("devs") or {}   # Premium satyn alanlar — iň täzesi ýokarda
         out["buys"] = [{"dev": q.get("dev"), "n": (dvb_.get(q.get("dev")) or {}).get("nk") or (dvb_.get(q.get("dev")) or {}).get("nick") or "?", "d": int(q.get("d") or 0),
                         "by": str(q.get("by") or "").replace("prem:", "").replace("app:", ""), "at": app_hm(q.get("ts"))}
-                       for q in reversed(a.get("prem_log") or []) if q.get("dev") and q.get("by") in nm_ok and q.get("d") is not None and int(q.get("d")) >= 0][:300]   # 1.47.56: diňe satyjylardan satyn alanlar (eýesiniň bereni ýok)
+                       for q in reversed(a.get("prem_log") or []) if q.get("dev") in prem_live and q.get("by") in nm_ok and q.get("d") is not None and int(q.get("d")) >= 0][:300]   # 1.47.56: diňe satyjylardan satyn alanlar (eýesiniň bereni ýok); 23.12.2026 (eýesi): möhleti gutaranlar görünmeýär
     if False:   # 1.47.54: «Sargytlar» aýryldy
         devs_o = a.get("devs") or {}
         out["orders"] = [{"id": oid, "dev": x.get("dev"), "nm": (devs_o.get(x.get("dev")) or {}).get("nick") or "?", "d": x.get("d"), "p": x.get("p"), "n": x.get("n", ""),
