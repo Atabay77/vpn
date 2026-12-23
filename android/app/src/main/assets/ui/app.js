@@ -1316,7 +1316,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
         r.gdxX = () => this.setState({ gdx: null });
         r.gdxOne = () => { if (!X) return; act('gdel', { id: X.gk }); gDel[X.gk] = true; this.setState({ gdx: null, gTick: (this.state.gTick || 0) + 1 }); this.say('🗑 ' + tx.gd_done); };
         r.gdxAll = () => { if (!X || !X.dev) return; act('gdelall', { dev: X.dev }); G.forEach((m) => { if (m.i === X.dev) gDel[m.id] = true; }); this.setState({ gdx: null, gTick: (this.state.gTick || 0) + 1 }); this.say('🗑 ' + tx.gd_done); }; }
-      if (r.isMain) HOME.vals(r, s, { H: window.__H || 844, prem: !!INFO.prem, sess: SESS, online: +INFO.online || 0 });   // 1.48.10: täze baş ekran
+      if (r.isMain) HOME.vals(r, s, { H: window.__H || 844, prem: !!INFO.prem, sess: SESS, online: +INFO.online || 0, co: CO });   // 1.48.10: täze baş ekran
       PAGES.vals(r, s, { C: this, NB, INFO, online: +INFO.online || 0, good: SV.filter((v) => s.pings[v.id] > 0).length, withFc, hfmt, szKB, cname: (k) => { const q = CO[String(k || '').toUpperCase()]; return q ? q[{ tk: 2, ru: 3, tr: 4 }[s.lang] || 2] : ''; } });   // 1.49.0: täze sahypalar
       return r;
     };
@@ -2135,7 +2135,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
   ptrEl.textContent = '⟳'; document.body.appendChild(ptrEl);
   const scTop = (el) => { for (let x = el; x && x !== document.body; x = x.parentElement) { const cs = getComputedStyle(x); if (/(auto|scroll)/.test(cs.overflowY) && x.scrollHeight > x.clientHeight + 4) return x.scrollTop; } return 0; };
   document.addEventListener('touchstart', (e) => { const C = window.C; if (!C || e.touches.length !== 1) { ptr = null; return; }
-    const tg = e.target; if (tg && tg.closest && tg.closest('input,textarea,canvas,[data-rp],[data-rxk],.n-scr,[role="dialog"]')) { ptr = null; return; }
+    const tg = e.target; if (tg && tg.closest && tg.closest('input,textarea,canvas,.h2-hit,[data-rp],[data-rxk],.n-scr,[role="dialog"]')) { ptr = null; return; }
     if (scTop(tg) > 0) { ptr = null; return; } const t = e.touches[0]; ptr = { x: t.clientX, y: t.clientY, d: 0 }; }, { passive: true });
   document.addEventListener('touchmove', (e) => { if (!ptr) return; const t = e.touches[0], dy = t.clientY - ptr.y, dx = t.clientX - ptr.x;
     if (dy <= 0 || Math.abs(dx) > dy) { if (ptr.d) ptrEl.style.display = 'none'; ptr = dy < -6 ? null : ptr; return; }

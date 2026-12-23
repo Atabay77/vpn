@@ -58,6 +58,7 @@
     r.h2Gift = strip(r.autoFreeT); r.h2Cap = r.homeFree ? '' : tx.sv_pickL; r.h2Q = strip(tx.q_title);
     r.h2Onl = tx.p_global; r.h2Lv = o.online > 0 ? String(o.online).replace(/\B(?=(\d{3})+$)/g, ' ') + ' ' + T[1] : ''; r.h2LvNo = !r.h2Lv;   // 1.49.0: soňky 10 minutda VPN-i açyk telefonlar
     const tk = (r.ticker || []).slice(-1)[0] || {}, no = !tk.n || tk.n === '🌐'; r.h2TkN = no ? '' : tk.n; r.h2TkT = no ? T[2] : tk.t || '';
+    if (window.GLOBE) window.GLOBE.sync(on, rt.on ? rt.fc : '', (o.co || {})[String(rt.fc || '').toUpperCase()]);   // 1.49.0: elde aýlanýan Dünýä
   }
   window.HOME = { vals, geom, route, tag };
 })();

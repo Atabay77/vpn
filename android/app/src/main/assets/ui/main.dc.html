@@ -62,6 +62,11 @@ html.ny .h2-gw{transform:translateY(var(--s)) scale(.03)}html.ny .h2-con .h2-gw{
 .h2-on .h2-tag{opacity:1;transition:opacity .4s 1.7s}.h2-cd .h2-tag{opacity:0;transition:opacity .3s}
 .h2-nort .h2-rt,.h2-nort .h2-pin,.h2-nort .h2-tag{opacity:0;transition:none}.h2-nort .h2-ln,.h2-nort .h2-gl,.h2-nort .h2-ls{stroke-dashoffset:var(--l);transition:none}
 .h2-dead .h2-ln{stroke:#FF8A78}.h2-dead .h2-gl{stroke:rgba(255,110,90,.30)}.h2-dead .h2-pk{display:none}.h2-dead .h2-sv{fill:rgba(255,92,74,.40);stroke:#FFD6CE}
+/* 1.49.0: barmak bilen aýlanýan şar (globe.js) — diňe aýlanýarka görünýär, dynç wagty taýýar surat */
+.h2-hit{display:none;position:absolute;left:45px;top:calc(var(--Y) - 150px);width:300px;height:300px;border-radius:50%;z-index:4;touch-action:none}.h2-on .h2-hit{display:block}
+.h2-gc,.h2-gv{position:absolute;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}.h2-gc{left:0;top:0;width:300px;height:300px}.h2-gv{left:-30px;top:-30px;width:360px;height:360px}
+.h2-turn .h2-gc,.h2-turn .h2-gv{opacity:1;visibility:visible;transition:opacity .16s}.h2-on .h2-turn .h2-ov{opacity:0;transition:opacity .16s}.h2-on .h2-gw:not(.h2-turn) .h2-ov{transition:opacity .25s}
+.h2-mv{position:absolute;left:0;top:0;width:300px;height:300px}.h2-tag{margin-left:var(--tx,0px)}
 .h2-dead .h2-pin img{box-shadow:0 0 0 1.5px #FF8A78,0 0 0 4px rgba(255,110,90,.35),0 3px 8px rgba(0,0,0,.6)}.h2-dead .h2-tag{background:linear-gradient(180deg,#FFC9BF,#F0705E);color:#3B0803}
 /* — umumy bölekler — */
 .h2-hl{position:relative}.h2-hl::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(180deg,var(--r1),var(--r2) 42%,var(--r3));-webkit-mask:linear-gradient(#000,#000) content-box,linear-gradient(#000,#000);-webkit-mask-composite:xor;mask-composite:exclude}
@@ -150,16 +155,18 @@ html.ny .c-bg,html.ny .c-day{background-position:left 50% bottom calc(0px - var(
     <i class="h2-heat" aria-hidden="true"></i><i class="h2-wv" aria-hidden="true"></i><i class="h2-wv h2-wb" aria-hidden="true"></i>
     <div class="h2-gw" aria-hidden="true"><div class="h2-bob">
       <i class="h2-atm h2-ac"></i><i class="h2-atm h2-aw"></i>
-      <div class="h2-ball"><div class="h2-rl"><img src="img/h2/bd.webp" alt=""></div><i class="h2-nt"></i><div class="h2-rl"><img class="h2-li" src="img/h2/bl.webp" alt=""></div><i class="h2-hot"></i><i class="h2-rm"></i></div>
+      <div class="h2-ball"><div class="h2-rl"><img src="img/h2/bd.webp" alt=""></div><canvas class="h2-gc" width="2" height="2"></canvas><i class="h2-nt"></i><div class="h2-rl"><img class="h2-li" src="img/h2/bl.webp" alt=""></div><i class="h2-hot"></i><i class="h2-rm"></i></div>
       <div class="h2-rl">
         <svg class="h2-ov" viewBox="0 0 1000 1000"><defs><linearGradient id="h2g" gradientUnits="userSpaceOnUse" x1="620.8" y1="410.5" x2="{{h2Rt.x}}" y2="{{h2Rt.y}}"><stop stop-color="#FFF0B8"></stop><stop offset=".55" stop-color="#9DFBC9"></stop><stop offset="1" stop-color="#5DF0A6"></stop></linearGradient></defs>
           <path class="h2-tm" d="{{h2Tm}}"></path>
           <g class="h2-rt"><path class="h2-sv" d="{{h2Rt.o}}"></path><path class="h2-ls" d="{{h2Rt.s}}" style="{{h2Rt.sl}}"></path><path class="h2-gl" d="{{h2Rt.d}}" style="{{h2Rt.dl}}"></path><path class="h2-ln" d="{{h2Rt.d}}" style="{{h2Rt.dl}}" stroke="url(#h2g)"></path><path class="h2-pk" d="{{h2Rt.d}}" style="{{h2Rt.dl}}"></path></g>
           <circle cx="620.8" cy="410.5" r="12" fill="#FFF6D8" stroke="#6A3204" stroke-width="4.33"></circle></svg>
-        <span class="h2-pin" style="{{h2Rt.pin}}"><img src="img/flags/{{h2Rt.fc}}.svg" alt=""></span>
       </div>
-      <span class="h2-tag" style="{{h2Rt.tag}}">{{cur.name}}<sc-if value="{{h2MsOk}}" hint-placeholder-val="{{true}}"><b>{{h2Ms}}</b></sc-if></span>
+      <canvas class="h2-gv" width="2" height="2"></canvas>
+      <div class="h2-mv"><span class="h2-pin" style="{{h2Rt.pin}}"><img src="img/flags/{{h2Rt.fc}}.svg" alt=""></span>
+      <span class="h2-tag" style="{{h2Rt.tag}}">{{cur.name}}<sc-if value="{{h2MsOk}}" hint-placeholder-val="{{true}}"><b>{{h2Ms}}</b></sc-if></span></div>
     </div></div>
+    <i class="h2-hit" aria-hidden="true"></i>
     <div class="h2-fg" aria-hidden="true"></div><div class="h2-shd" aria-hidden="true"></div>
 
     <div class="h2-hdr">
