@@ -210,4 +210,31 @@ b_ = DOCS.get("gs/aa00000000002"); j_ = json.loads(sb.app_dec(FID, b_) or "{}") 
 check("adm: jogap gs/a<telefon>-a ýazyldy, admin açary bilen açylýar", j_.get("k") == "adm" and json.loads(sb.app_dec("adm|" + sb.apw_norm("PAROL123"), j_.get("x", "")) or "{}").get("ok") is True)
 DOCS.clear(); sb.app_adm_out("a00000000003", None, {"err": "bad"})
 check("adm: Google arkaly gelmedik telefona gs/a ýazylmaýar", not [p for p in DOCS if p.startswith("gs/a")])
+# 23.12.2026: «Bu adamyň ähli habarlaryny poz» — admin haýyşynyň ÖZI bilen (ýalňyş çagyrylýan ýerdedi: iki app_g_purge)
+import ast, collections
+nm_ = collections.Counter(n.name for n in ast.parse(open(sb.__file__, encoding="utf-8").read()).body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)))
+check("bot kodunda bir atly iki funksiýa ýok", not [k for k, v in nm_.items() if v > 1])
+LOG = []; BAD, GOOD = "a0000000000b", "a0000000000c"
+def rl(o): LOG.append({"id": f"r{len(LOG) + 1}", "time": int(time.time()), "message": sb.app_enc(FID, json.dumps(o))})
+for i_ in range(5): rl({"i": BAD, "t": f"b{i_}", "id": f"b{i_}"}); rl({"i": GOOD, "t": f"g{i_}", "id": f"g{i_}"})
+rl({"del": "b0"}); rl({"i": BAD, "t": "id-siz"}); idless = LOG[-1]["id"]
+sb.ntfy_poll = lambda tp, since, wait=0: list(LOG) if tp == GT else []
+PUB = []
+def fpub(tp, body): PUB.append((tp, json.loads(sb.app_dec(FID, body) or "null"))); LOG.append({"id": f"r{len(LOG) + 1}", "time": 0, "message": body}); return True
+sb.ntfy_pub = fpub; ADMO = []; sb.app_adm_out = lambda dev, pw, resp: ADMO.append(resp)
+sb.app_mut(lambda x: x.update({"fs_ok": False, "fs_proj": "", "apw": {"c" * 16: {"pw": "CHATPW", "uid": 111, "name": "c", "role": "h", "perm": "chat"}, "s" * 16: {"pw": "SELPW", "uid": 111, "name": "s", "role": "h", "perm": "sel"}}}))
+TS = [int(time.time() * 1000)]
+def adm(aid, pw, r):
+    TS[0] += 1; PUB.clear(); ADMO.clear(); r["ts"] = TS[0]
+    asyncio.run(sb.app_adm(None, "a0000000000d", {"aid": aid * 16, "x": sb.app_enc("adm|" + sb.apw_norm(pw), json.dumps(r))}))
+    return [o["del"] for tp, o in PUB if tp == GT and isinstance(o, dict) and "del" in o]
+d_ = adm("c", "CHATPW", {"a": "gdelall", "dev": BAD})
+check("gdelall (chat admin): diňe şol adamyň habarlary, öň pozulany gaýtalanmaýar, id-siz setir hem", d_ == ["b1", "b2", "b3", "b4", idless] and not any(r_.get("err") for r_ in ADMO))
+check("gdelall ýene bir gezek: pozara zat ýok", adm("c", "CHATPW", {"a": "gdelall", "dev": BAD}) == [])
+check("gdelall: satyjynyň hukugy ýok", adm("s", "SELPW", {"a": "gdelall", "dev": GOOD}) == [])
+for i_ in range(400): rl({"i": BAD, "t": "x", "id": f"n{i_}"})
+d_ = adm("c", "CHATPW", {"a": "gdelall", "dev": BAD})
+check("gdelall: iň köp 300, iň täzeleri", len(d_) == 300 and d_[-1] == "n399" and d_[0] == "n100")
+sb.RUN["g_purge_ids"] = {BAD: [("n1", time.time()), ("n2", time.time() - 9999)]}; PUB.clear()
+check("ses öçürilendäki 3 minutlyk pozmak öňküsi ýaly", sb.app_g_purge(sb.app_cfg(sb.load_db_ro()), BAD) == 1 and [o["del"] for _, o in PUB] == ["n1"])
 print(f"\n{ok[0]} ✅ · {ok[1]} ❌"); sys.exit(1 if ok[1] else 0)

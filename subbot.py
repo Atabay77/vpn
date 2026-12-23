@@ -5243,30 +5243,34 @@ def app_user_info(a, dv):
             "tk": sum(1 for t in (a.get("tickets") or {}).values() if t.get("dev") == dv),
             "ban": dv in set(a.get("gbans") or []) or dv in set(a.get("ubans") or []), "mv": u_.get("mvf") or ""}
 
-def app_g_purge(dv):
-    """Ulanyjynyň Global chat habarlary pozulýar (Firestore + VPS). Dönüş: pozulan sany.
-    1.47.41: diňe admin «Bu ulanyjynyň ähli habarlary» saýlanda (gdelall) — doly gadaganlykda däl."""
-    a = app_cfg(load_db()); fid = a.get("fid")
+def app_g_purge_all(dv):
+    """Adminiň «Bu adamyň ähli habarlaryny poz» düwmesi (gdelall): şol ulanyjynyň Global chatdaky ähli habarlary hemmelerde pozulýar. Dönüş: sany.
+    23.12.2026: ady app_g_purge-dan aýryldy — 14.12-de şol at bilen ikinji funksiýa goşulyp (ses öçürilende soňky 3 minut), düwme işlemän galypdy."""
+    a = app_cfg(load_db_ro()); fid = a.get("fid")
     if not fid or not DEV_RE.match(dv or ""): return 0
-    gids = set()
+    gids, gone = {}, set()
     if a.get("fs_ok") and a.get("fs_proj"):
         try:
-            for name, b, _t in fs_query(a["fs_proj"], "", "g", None, 400) or []:
+            fs_ = []
+            for name, b, _t in fs_query(a["fs_proj"], "", "g", None, 400, desc=True) or []:   # desc: iň soňkulary (öň iň köne 400-si okalýardy)
                 try: o = json.loads(app_dec(fid, b) or "null")
                 except Exception: o = None
-                if isinstance(o, dict) and str(o.get("i") or "") == dv: gids.add(str(name).split("/")[-1])
-            if gids: fs_delete(a["fs_proj"], ["g/" + g_ for g_ in gids])
+                if isinstance(o, dict) and str(o.get("i") or "") == dv: g_ = str(name).split("/")[-1]; fs_.append(g_); gids[g_] = 1
+            fs_delete(a["fs_proj"], ["g/" + g_ for g_ in fs_])
         except Exception as e: log.info("g purge fs: %s", e)
-    if app_relay():
+    if app_relay() or not (a.get("fs_ok") and a.get("fs_proj")):   # gdel ýaly
         tp = app_topic(fid) + "g"
         try:
-            for j in ntfy_poll(tp, "48h"):
+            for j in ntfy_poll(tp, "14d"):   # habar serweri 14 gün / 2000 setir saklaýar
                 try: o = json.loads(app_dec(fid, j.get("message") or "") or "null")
-                except Exception: o = None
-                if isinstance(o, dict) and str(o.get("i") or "") == dv and o.get("id"): gids.add(str(o["id"]))
-            for g_ in gids: ntfy_pub(tp, app_enc(fid, json.dumps({"del": g_})))
+                except Exception: continue
+                if not isinstance(o, dict): continue
+                if o.get("del"): gone.add(str(o["del"]))
+                elif str(o.get("i") or "") == dv: gids[str(o.get("id") or j.get("id"))] = 1
+            for g_ in [g_ for g_ in gids if g_ not in gone][-G_PURGE_MAX:]: ntfy_pub(tp, app_enc(fid, json.dumps({"del": g_})))
         except Exception as e: log.info("g purge relay: %s", e)
-    return len(gids)
+    return len([g_ for g_ in gids if g_ not in gone])
+G_PURGE_MAX = 300   # programma soňky 300 habary görkezýär — şondan köp «poz» setiri chaty doldurmasyn
 
 def app_dev_find(a, q):
     """Eýesiniň buýrugy üçin: TM-kod, GOC-kod, 12 belgili kimlik ýa-da nik → telefon (ýa-da None)."""
@@ -9288,7 +9292,7 @@ async def app_adm(app, dev, o):
         elif act == "gdelall" and (full or e.get("perm") == "chat"):   # 1.47.41: Telegram ýaly — bu adamyň Global chatdaky ähli habarlary (hemmelerde pozulýar)
             dv = str(r.get("dev") or "")
             if DEV_RE.match(dv) and dv not in fdevs_:
-                n_ = await asyncio.to_thread(app_g_purge, dv); msg = f"gdelall:{n_}"
+                n_ = await asyncio.to_thread(app_g_purge_all, dv); msg = f"gdelall:{n_}"
             else: err = "pozup bolmaýar"
         elif act == "ban" and (f_ or e.get("perm") == "sel"):   # 1.16.4: doly gadaganlyk — ýazyp bilmeýär, VPN diňe 20 minut; 1.47.31: satyjy hem (diňe gadagan edýär, açmaýar)
             dv = str(r.get("dev") or "")
