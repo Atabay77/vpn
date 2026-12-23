@@ -18,9 +18,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     });
     await p.goto('http://127.0.0.1:' + PORT + '/index.html'); await p.waitForFunction(() => window.C); await sleep(800);
     const T = Math.floor(Date.now() / 1000) - 40000, mk = (i) => ({ id: 'm' + i, i: 'd' + (i % 9), n: 'Adam' + (i % 9), t: 'Habar ' + i + (i % 7 ? '' : ' — uzynrak ýazylan habar, iki setire geçer ýaly söz köp'), time: T + i * 60 });
-    const push = (l) => p.evaluate((x) => { window.EV.push({ k: 'g', list: x }); }, l);
+    const push = (l) => p.evaluate((x) => { window.__ALL = window.__ALL.concat(x); window.EV.push({ k: 'g', list: window.__ALL }); }, l);   // programma her gezek bütin sanawy iberýär
     const all = Array.from({ length: 380 }, (_, i) => mk(i)); all[379].rp = { i: 'm150', n: 'Adam6', t: 'Habar 150' }; all[378].rp = { i: 'm20', n: 'Adam2', t: 'Habar 20' };
-    await p.evaluate((x) => { window.__ALL = x; }, all);
+    await p.evaluate(() => { window.__ALL = []; });
     const EVK = await p.evaluate(() => typeof window.C); chk('programma açyldy', EVK === 'object', EVK);
     await push(all); await p.evaluate(() => window.C.setState({ page: 'global' })); await sleep(1500);
     const st = () => p.evaluate(() => { const el = window.C.chatEl, q = [...el.querySelectorAll('[data-rp]')].map((e) => e.getAttribute('data-rp')); return { n: q.length, a: q[0], z: q[q.length - 1], top: el.scrollTop, end: el.scrollHeight - el.clientHeight - el.scrollTop }; });

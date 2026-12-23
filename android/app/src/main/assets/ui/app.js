@@ -521,7 +521,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       const gLim = Math.max(0, gl.length - 300); let gFrom = Math.max(gLim, gl.length - 60);
       if (s.page !== 'global') C._g0 = null;
       if (C._g0) { const j = gl.findIndex((m) => m.id === C._g0); gFrom = j < 0 ? gLim : Math.max(gLim, Math.min(gFrom, j)); }
-      C._gIds = gl.slice(gLim).map((m) => m.id); C._gN0 = gFrom - gLim;
+      C._gIds = gl.slice(gLim).map((m) => m.id); C._gTm = gl.slice(gLim).map((m) => m.time || 0); C._gN0 = gFrom - gLim;
       r.gMsgs = gl.slice(gFrom).map((m) => {   // 1.47.62: ýene 300 habar (eýesiniň islegi; 1.47.60-da 50 bolupdy)
         const mine = m.i === me, nm = mine ? this.meName : m.n || '?', lvq = mine ? (LS.get('lvl', {}) || {}).lv || 0 : lvOf(m.i, m.lv), rt = rkT(lvq);
         const ph = mine ? s.photo : thumbOf(m.i);   // 1.47.45: profilden gelen surat hem
@@ -1304,8 +1304,8 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
           if (gd > kl - 1) { this.say('⚠️ ' + tx.gf_e_few); return; }
           this.confirm(tx.gf_q.replace('{to}', to).replace('{d}', String(gd)), '🎁 ' + tx.gf_btn.replace('{d}', String(gd)), () => { NB.send(JSON.stringify({ k: 'kgift', to, d: gd })); this.say(tx.k_wait); }, false); }; }
       // 1.47.41: ýokary süýşürilende «aşak» düwmesi (Telegram ýaly) — täze habarlaryň sany bilen
-      C._gLen = (C._gIds || []).length;
-      { const nNew = Math.max(0, C._gLen - (s.gDownAt || C._gLen)); r.gDownOn = !!s.gDown; r.gDownNOn = nNew > 0; r.gDownN = nNew > 99 ? '99+' : String(nNew);
+      { const nNew = s.gDownAt ? (C._gTm || []).filter((x) => x > s.gDownAt).length : 0;   // 1.48.11: ýokary süýşürilenden soň gelenler (wagty boýunça — 300-den köp habarda, habar pozulanda hem dogry)
+        r.gDownOn = !!s.gDown; r.gDownNOn = nNew > 0; r.gDownN = nNew > 99 ? '99+' : String(nNew);
         r.gDownB = 84 + ((s.gRp || s.gEdit) ? 52 : 0);
         r.gDownGo = () => { const el = C.chatEl; if (el) { try { el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }); } catch (e) { el.scrollTop = el.scrollHeight; } } this.setState({ gDown: false }); }; }
       // 1.47.41: Telegram ýaly — «diňe şu habar» ýa-da «bu adamyň ähli habarlary» (herkesde pozulýar)
@@ -2172,11 +2172,11 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
   };
   document.addEventListener('touchend', swEnd, { passive: true }); document.addEventListener('touchcancel', swEnd, { passive: true });
 
-  // hususy habar: täze habar gelende aşak süýşür
+  // hususy habar: täze habar gelende aşak süýşür  (1.48.11: öň `__h` diýilýärdi — ol dc.js-iň öz meýdany, şonuň üçin hiç haçan süýşmeýärdi)
   DC.after.push(() => {
     const C = window.C; if (!C || !C.dmEl || !C.dmEl.isConnected) return;
     const el = C.dmEl, h = el.scrollHeight;
-    if (el.__h !== h) { const near = !el.__h || el.scrollTop + el.clientHeight >= el.__h - 120; el.__h = h; if (near) el.scrollTop = h; }
+    if (el.__sh !== h) { const near = !el.__sh || el.scrollTop + el.clientHeight >= el.__sh - 120; el.__sh = h; if (near) el.scrollTop = h; }
   });
   // çat: täze habar gelende aşak süýşür
   DC.after.push(() => {
@@ -2192,11 +2192,11 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
           C._g0 = C._gIds[Math.max(0, C._gN0 - 60)]; C._gKeep = true; el.style.overflowAnchor = 'none';
           C.setState({ gTick: (C.state.gTick || 0) + 1 });
         }
-        if (up !== !!C.state.gDown) C.setState(up ? { gDown: true, gDownAt: C._gLen || 0 } : { gDown: false });
+        if (up !== !!C.state.gDown) C.setState(up ? { gDown: true, gDownAt: Math.max(0, ...(C._gTm || [])) } : { gDown: false });
       }, { passive: true });
     }
-    if (C._gKeep) { if (h > el.__h) el.scrollTop += h - el.__h; el.__h = h; C._gKeep = false; setTimeout(() => { el.style.overflowAnchor = ''; }, 60); return; }
-    if (el.__h !== h) { const near = !el.__h || el.scrollTop + el.clientHeight >= el.__h - 80; el.__h = h; if (near) el.scrollTop = h; }
+    if (C._gKeep) { if (h > el.__sh) el.scrollTop += h - el.__sh; el.__sh = h; C._gKeep = false; setTimeout(() => { el.style.overflowAnchor = ''; }, 60); return; }
+    if (el.__sh !== h) { const near = !el.__sh || el.scrollTop + el.clientHeight >= el.__sh - 80; el.__sh = h; if (near) el.scrollTop = h; }
   });
 
   // ekrana sygdyrmak

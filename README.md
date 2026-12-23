@@ -20,6 +20,18 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**163.** 23.12.2026 — **Test APK 1.48.11** (yayın değil; kullanıcı: «Apk düzenltmelerini bitir»).
+- Global chat son 60 mesajla açılır, yukarı kaydırınca 60'ar eklenir (en çok 300), okunan yer kaymaz; alıntıya basınca çizilmemiş mesaj da bulunur.
+- **Eski hata bulundu:** `app.js` chat / özel mesaj öğesinde `__h` alanını kullanıyordu, bu alan `dc.js`'in olay tablosu → «yeni mesaj gelince aşağı in» hiç
+  çalışmıyordu; mesajlar chat açıldıktan sonra gelirse ekran en üstte kalıyordu (1.48.10'da da görüldü). Alan `__sh` oldu. dc.js öğelerinde `__h / __a / __k / __tag` kullanma.
+- «Aşağı» düğmesindeki yeni mesaj sayısı 300'den çok mesajda hep 0'dı → artık zamana göre sayılır (`C._gTm`).
+- Ekran bölümü (WebView) çökerse program ve VPN kapanmaz, ekran yeniden açılır (10 sn içinde ikinci kez olursa sadece ekran kapanır).
+- Android programı bellek için kapatırsa «Telefon VPN-i ýapdy. Täzeden birikiň.» bildirimi gelir; kendisi yeniden bağlanmaz (sahibin kuralı).
+- Çalışan sunucu hafızası Wi‑Fi ve mobil internet için ayrı (`own_w` / `own_m`). Yeni ölçülmüş Free sunucu varsa liste yenilenmesi 5 sn beklenmez.
+- «use» raporuna 5 dakikadaki en yüksek hız eklendi (`pk`, KB/s).
+- Test: birim 142 / 0, `test_ui_14811.js` 12 / 0, `test_ui_14810.js` 5737 / 0, 1485 / 1486 / 1487 / davet ekran testleri 0 hata. **Gerçek telefonda denenmedi:** bildirim, ekran çökmesi, ağ hafızası.
+- Ayrıca VPN dışı ders işi (slayt) teslim edildi; kalan planlar bekliyor.
+
 **162.** 23.12.2026 — **Bot: silme düğmesi + raporlardaki önerilerin bot kısmı** (kullanıcı: «Evet onluda duzelt we onerdigin seyleride yap»).
 - **Silme düğmesi:** admin panelindeki «Bu adamyň ähli habarlaryny poz» yeniden çalışıyor. Sebep: `app_g_purge` iki kez tanımlıydı, ikincisi eskisini eziyordu. Şimdi ayrı işlev `app_g_purge_all`
   (son 300 mesaj, hem relay hem Firestore). `test_gchat_bot.py`'ye gerçek admin isteğiyle 6 kontrol; eski botta 3'ü hata veriyor, yenide 45/0.
