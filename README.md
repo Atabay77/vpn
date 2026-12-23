@@ -20,6 +20,9 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**164.** 23.12.2026 — VPN dışı ders işleri (slayt + ders planları) hazırlandı ve teslim edildi; ayrıntı depoya yazılmaz (kurallar Drive gizli klasöründe).
+  Test APK 1.48.11 yeniden derlendi ve `apk` dalına kondu (beklemeden bağlanma sadece Free'de); iki link de indirildi, SHA-256 aynı. Yayın değil; gerçek telefonda denenmedi.
+
 **163.** 23.12.2026 — **Test APK 1.48.11** (yayın değil; kullanıcı: «Apk düzenltmelerini bitir»).
 - Global chat son 60 mesajla açılır, yukarı kaydırınca 60'ar eklenir (en çok 300), okunan yer kaymaz; alıntıya basınca çizilmemiş mesaj da bulunur.
 - **Eski hata bulundu:** `app.js` chat / özel mesaj öğesinde `__h` alanını kullanıyordu, bu alan `dc.js`'in olay tablosu → «yeni mesaj gelince aşağı in» hiç
