@@ -20,7 +20,7 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
-**166.** 23.12.2026 — **İnceleme: «her şeyi GitLab üzerinden yapalım mı»** (kod değişmedi, kullanıcının kararı bekleniyor).
+**166.** 23.12.2026 — **İnceleme: «her şeyi GitLab üzerinden yapalım mı»** (kod değişmedi; kullanıcı: «kalsın, boş ver» — GitLab yedeği YAPILMAYACAK).
 - Şimdi GitLab'da: APK (`/taze`, `/indir`, `/indir test`) ve `/kodtest`. Sunucu listesi: önce baza / köprü, olmazsa Google Drive. Uygulama listeyi GitLab'dan almıyor.
 - GitLab belgesi: raw dosya sınırı aynı dosya için dakikada 300, girişsiz bütün proje için dakikada 800 istek (varsayılan değerler); ücretsiz depo 10 GiB.
 - Öneri: sunucu listesine 3. yedek olarak GitLab (şifreli, seyrek yazma — her yazma commit, depo büyür). Chat / DM / Premium verme taşınamaz: GitLab dosya deposu, canlı mesaj yok, telefona yazma anahtarı konamaz.
