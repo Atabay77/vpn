@@ -30,6 +30,7 @@ class H(BaseHTTPRequestHandler):
         b = json.loads(self.rfile.read(int(self.headers["content-length"]))); m = b["model"]; anth = self.path == "/v1/messages"
         key = self.headers.get("x-api-key") or (self.headers.get("Authorization") or "").replace("Bearer ", "")
         ST["log"].append((self.path, m, key[-4:], "image" in json.dumps(b["messages"])))
+        time.sleep(ST.get("slow", 0))
         if anth:
             c = ST["main_free"] if ":free" in m else ST["main_paid"]
             if c != 200: return self.out(c, {"error": {"message": f"usage limit reached for {key}"}})
@@ -166,5 +167,7 @@ check("surat görýän model ýok — HTTP 400 (çagyryjy tekst bilen dowam edý
 print("— baş saýtda arzan model (/aimodel ucuz) —")
 reset(); m, t = run(sb.cmd_aimodel, "ucuz"); check("arzan suratly model saýlandy", sb.ai_main_model() == "ok/flash-2", t)
 m, t = run(sb.cmd_aimodel, "0"); check("/aimodel 0 — öňki", sb.ai_main_model() == "qwen/qwen4-max")
+ST["main_paid"] = 429; m, t = run(sb.cmd_aimodel, "ucuz"); check("tölegli kwota dolan (mugtlar işleýär) — hakyky sebäbi aýdylýar, model üýtgemeýär", "kotası dolu" in str(t) and "bulunamadı" not in str(t) and sb.ai_main_model() == "qwen/qwen4-max", t); ST["main_paid"] = 200
+sb.PROV_MAX_T, ST["slow"] = 0.5, 0.4; ST["main_paid"] = ST["main_free"] = 500; t0_ = time.time(); m, t = run(sb.cmd_aimodel, "ucuz"); check("saýt haýal / jogapsyz — gözleg wagtynda gutarýar we sebäbi ýazylýar", time.time() - t0_ < 3 and "çok yavaş" in str(t), (round(time.time() - t0_, 1), t)); sb.PROV_MAX_T, ST["slow"], ST["main_paid"], ST["main_free"] = 200, 0, 200, 200
 log_ = open(W + "/audit.log", encoding="utf8").read() if os.path.exists(W + "/audit.log") else ""; check("žurnalda açar ýok", OK_ not in log_ and MK not in log_)
 print("Jemi:", ok[0], "/", ok[1]); sys.exit(1 if ok[1] else 0)

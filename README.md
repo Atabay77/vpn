@@ -20,6 +20,13 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**169.** 23.12.2026 (gece) — **Bot cevap vermiyor** (kullanıcı ekranı: 23:01 `/aimodel ucuz` «⏳»'de kaldı, 23:07 ikincisi «Uygun ucuz model bulunamadı», 23:09 `/pubgms` ve 23:10 iki `/start` cevapsız). **Kesin sebep henüz bilinmiyor** — VPS kaydı gerekiyor.
+- Burada denendi (`main()` sahte Telegram + sahte AI sitesiyle, gerçek komutlar): aynı komutlar hem normal hem site cevap vermezken < 1 sn'de cevap aldı; tek çekirdek + 15 000 telefonluk baza + arka arkaya 240 kodluk PUBG kontrolü altında da öyle (en geç 0,7 sn).
+  Olay döngüsü gecikmesi PUBG kontrolünde en çok 7 ms. Kilit sırası (baza / kod avı / liste) tarandı: ters sıra yok. `/pubgms` metni en uzun listede de doğru HTML. Yani 168'deki kod donmayı burada üretmedi; RAM bitmesi, servis çökmesi ya da canlı veriye özgü bir şey olabilir.
+- **Yeni `tools/bot_teshis.sh`** (baza VPS, tek komut): servis durumu + kaç kez yeniden açıldı, RAM / CPU, RAM yetmediği için öldürme kaydı, botun o an hangi satırda beklediği (`kill -USR1` → yığın özeti), son kayıtlar; sonra botu yeniden açar. Token / anahtar / mail / kodlar gizlenir.
+- **Düzeltildi:** ücretli kota doluyken (ücretsizler çalışıyor) `/aimodel ucuz` «bulunamadı» diyordu → şimdi «kotası dolu, açılınca tekrar yaz» (burada üretildi). Site cevap vermeyince arama yarım saate kadar uzayabiliyordu → `PROV_MAX_T` = 200 sn sınırı, sebep yazılıyor (`/aikey site` için de).
+- Testler: `test_ai_bot` 49/0 (2 yeni), `test_admin_bot` 22/0, `test_mergen_rules` 131/0; teşhis betiği gerçek bot süreciyle ve sahte `systemctl` / `journalctl` ile denendi (canlı VPS'te değil).
+
 **168.** 23.12.2026 — **Bot: PUBG sunucuları yeniden, AI limiti dolunca otomatik API'siz, başka siteden AI anahtarı, Premium satış sayısı butonu** (kullanıcının 4 maddelik mesajı; uygulama aynı: 1.49.0).
 - **PUBG (kullanıcı: «nerdeyse hiç pubg sunucusu yok, analizi doğru yap»).** Bulunan sebepler: (1) sadece kanal kodları ve adı Rusya olan kod avı kodları PUBG olabiliyordu — listedeki ~150 Free kodun kalanı hiç
   denenmiyordu, Premium aboneliğinde yalnız adında «PUBG / gaming» yazan kodlar; (2) UDP testi 53. porta TEK DNS sorusuydu: Cloudflare Worker kodları DNS'e cevap verir ama oyunun UDP'sini geçirmez (yanlış «olur»), tek paket kaybolunca iyi kod

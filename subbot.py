@@ -12402,7 +12402,7 @@ async def cmd_aimodel(u: Update, c: ContextTypes.DEFAULT_TYPE):
         try: r_ = await asyncio.to_thread(prov_find, "", ai_key(), lambda t: None, ai_base() + "/v1", "ant")
         except RuntimeError as e: await m_.edit_text(f"❌ {str(e)[:300]}\nModel değişmedi."); return
         p_ = next((g["id"] for g in r_["models"] if g["v"] and ":free" not in g["id"] and AI_MODEL_RE.match(g["id"])), "")
-        if r_["lim"] or not p_: await m_.edit_text("⚠️ " + ("Kota dolu — denenemedi, açılınca tekrar yaz." if r_["lim"] else "Uygun ucuz model bulunamadı.") + " Model değişmedi."); return
+        if r_["lim"] or not p_: await m_.edit_text("⚠️ " + ("Ücretli modellerin kotası dolu — ucuz model denenemedi. Kota açılınca tekrar yaz." if r_["lim"] or r_.get("full") else "Uygun ucuz model bulunamadı.") + " Model değişmedi."); return
         app_mut(lambda x: x.__setitem__("ai_main", p_))
         await m_.edit_text(f"✅ Ana model: <code>{esc(p_)}</code> 📷 (ucuz seçim)\nBeğenmezsen: <code>/aimodel 0</code>", parse_mode="HTML"); return
     elif a_:
@@ -15809,6 +15809,7 @@ def prov_bases(site, key):
     h2 = re.sub(r"^www\.", "", h); port = f":{u_.port}" if u_.port else ""; o_ = f"{u_.scheme}://"
     return list(dict.fromkeys([f"{o_}{h2}{port}/v1", f"{o_}{h2}{port}/api/v1"] + ([] if h2.startswith("api.") else [f"{o_}api.{h2}{port}/v1"]) + [f"{o_}{h2}{port}/openai/v1", f"{o_}{h2}{port}"]))
 
+PROV_MAX_T = 200   # sn: ähli synaglar üçin — saýt jogap bermese gözleg ýarym sagatlap uzamasyn (23.12.2026: /aimodel ucuz «⏳»-de galdy)
 def prov_find(site, key, say=lambda t: None, base=None, fmt=None):
     """Saýta birikýär, model sanawyny alýar we arzandan başlap hakyky synag edýär. Dönüş {"base","fmt","models":[{"id","v"}],"lim"}. Bolmasa — RuntimeError (sebäbi türkçe)."""
     rows, errs = [], []
@@ -15820,9 +15821,11 @@ def prov_find(site, key, say=lambda t: None, base=None, fmt=None):
         if errs and re.search(r"HTTP 401\b", errs[-1]): raise RuntimeError("anahtar yanlış ya da kapalı (" + errs[-1].split(": ", 1)[1][:90] + ")")
     if not rows: raise RuntimeError("bu adreste AI model listesi bulunamadı (" + "; ".join(errs)[:200] + ")")
     order = prov_order(rows); fmts = [fmt] if fmt else ["ant"] if "anthropic.com" in base else ["oai", "ant"]
-    good, lim, last = [], [], ""
+    good, lim, last, t0, tried = [], [], "", time.time(), 0
     say(f"{len(rows)} model bulundu, ucuzdan başlayıp deneniyor…")
     for n, m in enumerate(order):
+        if time.time() - t0 > PROV_MAX_T: last = "site çok yavaş; " + last; break
+        tried += 1
         for f in list(fmts):
             try: t_, v_ = prov_test(base, key, f, m)
             except RuntimeError as e:
@@ -15836,8 +15839,8 @@ def prov_find(site, key, say=lambda t: None, base=None, fmt=None):
         if n % 3 == 2: say(f"{n + 1}/{len(order)} model denendi, çalışan: {len(good)}")
         if sum(1 for g in good if g["v"]) >= 2 or (len(good) >= 3 and any(g["v"] for g in good)): break
     if not good and lim: return {"base": base, "fmt": fmts[0], "models": [{"id": m, "v": True} for m in lim[:3]], "lim": 1, "n": len(rows)}   # açar dogry, kwota / balans dolan
-    if not good: raise RuntimeError(f"{len(rows)} model bulundu ama denenen {len(order)} tanesinin hiçbiri çalışmadı ({last[:140]})")
-    good.sort(key=lambda g: not g["v"]); return {"base": base, "fmt": fmts[0], "models": good[:3], "lim": 0, "n": len(rows)}
+    if not good: raise RuntimeError(f"{len(rows)} model bulundu ama denenen {tried} tanesinin hiçbiri çalışmadı ({last[:140]})")
+    good.sort(key=lambda g: not g["v"]); return {"base": base, "fmt": fmts[0], "models": good[:3], "lim": 0, "full": len(lim), "n": len(rows)}
 
 def prov_call(pid, system, msgs, max_tokens, timeout):
     """Goşulan saýt bilen jogap: saýlanan modeller tertip bilen (surat bolsa — diňe surat görýänler)."""

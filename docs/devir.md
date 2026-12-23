@@ -53,6 +53,7 @@ Son güncelleme: 6 Aralık 2026 (APK 1.47.90). Yeni oturumda önce `CLAUDE.md` (
 - **Bot güncelleme:** kullanıcı `subbot.py`'yi Telegram'da bota dosya olarak gönderir (bot «subbot» adlı dosyayı tanır).
   Ona hem dosya gönderilir hem link verilir: `https://raw.githubusercontent.com/Atabay77/vpn/claude/inceleme-aagn5q/subbot.py`.
 - Teşhis:
+  - **bot hiç cevap vermiyor** → `tools/bot_teshis.sh` (baza, root; sebebi yazar + botu yeniden açar): `curl -fsSL https://raw.githubusercontent.com/Atabay77/vpn/claude/inceleme-aagn5q/tools/bot_teshis.sh | bash`;
   - chat / admin yavaş → önce `docs/chat_yavaslik.md`; `tools/diag_chat.sh`, botta `/chathiz`;
   - bot CPU → `tools/prof_bot.sh`;
   - TM'den hangi veri merkezine erişiliyor → `tools/tm_vps_test.sh` (Termux, VPN kapalı).
