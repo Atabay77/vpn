@@ -6,7 +6,7 @@
   'use strict';
   const G = window.GEO || {}, D = Math.PI / 180, HA = 30, HO = 41, R = 499.2;   // öý kamerasy: 30° d.g., 41° g.u. (geo.js we img/h2/bd.webp bilen şol bir)
   const HOLD = 2600, V = { a: HA, o: HO };
-  let S = { on: false, fc: '', ll: null }, el = null, gl = null, U = null, nIdx = 0, tex = null, busy = false, bad = false, size = 0;
+  let S = { on: false, fc: '', ll: null }, el = null, gl = null, U = null, nIdx = 0, tex = null, wait = null, pre = 0, pend = null, busy = false, bad = false, size = 0;
   let mode = '', drag = null, raf = 0, hold = 0, last = 0, va = 0, vo = 0, from = null, t0 = 0, slow = 0, frames = 0, route = null, tm = null;
 
   // ———— geometriýa: P = [x, y, z] — Ýeriň öz oklary (y — demirgazyk)
@@ -57,20 +57,26 @@
     g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), g.STATIC_DRAW); nIdx = ix.length;
     const p = g.getAttribLocation(pr, 'p'), t = g.getAttribLocation(pr, 't'); g.enableVertexAttribArray(p); g.vertexAttribPointer(p, 3, g.FLOAT, false, 20, 0); g.enableVertexAttribArray(t); g.vertexAttribPointer(t, 2, g.FLOAT, false, 20, 12);
     g.bindTexture(g.TEXTURE_2D, g.createTexture()); g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, img); g.generateMipmap(g.TEXTURE_2D);
-    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.REPEAT); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
     g.enable(g.CULL_FACE); g.clearColor(0.04, 0.1, 0.2, 1);
     if (g.getError()) throw new Error('gl'); U = g.getUniformLocation(pr, 'c'); gl = g; return true;
   }
-  /** Ilkinji degişde bir gezek: doku açylýar, şar taýýarlanýar. Sahypa çalşylsa kanwas täze bolýar — täzeden gurulýar. */
+  /** Doku öňünden açylýar (WebGL-siz, esasy akymdan daşarda) — ilkinji degiş garaşmasyn. */
+  function load(cb) {
+    if (tex) return cb && cb(); if (cb) wait = cb; if (busy) return; busy = true;
+    const im = new Image(), end = (x) => { busy = false; tex = x; const f = wait; wait = null; if (f) f(); };
+    im.onerror = () => { busy = false; wait = null; };
+    im.onload = () => { try { if (window.createImageBitmap) window.createImageBitmap(im).then(end, () => end(im)); else end(im); } catch (e) { end(im); } };
+    im.src = 'img/h2/gl.webp';
+  }
+  /** Ilkinji degişde bir gezek şar taýýarlanýar. Sahypa çalşylsa kanwas täze bolýar — täzeden gurulýar. */
   function ready(cb) {
     const cv = document.querySelector('.h2-gc'); if (!cv || bad) return;
     if (el === cv && gl && !gl.isContextLost()) return cb();
-    if (busy) return; busy = true;
-    const go = (img) => { busy = false; try { if (!cv.isConnected) return; if (!build(cv, img)) { bad = true; return; } el = cv; cv.addEventListener('webglcontextlost', () => { if (el === cv) { gl = null; el = null; stop(); } }); cb(); } catch (e) { bad = true; console.warn('globe', e); } };
-    if (tex) return go(tex);
-    const im = new Image(); im.onerror = () => { busy = false; };
-    im.onload = () => { const own = () => { tex = im; go(im); }; try { if (window.createImageBitmap) window.createImageBitmap(im).then((b) => { tex = b; go(b); }, own); else own(); } catch (e) { own(); } };
-    im.src = 'img/h2/gl.webp';
+    load(() => {
+      try { if (!cv.isConnected) return; if (!build(cv, tex)) { bad = true; return; } el = cv; cv.addEventListener('webglcontextlost', () => { if (el === cv) { gl = null; el = null; stop(); } }); } catch (e) { bad = true; console.warn('globe', e); return; }
+      cb();
+    });
   }
 
   // ———— çyzmak
@@ -128,8 +134,8 @@
   document.addEventListener('pointerdown', (e) => {
     const h = e.target && e.target.closest && e.target.closest('.h2-hit'); if (!h || !S.on || bad || e.isPrimary === false) return;
     const r = h.getBoundingClientRect(), s = r.width / 300 || 1; clearTimeout(hold); if (mode) { mode = 'drag'; va = vo = 0; }
-    drag = { id: e.pointerId, s, x: e.clientX / s, y: e.clientY / s, nx: null, ny: null, h: [] }; frames = 0; try { h.setPointerCapture(e.pointerId); } catch (x) { /* köne WebView */ }
-    ready(() => { if (drag && drag.mv && !mode) { start(); kick(); } });
+    pend = null; drag = { id: e.pointerId, s, x0: e.clientX / s, y0: e.clientY / s, x: e.clientX / s, y: e.clientY / s, nx: null, ny: null, h: [] }; frames = 0; try { h.setPointerCapture(e.pointerId); } catch (x) { /* köne WebView */ }
+    ready(() => { if (!S.on) return; if (drag && drag.mv && !mode) { start(); kick(); } else if (pend && !mode) { const q = pend; start(); turn(q.dx, q.dy); vo = q.vo; va = q.va; mode = 'fling'; kick(); } pend = null; });
   });
   document.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return; const x = e.clientX / drag.s, y = e.clientY / drag.s, n = performance.now();
@@ -137,16 +143,17 @@
     drag.nx = x; drag.ny = y; drag.h.push([n, x, y]); if (drag.h.length > 8) drag.h.shift(); if (mode) kick(); else { drag.x = x; drag.y = y; }
   });
   const up = (e) => {
-    if (!drag || e.pointerId !== drag.id) return; const d = drag, n = performance.now(), h = d.h.filter((q) => n - q[0] < 120); if (!mode) { drag = null; return; }
-    if (d.nx != null) turn(d.nx - d.x, d.ny - d.y); drag = null; vo = va = 0;
-    if (h.length > 1) { const a = h[0], b = h[h.length - 1], t = Math.max(16, b[0] - a[0]), s = 1 / (R * 0.3) / D, c = (q) => Math.max(-0.45, Math.min(0.45, q)); vo = c(-(b[1] - a[1]) / t * s); va = c((b[2] - a[2]) / t * s); }
-    mode = 'fling'; kick();
+    if (!drag || e.pointerId !== drag.id) return; const d = drag, n = performance.now(), h = d.h.filter((q) => n - q[0] < 120), s = 1 / (R * 0.3) / D, c = (q) => Math.max(-0.45, Math.min(0.45, q)); drag = null; let o = 0, a = 0;
+    if (h.length > 1) { const f = h[0], b = h[h.length - 1], t = Math.max(16, b[0] - f[0]); o = c(-(b[1] - f[1]) / t * s); a = c((b[2] - f[2]) / t * s); }
+    if (!mode) { if (d.mv && busy) { const b = d.h[d.h.length - 1]; pend = { dx: b[1] - d.x0, dy: b[2] - d.y0, vo: o, va: a }; } return; }   // şar entek taýýar däl — taýýar bolanda şol hereket ýerine ýetirilýär
+    if (d.nx != null) turn(d.nx - d.x, d.ny - d.y); vo = o; va = a; mode = 'fling'; kick();
   };
   document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
 
   window.GLOBE = {
     /** Her çyzgyda (home.js): birikdimi, haýsy ýurt (fc), paýtagty (co: [giňlik, uzaklyk]). */
-    sync(on, fc, co) { fc = String(fc || '').toUpperCase(); const ch = fc !== S.fc; S = { on, fc, ll: co || null }; if (mode && (!on || ch)) stop(); },
+    sync(on, fc, co) { fc = String(fc || '').toUpperCase(); const ch = fc !== S.fc; S = { on, fc, ll: co || null }; if (mode && (!on || ch)) stop(); if (!on) pend = null;
+      if (on && !pre && !tex) pre = setTimeout(() => { if (S.on && !document.documentElement.classList.contains('lite')) load(); else pre = 0; }, 2500); },
     state: () => mode, view: V,
   };
 })();

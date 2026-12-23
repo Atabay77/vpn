@@ -26,13 +26,16 @@ dolan görünmesin, menü düğmesi belirgin olsun, her sayfayı yeniden tasarla
 - **Menü düğmesi:** sağ üstte bakır dolgulu, kalın 3 çizgi. **Bütün sayfalar / pencereler / chat / profil / DM / rütbe / admin** ana ekranın renk ve yazı tipinde: ortak stil `ui/ui.css` (`.n-…`), çizilmiş SVG ikonlar
   (`index.html` içindeki `#i-…`), kutu içinde kutu yok; düğmelerin işi değişmedi.
 - **«VPN barlagy» sayfası:** ana ekrandaki yeşil sayıya («N adam häzir VPN-de») ya da menüden. YouTube / Instagram / TikTok / Telegram bu telefonda gerçekten iki yoldan denenir (VPN'siz ve VPN ile; `Proof.kt`, `NB.proof(id)`,
-  sayfa `ui/pages.js`), sitelerin gördüğü ülke, son 10 dakikada VPN'i açık telefon sayısı. Sayılar uydurma değil; ölçüm `State.pings`'e yazılmaz.
+  sayfa `ui/pages.js`), sitelerin gördüğü ülke, son 10 dakikada VPN'i açık telefon sayısı (kontrol edildi: bot `app_online_now` — tünelin içinden gelen «hb … 1» işaretlerindeki farklı telefonlar,
+  her dakika). Sayılar uydurma değil; ölçüm `State.pings`'e yazılmaz.
 - **AI / Mergen:** `APP_LIVE_RULE` (1.49.0+ telefonlara) ve API'siz `GAI_LIVE_ANS`: «işlänok» diyene bu sayfa söylenir (TM + RU). Hata bulundu ve düzeltildi: Rusça «не работает» dalı yeni cevaptan önce dönüyordu.
 - **Dünya elle dönüyor (`ui/globe.js`):** dururken eski hazır resim (canvas / animasyon yok); parmak sürünce aynı yerde gerçek küre (WebGL) açılır, yol, bayrak ve Türkmenistan birlikte döner, bırakınca biraz akar, 2,6 sn durur,
   yerine döner ve her şey durur (varsayım: yerine dönsün). Küre resimle örtüşüyor (ortalama fark 3,4 / 255). Doku `img/h2/gl.webp` (404 KB; `tools/ana_ekran/py/globe_tex.py`): kaynak bulut resmindeki kesikler dolduruldu,
-  kuzey kutbundaki mavi lekeye buz örtüsü. WebGL yoksa hiçbir şey değişmez; yavaş telefonda çözünürlük kendisi düşer. Hata bulundu: `h2-sp` sınıf adı dönen simgeyle çakışıyordu → `h2-turn`.
+  kuzey kutbundaki mavi lekeye buz örtüsü. WebGL yoksa hiçbir şey değişmez; yavaş telefonda çözünürlük kendisi düşer (`lite` telefonlarda da açık, ama doku önceden yüklenmez).
+  Doku bağlandıktan 2,5 sn sonra arka planda açılır; ilk dokunuş 5× yavaşlatılmış tarayıcıda ~0,15 sn; hazır değilken yapılan hareket kaybolmaz. Gerçek dokunma (touch) + Yılbaşı modu denendi: küre üzerinde aşağı çekmek «yenile»yi açmıyor.
+  180° boylamındaki dikey iz giderildi. Hata bulundu: `h2-sp` sınıf adı dönen simgeyle çakışıyordu → `h2-turn`.
 - Profil çerçeveleri 1–20 rütbenin hepsinde görüldü, yerinde.
-- Testler: arayüz 14810 5737/0, 14811 15/0, 1485 27/0, 1486 18/0, 1487 17/0, yeni `tools/test_dunya.js` 16/0; bot mergen 131/0, liste 58/0, gchat 45/0, kodawy 25/0, davet 10/0, admin 10/0, nabad 9/0; Kotlin 157/0.
+- Testler: arayüz 14810 5737/0, 14811 15/0, 1485 27/0, 1486 18/0, 1487 17/0, yeni `tools/test_dunya.js` 22/0 (14811 bir kez 14/1: altı test aynı anda koşarken kaydırma animasyonu yetişmedi, tek başına 3/3 temiz); bot mergen 131/0, liste 58/0, gchat 45/0, kodawy 25/0, davet 10/0, admin 10/0, nabad 9/0; Kotlin 157/0.
   Gerçek TM telefonunda denenmedi.
 
 **166.** 23.12.2026 — **İnceleme: «her şeyi GitLab üzerinden yapalım mı»** (kod değişmedi; kullanıcı: «kalsın, boş ver» — GitLab yedeği YAPILMAYACAK).

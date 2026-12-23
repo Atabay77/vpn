@@ -11,11 +11,11 @@ C = lin(day/255); w = np.clip((samp(T.water, lat, lon)[..., 0]-.35)/.3, 0, 1)[..
 land = np.clip(g+(C-g)*1.02, 0, 1)*np.array([1.10, 1.08, 1.05]); sea = C*np.array([.42, .80, 1.10])+np.array([.0005, .006, .022]); col = land*(1-w)+sea*w
 # bulut suratynda boş ýerler bar (günorta we demirgazyk çeti, 180° töweregi) — göni kesik görünmez ýaly: iki tarapdan aýna bilen doldurylýar, polýuslara tarap söndürilýär
 c = np.asarray(Image.open('../r/cl_2024-05-29.png').resize((2048, 1024), Image.BILINEAR), dtype=np.float32)/255
-B = lambda a, s: np.asarray(Image.fromarray((np.clip(np.concatenate([a[:, -300:], a, a[:, :300]], 1), 0, 1)*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(s)), dtype=np.float32)[:, 300:-300]/255
+B = lambda a, s: np.asarray(Image.fromarray((np.clip(np.pad(a, ((0, 0), (300, 300)), 'edge'), 0, 1)*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(s)), dtype=np.float32)[:, 300:-300]/255
 bad = np.asarray(Image.fromarray(((c < .012)*255).astype(np.uint8)).filter(ImageFilter.BoxBlur(9)), dtype=np.float32)/255 > .97
 bad = np.asarray(Image.fromarray((bad*255).astype(np.uint8)).filter(ImageFilter.MaxFilter(23)), dtype=np.float32)/255
 cc = T.cloud[..., 0]; H0, W0 = cc.shape; up = lambda a: np.asarray(Image.fromarray((np.clip(a, 0, 1)*255).astype(np.uint8)).resize((W0, H0), Image.BICUBIC), dtype=np.float32)/255
-Lm = np.zeros_like(bad); Lm[:, :230] = 1; mL = up(np.clip(B(bad*Lm, 16)*2, 0, 1)); cc = cc*(1-mL)+np.roll(cc, int(W0*.42), 1)*mL   # çep boşluk — şol giňlikden, başga uzaklykdan
+Lm = np.zeros_like(bad); Lm[:, :230] = 1; mL = up(np.clip(B(bad*Lm, 16)*2, 0, 1)); F = np.roll(cc, int(W0*.42), 1); sR = np.clip((np.arange(W0)/W0-.955)/.045, 0, 1); sR = (sR*sR*(3-2*sR))[None]; mm = np.maximum(mL, sR); cc = cc*(1-mm)+F*mm   # çep boşluk — şol giňligiň başga uzaklygy; sag gyra hem oňa ýuwaş geçýär (180°-de tikin görünmesin)
 yy = np.arange(H0); lo = int(H0*.765); g0 = np.clip((yy/H0-.755)/.03, 0, 1)[:, None]; alt = np.roll(cc[np.clip(np.where(yy > lo, 2*lo-yy, yy), 0, H0-1)], int(W0*.37), 1)   # günorta: aýna + süýşürme
 cc = cc*(1-g0)+alt*g0; pole = np.clip((1-np.abs(yy/H0-.5)*2-.10)/.16, 0, 1); pole = np.where(yy < H0/2, 1, pole)[:, None]; T.cloud = (cc*pole)[..., None]
 k = samp(T.cloud, lat, lon)[..., 0]; ks = samp(T.cloud, np.clip(lat-.010, -1.55, 1.55), lon+.010)[..., 0]; f = np.ones_like(k)
