@@ -20,6 +20,12 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**166.** 23.12.2026 — **İnceleme: «her şeyi GitLab üzerinden yapalım mı»** (kod değişmedi, kullanıcının kararı bekleniyor).
+- Şimdi GitLab'da: APK (`/taze`, `/indir`, `/indir test`) ve `/kodtest`. Sunucu listesi: önce baza / köprü, olmazsa Google Drive. Uygulama listeyi GitLab'dan almıyor.
+- GitLab belgesi: raw dosya sınırı aynı dosya için dakikada 300, girişsiz bütün proje için dakikada 800 istek (varsayılan değerler); ücretsiz depo 10 GiB.
+- Öneri: sunucu listesine 3. yedek olarak GitLab (şifreli, seyrek yazma — her yazma commit, depo büyür). Chat / DM / Premium verme taşınamaz: GitLab dosya deposu, canlı mesaj yok, telefona yazma anahtarı konamaz.
+  Tek yer olmamalı: hesap kapanırsa APK + liste birlikte gider.
+
 **165.** 23.12.2026 — **Test APK 1.48.12 + bot** (yayın değil). Kullanıcı: Premium 3 sunucu denesin, Free beklemesi kısalsın, zayıf internette sunucu kutusu boş kalmasın,
   Premium'da önce kendi aboneliği, o yoksa ya da sarı / kırmızıysa kanal kodları.
 - **Premium sırası:** yeşil abonelik → yeşil kanal → sarı abonelik → sarı kanal → kırmızı abonelik → kırmızı kanal (sınırlar listedeki renkler: 300 / 800 ms). Son 3 bağlanılan aynı renk içinde arkaya kalır.
