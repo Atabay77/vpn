@@ -78,4 +78,35 @@ class WeakNetTest {
         assertEquals(mapOf("1.2.3.4:443" to 140L, "ex.am-ple.com:8443" to 90L, "5.5.5.5:80" to 300L), Sub.avg)
         Sub.meta("#tvai: 1\n"); assertTrue("köne bot — boş", Sub.avg.isEmpty())
     }
+    /** Botuň app_prem_env-i bilen ýasalan hakyky zarp (synag açary): #tvy-niň içi → Premium zarpy → sanaw. Diskden açylanda hem şu ýol (Sub.load → decode). */
+    @Test fun averageArrivesThroughPremiumEnvelope() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication(); val old = State.app; State.app = app
+        val f = Lic::class.java.getDeclaredMethod("p", android.content.Context::class.java).apply { isAccessible = true }
+        val pr = f.invoke(Lic, app) as android.content.SharedPreferences
+        val open = { val m = Sub::class.java.getDeclaredMethod("expandPrem", String::class.java).apply { isAccessible = true }; Sub.meta("#tvai: 1\n" + m.invoke(Sub, FX) as String) }
+        try {
+            pr.edit().remove("key").commit(); open()
+            assertEquals("açar ýok — diňe mugt serweriň ortaçasy", mapOf("7.0.0.1:443" to 140L), Sub.avg)
+            pr.edit().putString("key", "TEST-AAAA-BBBB-CCCC").commit(); open()
+            assertEquals("Premium açary bar — ikisi hem", mapOf("7.0.0.1:443" to 140L, "9.0.0.1:443" to 230L), Sub.avg)
+            assertTrue("8.0.0.1:443" in Sub.both)
+        } finally { State.app = old; pr.edit().remove("key").commit() }
+    }
+    /** Ölçeg ýarym galanda (wagt doldy / öz kody tapyldy) jogap bermedik koda «işlemeýär» ýazylmaýar. */
+    @Test fun cancelledSweepWritesNothing() {
+        val done = java.util.concurrent.ConcurrentHashMap<Int, Long>(); val t0 = System.currentTimeMillis()
+        Sweep(4, 4, 2, 4, null, { i, _ -> if (i == 0) 90L else { Thread.sleep(900); -1L } }, { i, v, _ -> done[i] = v }).run(5_000) { System.currentTimeMillis() - t0 > 300 }
+        Thread.sleep(1_200)
+        assertEquals(mapOf(0 to 90L), done.toMap())
+    }
+    /** Premium-syz telefon: Premium saýlawy (Auto / Premium) işlemeýär — premFirst-e girmeýär, Free derrew başlaýar. */
+    @Test fun noPremiumNeverEntersPremiumPath() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        val f = State::class.java.getDeclaredMethod("premAuto", android.content.Context::class.java).apply { isAccessible = true }
+        assertFalse(Lic.prem(app))
+        State.select(app, null, prem = true); assertEquals("Premium", false, f.invoke(State, app))
+        State.select(app, null, both = true); assertEquals("Auto", false, f.invoke(State, app))
+        State.select(app, null)
+    }
+    private val FX = "#tvfree: 8.0.0.1:443,7.0.0.1:443\n#tvms: 7.0.0.1:443=140\n#tvpv: W1sidmxlc3MiLCJUZXN0Il1d\n#tvpk: C3eA0CM-yxsF a483734b6323.jWJ9i6dxNLCxmRLoyu75lr_6nwb67Z0aiehn3gDNeqk\n#tvpb: v1.hu5sj5xyQhIaUlRnqC1YO0iAVpu9IVPfs8WteN5R-N8FbTJ66XNf3wIe23g0mTMt7kbiIzXJjt3cgvlLerBP6HQFdxUgp0dDRJ6H3aG3rFdm7uyHiGqudYvp1KPi33E4sppGhe-aH1c0BYJdiHEjP_-_c1xsCRhgLLCKh9u5pQK2zjKu6MIkV9tX2sVHemKyLzXxBSNvtxfCoGou"
 }

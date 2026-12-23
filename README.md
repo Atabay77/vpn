@@ -24,13 +24,15 @@ TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
   Premium'da önce kendi aboneliği, o yoksa ya da sarı / kırmızıysa kanal kodları.
 - **Premium sırası:** yeşil abonelik → yeşil kanal → sarı abonelik → sarı kanal → kırmızı abonelik → kırmızı kanal (sınırlar listedeki renkler: 300 / 800 ms). Son 3 bağlanılan aynı renk içinde arkaya kalır.
 - **3 sunucu birden, en çok 2 sn:** ilk sıradakinden kötü olmayan cevap gelirse hemen; yoksa 2 sn dolunca cevap verenlerin en iyisi; hiçbiri vermezse bilinen ms'i en iyi olan. Cevap vermeyene n/a yazılmaz.
+  En iyisi kanal koduysa, henüz ölçülmemiş 2 abonelik kodu da aynı anda denenir (cevap verirse ve rengi kötü değilse o seçilir).
+- **Bilinen sınır:** listedeki ortalama ms'in yaşı kontrol edilmiyor — liste günlerdir yenilenmediyse eski ms görünebilir.
 - **Free beklemesi:** 3–5 sn → 1–2 sn.
 - **Kutu neden boş kalıyordu:** ortalama ms telefona sadece canlı kanaldan geliyordu, telefonda saklanmıyordu ve 12 dakikada siliniyordu; zayıf internette hiç gelmeyince bütün satırlar gizleniyordu.
   Şimdi bot ortalamayı listenin içine de koyar (`#tvms`: ölçenlerin yarısında çalışanlar + gerçekten kullanılanlar, en çok 40; az ise en az 3 telefonda çalışanlarla 12'ye tamamlanır). Liste telefonda durduğu için program açılır açılmaz görünür.
   Premium kodların ms'i sadece Premium zarfında. ms değişince telefonlara «listeyi yenile» denmez. Liste metni testte 1–2 KB büyüdü.
 - **Zayıf telefonda bağlanma:** önce kendi çalışanları + en çok kullanılanlar denenir, en çok 12 sn (önce hepsi, 22 sn); hiçbiri cevap vermezse çok kullanılan 5 hızlı sunucudan rastgele birine bağlanır (portu kapalı çıkan atlanır).
   «Birneme garaşyň — 1 minutdan» uyarısı ortalaması bilinen sunucu varken çıkmaz. Listeden elle seçilen sunucu 6 sn'de cevap vermezse zayıf telefonda yine ona bağlanır (önce sessizce başkasına geçiyordu). İnternet tamamen kapalıysa bağlanmaz, «Internetiňiz ýok».
-- Test: birim 150 / 0 (yeni `WeakNetTest` 8), liste 58 / 0 (8 yeni), nabad 9, gchat 45, davet 10, kodawy 25, ekran testleri 0 hata. **Gerçek telefonda / TM internetinde denenmedi.**
+- Test: birim 153 / 0 (yeni `WeakNetTest` 11: botun ürettiği gerçek Premium zarfı, yarıda kesilen ölçüm n/a yazmıyor, Premium'suz telefon Premium yoluna girmiyor; eski `SweepTest.everybodyFirstThenRetries` bir turda zamanlama yüzünden düştü, sonraki 3 turda geçti), liste 58 / 0 (8 yeni), nabad 9, gchat 45, davet 10, kodawy 25, ekran testleri 0 hata. **Gerçek telefonda / TM internetinde denenmedi.**
 
 **164.** 23.12.2026 — VPN dışı ders işleri (slayt + ders planları) hazırlandı ve teslim edildi; ayrıntı depoya yazılmaz (kurallar Drive gizli klasöründe).
   Test APK 1.48.11 yeniden derlendi ve `apk` dalına kondu (beklemeden bağlanma sadece Free'de); iki link de indirildi, SHA-256 aynı. Yayın değil; gerçek telefonda denenmedi.

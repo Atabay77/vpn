@@ -152,7 +152,7 @@ inl = set(l.split(" ", 1)[1] for l in y.splitlines() if l.startswith("#tvfree:")
 check("mugt serwerleriň ortaça ms-i #tvy içinde, diňe sanawdakylar", 12 <= len(fm) <= 40 and set(fm) <= set(inl), len(fm))
 check("Premium ms-i diňe Premium zarpynda", prhp in pm and pm[prhp] == 230 and prhp not in y and prhp not in tx, pm.get(prhp))
 check("ms 10-a tegelenen", all(v % 10 == 0 for v in fm.values()))
-b0, s0 = sb.RUN["sub_dig"], out["n/sub"]; sb.RUN["cm_last"][hp(30)] += 90; sync()
+b0, s0 = sb.RUN["sub_dig"], out["n/sub"]; sb.RUN["cm_last"][hp(30)] += 90; sb.RUN["cm_last"][prhp] = 480; sync(); assert msof(yopen()[2])[prhp] == 480
 check("ms üýtgedi — «täzele» belgisi üýtgemedi (telefonlar boş ýere ýüklemesin)", sb.RUN["sub_dig"] == b0)
 fr_ = [h for h in inl if h.startswith("5.9.0.")][:30]
 sb.RUN["cm_last"] = {fr_[0]: 80}; tn = time.time(); sb.RUN["cm"] = {fr_[1]: {f"d{i}": (400 + i if i < 5 else -1, tn) for i in range(40)}, fr_[2]: {"d1": (90, tn), "d2": (-1, tn), "d3": (-1, tn)}}; sb.RUN.pop("weak", None)
