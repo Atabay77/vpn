@@ -20,6 +20,20 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**162.** 23.12.2026 — **Bot: silme düğmesi + raporlardaki önerilerin bot kısmı** (kullanıcı: «Evet onluda duzelt we onerdigin seyleride yap»).
+- **Silme düğmesi:** admin panelindeki «Bu adamyň ähli habarlaryny poz» yeniden çalışıyor. Sebep: `app_g_purge` iki kez tanımlıydı, ikincisi eskisini eziyordu. Şimdi ayrı işlev `app_g_purge_all`
+  (son 300 mesaj, hem relay hem Firestore). `test_gchat_bot.py`'ye gerçek admin isteğiyle 6 kontrol; eski botta 3'ü hata veriyor, yenide 45/0.
+- **Kod avı, 5 yeni kaynak:** Argh94, mheidari98, OpenRay, V2RayRoot, Leon406 (adresler denendi, hepsi 200). Bugünkü dosyalarda beşi birlikte 22 708 ayrı adres; eskilerle çakışanlar da bu sayıda.
+  Leon406'da bir hesap yüzlerce CDN IP'sinde tekrar ediyor → `hunt_thin` her hesaptan en çok 3 adres alır (Reality sunucularına dokunmaz).
+- **Adres başına 3 kod:** aynı host:port'taki farklı kodların önce sadece ilki deneniyordu. Şimdi ilk kod açılmazsa ötekiler de denenir, ilk çalışan kalır. Havuzda ve telefonlarda yine bir adres = bir kod.
+- **İkinci deneme + 3 gün:** VPS testinde bir kez açılmayan adres kalıcı yasaklanıyordu. Şimdi ikinci kez denenir (tur başına en çok 2 000 kod), yine açılmazsa 3 gün sonra tekrar (`hunt_dead.json`). Telefonda
+  çalışmayan kod önceki gibi kalıcı. Eski `hunt_seen` (~224 bin) olduğu gibi duruyor.
+- **VMess / Trojan sayımı:** programa eklenmez; her türden 1 000 adres VPS'te denenip kaçının çalıştığı «Kod avı» panelinde görünür, sonra sayım durur. Programa destek ekleyip eklememe kararı bu sayıya göre.
+- **Sunucu ömrü (`life_tick`, `/omur`):** her dakika telefon ölçümlerinden sunucunun ne zaman çalışmaya başladığı ve öldüğü yazılır. `/omur`: ortanca ömür, trafiğe / türe / porta / saate göre. 20 ölümden önce hesap göstermez.
+- **Ortak ms = ortanca** (önce ortalama: tek telefonun 5 000 ms'i herkesinkini bozuyordu).
+- **Gereksiz veritabanı kopyası:** 24 yerde (her dakika dönen işler, «AI açık mı» kontrolü) `load_db` → `load_db_ro`; sadece tek değer okunan yerler, sonucu değiştirilen yerlere dokunulmadı.
+- Testler: yeni `tools/test_kodawy_bot.py` 32/0 (gerçek Xray 25.9.11 ile de: vless, vmess, trojan, ss), liste 50/0, nabad 9/0, gchat 45/0, davet 10/0, mergen 127/0. Kaynak kodlar bu ortamdan denenemez (443 kapalı); gerçek sonuç VPS'te görülecek.
+
 **161.** 22.12.2026 — **Test APK 1.48.10** (yayın değil): kırmızı düğme, ölçüm sırası, yeni ana ekran «Ateşten doğan».
 - **Kırmızı düğme (`Health.kt`, 10 test):** önce «bir adres iki kez cevap vermedi» = kırmızıydı. Kullanıcı programa geri dönünce program bağlıyken bütün sunucuları (~130) yeniden ölçüyor, 1–3 dakika TM hattını kendisi
   tıkıyordu → cevap 6 saniyeye yetişmiyor → sunucu çalışırken kırmızı. Şimdi kırmızı için: iki ayrı adres de cevapsız **ve** sunucudan veri gelmiyor **ve** o sırada kendi ölçümümüz yok (en çok 90 sn mazeret) — iki kez üst üste.
@@ -49,7 +63,7 @@ TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 - AI kuralları: düğmelerin yeni yeri (`APP_HOME_RULE`) AI'ye sadece soran 1.48.10+ kullanıyorsa ya da bu sürüm yayınlandıysa verilir — test sürümü Global chatte ağızdan kaçmasın.
 - Sürüm karşılaştırmaları kontrol edildi («1.48.10» harf sırasıyla «1.48.9»dan küçük görünür): uygulama (`Upd.newer`), bot (`_vk`, `app_ver_ge`, `VER_FIND`), `/taze` + `/indir test`, `apk_srv` — hepsi sayıyla karşılaştırıyor, sorun yok.
 - Son kontrol: telefon birim testleri 141/0; bot testleri `liste` 50/0, `nabad` 9/0, `gchat` 39/0, `davet` 10/0, `mergen` 127/0. İmzalı APK (kod 213, 39 MB) `apk` dalında; telefon ve VPS linkinden indirildi, SHA-256 aynı. **Gerçek telefonda denenmedi** — kullanıcı deneyecek.
-- Açık soru (kullanıcıya soruldu): admin panelindeki «Bu adamyň ähli habarlaryny poz» çalışmıyor — `app_g_purge` 14.12'de ikinci kez tanımlandı, eski çağrı hata veriyor. İzin gelmeden düzeltilmedi.
+- Açık soru (kullanıcıya soruldu): admin panelindeki «Bu adamyň ähli habarlaryny poz» çalışmıyor — `app_g_purge` 14.12'de ikinci kez tanımlandı, eski çağrı hata veriyor. İzin gelmeden düzeltilmedi. → **23.12'de düzeltildi (günlük 162).**
 
 **160.** 22.12.2026 — Kullanıcı `/olcum` ve `/natest` çıktılarını yolladı: «geliştirmek için yapabildiğin her şeyi yap; bazı kişilerde çok az kod ms veriyor, biraz kötü internette de çalışan sunucu bulsa; bağlandıktan
   3–4 dakika sonra düğme kırmızı oluyor diyorlar». Bu kayıt **bot** tarafı (APK gerekmez); telefon tarafı 1.48.10'da.

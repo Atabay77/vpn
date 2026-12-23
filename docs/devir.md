@@ -125,6 +125,7 @@ cd $S/apkwt && git rm -q *.apk && cp /home/user/vpn/android/app/build/outputs/ap
   - `CMD_HELP`: `/vpn` listesi;
   - `app_fail_ok`: hangi sürümün n/a (-1) raporu sayılır;
   - `hunt_*`: kod avı;
+    (dosyalar: `hunt.json`, `hunt_q.json`, `hunt_seen*.bin` kalıcı yasak, `hunt_dead.json` 3 günlük yasak; sunucu ömrü `hunt.json` içinde `life`, komut `/omur`);
   - relay okuma / gönderme.
 - `relay/`: `relay.py` (habar serweri, `/health` silinmez), `apk_srv.py`, `site/` (web sitesi), `kur.sh`, `apk_kur.sh`, `bot_kur.sh`.
 - `tools/`: VPS kurulum / teşhis betikleri, `android_ortam.sh` (derleme ortamı). `tmtest.py`: Termux'ta TM test programı.

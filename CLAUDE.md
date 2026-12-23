@@ -141,6 +141,8 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
 - **Kod avı hunisi + telefon kontrolü (13.12.2026 akşam, README günlüğü 111):** zaman aşımı / taşma → 6 saatlik `_wait` (kalıcı `seen` DEĞİL;
   `seen` sadece VPS testinde ölen). Hiç çalışmamış kod tek telefonun raporuyla silinmez (`pm>=2` ya da 48 sa'te ≥2 telefon). `HUNT_AGG` toplayıcıları
   ölü sayılmaz. 1.48.4 Probe: TCP elek → Pinger + kontrol kodları (`pm`), ölçülemeyen kod raporlanmaz; kendi ms kalabalık ms'inin önünde.
+- **Kod avı (23.12.2026, günlük 162):** VPS'te iki kez açılmayan adres 3 gün bekler (`_dead`), kalıcı `seen` sadece telefonda çalışmayanlar içindir. Bir adresin 3 koda kadarı denenir ama havuzda / telefonda
+  bir adres = bir kod (sonuçlar host:port ile gelir — bozma). Ortak ms ortancadır. Sunucu ömrü: `/omur`. Test: `tools/test_kodawy_bot.py <iş klasörü> [xray]`.
 - **Liste işareti `sv` (22.12.2026, günlük 160):** `RUN["sub_dig"]` sadece gerçek değişiklikte yenilenir (`app_sub_sv`; dosyanın tam özetine geri dönme — her telefon dakikada ~190 KB indiriyordu).
   Bu yüzden telefona anahtar veren her yeni iş: ÖNCE liste yazılır (`app_key_fast` / `app_sync(True, True)`), SONRA o telefona «prem» ya da «lvl + key» gider — yoksa anahtar 5 dakika geçerli olmaz.
   Kodların sırası zayıf telefon puanına göre (`app_weak`); teşhis `/zayif`, `/kirmizi`.
