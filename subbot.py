@@ -975,7 +975,7 @@ def app_meta(cfg):
     if cfg.get("fcm_app"): out.append(f"#tvfcm: {cfg['fcm_app']}")
     gc_ = gc_cfg(cfg)
     if gc_ and gc_.get("ok"): out.append(f"#tvgc: {gc_['proj']} {gc_['key']} {gc_['app']}" + (f" {gc_['db']}" if gc_.get("db") and gc_["db"] != "(default)" else ""))   # 13.12.2026: Global chat Google-da (diňe chat; galany VPS-de)
-    try: ai_on = bool(ai_key()) and load_db_ro().get("ai_sup", True)
+    try: ai_on = ai_ready() and load_db_ro().get("ai_sup", True)
     except Exception: ai_on = False
     if ai_on: out.append("#tvai: 1")
     mv_ = [d_ for d_, u_ in (cfg.get("devs") or {}).items() if u_.get("mvto")][-1500:]   # 1.47: täze programma geçirilen köne telefonlar — Global chatda görünmeýär
@@ -5497,13 +5497,14 @@ def ai_main_model():
     return m_ if AI_MODEL_RE.match(m_) else APP_AI_MODELS[0]
 def ai_models_live():
     """1.47.46: işlemeýän modeller wagtlaýyn geçilýär (403/404 — 6 sagat, 429 / çäk — 1 sagat); hemmesi geçilýän bolsa — hemmesi."""
-    all_ = list(dict.fromkeys([ai_main_model()] + APP_AI_MODELS))
+    all_ = (list(dict.fromkeys([ai_main_model()] + APP_AI_MODELS)) if ai_key() else []) + ["@" + str(p["id"]) for p in ai_provs()]   # 23.12.2026: baş saýt (tölegli → mugt) → goşulan başga saýtlar
     bad = RUN.get("ai_bad") or {}; now = time.time()
     live = [m for m in all_ if float(bad.get(m or "_") or 0) < now]
     return live or all_
 def ai_mark_bad(mdl, e):
     s_ = str(e)
     t_ = 6 * 3600 if re.search(r"HTTP (40[134])\b", s_) else 3600 if re.search(r"HTTP 429|quota|limit", s_, re.I) else 0
+    if str(mdl or "").startswith("@"): t_ = 0 if not ai_is_limit(e) else 300   # başga saýt: her modeliň öz garaşmasy bar (prov_call); minutlyk çäk bir sagat ýapmasyn
     if t_: RUN.setdefault("ai_bad", {})[mdl or "_"] = time.time() + t_
 
 APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçisi. Ulanyjy programmanyň «Admine ýaz» bölüminden ýazýar.
@@ -5741,7 +5742,7 @@ async def app_ai_later(app, tid, la):
         la2 = app_adm_last(t)
         if la2 != la:   # admin täzeden ýazdy: täze 5 minutdan soň gaýtadan barla
             RUN["ai_wait"].discard(tid); asyncio.create_task(app_ai_later(app, tid, la2)); return
-        if bool(ai_key()) and load_db_ro().get("ai_sup", True): await app_ai_reply(app, tid)
+        if ai_ready() and load_db_ro().get("ai_sup", True): await app_ai_reply(app, tid)
     finally: RUN["ai_wait"].discard(tid)
 
 async def app_ai_soon(app, tid, wait=6):
@@ -5794,10 +5795,10 @@ async def app_ai_reply(app, tid):
         raw = None
         for msgs_try in ([msgs, msgs_txt] if imgs_ else [msgs]):   # 1.47.41: surat bilen bolmasa — suratsyz
             for mdl in ai_models_live():   # botuň öz modeli birinji; biri işlemese indikisi
-                try: raw = await asyncio.to_thread(ai_call, sys_, msgs_try, None, 1200, 40, mdl); log.info("app ai ok: %s", mdl or ai_model()); break
+                try: raw = await asyncio.to_thread(app_ai_call, sys_, msgs_try, 1200, 40, mdl); log.info("app ai ok: %s", ai_mdl_name(mdl)); break
                 except Exception as e1:
                     if not (imgs_ and msgs_try is msgs and re.search(r"HTTP 400", str(e1))): ai_mark_bad(mdl, e1)   # surat bilen 400 — model surat görmeýär
-                    log.info("app ai %s: %s", mdl, e1); err = (err + " · " if err else "") + f"{(mdl or ai_model()).split('/')[-1]}: {str(e1)[:80]}"
+                    log.info("app ai %s: %s", mdl, e1); err = (err + " · " if err else "") + f"{ai_mdl_name(mdl).split('/')[-1]}: {str(e1)[:80]}"
             if raw is not None: break
         if raw is None: raise RuntimeError("ähli modeller")
         mj = re.search(r"\{.*\}", raw, re.S)
@@ -6300,7 +6301,7 @@ async def app_on_msg(app, fid, o):
         tid, new, human = app_mut(f)
         if new: await asyncio.to_thread(app_send, dev, {"k": "tko", "tid": int(tid)})
         new = new is True
-        ai_on = bool(ai_key()) and load_db_ro().get("ai_sup", True)   # 1.16.4: «admin gerek» diýse-de AI jogap berýär
+        ai_on = ai_ready() and load_db_ro().get("ai_sup", True)   # 1.16.4: «admin gerek» diýse-de AI jogap berýär
         t_ro = (app_cfg(load_db_ro()).get("tickets") or {}).get(tid) or {}
         la_ = app_adm_last(t_ro)
         hold_ = False
@@ -6584,7 +6585,7 @@ def gmod_ai(texts):
     """[(i, tekst)] → {i: (açar, söz)} — açar «bad» (sögünç) ýa-da «18» (18+), söz — habardaky tapylan söz (AI). Ýalňyşlykda boş.
     1.47.90: öň diňe belgiler gelýärdi («sögünç ýa-da 18+») we VPN barada ýazanlar hem öçürilýärdi — indi AI anyk görnüşi we habardaky sözi
     bermeli; ol söz habarda ýok bolsa (AI oýlap tapdy) — hasap edilmeýär."""
-    if not texts or not ai_key(): return {}
+    if not texts or not ai_ready(): return {}
     sys_ = ("You are a chat moderator for a Turkmen VPN app's group chat. Each line is «number: message» (Turkmen, Russian, Turkish or English). "
             "Flag ONLY two things: \"bad\" = a real swear word / obscene insult (also with swapped letters, e.g. «s*ka», «amk»); "
             "\"18\" = sexual / porn content or sexual words. Users write Turkmen and Russian swears phonetically in Latin letters with typos — understand the MEANING: "
@@ -6599,9 +6600,9 @@ def gmod_ai(texts):
             "Answer ONLY JSON: {\"bad\": [{\"i\": number, \"k\": \"bad\" or \"18\", \"w\": \"word from the message\"}]} (empty list if none).")
     msg = "\n".join(f"{i}: {t[:300]}" for i, t in texts)
     src_ = {i: str(t) for i, t in texts}
-    for mdl in GMOD_AI:
+    for mdl in (GMOD_AI if ai_key() else []) + ["@" + str(p["id"]) for p in ai_provs()]:
         try:
-            raw = ai_call(sys_, [{"role": "user", "content": msg}], None, 300, 25, mdl)
+            raw = app_ai_call(sys_, [{"role": "user", "content": msg}], 300, 25, mdl)
             m_ = re.search(r"\{.*\}", raw, re.S)
             if not m_: return {}
             out = {}
@@ -6758,7 +6759,7 @@ Jogaby diňe JSON görnüşinde ber: {"replies": [{"id": "habaryň belgisi", "te
 
 def app_gai_pick(rows, a, now):
     """1.47.46: gmod-dan geçen täze adam habarlary [(o, wagt)] → AI-a [(o, çagyryldymy)]. Çäk ýok (eýesiniň islegi) — AI özi saýlaýar."""
-    if a.get("gai_off") or (a.get("gai_api") and not ai_key()): return []   # 13.12.2026 gije: API-siz hem işleýär
+    if a.get("gai_off"): return []   # 13.12.2026 gije: API-siz hem işleýär
     st = RUN.setdefault("gai", {"at": [], "ids": []}); st.setdefault("ids", [])
     ids_db = set(a.get("gai_ids") or []); out = []; fo_ = set(app_founder_devs(a))
     for o, ts_ in rows:
@@ -6956,7 +6957,7 @@ async def app_gstyle_safe(app):
 async def app_gstyle(app):
     """VPS-däki Global chat habarlary (14 gün, iň köp 2000) → AI ýazuw usulyny öwrenýär (ai_gstyle). Dönüş: "" — boldy, ýogsa sebäp."""
     a = app_cfg(load_db()); fid = a.get("fid")
-    if not (fid and app_relay() and ai_key()): return "VPS (relay) ýa-da AI açary ýok"
+    if not (fid and app_relay() and ai_ready()): return "VPS (relay) ýa-da AI açary ýok"
     ev_ = await asyncio.to_thread(ntfy_poll, app_topic(fid) + "g", "all")
     gone, raw = set(), []
     for j in ev_ or []:
@@ -6985,7 +6986,7 @@ async def app_gstyle(app):
     user_ = f"Global chat — {len(body)} habar ({len(who)} adam), köneden täzä:\n" + "\n".join(body)
     out = None
     for mdl in ai_models_live():
-        try: out = await asyncio.to_thread(ai_call, GSTYLE_SYS, [{"role": "user", "content": user_}], None, 3000, 240, mdl); break
+        try: out = await asyncio.to_thread(app_ai_call, GSTYLE_SYS, [{"role": "user", "content": user_}], 3000, 240, mdl); break
         except Exception as e: ai_mark_bad(mdl, e); log.info("gstyle %s: %s", mdl, e)
     t_ = re.sub(r"\n{3,}", "\n\n", str(out or "")).strip()[:4500]
     if len(t_) < 200: return "AI jogap bermedi"
@@ -7478,7 +7479,7 @@ def app_gai_answer(a, picks, ctx):
     variants = ([([{"type": "text", "text": msg_img}] + imgs_, seen_ | {str(o.get("id")) for o, _ in txt_picks})] if imgs_ else []) \
                + ([(msg_txt, {str(o.get("id")) for o, _ in txt_picks})] if txt_picks else [])
     if not variants: return []
-    sys_ = app_ai_rules_base(a) + "\n\n" + gai_rules(a) + app_gai_mem() + GAI_STYLE_TG + app_gai_style() + app_gai_own_txt(); j = None; errs = []; ids = set()   # 1.47.89: ýazuw usuly, eýesiniň sözleri
+    sys_ = app_ai_rules_base(a) + "\n\n" + gai_rules(a) + app_gai_mem() + GAI_STYLE_TG + app_gai_style() + app_gai_own_txt(); j = None; errs = []; lims_ = []; ids = set()   # 1.47.89: ýazuw usuly, eýesiniň sözleri
     pids_ = {str(o.get("id")) for o, _ in picks if o.get("pi")}; fb_ = None; nimg_ = RUN.setdefault("gai_noimg", {})
     mdls_ = sorted(ai_models_live(), key=lambda m_: float(nimg_.get(m_ or "_") or 0) > time.time()) if imgs_ else ai_models_live()   # suraty görýän modeller öňde
     for mdl in mdls_:   # 1.47.46: bilet AI-sy ýaly — botuň öz modeli işlemese (mysal: 403) ätiýaçlyk modeller
@@ -7487,21 +7488,22 @@ def app_gai_answer(a, picks, ctx):
             if img_ and float(nimg_.get(mdl or "_") or 0) > time.time(): continue   # 14.12.2026: bu model suraty görmeýär — surat başga modele
             try:
                 t0_ = time.time()
-                raw = ai_call(sys_, [{"role": "user", "content": cont}], None, 1500, 60, mdl)
-                L_ = RUN.setdefault("gai_lat_ai", []); L_.append((int(time.time()), round(time.time() - t0_, 1), (mdl or ai_model())[:40])); del L_[:-30]   # 13.12.2026: «käte uzak jogap bermeýär» — modeliň wagty
+                raw = app_ai_call(sys_, [{"role": "user", "content": cont}], 1500, 60, mdl)
+                L_ = RUN.setdefault("gai_lat_ai", []); L_.append((int(time.time()), round(time.time() - t0_, 1), ai_mdl_name(mdl)[:40])); del L_[:-30]   # 13.12.2026: «käte uzak jogap bermeýär» — modeliň wagty
                 m_ = re.search(r"\{.*\}", raw, re.S); j = json.loads(m_.group(0)) if m_ else {}
                 if img_ and gai_noimg_said(j, pids_ & ok_ids):   # 14.12.2026 (eýesi: «surat iberdi, «surat gelmedi» diýýär») — model suraty görmedi (ýalňyşsyz)
                     nimg_[mdl or "_"] = time.time() + 6 * 3600; fb_ = (j, ok_ids - pids_); j = None
-                    errs.append(f"{mdl or ai_model()} 📷: suraty görmedi"); break
-                RUN["gai_model"] = (mdl or ai_model()) + (" · 📷" if img_ else ""); ids = ok_ids; break
+                    errs.append(f"{ai_mdl_name(mdl)} 📷: suraty görmedi"); break
+                RUN["gai_model"] = ai_mdl_name(mdl) + (" · 📷" if img_ else ""); ids = ok_ids; break
             except Exception as e:
-                errs.append(f"{mdl or ai_model()}{' 📷' if img_ else ''}: {str(e)[:70]}"); log.info("gai %s: %s", mdl, e)
+                errs.append(f"{ai_mdl_name(mdl)}{' 📷' if img_ else ''}: {str(e)[:70]}"); lims_.append(ai_is_limit(e)); log.info("gai %s: %s", mdl, e)
                 if not img_ or not re.search(r"HTTP 400", str(e)): ai_mark_bad(mdl, e)   # surat bilen 400 — model surat görmeýär (model bozuk däl)
         if j is not None: break
     if j is None and fb_: j, ids = fb_   # hiç bir model suraty görmedi — diňe tekst habarlara jogap
     if j is None:
-        RUN["gai_err"] = "AI: " + " | ".join(errs)[:300]; return []
-    RUN["gai_ask"] = RUN.get("gai_ask", 0) + 1; RUN.pop("gai_err", None)
+        RUN["gai_err"] = "AI: " + " | ".join(errs)[:300]
+        ai_auto_fail(" | ".join(errs)[:200], bool(lims_) and all(lims_)); return None   # 23.12.2026: None = AI asla jogap bermedi ([] — model dymmagy saýlady) → app_gai_run taýýar jogaplara geçýär
+    RUN["gai_ask"] = RUN.get("gai_ask", 0) + 1; RUN.pop("gai_err", None); ai_auto_ok()
     mutes_ = [(str(m_.get("id") or "").strip("[] "), str(m_.get("why") or "")[:80]) for m_ in (j.get("mute") or [])[:25] if isinstance(m_, dict)]
     RUN["gai_mute_q"] = [(mid, why) for mid, why in mutes_ if mid in ids]   # 1.47.46: AI-nyň sesini öçürmek isleýänleri (app_gai_run ýerine ýetirýär)
     out = []   # ids — AI-nyň hakykatdan gören habarlary (görülmedik surat — jogap ýok)
@@ -8035,6 +8037,8 @@ async def app_gai_loop(app):
     Eýesiniň islegi: hemme zat VPS-den (Firestore-a garaşly däl)."""
     await asyncio.sleep(25)
     while True:
+        try: await ai_auto_tell(app)   # 23.12.2026: AI limiti doldy / açyldy — eýesine bir habar
+        except Exception as e: log.info("ai auto tell: %s", e)
         try:
             a = app_cfg(load_db_ro()); fid = a.get("fid")
             if fid and app_relay():
@@ -8079,7 +8083,7 @@ async def app_gai_loop(app):
                 except Exception as e2: log.info("gai idle: %s", e2)
                 if now - RUN.get("glearn_at", 0) >= APP_GLEARN_EVERY:   # öwrenmek hem VPS-den
                     RUN["glearn_at"] = now; asyncio.create_task(app_glearn_safe(app))
-                if not a.get("gai_off") and a.get("gai_api") and now - float((load_db_ro().get("ai_gstyle") or {}).get("ts") or 0) >= GSTYLE_EVERY and now - RUN.get("gstyle_at", 0) >= 3 * 3600:
+                if not a.get("gai_off") and gai_on(a) and now - float((load_db_ro().get("ai_gstyle") or {}).get("ts") or 0) >= GSTYLE_EVERY and now - RUN.get("gstyle_at", 0) >= 3 * 3600:
                     RUN["gstyle_at"] = now; asyncio.create_task(app_gstyle_safe(app))   # 1.47.89: günde bir — ýazuw usuly (köne ýazyşmalardan)
         except Exception as e:
             RUN["gai_err"] = f"okamak: {str(e)[:120]}"; log.info("gai loop: %s", e)
@@ -8192,7 +8196,7 @@ def glrn_vary_job():
     user_ = json.dumps([{"id": e["id"], "sorag": e["q"], "jogap": e["a"][0]} for e in todo], ensure_ascii=False)
     raw = None
     for mdl in ai_models_live():
-        try: raw = ai_call(GLRN_VAR_SYS, [{"role": "user", "content": user_}], None, 2500, 90, mdl); break
+        try: raw = app_ai_call(GLRN_VAR_SYS, [{"role": "user", "content": user_}], 2500, 90, mdl); break
         except Exception as ex: ai_mark_bad(mdl, ex); log.info("glrn vary %s: %s", mdl, ex)
     if raw is None: return 0
     m_ = re.search(r"\{.*\}", raw, re.S)
@@ -8235,8 +8239,9 @@ async def app_gai_run(a, picks, ctx):
         if app_dev_old(a, o_.get("i")): o_["_old"] = True
         else: o_.pop("_old", None)
         if _vk(str(((a.get("devs") or {}).get(str(o_.get("i") or "")) or {}).get("ver") or "0")) >= _vk(APP_LIVE_VER): o_["_live"] = True   # 1.49.0: «VPN barlagy» sahypasy bar
-    if a.get("gai_api"): reps = await asyncio.to_thread(app_gai_answer, a, picks, ctx)
-    else: reps = app_gai_rules_answer(a, picks, ctx)   # 13.12.2026 gije: /apikapat — API-siz
+    api_ = gai_on(a) and ai_ready(); reps = None
+    if api_: ai_auto_probe(); reps = await asyncio.to_thread(app_gai_answer, a, picks, ctx)
+    if reps is None: api_ = False; reps = app_gai_rules_answer(a, picks, ctx)   # 13.12.2026 gije: /apikapat — API-siz; 23.12.2026: AI limiti dolan bolsa hem — şol habarlara derrew taýýar jogap
     by = {str(o.get("id")): o for o, _ in picks}; tg_ = {str(o.get("id")): t for o, t in picks}
     muted_ = set()
     for mid, why in RUN.pop("gai_mute_q", []) or []:   # 1.47.46: AI sesini öçürdi (çäk ýok)
@@ -8254,7 +8259,7 @@ async def app_gai_run(a, picks, ctx):
         kind_, txt = gai_fix(q_, txt, gai_name(a))   # 13.12.2026 agşam: «Men bar» / ýer / düşündim → 👍 tepki
         if kind_ == "react":
             await asyncio.to_thread(app_gai_react, a, by[mid], txt); continue
-        if a.get("gai_api") and tg_.get(mid) in (True, "q"):   # 14.12.2026: API-li jogaby ýazýar (API-siz wagt üçin)
+        if api_ and tg_.get(mid) in (True, "q"):   # 14.12.2026: API-li jogaby ýazýar (API-siz wagt üçin)
             try: await asyncio.to_thread(glrn_record, a, by[mid], tg_.get(mid), txt, ctx)
             except Exception as e: log.info("glrn rec: %s", e)
         txt = gai_emo_thin(txt)
@@ -8270,7 +8275,7 @@ async def app_gai_run(a, picks, ctx):
             if o_.get("_rt"):   # 14.12.2026: serwer sagady bilen (telefon sagady ýalňyş bolup biler): telefon → relaý, relaý → bot gördi, bot gördi → jogap
                 P_ = RUN.setdefault("gai_lat2", []); P_.append((round(float(o_["_rt"]) - float(o_.get("ts") or o_["_rt"]), 1), round(float(o_["_seen"]) - float(o_["_rt"]), 1), round(time.time() - float(o_["_seen"]), 1))); del P_[:-30]
         except Exception: pass
-    if a.get("gai_api") and not a.get("glrn_nov"): asyncio.create_task(glrn_vary_safe())   # görnüşler fonda (2 minutda bir)
+    if api_ and not a.get("glrn_nov"): asyncio.create_task(glrn_vary_safe())   # görnüşler fonda (2 minutda bir)
 
 GP_CODE_BARE = re.compile(r"\W*-?\s*(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{5}\W*")   # 1.47.46: habar diňe 5 harply kod (harp + san garyşyk)
 GCHAT_3169 = re.compile(r"(?:\W*(?:(?:31|69)+)\W*)+")   # 1.47.46: habar diňe 31 / 69 sanlaryndan (we emoji / belgilerden) ybarat
@@ -8577,7 +8582,7 @@ async def app_glearn(app):
     """1.47.16: Global chatdaky soňky 200 habary okap AI öwrenýär (chata ýazmaýar); öwrenenlerini eýesine Telegramda habar berýär."""
     a = app_cfg(load_db()); fid = a.get("fid")
     fs_ = bool(a.get("fs_ok") and a.get("fs_proj"))
-    if not (fid and (fs_ or app_relay()) and ai_key() and load_db_ro().get("ai_sup", True) and a.get("gai_api")): return   # 13.12.2026 gije: /apikapat
+    if not (fid and (fs_ or app_relay()) and ai_ready() and load_db_ro().get("ai_sup", True) and gai_on(a)): return   # 13.12.2026 gije: /apikapat
     if not app_relay(): got = await asyncio.to_thread(fs_query, a["fs_proj"], "", "g", None, 200, True)
     else:   # 1.47.46: VPS bar bolsa hemişe VPS-den (relay) soňky 6 sagat (eýesiniň islegi)
         ev_ = await asyncio.to_thread(ntfy_poll, app_topic(fid) + "g", "6h")
@@ -8601,7 +8606,7 @@ async def app_glearn(app):
     user_ = ("Eýýäm bilýänlerim:\n" + "\n".join(f"- {x['t']}" for x in known[-GLEARN_MAX:]) + "\n\n" if known else "") + "Global chat:\n" + convo
     raw = None
     for mdl in ai_models_live():   # 1.47.46: botuň öz modeli işlemese (403) ätiýaçlyk modeller
-        try: raw = await asyncio.to_thread(ai_call, GLEARN_SYS, [{"role": "user", "content": user_}], None, 1500, 90, mdl); break
+        try: raw = await asyncio.to_thread(app_ai_call, GLEARN_SYS, [{"role": "user", "content": user_}], 1500, 90, mdl); break
         except Exception as e: ai_mark_bad(mdl, e); log.info("glearn %s: %s", mdl, e)
     if raw is None: return
     app_mut(lambda x: x.__setitem__("glearn_last", rows[-1][0]))
@@ -9118,7 +9123,7 @@ def app_adm_snap(a, e, dev):
                           "pi": x.get("pi") if x.get("st") == "w" else "", "st": x.get("st"), "at": app_hm(x.get("ts"))}
                          for oid, x in sorted((a.get("orders") or {}).items(), key=lambda kv: (kv[1].get("st") != "w", -int(kv[1].get("ts") or 0)))[:30]]
     if f_:
-        out["aiOn"] = bool(db.get("ai_sup", True)); out["aiKey"] = bool(ai_key())
+        out["aiOn"] = bool(db.get("ai_sup", True)); out["aiKey"] = ai_ready()
         out["aiCount"] = sum(1 for t in (a.get("tickets") or {}).values() for x in t.get("log", []) if x.get("r") == "ai" and x.get("ts", 0) >= today)
         if F1: out["sysOn"] = not os.path.exists(STOP_FLAG)
         out["pgf"] = not a.get("pubg_free_off")   # 1.47: mugt PUBG serweri açyk
@@ -11961,11 +11966,11 @@ async def cmd_tazelenme(u: Update, c: ContextTypes.DEFAULT_TYPE):
 # 1.47.46: /vpn — botuň ähli buýruklary (sanaw bota hasaba alnan buýruklardan özi düzülýär: täze buýruk goşulsa hem görünýär)
 CMD_HELP = {
     "vpn": "Bütün komutlar (bu liste)",
-    "aikey": "<code>/aikey ANAHTAR</code> — aynı siteden yeni AI anahtarı ekle (biri dolunca sıradaki, aynı model); <code>/aikey</code> — liste",
-    "aimodel": "<code>/aimodel qwen/qwen4-max</code> — programın AI'sının ana modelini değiştir (kota dolarsa ücretsiz Qwen'e geçer); <code>/aimodel 0</code> — eskisi",
+    "aikey": "AI anahtarları ve durumu; <code>/aikey ANAHTAR</code> — ana siteye anahtar ekle; <code>/aikey openrouter.ai ANAHTAR</code> — başka siteden ekle (ucuz, fotoğraf okuyan modeli kendisi bulur); <code>/aikey sil 2</code>",
+    "aimodel": "<code>/aimodel qwen/qwen4-max</code> — programın AI'sının ana modelini değiştir (kota dolarsa ücretsiz Qwen'e geçer); <code>/aimodel ucuz</code> — ucuz, fotoğraf okuyan modeli kendisi bulur; <code>/aimodel 0</code> — eskisi",
     "donma": "Uygulama donma raporları (1.47.96+): ana iş parçacığı / JS köprüsü / JS — takıldığı kod ve süresi",
     "olcum": "Telefonların ms ölçüm zaman çizelgesi (Premium / Free ayrı, 1.47.78+) + son bağlanmalar: top koda mı, kaç sn (1.47.87+)",
-    "apikapat": "Mergen API kullanmasın (sadece hazır cevaplar, para harcamaz); <code>/apikapat ac</code> — API'yi geri açar",
+    "apikapat": "Mergen API kullanmasın (sadece hazır cevaplar, para harcamaz); <code>/apikapat ac</code> — API'yi geri açar; <code>/apikapat durum</code>. AI limiti dolunca bu moda kendisi geçer, açılınca kendisi döner",
     "kurallar": "Global chatta yasakları (kuralları) Mergen'in mesajı olarak yazıp sabitler; <code>/kurallar kaldir</code> — sabiti kaldırır, <code>/kurallar &lt;metin&gt;</code> — kendi metnin",
     "kodtest": "Termux kod testi (1.48.4 yöntemi: TCP elek + Xray 3 deneme): kodlar + betik GitLab'a, Termux komutunu verir; <code>/kodtest xray</code> — xray'i de koyar",
     "kirmizi": "Bağlandıktan sonra düğme neden kırmızı oluyor: kaçıncı dakika, sebep, sunucu, ölçüm sırasında mı, yanlış kırmızı mı",
@@ -12108,6 +12113,15 @@ async def cmd_aimodel(u: Update, c: ContextTypes.DEFAULT_TYPE):
     if not is_fo(u.effective_user.id): return
     a_ = (c.args or [""])[0].strip()
     if a_ in ("0", "sifirla", "reset"): app_mut(lambda x: x.pop("ai_main", None)); a_ = ""
+    elif a_.lower() == "ucuz":   # 23.12.2026: baş saýtda hem arzan, surat okaýan model (düzgün /aikey-däki ýaly)
+        if not ai_key(): await u.message.reply_text("⚠️ Ana sitenin anahtarı yok — /aikey"); return
+        m_ = await u.message.reply_text("⏳ Ana sitede ucuz, fotoğraf okuyan model aranıyor… (1–5 dk)")
+        try: r_ = await asyncio.to_thread(prov_find, "", ai_key(), lambda t: None, ai_base() + "/v1", "ant")
+        except RuntimeError as e: await m_.edit_text(f"❌ {str(e)[:300]}\nModel değişmedi."); return
+        p_ = next((g["id"] for g in r_["models"] if g["v"] and ":free" not in g["id"] and AI_MODEL_RE.match(g["id"])), "")
+        if r_["lim"] or not p_: await m_.edit_text("⚠️ " + ("Kota dolu — denenemedi, açılınca tekrar yaz." if r_["lim"] else "Uygun ucuz model bulunamadı.") + " Model değişmedi."); return
+        app_mut(lambda x: x.__setitem__("ai_main", p_))
+        await m_.edit_text(f"✅ Ana model: <code>{esc(p_)}</code> 📷 (ucuz seçim)\nBeğenmezsen: <code>/aimodel 0</code>", parse_mode="HTML"); return
     elif a_:
         if not AI_MODEL_RE.match(a_): await u.message.reply_text("⚠️ Model adı böyle olmalı: <code>qwen/qwen4-max</code>", parse_mode="HTML"); return
         m_ = await u.message.reply_text(f"⏳ <code>{esc(a_)}</code> deneniyor…", parse_mode="HTML")
@@ -12124,34 +12138,92 @@ async def cmd_aimodel(u: Update, c: ContextTypes.DEFAULT_TYPE):
         f"🤖 <b>Programın AI modeli</b>\nAna model: <code>{esc(ai_main_model())}</code>\nYedekler: {', '.join('<code>' + esc(x) + '</code>' for x in APP_AI_MODELS if x != ai_main_model())}\n"
         f"Ücretsiz (kota dolunca): {', '.join('<code>' + esc(x) + '</code>' for x in AI_FREE_TXT)}\n"
         + (f"⚠️ Şu an ücretsiz modelde (kota dolu, {int((AI_PAID_OFF['until'] - time.time()) / 60)} dk sonra tekrar denenecek)\n" if off_ else "")
-        + "\n<blockquote>Değiştirmek: <code>/aimodel qwen/qwen4-max</code>\nEskiye dönmek: <code>/aimodel 0</code></blockquote>", parse_mode="HTML")
+        + "\n<blockquote>Ucuzunu kendisi bulsun: <code>/aimodel ucuz</code>\nDeğiştirmek: <code>/aimodel qwen/qwen4-max</code>\nEskiye dönmek: <code>/aimodel 0</code></blockquote>", parse_mode="HTML")
+
+def ai_rows():
+    """/aikey sanawy — tertip belgisi hemme ýerde bir: [("env"|"db"|"prov", açar ýa-da saýt ýazgysy)]."""
+    env_ = os.environ.get("AI_API_KEY", "")
+    return [("env" if k == env_ else "db", k) for k in ai_keys()] + [("prov", p) for p in ai_provs()]
+def aikey_view():
+    off = RUN.get("ai_key_off") or {}; bad = RUN.get("prov_bad") or {}; ok = RUN.get("prov_ok") or {}; now = time.time(); rows = []
+    for n, (t, x) in enumerate(ai_rows(), 1):
+        if t != "prov":
+            w_ = float(off.get(x[-8:]) or 0) - now
+            rows.append(f"{n}. <b>ana site</b> …{esc(x[-4:])}{' (.env)' if t == 'env' else ''} — " + (f"⏳ kota dolu, {int(w_ / 60)} dk" if w_ > 0 else "✅")); continue
+        ms_ = []
+        for m in x["models"]:
+            w_ = float((bad.get(f"{x['id']}|{m['id']}") or (0,))[0]) - now
+            ms_.append(f"{'⏳' if w_ > 0 else '✅'} <code>{esc(m['id'])}</code>{' 📷' if m.get('v') else ''}")
+        l_ = ok.get(str(x["id"])); rows.append(f"{n}. <b>{esc(prov_name(x))}</b> …{esc(x['key'][-4:])}\n    " + "\n    ".join(ms_) + (f"\n    <i>son kullanım {tm_fmt(l_[0])[11:]}</i>" if l_ else ""))
+    return ("🔑 <b>AI anahtarları</b>\n" + ("\n".join(rows) or "—") + "\n" + ("\n" + ai_auto_txt() + "\n" if RUN.get("ai_auto") else "")
+            + "\n<i>Sıra: ana site (ücretli → ücretsiz modeller) → eklediğin başka siteler → hepsi dolarsa Mergen API'siz hazır cevaplarla çalışır, açılınca kendisi döner. Başka siteler sadece programın AI'sinde kullanılır.</i>\n\n"
+            "<blockquote>Ana siteye anahtar: <code>/aikey ANAHTAR</code>\nBaşka site: <code>/aikey openrouter.ai ANAHTAR</code>\nModelleri yeniden seç: <code>/aikey yenile 3</code>\nModeli kendin yaz: <code>/aikey model 3 MODEL</code>\nSilmek: <code>/aikey sil 2</code>\n(anahtarlı mesaj hemen silinir)</blockquote>")
 
 async def cmd_aikey(u: Update, c: ContextTypes.DEFAULT_TYPE):
-    """17.12.2026: /aikey ACAR — şol saýtdan ikinji (üçünji…) API açary; biriniň kwotasy dolsa beýlekisi bilen şol modelde dowam. /aikey sil N."""
+    """17.12.2026: /aikey ACAR — baş saýtdan ýene bir açar; 23.12.2026: /aikey SAÝT ACAR — başga saýt (arzan, surat okaýan modeli özi tapýar); /aikey yenile|model|sil N."""
     if not is_fo(u.effective_user.id): return
-    ar = c.args or []
-    if ar and ar[0].lower() in ("sil", "del") and len(ar) > 1 and ar[1].isdigit():
-        n_ = int(ar[1]) - 2   # 1 — .env açary (pozulmaýar)
-        mutate(lambda d: d.__setitem__("ai_keys", [k for i, k in enumerate(d.get("ai_keys") or []) if i != n_]))
-    elif ar:
-        k_ = ar[0].strip()
+    ar = [x.strip() for x in c.args or [] if x.strip()]; chat = u.effective_chat.id; loop = asyncio.get_running_loop(); cmd = ar[0].lower() if ar else ""
+    async def say(t): await c.bot.send_message(chat, t, parse_mode="HTML", disable_web_page_preview=True)
+    if cmd in ("sil", "del", "yenile", "model"):
+        L = ai_rows(); n_ = int(ar[1]) if len(ar) > 1 and ar[1].isdigit() else 0
+        if not 1 <= n_ <= len(L): await say("⚠️ Numara yanlış — /aikey yazıp listeye bak."); return
+        t, x = L[n_ - 1]
+        if cmd in ("sil", "del"):
+            if t == "env": await say("⚠️ 1. anahtar sunucunun .env dosyasında — buradan silinmez."); return
+            if t == "db": mutate(lambda d: d.__setitem__("ai_keys", [k for k in (d.get("ai_keys") or []) if k != x]))
+            else: mutate(lambda d: d.__setitem__("ai_prov", [p for p in (d.get("ai_prov") or []) if p.get("id") != x["id"]]))
+            await say("🗑 Silindi.\n\n" + aikey_view()); return
+        if t != "prov": await say("⚠️ Bu ana site. Modelini değiştirmek: <code>/aimodel ucuz</code> ya da <code>/aimodel qwen/qwen4-max</code>"); return
+        m_ = await c.bot.send_message(chat, "⏳ Deneniyor…")
+        if cmd == "model":
+            if len(ar) < 3: await m_.edit_text("Yazılışı: /aikey model 3 MODEL-ADI"); return
+            try: t_, v_ = await asyncio.to_thread(prov_test, x["base"], x["key"], x.get("fmt") or "oai", ar[2])
+            except RuntimeError as e: await m_.edit_text(f"❌ Model çalışmadı: {str(e)[:200]}\nDeğişmedi."); return
+            if not t_: await m_.edit_text("❌ Model cevap testini geçmedi (Türkmence soru + JSON). Değişmedi."); return
+            new = {"models": [{"id": ar[2], "v": v_}] + [m for m in x["models"] if m["id"] != ar[2]][:2]}
+        else:
+            try: r_ = await asyncio.to_thread(prov_find, "", x["key"], lambda t: None, x["base"], x.get("fmt"))
+            except RuntimeError as e: await m_.edit_text(f"❌ {str(e)[:300]}\nEski modeller kaldı."); return
+            new = {"models": r_["models"], "fmt": r_["fmt"]}
+        mutate(lambda d: [p.update(new) for p in d.get("ai_prov") or [] if p.get("id") == x["id"]])
+        for k_ in [k for k in RUN.get("prov_bad") or {} if k.startswith(f"{x['id']}|")]: RUN["prov_bad"].pop(k_, None)
+        (RUN.get("prov_ok") or {}).pop(str(x["id"]), None)
+        await m_.edit_text("✅ Kaydedildi.\n\n" + aikey_view(), parse_mode="HTML"); return
+    if ar:
         try: await u.message.delete()   # açar sohbetde galmasyn
         except Exception: pass
-        if not re.fullmatch(r"[\w\-.]{16,200}", k_): await c.bot.send_message(u.effective_chat.id, "⚠️ Anahtar biçimi yanlış."); return
-        m_ = await c.bot.send_message(u.effective_chat.id, "⏳ Anahtar deneniyor…")
-        def t_():
-            try: _ai_req1("Answer with one word.", [{"role": "user", "content": "Salam"}], k_, 20, 40, ai_main_model()); return True, ""
-            except Exception as e: return False, str(e)
-        ok_, r_ = await asyncio.to_thread(t_)
-        if not ok_ and not _AI_LIMIT_RE.search(r_):
-            await m_.edit_text(f"❌ Anahtar çalışmadı: <code>{esc(r_[:200])}</code>\nEklenmedi.", parse_mode="HTML"); return
-        mutate(lambda d: d.__setitem__("ai_keys", list(dict.fromkeys((d.get("ai_keys") or []) + [k_]))))
-        await m_.edit_text("✅ Anahtar eklendi" + ("" if ok_ else " (şu an kotası dolu — açılınca kullanılır)") + ".")
-    ks = ai_keys(); off = RUN.get("ai_key_off") or {}; now = time.time()
-    rows = "\n".join(f"{i + 1}. …{esc(k[-4:])}" + (" (.env)" if i == 0 and k == os.environ.get("AI_API_KEY") else "")
-                     + (f" — ⏳ kota dolu, {int((float(off[k[-8:]]) - now) / 60)} dk" if float(off.get(k[-8:]) or 0) > now else " — ✅") for i, k in enumerate(ks))
-    await c.bot.send_message(u.effective_chat.id, f"🔑 <b>AI anahtarları</b> (sırayla; biri dolunca sonraki, aynı model; hepsi dolunca ücretsiz modeller)\n{rows or '—'}\n\n"
-        "<blockquote>Eklemek: <code>/aikey ANAHTAR</code> (mesaj silinir)\nSilmek: <code>/aikey sil 2</code></blockquote>", parse_mode="HTML")
+        site = next((x for x in ar if PROV_SITE_RE.fullmatch(x)), "") if len(ar) > 1 else ""
+        k_ = next((x for x in ar if x != site), "")
+        if not PROV_KEY_RE.fullmatch(k_) or len(ar) > 2 or (len(ar) == 2 and not site):
+            await say("⚠️ Yazılışı yanlış.\nAna site: <code>/aikey ANAHTAR</code>\nBaşka site: <code>/aikey site.com ANAHTAR</code>"); return
+        own = urllib.parse.urlparse(ai_base()).hostname or ""; sh_ = (urllib.parse.urlparse(site if "://" in site else "https://" + site).hostname or "").lower()
+        if site and (sh_ == own or own.endswith("." + sh_)): site = ""   # baş saýtyň öz salgysy — adaty açar
+        if not site and not any(k_.startswith(p_) and own not in b_ for p_, b_ in PROV_PFX):
+            m_ = await c.bot.send_message(chat, "⏳ Anahtar deneniyor…")
+            def t_():
+                try: _ai_req1("Answer with one word.", [{"role": "user", "content": "Salam"}], k_, 20, 40, ai_main_model()); return True, ""
+                except Exception as e: return False, ai_err_clean(e, k_)
+            ok_, r_ = await asyncio.to_thread(t_)
+            if not ok_ and not _AI_LIMIT_RE.search(r_):
+                await m_.edit_text(f"❌ Anahtar ana sitede ({esc(own)}) çalışmadı: <code>{esc(r_[:200])}</code>\nEklenmedi. Başka sitenin anahtarı ise adresiyle yaz: <code>/aikey site.com ANAHTAR</code>", parse_mode="HTML"); return
+            mutate(lambda d: d.__setitem__("ai_keys", list(dict.fromkeys((d.get("ai_keys") or []) + [k_]))))
+            await m_.edit_text("✅ Anahtar eklendi" + ("" if ok_ else " (şu an kotası dolu — açılınca kullanılır)") + ".\n\n" + aikey_view(), parse_mode="HTML"); return
+        m_ = await c.bot.send_message(chat, "⏳ Siteye bağlanıyor, modeller aranıyor… (1–5 dk sürebilir)")
+        def st_(t):
+            async def ed_():
+                try: await m_.edit_text("⏳ " + t)
+                except Exception: pass
+            asyncio.run_coroutine_threadsafe(ed_(), loop)
+        try: r_ = await asyncio.to_thread(prov_find, site, k_, st_)
+        except RuntimeError as e: await say(f"❌ Eklenmedi: <code>{esc(ai_err_clean(e, k_)[:350])}</code>"); return
+        def add_(d):
+            L_ = d.get("ai_prov") or []; id_ = next((p["id"] for p in L_ if p.get("key") == k_), max([int(p.get("id") or 0) for p in L_] + [0]) + 1)
+            d["ai_prov"] = [p for p in L_ if p.get("key") != k_] + [{"id": id_, "base": r_["base"], "key": k_, "fmt": r_["fmt"], "models": r_["models"], "ts": int(time.time())}]
+        mutate(add_); audit(u.effective_user.id, f"ai saýt goşuldy: {prov_name(r_)}")
+        await say(f"✅ <b>{esc(prov_name(r_))}</b> eklendi — {r_['n']} modelden seçildi: <code>{esc(r_['models'][0]['id'])}</code>"
+                  + (" 📷 fotoğraf okuyor" if r_["models"][0]["v"] and not r_["lim"] else "\n⚠️ Şu an kotası / bakiyesi dolu — model denenemedi, açılınca kullanılır (sonra <code>/aikey yenile</code> yap)" if r_["lim"] else "\n⚠️ Bu sitede ortalama fiyata kadar fotoğraf okuyan model çalışmadı — sadece yazı")
+                  + "\n\n" + aikey_view()); return
+    await say(aikey_view())
 
 def gai_lat_txt():
     """13.12.2026: Mergen'in cevap süresi — mesaj yazılandan cevaba kadar (telefon saati farkı olabilir) ve sadece model çağrısı."""
@@ -12181,7 +12253,7 @@ async def cmd_chatai(u: Update, c: ContextTypes.DEFAULT_TYPE):
     err_ += ("\n🔇 AI'nın susturdukları (son 5):\n" + "\n".join(f"• {esc(n_)}: «{esc(t_)}» — {esc(w_)}" for _, _, n_, t_, w_ in mu_[-5:])) if mu_ else ""
     txt = (f"🤖 <b>Global chat AI («{gai_name()}»):</b> {'🔴 KAPALI' if off_ else '🟢 AÇIK'}\n"
            f"Son 10 dakikada cevap: {n10} (sınır yok)\n"
-           f"Okuma: {src_} · AI anahtarı: {'✅' if ai_key() else '❌ yok'}{poll_}\n"
+           f"Okuma: {src_} · AI anahtarı: {'✅' if ai_ready() else '❌ yok'}{poll_}\n"
            + (f"Çalışan model: <code>{esc(str(RUN['gai_model']))}</code>\n" if RUN.get("gai_model") else "")
            + f"Okunan mesaj: {RUN.get('gai_seen', 0)} · AI'ya soruldu: {RUN.get('gai_ask', 0)} · küfür susturmasında silinen: {RUN.get('g_purged', 0)}{err_}\n"
            + gai_lat_txt() +
@@ -12267,13 +12339,17 @@ async def cmd_kurallar(u: Update, c: ContextTypes.DEFAULT_TYPE):
     await u.message.reply_text(f"✅ Kurallar Global chatta {gai_name()}'in mesajı olarak yazıldı ve sabitlendi (programda birkaç dakikada görünür):\n\n{arg or GCHAT_RULES}")
 
 async def cmd_apikapat(u: Update, c: ContextTypes.DEFAULT_TYPE):
-    """13.12.2026 gije: /apikapat — Mergen API ulanmaýar (taýýar jogaplar); /apikapat ac — API açyk."""
+    """13.12.2026 gije: /apikapat — Mergen API ulanmaýar (taýýar jogaplar); /apikapat ac — API açyk; /apikapat durum."""
     uid = u.effective_user.id
     if not is_fo(uid): return
     arg = " ".join(c.args or []).strip().lower()
     on_ = arg in ("ac", "aç", "on", "acik", "açık", "ak")
+    if arg in ("durum", "?", "hal"):   # 23.12.2026: üýtgetmän görmek
+        a_ = app_cfg(load_db_ro())
+        await u.message.reply_text(("🟢 API açık." if a_.get("gai_api") else "🔴 API kapalı (sen kapattın).") + ("\n" + ai_auto_txt() if a_.get("gai_api") and RUN.get("ai_auto") else ""), parse_mode="HTML"); return
     app_mut(lambda a_: a_.__setitem__("gai_api", on_)); audit(uid, f"apikapat {'ac' if on_ else 'kapat'}")
-    if on_: await u.message.reply_text(f"🟢 {gai_name()} API ile cevap veriyor (her cevap API harcar). Kapatmak: /apikapat"); return
+    ai_auto_probe(); RUN.pop("ai_auto", None); RUN.pop("ai_auto_msg", None)   # eýesi özi saýlady — awtomatik ýagdaý täzeden başlaýar
+    if on_: await u.message.reply_text(f"🟢 {gai_name()} API ile cevap veriyor (her cevap API harcar). Limit dolarsa kendisi API'siz moda geçer, açılınca kendisi döner. Kapatmak: /apikapat"); return
     await u.message.reply_text(f"🔴 {gai_name()} API kullanmıyor — sadece hazır kısa cevaplar (VPN işlänok, Premium, PUBG, yükleme, kim bar, nireli, salam, çağrı, 👍). "
                                "Bilmediği mesaja cevap vermez. Yazı tarzı öğrenme de durdu.\nKüfür kontrolü AI'si açık kaldı.\nAçmak: /apikapat ac")
 
@@ -12343,7 +12419,7 @@ async def cmd_mergen(u: Update, c: ContextTypes.DEFAULT_TYPE):
             f"🎓 {gai_name(a_)} — API cevaplarından öğrenme\n"
             f"Kayıt: {len(L2)} · API'siz kullanılabilir: {len(ok_)} · 2–3 varyantı hazır: {sum(1 for e in ok_ if e.get('qv'))}\n"
             f"Bu açılıştan beri: kaydedilen {RUN.get('glrn_n', 0)}, varyant üretilen {RUN.get('glrn_var_n', 0)}, API'siz kullanılan {RUN.get('glrn_hit', 0)}\n"
-            f"API'siz kullanım: {'🔴 kapalı' if a_.get('glrn_off') else '🟢 açık'} · API: {'🟢 açık (kaydediyor)' if a_.get('gai_api') else '🔴 kapalı'}\n\n"
+            f"API'siz kullanım: {'🔴 kapalı' if a_.get('glrn_off') else '🟢 açık'} · API: {'🟢 açık (kaydediyor)' if gai_on(a_) else '🔋 limit dolu — otomatik API&#39;siz' if a_.get('gai_api') else '🔴 kapalı'}\n\n"
             "Nasıl çalışır: API açıkken Mergen'e yazılan her soru ve cevabı kaydedilir, arka planda AI her soruya 3 farklı yazılış + cevaba 2 farklı söyleyiş üretir. "
             "API kapalıyken hazır cevaplar bulamazsa en benzer soruyu arar (benzerlik ≥ %65) ve onun cevabını verir. "
             "Sadece Mergen'e doğrudan yazılan, alıntısız, isim/sayı içermeyen cevaplar kullanılır.\n\n"
@@ -15223,7 +15299,7 @@ def _xk(path, body=None, timeout=60):
     except urllib.error.HTTPError as e:
         try: msg = json.loads(e.read().decode("utf-8")).get("error", {}).get("message", "")
         except Exception: msg = ""
-        raise RuntimeError(f"HTTP {e.code} {msg}"[:200])
+        raise RuntimeError(f"HTTP {e.code} {ai_err_clean(msg, ai_key())}"[:200])
 def img_fetch(url):
     req = urllib.request.Request(url, headers={"User-Agent": "subbot/1.0"})
     with urllib.request.urlopen(req, timeout=60) as r: return r.read()
@@ -15293,8 +15369,256 @@ def _ai_req1(system, msgs, key=None, max_tokens=4000, timeout=120, model=None, t
     except urllib.error.HTTPError as e:
         try: msg = json.loads(e.read().decode("utf-8")).get("error", {}).get("message", "")
         except Exception: msg = ""
-        raise RuntimeError(f"HTTP {e.code} {msg}"[:200])
+        raise RuntimeError(f"HTTP {e.code} {ai_err_clean(msg, key or ai_key())}"[:200])
     return j
+
+# ── 🔌 23.12.2026: BAŞGA SAÝTDAN AI API — /aikey <saýt> <açar> (eýesi: «başka siteden API eklediğimde bağlansın, en ucuz ama fotoğraf da okuyan modeli bulsun,
+#    hep ortalama fiyattan; en güçlü modelleri kullanıp limiti tüketmesin»). Diňe programmanyň AI-sy (Mergen, «Admine ýaz», gözegçilik, öwrenmek) ulanýar;
+#    botuň tölegli kömekçisi (ai_req — saýlanan model, «tools») baş saýtda galýar. Açar diňe bazada («ai_prov»), hiç ýerde görkezilmeýär (soňky 4 harp).
+PROV_PFX = [("sk-or-", "https://openrouter.ai/api/v1"), ("sk-ant-", "https://api.anthropic.com/v1"), ("gsk_", "https://api.groq.com/openai/v1"),
+            ("AIza", "https://generativelanguage.googleapis.com/v1beta/openai"), ("xai-", "https://api.x.ai/v1"), ("nvapi-", "https://integrate.api.nvidia.com/v1"), ("sk-proj-", "https://api.openai.com/v1")]
+PROV_HOST = {"openrouter.ai": "https://openrouter.ai/api/v1", "anthropic.com": "https://api.anthropic.com/v1", "claude.com": "https://api.anthropic.com/v1", "groq.com": "https://api.groq.com/openai/v1",
+             "google.com": "https://generativelanguage.googleapis.com/v1beta/openai", "googleapis.com": "https://generativelanguage.googleapis.com/v1beta/openai", "x.ai": "https://api.x.ai/v1",
+             "nvidia.com": "https://integrate.api.nvidia.com/v1", "openai.com": "https://api.openai.com/v1", "mistral.ai": "https://api.mistral.ai/v1", "deepseek.com": "https://api.deepseek.com/v1", "together.ai": "https://api.together.xyz/v1"}
+PROV_KEY_RE = re.compile(r"[\w\-.:+/=|]{12,400}")
+PROV_SITE_RE = re.compile(r"(?:https?://)?(?:[a-z0-9\-]+\.)+[a-z]{2,}(?::\d+)?(?:/[\w\-./]*)?", re.I)
+_PW = lambda w: re.compile(r"(?:^|[-_/.: ])(?:" + w + r")(?=$|[-_/.: \d])", re.I)
+PROV_SKIP = _PW(r"embed\w*|whisper|tts|stt|asr|audio|speech|image|images|imagen|imagine|dall|veo|sora|video|moderation|\w*guard|safeguard|rerank\w*|realtime|transcri\w*|live|lyria|music|robotics|search|research|batch|tee|router|ocr|\w*codex|coder|code|cyber|babbage|davinci|aqa|summarize|extract")
+PROV_BIG = _PW(r"opus|fable|ultra|max|pro|large|heavy|think\w*|reason\w*|r1|o[1-9]|[2-9]\d\db|plus")
+PROV_MID = _PW(r"mini|flash|haiku|small|medium|fast|instant|turbo|air")
+PROV_LOW = _PW(r"nano|lite|tiny|micro|edge|\d{1,2}b")
+PROV_T_SYS = ("Sen «Türkmen VPN» programmasynyň goldaw kömekçisi. FAKTLAR: Premium 1 aýy — 50 manat; VPN birikmese — programmany öçürip, täzeden açmaly. "
+              "Ulanyjynyň soragyna gysga, TÜRKMENÇE jogap ber. Diňe JSON: {\"answer\": \"jogap\", \"san\": \"suratda ýazylan san (surat ýok bolsa boş)\"}")
+PROV_T_PNG = "iVBORw0KGgoAAAANSUhEUgAAANwAAABaAgMAAACu3dDXAAAADFBMVEX////Pz882NjYAAAAvI3rGAAAC+UlEQVR42u2WP48TRxjGf3PYPk4u2MJBhyg2BdTON2AqajemOFFcQUNSHEWqNLcfwUhEoiAKRWgACeo03o9wXVpLOcEJUbg4ieXs2yfFzKzXPs+SkmLfxq9n9pn33/O+M9BKK6208v2L+bl85ZQ3F5NvfZzKyRyOJE0AjqSvbrcn2WbcjB1JKsApGf6EiL1hhbstSSU45RR3Qrn++c4mfs4jAJPhlAHArXh897y9E6b+1ygYNlPpMoI79rh8J+Rn1ykW+rqCu+Jn3oUPPejQgafXwcKvQCwv4/F4PH4g2b5kOVZBqhIz1ckqwVHZ1SWpLmGogqEKOHaF+XMTt+7nPgtgAXNgxBm8BwwXGcsm3CFnfMmXDmeZw5yEDh+TTc/WcZaXfLr/dlVLoAM6ZNPe+iEVC1MVSBmkOqd/yj3NGuztUeZBX5pqWQ+xjX7e4YvXfqz7dZEHnyO4EZ+9loXvEmBJsz2T8dK3mw1aspaj7bgeuPDM46AFQ5Y8ns6+J29f0leMdALSHDChf7faW6UFPiJIatt5HDfxaenA4hBy9rnlAjONYyw4k7qxdCy9nkozR4j/wZbUjbFhGABwbXO81P3cQ3nIfS/zmc+D53HcgIt6Z/AZKEPh1DSZzp3SfSAVYCSdu5j7V8ZSzV4WWLZ4/RNd0BP4o+J2UzrzFQNKoDd9ZVyubjSMl53aFbAb8ucLkDbgdmu5rurlC5CG0LfE11mPwdYXk4Y6DLbF3mERiarSElwM3VHgsYVB6PtlFDdyewd/TxyPu79MIHGLyWbb1nDW7d21PqzfniUwYlbr3m04Y8OZA9hHQILJeL91TKwYa9xMJ2cPRkDOdTc5frBYumO9jZU98/f17zelgqFKe6Sy6qdlrOyOLmm4Np1SVDdxEeO1o+eZ+zPzJN82O9dwIVBf5yd+Rr2ovoz4eSO02FT+Np9KKq1f0BWGVu+ey9oD6NTPl4IKN4/F5z38Nwc9BP4BntcfNt+Qm+/8a+5Af7WP3FZaaaWViPwHDFK+qrgdGRMAAAAASUVORK5CYII="   # «7391» diýen san — model suraty hakykatdan görýärmi
+
+def ai_err_clean(s, *keys):
+    """Ýalňyşlyk tekstinden açary aýyrýar (käbir saýt açary tekstde yzyna gaýtarýar) — log-a / eýesine açar gitmesin."""
+    s = str(s)
+    for k in keys:
+        if k: s = s.replace(k, "…")
+    return re.sub(r"\b(?:sk|gsk|xai|nvapi|key)[-_][\w\-*.]{6,}|\bAIza[\w\-*]{6,}", "…", s)
+def ai_is_limit(e):
+    """Kwota / çäk dolandygy — HTTP belgisi boýunça (tekstdäki «limit» sözi ýeterlik däl: «context length limit» başga ýalňyşlyk)."""
+    s = str(e)
+    return bool(re.search(r"HTTP (?:402|429)\b", s) or (re.search(r"HTTP 40[03]\b", s) and re.search(r"insufficient|quota|balance|credit|usage limit|allowance|billing", s, re.I)))
+
+def ai_provs(): return [p for p in (load_db_ro().get("ai_prov") or []) if isinstance(p, dict) and p.get("key") and p.get("models")]
+def ai_ready(): return bool(ai_key() or ai_provs())   # programmanyň AI-sy işläp bilermi (baş saýt ýa-da goşulan başga saýt)
+def prov_name(p): return re.sub(r"^(?:api|integrate\.api)\.", "", urllib.parse.urlparse(p.get("base") or "").hostname or "?")
+
+def _prov_http(url, key, body=None, timeout=30, anth=False):
+    h = {"content-type": "application/json", "User-Agent": "subbot/1.0", "Authorization": "Bearer " + key}
+    if anth: h.pop("Authorization"); h.update({"x-api-key": key, "anthropic-version": "2023-06-01"})
+    req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8") if body is not None else None, headers=h)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r: raw = r.read(8_000_000)
+    except urllib.error.HTTPError as e:
+        try:
+            j_ = json.loads(e.read().decode("utf-8", "ignore")); j_ = j_[0] if isinstance(j_, list) and j_ else j_
+            er_ = j_.get("error") or j_.get("detail") or j_.get("message") or ""; msg = er_.get("message") if isinstance(er_, dict) else er_
+        except Exception: msg = ""
+        raise RuntimeError(f"HTTP {e.code} {ai_err_clean(msg or '', key)}"[:200]) from None
+    except Exception as e: raise RuntimeError(ai_err_clean(f"{type(e).__name__}: {e}", key)[:160]) from None
+    try: return json.loads(raw.decode("utf-8"))
+    except Exception: raise RuntimeError("JSON däl jogap") from None
+
+def prov_req(base, key, fmt, model, system, msgs, max_tokens, timeout):
+    """Bir sorag → tekst. fmt: «oai» (/chat/completions — köp saýt) ýa-da «ant» (/messages). msgs — bot içindäki görnüş (Anthropic blokly suratlar)."""
+    if fmt == "ant":
+        j = _prov_http(base + "/messages", key, {"model": model, "max_tokens": max_tokens, "system": system, "messages": msgs}, timeout, True)
+        txt = "".join(b.get("text", "") for b in j.get("content") or [] if isinstance(b, dict) and b.get("type") == "text")
+    else:
+        def conv(c):
+            if isinstance(c, str): return c
+            return [{"type": "text", "text": b.get("text", "")} if b.get("type") == "text" else
+                    {"type": "image_url", "image_url": {"url": f"data:{b['source']['media_type']};base64,{b['source']['data']}"}} for b in c if b.get("type") in ("text", "image")]
+        body = {"model": model, "messages": [{"role": "system", "content": system}] + [{"role": m_["role"], "content": conv(m_["content"])} for m_ in msgs]}
+        tk_ = RUN.setdefault("prov_tk", {}); f_ = tk_.get((base, model), "max_tokens")
+        try: j = _prov_http(base + "/chat/completions", key, {**body, f_: max_tokens}, timeout)
+        except RuntimeError as e:   # täze modeller «max_completion_tokens» isleýär (köneleri tersine)
+            if not (str(e).startswith("HTTP 400") and "max_" in str(e)): raise
+            f_ = "max_completion_tokens" if f_ == "max_tokens" else "max_tokens"
+            j = _prov_http(base + "/chat/completions", key, {**body, f_: max_tokens}, timeout); tk_[(base, model)] = f_
+        er_ = j.get("error") if isinstance(j, dict) else None
+        if er_: raise RuntimeError(f"HTTP {(er_.get('code') if isinstance(er_, dict) else '') or 500} {ai_err_clean((er_.get('message') if isinstance(er_, dict) else er_) or '', key)}"[:200])
+        c_ = (((j.get("choices") or [{}])[0] or {}).get("message") or {}).get("content") or ""
+        txt = c_ if isinstance(c_, str) else "".join(b.get("text", "") for b in c_ if isinstance(b, dict))
+    txt = re.sub(r"(?s)<think(?:ing)?>.*?</think(?:ing)?>", "", txt).strip()
+    if not txt: raise RuntimeError("boş cevap")
+    return txt
+
+def prov_rows(j):
+    """/models jogaby → [{id, v: True/False/None (surat görýärmi), c: bahasy (1M giriş×10 + çykyş) ýa-da None, free, ts}] — söhbet üçin däller we wagty geçenler ýok."""
+    L = (j.get("data") or j.get("models") or []) if isinstance(j, dict) else j if isinstance(j, list) else []
+    out = []
+    for m in L:
+        if not isinstance(m, dict): continue
+        i = str(m.get("id") or m.get("name") or ""); ar = m.get("architecture") if isinstance(m.get("architecture"), dict) else {}; cp = m.get("capabilities") if isinstance(m.get("capabilities"), dict) else {}
+        if not i or i.startswith("~") or PROV_SKIP.search(i) or m.get("expiration_date") or m.get("active") is False or cp.get("completion_chat") is False: continue
+        if str(m.get("modality") or "chat") not in ("chat", "text", "language") or str(m.get("type") or "chat") in ("image", "embedding", "audio", "video", "rerank", "moderation", "transcribe"): continue
+        om = ar.get("output_modalities") or m.get("output_modalities")
+        if om and list(om) != ["text"]: continue
+        im = ar.get("input_modalities") or m.get("input_modalities")
+        v = ("image" in im) if im else bool(cp["vision"]) if "vision" in cp else bool(m["vision"]) if isinstance(m.get("vision"), bool) else None
+        pr = m.get("pricing") if isinstance(m.get("pricing"), dict) else {}; c = None
+        try:
+            if "prompt" in pr: a_, b_ = float(pr["prompt"]) * 1e6, float(pr.get("completion") or 0) * 1e6   # OpenRouter: 1 token üçin
+            else: a_, b_ = float(pr["input"]), float(pr.get("output") or 0)
+            if a_ < 0 or b_ < 0: continue   # «router» — bahasy üýtgäp durýar
+            c = a_ * 10 + b_   # söhbet soraglary uzyn (düzgünler), jogap gysga
+        except (KeyError, TypeError, ValueError): pass
+        out.append({"id": i, "v": v, "c": c, "free": c == 0 or i.endswith(":free") or m.get("access_tier") == "free", "ts": float(m.get("created") or 0) if str(m.get("created") or "0").replace(".", "").isdigit() else 0})
+    return out
+PROV_PRICE = "https://openrouter.ai/api/v1/models"   # hemmelere açyk sanaw (açarsyz): bahasyny ýazmaýan saýtlar (OpenAI, Gemini, Groq…) üçin şol modeliň bahasy we «surat görýär» bellgi
+def prov_fill(rows):
+    """Saýt baha bermese — şol atly modeliň bahasyny hemmelere açyk sanawdan goýýar (tapylmasa / internet ýok — üýtgemeýär)."""
+    if not rows or any(r["c"] for r in rows): return rows
+    try:
+        with urllib.request.urlopen(urllib.request.Request(PROV_PRICE, headers={"User-Agent": "subbot/1.0"}), timeout=20) as r_: ref = {x["id"].split("/")[-1]: x for x in prov_rows(json.loads(r_.read(8_000_000).decode("utf-8")))}
+    except Exception as e: log.info("prov baha: %s", e); return rows
+    for r in rows:
+        x = ref.get(r["id"].split("/")[-1])
+        if x and not r["free"]: r.update(c=x["c"], v=x["v"] if r["v"] is None else r["v"])
+    return rows
+def prov_order(rows):
+    """Synag tertibi: orta bahadan (mediana) ýokary modeller asla ýok. Bahasy belli: arzan + suratly → mugt suratly → arzan suratsyz (gaty kiçi — nano / lite / 4b — modeller arzanlaryň soňunda:
+    türkmençesi gowşak). Bahasy ýok: ady boýunça (mini/flash… → beýleki → nano/lite), täzesi öňde."""
+    pr = [r for r in rows if r["c"] is not None and not r["free"]]
+    rk = lambda r: (r["v"] is False, 0 if PROV_MID.search(r["id"]) and not PROV_LOW.search(r["id"]) else 2 if PROV_LOW.search(r["id"]) else 1, -r["ts"])
+    un = sorted((r for r in rows if r["c"] is None and not r["free"] and not PROV_BIG.search(r["id"])), key=rk)
+    if pr:
+        med = statistics.median(r["c"] for r in pr); ok = sorted((r for r in pr if r["c"] <= med), key=lambda r: (bool(PROV_LOW.search(r["id"])), r["c"])); fr = [r for r in rows if r["free"]]
+        out = [r for r in ok if r["v"]][:8] + un[:4] + [r for r in fr if r["v"]][:3] + [r for r in ok if r["v"] is None][:3] + [r for r in ok if r["v"] is False][:4] + [r for r in fr if not r["v"]][:2]
+    else:
+        out = (un + sorted((r for r in rows if r["free"]), key=rk) or sorted(rows, key=rk))[:14]
+    return [r["id"] for r in out]
+
+def prov_test(base, key, fmt, model):
+    """Hakyky iş ýaly synag: türkmençe sorag + JSON + surat. Dönüş (tekst boldy, surat boldy). Ýalňyşlyk — RuntimeError."""
+    def one(img):
+        c_ = ([{"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": PROV_T_PNG}}] if img else []) + [{"type": "text", "text": "Premium näçe manat?" + (" Suratda haýsy san ýazylan?" if img else "")}]
+        raw = prov_req(base, key, fmt, model, PROV_T_SYS, [{"role": "user", "content": c_ if img else c_[0]["text"]}], 900, 45)
+        m_ = re.search(r"\{.*\}", raw, re.S)
+        try: j = json.loads(m_.group(0)) if m_ else {}
+        except Exception: j = {}
+        an = str(j.get("answer") or "")
+        return "50" in an and not re.search(r"[а-яё]{4,}", an, re.I), "7391" in re.sub(r"\D", "", str(j.get("san") or "") + an)
+    try:
+        t_, v_ = one(True)
+        if t_: return True, v_
+    except RuntimeError as e:
+        if not re.search(r"HTTP 4(?:00|04|15|22)\b", str(e)): raise   # surat kabul etmeýän model — suratsyz synanyş
+    return one(False)[0], False
+
+def prov_bases(site, key):
+    """Ýazylan salgydan API ýoluny tapmak üçin namzatlar."""
+    if not site: return [b for p_, b in PROV_PFX if key.startswith(p_)]
+    s = site.strip().rstrip("/"); s = s if "://" in s else "https://" + s
+    s = re.sub(r"/(?:chat/completions|completions|messages|models|responses)$", "", s, flags=re.I)
+    u_ = urllib.parse.urlparse(s); h = (u_.hostname or "").lower(); known = next((b for d_, b in PROV_HOST.items() if h == d_ or h.endswith("." + d_)), None)
+    if known: return [known]
+    if u_.path.strip("/"): return [s, s + "/v1"]
+    h2 = re.sub(r"^www\.", "", h); port = f":{u_.port}" if u_.port else ""; o_ = f"{u_.scheme}://"
+    return list(dict.fromkeys([f"{o_}{h2}{port}/v1", f"{o_}{h2}{port}/api/v1"] + ([] if h2.startswith("api.") else [f"{o_}api.{h2}{port}/v1"]) + [f"{o_}{h2}{port}/openai/v1", f"{o_}{h2}{port}"]))
+
+def prov_find(site, key, say=lambda t: None, base=None, fmt=None):
+    """Saýta birikýär, model sanawyny alýar we arzandan başlap hakyky synag edýär. Dönüş {"base","fmt","models":[{"id","v"}],"lim"}. Bolmasa — RuntimeError (sebäbi türkçe)."""
+    rows, errs = [], []
+    for b in [base] if base else prov_bases(site, key):
+        for an in ([True] if "anthropic.com" in b or fmt == "ant" else [False]):
+            try: rows = prov_rows(_prov_http(b + "/models", key, None, 25, an))
+            except RuntimeError as e: errs.append(f"{b}: {e}"); rows = []
+        if rows: base = b; rows = prov_fill(rows); break
+        if errs and re.search(r"HTTP 401\b", errs[-1]): raise RuntimeError("anahtar yanlış ya da kapalı (" + errs[-1].split(": ", 1)[1][:90] + ")")
+    if not rows: raise RuntimeError("bu adreste AI model listesi bulunamadı (" + "; ".join(errs)[:200] + ")")
+    order = prov_order(rows); fmts = [fmt] if fmt else ["ant"] if "anthropic.com" in base else ["oai", "ant"]
+    good, lim, last = [], [], ""
+    say(f"{len(rows)} model bulundu, ucuzdan başlayıp deneniyor…")
+    for n, m in enumerate(order):
+        for f in list(fmts):
+            try: t_, v_ = prov_test(base, key, f, m)
+            except RuntimeError as e:
+                last = f"{m}: {e}"
+                if re.search(r"HTTP 401\b", str(e)): raise RuntimeError("anahtar yanlış ya da kapalı (" + str(e)[:90] + ")") from None
+                if ai_is_limit(e): lim.append(m); break
+                continue   # başga format bilen synanyş
+            if t_: good.append({"id": m, "v": v_}); fmts = [f]
+            else: last = f"{m}: cevap testi geçmedi"
+            break
+        if n % 3 == 2: say(f"{n + 1}/{len(order)} model denendi, çalışan: {len(good)}")
+        if sum(1 for g in good if g["v"]) >= 2 or (len(good) >= 3 and any(g["v"] for g in good)): break
+    if not good and lim: return {"base": base, "fmt": fmts[0], "models": [{"id": m, "v": True} for m in lim[:3]], "lim": 1, "n": len(rows)}   # açar dogry, kwota / balans dolan
+    if not good: raise RuntimeError(f"{len(rows)} model bulundu ama denenen {len(order)} tanesinin hiçbiri çalışmadı ({last[:140]})")
+    good.sort(key=lambda g: not g["v"]); return {"base": base, "fmt": fmts[0], "models": good[:3], "lim": 0, "n": len(rows)}
+
+def prov_call(pid, system, msgs, max_tokens, timeout):
+    """Goşulan saýt bilen jogap: saýlanan modeller tertip bilen (surat bolsa — diňe surat görýänler)."""
+    p = next((x for x in ai_provs() if str(x.get("id")) == str(pid).lstrip("@")), None)
+    if not p: raise RuntimeError("HTTP 404 saýt ýok")
+    img = _ai_has_img(msgs); L = [m for m in p["models"] if m.get("v") or not img]
+    if not L: raise RuntimeError("HTTP 400 bu saýtda suraty görýän model ýok")
+    bad = RUN.setdefault("prov_bad", {}); last = None
+    for m in L:
+        k_ = f"{p['id']}|{m['id']}"
+        if float(bad.get(k_, (0, ""))[0]) > time.time(): last = last or RuntimeError(bad[k_][1]); continue
+        try:
+            t_ = ai_link_fix(prov_req(p["base"], p["key"], p.get("fmt") or "oai", m["id"], system, msgs, max_tokens, timeout))
+            RUN.setdefault("prov_ok", {})[str(p["id"])] = (time.time(), m["id"]); return t_
+        except RuntimeError as e:
+            last = e; s_ = str(e)
+            w_ = 3600 if "HTTP 402" in s_ else 600 if ai_is_limit(e) else 6 * 3600 if re.search(r"HTTP 40[134]\b", s_) else 0
+            if w_: bad[k_] = (time.time() + w_, s_[:120])
+            log.info("AI saýt %s · %s: %s", prov_name(p), m["id"], s_[:120])
+    raise last
+
+def app_ai_call(system, msgs, max_tokens, timeout, mdl):
+    """Programmanyň AI-sy üçin bir sorag: «@id» — goşulan başga saýt, ýogsa baş saýt (ai_call: açarlar → mugt modeller)."""
+    if str(mdl or "").startswith("@"): return prov_call(mdl, system, msgs, max_tokens, timeout)
+    if time.time() < float(RUN.get("ai_main_off") or 0): raise RuntimeError("HTTP 429 baş saýt: tölegli hem mugt kwota dolan")
+    try: return ai_call(system, msgs, None, max_tokens, timeout, mdl)
+    except RuntimeError as e:
+        if AI_PAID_OFF["until"] > time.time() and ai_is_limit(e) and not _ai_has_img(msgs): RUN["ai_main_off"] = time.time() + 600   # her model üçin mugtlary gaýtadan synap wagt ýitirmesin
+        raise
+def ai_mdl_name(mdl):
+    """Görkezmek üçin model ady («@id» → saýt · soňky işlän model)."""
+    if not str(mdl or "").startswith("@"): return mdl or ai_model()
+    p = next((x for x in ai_provs() if str(x.get("id")) == mdl[1:]), None)
+    return f"{prov_name(p)} · {(RUN.get('prov_ok') or {}).get(mdl[1:], (0, p['models'][0]['id']))[1]}" if p else mdl
+
+# ── 23.12.2026 (eýesi: «AI limiti dolunca otomatik apikapat durumuna geçsin, limiti açılınca yine eski durumuna»): baş saýtda tölegli HEM mugt, goşulan saýtlar hem —
+#    hemmesi dolan bolsa Mergen wagtlaýyn API-siz (taýýar jogaplar) işleýär. Eýesiniň açary (gai_api) üýtgemeýär; möhlet gutaranda indiki habar ýene API bilen synalýar.
+def gai_on(a):
+    """Mergen häzir API bilen işleýärmi: eýesi açan (/apikapat ac) WE awtomatik ýapylmadyk."""
+    return bool(a.get("gai_api")) and float((RUN.get("ai_auto") or {}).get("until") or 0) <= time.time()
+def ai_auto_fail(why, lim):
+    e = RUN.setdefault("ai_auto", {"n": 0, "since": time.time()}); e["n"] += 1
+    e.update(until=time.time() + min(1800, 300 * 2 ** (e["n"] - 1)), why=str(why)[:200], lim=bool(lim))   # 5 → 10 → 20 → 30 minut
+    if not e.get("told"): e["told"] = 1; RUN["ai_auto_msg"] = "off"
+    log.info("AI awto: API-siz (%s-nji gezek) — %s", e["n"], str(why)[:120])
+def ai_auto_probe():
+    """Möhlet gutardy — tölegliler hem täzeden synalsyn (ýogsa AI_PAID_OFF 1 sagat diňe mugtlary synaýar)."""
+    if not RUN.get("ai_auto"): return
+    AI_PAID_OFF["until"] = 0.0; RUN.pop("ai_main_off", None)
+    for k_ in ("ai_key_off", "ai_bad", "prov_bad"): (RUN.get(k_) or {}).clear()
+def ai_auto_ok():
+    e = RUN.pop("ai_auto", None)
+    if e: RUN["ai_auto_msg"] = "" if RUN.get("ai_auto_msg") == "off" else "on"; RUN["ai_auto_last"] = (e.get("since"), time.time()); log.info("AI awto: API gaýtdy")
+def ai_auto_txt():
+    e = RUN.get("ai_auto")
+    if not e: return ""
+    m_ = max(0, int((float(e.get("until") or 0) - time.time()) / 60))
+    return f"⚠️ <b>Şu an otomatik API'siz</b> ({'limit doldu' if e.get('lim') else 'AI cevap vermiyor'}, {tm_fmt(e['since'])[11:]}'den beri) — " + (f"~{m_} dk sonra tekrar denenecek" if m_ else "sıradaki mesajda tekrar denenecek") + ". Açılınca kendisi API'ye döner."
+async def ai_auto_tell(app):
+    """Eýesine diňe ýagdaý üýtgände bir habar (sagatda iň köp bir jübüt)."""
+    m_ = RUN.pop("ai_auto_msg", "")
+    if not m_: return
+    if m_ == "off":
+        if time.time() - float(RUN.get("ai_auto_nt") or 0) < 3600: RUN["ai_auto_q"] = 1; return
+        RUN["ai_auto_nt"] = time.time(); RUN.pop("ai_auto_q", None); e = RUN.get("ai_auto") or {}
+        await notify_founders(app, f"🔋 <b>{esc(gai_name())}: AI {'limiti doldu' if e.get('lim') else 'cevap vermiyor'}</b> — otomatik API'siz çalışıyor (hazır cevaplar). Açılınca kendisi geri döner.\n<blockquote>{esc(e.get('why') or '')}</blockquote>"
+                              "<i>Durum: /aikey · başka siteden anahtar eklemek: /aikey site.com ANAHTAR</i>", silent=True)
+    elif not RUN.pop("ai_auto_q", None):
+        b_ = RUN.get("ai_auto_last") or (0, 0); await notify_founders(app, f"🟢 <b>{esc(gai_name())}: AI geri açıldı</b> — tekrar API ile cevap veriyor ({max(1, int((b_[1] - float(b_[0] or b_[1])) / 60))} dk API'siz çalıştı).", silent=True)
 
 async def gen_image(prompt_):
     """Fotoğraf oluşturur (geçici hata olursa bir kez daha dener). Dönüş: (png bayt, iş no). Hata: RuntimeError('blocked' / sebep)."""
