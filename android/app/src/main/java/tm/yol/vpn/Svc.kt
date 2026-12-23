@@ -150,10 +150,16 @@ object State {
     fun waitFor(n: Int, par: Int) = 12_000L + 9_000L * ((maxOf(n, 1) - 1) / maxOf(par, 1)) + 9_000L * (TRIES - 1)   // her «tolkun» ~9 sn; gaýtadan synanyşyklar üçin goşmaça
     /** 1.48.10: şu telefonda soňky ölçeglerde işlän kodlar (iň täzesi öňde) — indiki ölçegde we awtomatik birikmede ilki şolar synanylýar. */
     private const val OWN_N = 20
-    fun own(ctx: Context): List<String> = (ctx.getSharedPreferences("p", 0).getString("own", "") ?: "").split(' ').filter { it.isNotEmpty() }
+    /** 1.48.11: Wi-Fi we mobil internet üçin aýratyn ýat (birinde işlän serwer beýlekisinde ýapyk bolup bilýär); şu torda ýat ýok bolsa — beýlekisiniňki. */
+    fun own(ctx: Context): List<String> {
+        val p = ctx.getSharedPreferences("p", 0); val k = ownKey(Reach.net(ctx))
+        return ownPick(listOf(k, "own", if (k == "own_m") "own_w" else "own_m").map { p.getString(it, "") ?: "" })
+    }
+    internal fun ownKey(net: String) = if (net == "mobile") "own_m" else "own_w"
+    internal fun ownPick(l: List<String>): List<String> = l.map { it.split(' ').filter { x -> x.isNotEmpty() } }.firstOrNull { it.isNotEmpty() } ?: emptyList()
     private fun ownSave(ctx: Context, since: Long) {
         val got = Sub.list.filter { (pings[it.key] ?: -1L) > 0 && (pingTs[it.key] ?: 0L) >= since }.sortedBy { pings[it.key] ?: Long.MAX_VALUE }.map { it.hp }.filter { ' ' !in it }
-        if (got.isNotEmpty()) ctx.getSharedPreferences("p", 0).edit().putString("own", (got.take(OWN_N) + own(ctx)).distinct().take(OWN_N).joinToString(" ")).apply()
+        if (got.isNotEmpty()) ctx.getSharedPreferences("p", 0).edit().putString(ownKey(Reach.net(ctx)), (got.take(OWN_N) + own(ctx)).distinct().take(OWN_N).joinToString(" ")).apply()
     }
     /** Ölçeg tertibi: öz işlän kodlary, soň ähli telefonlaryň ortaça ms-i boýunça, soň galanlary (öňki tertipde). */
     internal fun sortFirst(l: List<Server>, own: List<String>, crowd: Map<String, Long>): List<Server> {
@@ -551,7 +557,14 @@ class Svc : VpnService() {
         val d = if (hp.isNotEmpty() && hp == useHp && useRx >= 0 && rx >= useRx) rx - useRx else -1L
         useHp = hp; useRx = rx
         val mb = d / 1_048_576.0
-        if (mb >= USE_MB) Msg.send(this, org.json.JSONObject().put("k", "use").put("hp", hp).put("mb", Math.round(mb * 10) / 10.0))
+        if (mb >= USE_MB) Msg.send(this, org.json.JSONObject().put("k", "use").put("hp", hp).put("mb", Math.round(mb * 10) / 10.0).put("pk", pkMax))
+        pkMax = 0L
+    }
+    private var pkAt = 0L; private var pkRx = 0L; private var pkMax = 0L   // 1.48.11: soňky 5 minutda iň ýokary tizlik (KB/s, ~10 sn-lik aralykda) — «use» bilen bota
+    private fun peak(now: Long) {
+        val rx = android.net.TrafficStats.getUidRxBytes(android.os.Process.myUid())
+        if (pkAt > 0 && now - pkAt in 3_000..30_000 && rx >= pkRx && Pinger.act.get() == 0) pkMax = maxOf(pkMax, (rx - pkRx) * 1000 / 1024 / (now - pkAt))
+        pkAt = now; pkRx = rx
     }
     // 1.35: awtomatik serwer çalşmak aýryldy (eýesiniň islegi) — birikdirilen serweriň pingi diňe ölçenýär
     @Volatile private var hcBusy = false
@@ -561,6 +574,7 @@ class Svc : VpnService() {
     private val tick = object : Runnable {
         override fun run() {
             val now0 = System.currentTimeMillis()
+            if (want && State.now == State.ON) peak(now0) else { pkAt = 0L; pkMax = 0L }
             if (want && State.now == State.ON && !hcBusy && now0 - hcAt > (if (State.hl.shaky) 3_500 else 15_000) && now0 - State.onAt > 20_000) {
                 hcAt = now0; hcBusy = true; val me = this
                 Thread { try { health() } finally { hcBusy = false; if (want && State.hl.shaky) { h.removeCallbacks(me); h.postDelayed(me, 4_000) } } }.start()   // 1.48.10: şübhe bar — indiki barlag çalt
@@ -727,7 +741,13 @@ class Svc : VpnService() {
     override fun onCreate() { super.onCreate(); State.app = applicationContext; Lang.init(this) }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == STOP) { stop(); return START_NOT_STICKY }
+        if (intent == null) {   // 1.48.11: Android programmany ýapdy (ýat ýetmezçiligi) we hyzmaty özi täzeden açdy — özi birikmeýär, diňe habar berýär
+            if (want) return START_STICKY
+            val was = onFlag(this); onFlag(this, false)
+            if (was && !Lic.banned(this) && !Lic.muted(this)) alert(t("Telefon VPN-i ýapdy. Täzeden birikiň.", "Телефон закрыл VPN. Подключитесь снова.", "Telefon VPN'i kapattı. Yeniden bağlanın."))
+            stopSelf(); return START_NOT_STICKY
+        }
+        if (intent.action == STOP) { stop(); return START_NOT_STICKY }
         if (Lic.banned(this) || Lic.muted(this)) { stop(); return START_NOT_STICKY }   // 1.48.3: sesi öçürilen — möhlet gutarýança   // 1.47.21: gadagan — VPN asla açylmaýar (Tile / awtomatik hem)
         if (State.now != State.ON && Lic.trialOver(this)) Lic.trialDone(this)   // 1.47.94: gutaran synag açary — täze birikme mugt
         foreground()
@@ -738,7 +758,7 @@ class Svc : VpnService() {
         h.removeCallbacks(tick); h.post(tick)
         val g = ++gen
         Thread { start(g) }.start()
-        return START_NOT_STICKY
+        return START_STICKY   // 1.48.11: ulgam programmany ýapsa hyzmat boş (null) açylýar → ýokardaky habar
     }
 
     private fun start(g: Int) = synchronized(lock) {
@@ -756,7 +776,8 @@ class Svc : VpnService() {
             // 1.47.86: Free hem — sanaw soňky 10 minutda täzelenen bolsa garaşylmaýar (açylyşda täzelenýär; bot 30 minutda bir ýazýar)
             val age = System.currentTimeMillis() - Sub.okAt
             val quick = Sub.list.isNotEmpty() && (age < 10 * 60_000L || age < 30 * 60_000L && (!Lic.prem(this) ||   // sanaw täze bolsa; 1.47.94: Free hem 30 minut (3–5 sn)
-                ((!State.pubg(this) && State.selKey(this).let { it == "auto:p" || it == "auto:b" }) || State.selected(this)?.let { it.hp !in Sub.free } == true)))
+                ((!State.pubg(this) && State.selKey(this).let { it == "auto:p" || it == "auto:b" }) || State.selected(this)?.let { it.hp !in Sub.free } == true))
+                || State.freeReady(this))   // 1.48.11: şu telefonda ýaňy ölçenip ms beren serwer bar — köne sanawyň täzelenmegine 5 sn garaşylmaýar
             if (!quick) th.join(5000)
             val slow = th.isAlive
             if (Sub.list.isEmpty()) Sub.load(this)
@@ -811,7 +832,8 @@ class Svc : VpnService() {
             if (!want || g != gen) { stopCore(); return }
             if (Lic.start(this) == 0L) Lic.setStart(this, System.currentTimeMillis())   // 1 sagat bağlanınca başlar
             State.onAt = System.currentTimeMillis(); premAtOn = Lic.prem(this)
-            State.set(State.ON); wasOn = true
+            State.set(State.ON); wasOn = true; onFlag(this, true)
+            runCatching { getSystemService(NotificationManager::class.java).cancel(3) }   // köne «VPN öçdi / ýapyldy» habary
             State.recentAdd(this, s.hp)   // 1.47.90: indiki awtomatik birikmede soňky 3 serwer saýlanmaýar
             Msg.start(applicationContext); Msg.kick()
             // 1.47.87: nähili saýlandy (top — köp ulanylýan kod, ping, slow…), näçe wagt, barlagdaky tizlik — bota «cs» (/olcum)
@@ -824,7 +846,7 @@ class Svc : VpnService() {
             if (!want || g != gen) { stopLoop(); return }   // kullanıcı iptal etti ya da yeni bağlantı istendi
             if (wasOn && Lic.kill(this)) { holdBlock(); return }   // 1.28: kill switch — internet ýapyk galýar
             State.err = e.message ?: ""
-            stopCore()
+            onFlag(this, false); stopCore()
             State.set(State.FAIL)
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
@@ -869,7 +891,7 @@ class Svc : VpnService() {
     }
 
     private fun stop() {
-        want = false; gen++; wasOn = false; State.dead = false; State.hl.reset()
+        want = false; gen++; wasOn = false; onFlag(this, false); State.dead = false; State.hl.reset()
         h.removeCallbacks(tick)
         Lic.setStart(this, 0)
         State.set(State.OFF)
@@ -907,21 +929,25 @@ class Svc : VpnService() {
     }
 
     /** 1 sagat dolunca: VPN neden kapandı, kullanıcı bilsin. */
-    private fun expired(trial: Boolean = false) = runCatching {
+    private fun expired(trial: Boolean = false) = alert( if (trial) t("Synag Premium gutardy, VPN öçdi. Mugt serwere täzeden birikiň ýa-da Premium alyň.", "Пробный Premium закончился, VPN отключён. Подключитесь к бесплатному серверу или купите Premium.",
+            "Deneme Premium bitti, VPN kapandı. Ücretsiz sunucuya yeniden bağlanın ya da Premium alın.")
+            else t("Mugt wagt doldy, VPN öçdi. Dowam etmek üçin täzeden birikiň ýa-da açar alyň.", "Бесплатное время истекло, VPN отключён. Подключитесь снова или купите ключ.",
+            "Ücretsiz süre doldu, VPN kapandı. Yeniden bağlanın ya da anahtar alın."))
+    /** VPN öçüp galdy — ulanyjy bilsin (basanda programma açylýar). */
+    private fun alert(txt: String) = runCatching {
         val nm = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel("e", "VPN", NotificationManager.IMPORTANCE_DEFAULT))
         val open = PendingIntent.getActivity(this, 4, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val nb = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, "e") else Notification.Builder(this)
-        val txt = if (trial) t("Synag Premium gutardy, VPN öçdi. Mugt serwere täzeden birikiň ýa-da Premium alyň.", "Пробный Premium закончился, VPN отключён. Подключитесь к бесплатному серверу или купите Premium.",
-            "Deneme Premium bitti, VPN kapandı. Ücretsiz sunucuya yeniden bağlanın ya da Premium alın.")
-            else t("Mugt wagt doldy, VPN öçdi. Dowam etmek üçin täzeden birikiň ýa-da açar alyň.", "Бесплатное время истекло, VPN отключён. Подключитесь снова или купите ключ.",
-            "Ücretsiz süre doldu, VPN kapandı. Yeniden bağlanın ya da anahtar alın.")
         nm.notify(3, nb.setSmallIcon(R.drawable.ic_notif).setContentTitle(getString(R.string.app_name)).setContentText(txt)
             .setStyle(Notification.BigTextStyle().bigText(txt)).setContentIntent(open).setAutoCancel(true).build())
     }
 
     companion object {
         const val STOP = "stop"
+        /** 1.48.11: VPN açykdy — programma ýapylsa-da ýatda galýar (ulanyjy özi öçürse / birikme bolmasa arassalanýar). */
+        fun onFlag(c: Context) = c.getSharedPreferences("p", 0).getBoolean("vpn_on", false)
+        fun onFlag(c: Context, v: Boolean) { c.getSharedPreferences("p", 0).edit().putBoolean("vpn_on", v).apply() }
         const val USE_MB = 2.0   // 1.47.78: 5 minutda şundan köp maglumat — kod hakykatdan ulanylýar
 
         /** Programma ýapykka admin jogap berse: bildiriş. */

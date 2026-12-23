@@ -81,7 +81,7 @@ object Reach {
         catch (e: Throwable) { "err" }
     }
 
-    private fun net(ctx: Context): String = runCatching {
+    internal fun net(ctx: Context): String = runCatching {
         val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         cm.allNetworks.mapNotNull { cm.getNetworkCapabilities(it) }.let { caps ->
             when {

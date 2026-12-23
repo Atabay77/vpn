@@ -66,4 +66,13 @@ class FreeFirstTest {
             assertFalse("2 minutdan köne", State.fresh(a, t0 + State.FRESH_MS + 1))
         } finally { clean() }
     }
+
+    /** 1.48.11: Wi-Fi we mobil internetiň ýady aýry; şu torda ýat ýok bolsa — köne umumy / beýleki tor. */
+    @Test fun ownPerNetwork() {
+        assertEquals("own_m", State.ownKey("mobile")); assertEquals("own_w", State.ownKey("wifi")); assertEquals("own_w", State.ownKey("?"))
+        assertEquals(listOf("a:1", "b:2"), State.ownPick(listOf("a:1 b:2", "c:3", "d:4")))
+        assertEquals(listOf("c:3"), State.ownPick(listOf("", "c:3", "d:4")))
+        assertEquals(listOf("d:4"), State.ownPick(listOf(" ", "", "d:4")))
+        assertEquals(emptyList<String>(), State.ownPick(listOf("", "", "")))
+    }
 }

@@ -186,9 +186,11 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
   let GPIN = null;   // 1.46.4: öz berkiden habarym (abuna täzelenýänçä)
   let PZ = null;   // 14.12.2026: berkidilen ýazga basyldy — suraty gelen badyna açmaly (surat belgisi)
   // 1.46.4: alynty / berkidilen habar → asyl habara geç (ýalpyldap görkezilýär)
-  function rpJump(id) {
+  function rpJump(id, again) {
     const C = window.C; if (!id || !C) return;
     const el = Array.from(document.querySelectorAll('.tgc [data-rp]')).find((x) => x.getAttribute('data-rp') === id);
+    const gi = !el && !again ? (C._gIds || []).indexOf(id) : -1;
+    if (gi >= 0) { C._g0 = C._gIds[Math.max(0, gi - 10)]; C.setState({ gTick: (C.state.gTick || 0) + 1 }); setTimeout(() => rpJump(id, true), 150); return; }   // 1.48.11: habar bar, ýöne entek çyzylmadyk
     if (!el) { C.say('↩️ ' + C.T()[C.state.lang].rp_gone); return; }
     el.scrollIntoView({ block: 'center', behavior: 'smooth' });
     try { el.animate([{ boxShadow: '0 0 0 3px rgba(255,210,122,.95)' }, { boxShadow: '0 0 0 3px rgba(255,210,122,.95)', offset: 0.6 }, { boxShadow: '0 0 0 0 rgba(255,210,122,0)' }], { duration: 1800 }); } catch (e) {}
@@ -515,7 +517,12 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       const GE = editsOf(G.concat(LCTL), 'i', 't');
       const gl = G.filter((m) => !m.re && !m.dl && !m.ed && !m.sty && !GE.D[m.id] && !gDel[m.id] && bans.indexOf(m.i) < 0).concat(LGM), RXG = rxAgg(G.concat(LRX));
       gl.forEach((m) => { if (m.pi && !GI[m.pi]) askImg('g', m.pi); });
-      r.gMsgs = gl.slice(-300).map((m) => {   // 1.47.62: ýene 300 habar (eýesiniň islegi; 1.47.60-da 50 bolupdy)
+      // 1.48.11: söhbet soňky 60 habar bilen açylýar (çalt), ýokary süýşürilende ýene 60-dan (300-e çenli) — C._g0: çyzylýan ilkinji habar
+      const gLim = Math.max(0, gl.length - 300); let gFrom = Math.max(gLim, gl.length - 60);
+      if (s.page !== 'global') C._g0 = null;
+      if (C._g0) { const j = gl.findIndex((m) => m.id === C._g0); gFrom = j < 0 ? gLim : Math.max(gLim, Math.min(gFrom, j)); }
+      C._gIds = gl.slice(gLim).map((m) => m.id); C._gN0 = gFrom - gLim;
+      r.gMsgs = gl.slice(gFrom).map((m) => {   // 1.47.62: ýene 300 habar (eýesiniň islegi; 1.47.60-da 50 bolupdy)
         const mine = m.i === me, nm = mine ? this.meName : m.n || '?', lvq = mine ? (LS.get('lvl', {}) || {}).lv || 0 : lvOf(m.i, m.lv), rt = rkT(lvq);
         const ph = mine ? s.photo : thumbOf(m.i);   // 1.47.45: profilden gelen surat hem
         return { name: nm + (mine ? ' · ' + tx.g_you : ''), ini: ini(nm), bg: mine ? '#E0B04A' : colorOf(m.i), nc: mine ? '#06100B' : colorOf(m.i), photo: ph, hasPh: !!ph, noPh: !ph,
@@ -1297,7 +1304,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
           if (gd > kl - 1) { this.say('⚠️ ' + tx.gf_e_few); return; }
           this.confirm(tx.gf_q.replace('{to}', to).replace('{d}', String(gd)), '🎁 ' + tx.gf_btn.replace('{d}', String(gd)), () => { NB.send(JSON.stringify({ k: 'kgift', to, d: gd })); this.say(tx.k_wait); }, false); }; }
       // 1.47.41: ýokary süýşürilende «aşak» düwmesi (Telegram ýaly) — täze habarlaryň sany bilen
-      C._gLen = (r.gMsgs || []).length;
+      C._gLen = (C._gIds || []).length;
       { const nNew = Math.max(0, C._gLen - (s.gDownAt || C._gLen)); r.gDownOn = !!s.gDown; r.gDownNOn = nNew > 0; r.gDownN = nNew > 99 ? '99+' : String(nNew);
         r.gDownB = 84 + ((s.gRp || s.gEdit) ? 52 : 0);
         r.gDownGo = () => { const el = C.chatEl; if (el) { try { el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }); } catch (e) { el.scrollTop = el.scrollHeight; } } this.setState({ gDown: false }); }; }
@@ -2180,9 +2187,15 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       el.addEventListener('scroll', () => {
         if (C.state.page !== 'global') return;
         const up = el.scrollTop + el.clientHeight < el.scrollHeight - 160;
+        if (up && !C._g0) C._g0 = (C._gIds || [])[C._gN0 || 0] || null;   // okap durka täze habar gelse ýokarky habarlar ýitmesin
+        if (up && el.scrollTop < 400 && C._gN0 > 0 && !C._gKeep) {   // 1.48.11: ýokarda — öňki 60 habar goşulýar, okalýan ýer ýerinde galýar
+          C._g0 = C._gIds[Math.max(0, C._gN0 - 60)]; C._gKeep = true; el.style.overflowAnchor = 'none';
+          C.setState({ gTick: (C.state.gTick || 0) + 1 });
+        }
         if (up !== !!C.state.gDown) C.setState(up ? { gDown: true, gDownAt: C._gLen || 0 } : { gDown: false });
       }, { passive: true });
     }
+    if (C._gKeep) { if (h > el.__h) el.scrollTop += h - el.__h; el.__h = h; C._gKeep = false; setTimeout(() => { el.style.overflowAnchor = ''; }, 60); return; }
     if (el.__h !== h) { const near = !el.__h || el.scrollTop + el.clientHeight >= el.__h - 80; el.__h = h; if (near) el.scrollTop = h; }
   });
 

@@ -88,6 +88,15 @@ open class Main : Activity() {
                 if (r.url.host == HOST) return false
                 runCatching { startActivity(Intent(Intent.ACTION_VIEW, r.url)) }; return true
             }
+            /** 1.48.11: ekrany çyzýan bölek (WebView) öçse ozal Android tutuş programmany — VPN bilen — ýapýardy. Indi diňe ekran täzeden açylýar. */
+            @android.annotation.TargetApi(26)
+            override fun onRenderProcessGone(v: WebView, d: android.webkit.RenderProcessGoneDetail): Boolean {
+                val now = System.currentTimeMillis(); val again = now - goneAt < 10_000L; goneAt = now
+                android.util.Log.w("ui", "render gone, crash=" + d.didCrash())
+                runCatching { (v.parent as? android.view.ViewGroup)?.removeView(v); v.destroy() }
+                if (again) finish() else recreate()   // yzly-yzyna bolsa — ekran ýapylýar, VPN işlemegini dowam edýär
+                return true
+            }
         }
         web.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(v: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
@@ -659,6 +668,7 @@ open class Main : Activity() {
     }
 
     companion object {
+        private var goneAt = 0L   // 1.48.11: WebView soňky gezek haçan öçdi (10 sn içinde gaýtalansa täzeden açylmaýar)
         const val GO = "tm.yol.vpn.GO"
         const val INSTALL = "tm.yol.vpn.INSTALL"
         const val UPD = "tm.yol.vpn.UPD"
