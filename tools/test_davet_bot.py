@@ -69,8 +69,9 @@ async def hile():
         for i in range(30):
             h_, g_ = f"1{i:011d}", f"2{i:011d}"; x["devs"][h_] = {"nick": "<&> uzyn at %d" % i, "model": "M1", "hw": "HH%d" % (i % 3), "f": now - 5 * day, "l": now - 5 * day + 300}; x["devs"][g_] = {"nick": "g", "model": "Q%d" % i, "hw": "G%d" % i, "f": now - 9 * day, "l": now, "vd": 6}
             x["ref_devs"][h_] = H; x["ref_devs"][g_] = G
+        for i_, d_ in ((H, 5), (G, 40)): x["keys"]["KEY-%s" % i_] = {"exp": now + d_ * day, "dev": i_, "by": "ref"}; x.setdefault("refkey", {})[i_] = "KEY-%s" % i_
         x["codes"].update({sb.app_ref_code(H): H, sb.app_ref_code(G): G})
     sb.app_mut(f); a = sb.app_cfg(sb.load_db_ro()); t = sb.davetler_text(a); print(t); s_ = t.split("En çok çağıranlar")
-    check("/davetler: hile ⚠️, gowy adam däl", sb.app_ref_code(H) in s_[0] and sb.app_ref_code(G) in s_[1] and "<b>1</b></blockquote>" in s_[0] and len(t) < 4096)
+    check("/davetler: hile ⚠️, gowy adam däl", sb.app_ref_code(H) in s_[0] and sb.app_ref_code(G) in s_[1] and "kalan" in s_[0] and "kalan" in s_[1] and "<b>1</b></blockquote>" in s_[0] and len(t) < 4096)
     t = sb.davetler_text(a, sb.app_ref_code(H)); print(t[:400]); check("/davetler TM-kod", "<b>30</b>" in t and "aynı model" in t and len(t) < 6000 and "&lt;&amp;&gt;" in t)
 asyncio.run(main()); asyncio.run(hile()); print(ok); sys.exit(1 if ok[1] else 0)

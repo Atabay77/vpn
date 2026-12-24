@@ -22,11 +22,11 @@ TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
 **172.** 24.12.2026 — **«Arkadaşım verileri silip kendi kodunu yazıp zamanını çoğaltıyor» incelemesi + 1.49.2 (Premium / Auto / Free geçiş efekti)**.
 - **İddia:** programın verisi silinince kimlik değişmez (`Msg.dev` = ANDROID_ID'den), kendi kodu «own» ile reddedilir. Kodu yazan kişiye hiçbir şey verilmez, gün sadece kodun sahibine gider. Bot testinde 3 deneme → 0 açar. Telefonu tamamen sıfırlamak (yeni ID) → aynı cihaz izi (`hw`) → ret.
-- **Bulunan 2 açık, kapatıldı (bot):** (1) root'lu telefonda ID + ekran boyutu birlikte değişirse `hw` farklı çıkıyordu → `app_same_boot`: aynı model + aynı açılış anı (±10 sn) = aynı telefon. (2) Chatte susturulan kişi (VPN de kapalı) verileri silince telefondaki yasak kayboluyordu,
+- **Bulunan 2 açık (bot; (1) tam kapanmadı — ID değişince telefon yeniden başlatılırsa açılış anı da değişir, (2) kapatıldı):** (1) root'lu telefonda ID + ekran boyutu birlikte değişirse `hw` farklı çıkıyordu → `app_same_boot`: aynı model + aynı açılış anı (±10 sn) = aynı telefon. (2) Chatte susturulan kişi (VPN de kapalı) verileri silince telefondaki yasak kayboluyordu,
   bot onaylanmış mesajı tekrar göndermiyordu → `ack` = 0 gelirse «mute» yeniden gider (10 dakikada bir). Hâlâ mümkün: başka bir gerçek telefon kullanmak; imzayı taklit eden mod.
 - Free'nin bir bağlantılık süresi her yeni bağlanmada zaten baştan başlar (tasarım böyle) — veri silmek ek süre vermez.
 - **Yeni komut `/davetler`** (`/davetler TM-kod`): dost koduyla gün kazananlar; çağırdıkları hemen kaybolan / VPN hiç açmayan / aynı model / aynı cihaz olanlar ⚠️ üstte. Canlı veride henüz bakılmadı.
-- **Uygulama:** eski (`.mseg .mth`) kayan renk geri geldi: Premium altın, Auto yeşil-altın, Free yeşil; parıltı her geçişte bir kez, dururken animasyon 0. Sunucu elle seçilince renk kaybolur (eskisi gibi).
+- **Uygulama:** eski (`.mseg .mth`) kayan renk geri geldi: Premium altın, Auto yeşil-altın, Free yeşil; parıltı her geçişte bir kez, dururken animasyon 0. Renk karışırken soluk zeytin rengi görünüyordu (alttaki koyu zemin) → düğmenin altına dolu renk kondu, 24 karede bakıldı. Sunucu elle seçilince renk kaybolur (eskisi gibi).
 - **Soru «online sayısı kim?»** (kod okundu): sadece VPN'i bağlı telefonlar, son 10 dakika (`app_online_now`, kalp atışında VPN işareti = 1); programı açıp bağlanmayan sayılmaz.
 - Testler: davet 19/0, admin 27/0, liste 58/0, gchat 45/0, nabad 9/0, cevap 10/0, mergen 131/0, ekran 5737/0 ve 15/0, Android 157/0. Gerçek telefonda denenmedi. APK 1.49.2 (218) `apk` dalında, inen dosyanın SHA-256'sı aynı, imza aynı.
 
