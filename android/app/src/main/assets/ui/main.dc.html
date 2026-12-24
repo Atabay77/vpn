@@ -138,7 +138,6 @@ html.ny .h2-gw{transform:translateY(var(--s)) scale(.03)}html.ny .h2-con .h2-gw{
 .h2-cbt{height:34px;padding:0 13px;border-radius:17px;font-size:12.4px;font-weight:800;white-space:nowrap;flex:none;margin-right:4px;display:flex;align-items:center;justify-content:center}.h2-cbt svg{margin-right:6px}
 .h2-red{--tn:66,10,14;--gold:#FF9E8E;--ink:#FFE9E4;--ink2:rgba(255,220,212,.8);--r1:rgba(255,196,186,.95);--r2:rgba(255,96,76,.45);--r3:rgba(255,112,92,.75)}.h2-red .h2-gld{--sb:linear-gradient(180deg,#FFE3DC 0%,#FFB2A3 40%,#F0705E 100%);--si:#3B0803}
 .h2-col{display:block;padding:9px 10px 10px 12px}.h2-col>div{display:flex;align-items:center}.h2-col .h2-ct{margin-right:0}.h2-btns{margin-top:9px}.h2-btns .h2-cbt{flex:1 1 0;min-width:0;margin:0;padding:0 8px}.h2-btns .h2-cbt+.h2-cbt{margin-left:8px}.h2-ol{box-shadow:inset 0 0 0 1px var(--r3);color:var(--ink)}
-.h2-strs{margin-top:2px;justify-content:space-between}.h2-strs button{width:52px;height:42px;display:flex;align-items:center;justify-content:center;color:var(--gold)}
 html.lite .h2-con .h2-bob,html.lite .h2-con .h2-wb,html.lite .h2-hb>svg{animation:none}html.lite .h2-pk{display:none}
 @media (prefers-reduced-motion:reduce){.h2 *{transition-duration:.01s!important;transition-delay:0s!important}.h2-bob,.h2-wv,.h2-pk,.h2-hb>svg,.h2-card,.h2-fl2{animation:none!important}}
 /* Ýeni ýyl fony: hasap home.js-de (--ns) — nur aýlawy düwmeleriň ýokarsynda galsyn */
@@ -224,10 +223,6 @@ html.ny .c-bg,html.ny .c-day{background-position:left 50% bottom calc(0px - var(
       </sc-for>
       <sc-if value="{{showWarn}}" hint-placeholder-val="{{false}}">
         <div class="h2-card h2-hl" role="status"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.2" r="7.8"></circle><path d="M12 9v4.4l2.7 1.7M9.6 2.8h4.8"></path></svg><span class="h2-ct">{{warnText}}</span><button onClick="{{goInvite}}" class="h2b h2-gld h2-cbt">{{tx.w_ext}}</button><button onClick="{{hideWarn}}" class="h2b h2-x" aria-label="{{tx.close}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"></path></svg></button></div>
-      </sc-if>
-      <sc-if value="{{showRateAsk}}" hint-placeholder-val="{{false}}">
-        <div class="h2-card h2-hl h2-col" role="dialog" aria-label="{{tx.r_q}}"><div><span class="h2-ct" style="margin-left:0"><b>{{tx.r_q}}</b></span><button onClick="{{rateLater}}" class="h2b h2-ol h2-cbt" style="margin:0">{{tx.r_later}}</button></div>
-          <div class="h2-strs" role="radiogroup" aria-label="{{tx.r_q}}"><sc-for list="{{askStars}}" as="ak" hint-placeholder-count="5"><button onClick="{{ak.pick}}" class="h2b" aria-label="{{ak.a}}"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"></path></svg></button></sc-for></div></div>
       </sc-if>
     </div>
 
@@ -433,11 +428,14 @@ html.ny .c-bg,html.ny .c-day{background-position:left 50% bottom calc(0px - var(
   <sc-if value="{{isOwn}}" hint-placeholder-val="{{false}}">
     <div class="n-pg">
       <sc-if value="{{ownNeed}}" hint-placeholder-val="{{false}}"><div class="n-em"><svg class="ic" aria-hidden="true"><use href="#i-lock"></use></svg>{{ownNeedT}}</div><button onClick="{{ownNeedGo}}" class="n-b n-b1 n-w"><svg class="ic i18" aria-hidden="true"><use href="#i-shield"></use></svg>{{tx.p_admin}}</button></sc-if>
+      <sc-if value="{{ownFs}}" hint-placeholder-val="{{false}}"><div class="n-cs"><sc-for list="{{ownF}}" as="of" hint-placeholder-count="3"><button onClick="{{of.go}}" aria-pressed="{{of.p}}" class="chip {{of.c}}">{{of.t}}</button></sc-for></div></sc-if>
       <sc-for list="{{ownL}}" as="ow" hint-placeholder-count="3">
         <div class="n-c nw {{ow.cls}}">
           <div class="nw-h" style="cursor:default"><span class="nw-t"><sc-if value="{{ow.nw}}" hint-placeholder-val="{{false}}"><span class="dotnew" aria-hidden="true"></span></sc-if><b>{{ow.t}}</b></span><span class="nw-m">{{ow.at}}</span></div>
           <sc-if value="{{ow.hasX}}" hint-placeholder-val="{{true}}"><span class="sel nw-x">{{ow.x}}</span></sc-if>
-          <sc-if value="{{ow.act}}" hint-placeholder-val="{{false}}"><div class="n-cs"><sc-if value="{{ow.hasD}}" hint-placeholder-val="{{false}}"><button onClick="{{ow.prof}}" class="chip"><svg class="ic i16" aria-hidden="true"><use href="#i-user"></use></svg>{{ow.profT}}</button></sc-if><sc-if value="{{ow.hasP}}" hint-placeholder-val="{{false}}"><button onClick="{{ow.img}}" class="chip"><svg class="ic i16" aria-hidden="true"><use href="#i-img"></use></svg>{{ow.imgT}}</button></sc-if></div></sc-if>
+          <sc-if value="{{ow.hasQ}}" hint-placeholder-val="{{false}}"><span class="sel nw-q">{{ow.q}}</span></sc-if>
+          <sc-if value="{{ow.hasSt}}" hint-placeholder-val="{{false}}"><span class="nw-s {{ow.stC}}">{{ow.st}}</span></sc-if>
+          <sc-if value="{{ow.act}}" hint-placeholder-val="{{false}}"><div class="n-cs"><sc-if value="{{ow.hasD}}" hint-placeholder-val="{{false}}"><button onClick="{{ow.prof}}" class="chip"><svg class="ic i16" aria-hidden="true"><use href="#i-user"></use></svg>{{ow.profT}}</button></sc-if><sc-if value="{{ow.hasP}}" hint-placeholder-val="{{false}}"><button onClick="{{ow.img}}" class="chip"><svg class="ic i16" aria-hidden="true"><use href="#i-img"></use></svg>{{ow.imgT}}</button></sc-if><sc-for list="{{ow.b}}" as="ob" hint-placeholder-count="2"><button onClick="{{ob.go}}" class="chip {{ob.c}}"><svg class="ic i16" aria-hidden="true"><use href="#i-{{ob.i}}"></use></svg>{{ob.t}}</button></sc-for></div></sc-if>
         </div>
       </sc-for>
       <sc-if value="{{ownNone}}" hint-placeholder-val="{{false}}"><div class="n-em"><svg class="ic" aria-hidden="true"><use href="#i-own"></use></svg>{{ownNoneT}}</div></sc-if>
@@ -629,6 +627,12 @@ html.ny .c-bg,html.ny .c-day{background-position:left 50% bottom calc(0px - var(
         <sc-if value="{{up.hasMute}}" hint-placeholder-val="{{false}}"><button onClick="{{up.mute}}" class="n-r"><span class="n-ic"><svg class="ic i20" aria-hidden="true"><use href="#i-bell"></use></svg></span><span class="n-t"><b>{{up.muteT}}</b></span></button></sc-if>
         <sc-if value="{{up.canBlk}}" hint-placeholder-val="{{false}}"><button onClick="{{up.block}}" class="n-r"><span class="n-ic r"><svg class="ic i20" aria-hidden="true"><use href="#i-ban"></use></svg></span><span class="n-t"><b class="bad">{{up.blockT}}</b></span></button></sc-if>
       </div></sc-if>
+      <sc-if value="{{up.muteOn}}" hint-placeholder-val="{{false}}"><div class="n-c">
+        <div class="n-hx"><span class="n-ic"><svg class="ic i20" aria-hidden="true"><use href="#i-mute"></use></svg></span><span class="n-t"><b>{{tx.gm_t}}</b><sc-if value="{{up.miSt}}" hint-placeholder-val="{{false}}"><small class="{{up.miC}}">{{up.miSt}}</small></sc-if></span></div>
+        <sc-if value="{{up.miHas}}" hint-placeholder-val="{{false}}"><div class="n-kv mi-kv"><sc-for list="{{up.miRows}}" as="mr" hint-placeholder-count="2"><div><span>{{mr.k}}</span><b>{{mr.v}}</b></div></sc-for></div></sc-if>
+        <sc-for list="{{up.miQ}}" as="mq" hint-placeholder-count="1"><div class="mi-q"><small>{{mq.k}}</small><span class="sel nw-q">{{mq.t}}</span></div></sc-for>
+        <div class="n-cs"><sc-for list="{{up.mutes}}" as="mu" hint-placeholder-count="4"><button onClick="{{mu.go}}" class="chip">{{mu.t}}</button></sc-for></div>
+      </div></sc-if>
       <sc-if value="{{up.canPrem}}" hint-placeholder-val="{{false}}"><div class="n-c">
         <div class="n-hx"><span class="n-ic v"><svg class="ic i20" aria-hidden="true"><use href="#i-crown"></use></svg></span><span class="n-t"><b>{{tx.pr_give}}</b><small>{{up.premNow}}</small></span></div>
         <sc-if value="{{up.premNeed}}" hint-placeholder-val="{{false}}"><button onClick="{{up.premGoAdm}}" class="n-b n-w"><svg class="ic i18" aria-hidden="true"><use href="#i-shield"></use></svg>{{tx.pr_needAdm}}</button></sc-if>
@@ -638,10 +642,6 @@ html.ny .c-bg,html.ny .c-day{background-position:left 50% bottom calc(0px - var(
         <sc-if value="{{up.fbOn}}" hint-placeholder-val="{{false}}"><button onClick="{{up.fban}}" class="n-b n-bd n-w"><svg class="ic i18" aria-hidden="true"><use href="#i-ban"></use></svg>{{up.fbT}}</button></sc-if>   <!-- 1.47.31: VPN-den doly gadagan (eýesi we satyjy) -->
         <sc-if value="{{up.rmOn}}" hint-placeholder-val="{{false}}"><button onClick="{{up.rm}}" class="n-b n-bd n-w">{{tx.pr_rm}}</button></sc-if>
         <sc-if value="{{up.selOn}}" hint-placeholder-val="{{false}}"><span class="n-lb">{{tx.rp_t}}</span><div class="n-cs" style="margin-top:4px"><sc-for list="{{up.roles}}" as="rl" hint-placeholder-count="5"><button onClick="{{rl.pick}}" aria-pressed="{{rl.p}}" class="chip {{rl.cls}}">{{rl.t}}</button></sc-for></div></sc-if>
-      </div></sc-if>
-      <sc-if value="{{up.muteOn}}" hint-placeholder-val="{{false}}"><div class="n-c">
-        <div class="n-hx"><span class="n-ic"><svg class="ic i20" aria-hidden="true"><use href="#i-mute"></use></svg></span><span class="n-t"><b>{{tx.gm_t}}</b></span></div>
-        <div class="n-cs"><sc-for list="{{up.mutes}}" as="mu" hint-placeholder-count="4"><button onClick="{{mu.go}}" class="chip">{{mu.t}}</button></sc-for></div>
       </div></sc-if>
       <sc-if value="{{up.isOwnV}}" hint-placeholder-val="{{false}}"><div class="n-c">
         <div class="n-hx"><span class="n-ic"><svg class="ic i20" aria-hidden="true"><use href="#i-award"></use></svg></span><span class="n-t"><b>{{tx.gv_title}}</b><small>{{up.lvNow}}</small></span><sc-if value="{{up.code}}" hint-placeholder-val="{{false}}"><button onClick="{{up.cpId}}" class="chip n-mn" style="font-size:12px">{{up.code}}</button></sc-if></div>
@@ -1402,7 +1402,6 @@ class Component extends DCLogic {
     this.goChat = () => this.setState({ page: 'global', unreadReply: 0 });   // 1.47.54: biletler aýryldy — Global chat
     this.goKeyBig = () => this.setState({ page: 'key', menu: false });
     this.goGlobal = () => this.setState({ page: 'global', menu: false });
-    this.rateLater = () => this.setState({ rateNext: Date.now() + 86400000 });
     this.tabAd = () => this.setState({ admTab: 'ad' });
     this.tabBot = () => this.setState({ admTab: 'bot' });
     this.onAiIn = (e) => this.setState({ aiIn: String(e.target.value || '') });
@@ -1847,8 +1846,6 @@ class Component extends DCLogic {
       reroll: this.reroll, fbAsk: myTk === 'closed' && !s.fb, fbDone: myTk === 'closed' && !!s.fb, fbUp: this.fbUp, fbDown: this.fbDown,
       goKeyBig: this.goKeyBig, goGlobal: this.goGlobal,
       ticker: gAll.slice(-2).map((m) => { const u = m.u === 'me' ? { name: this.meName, bg: '#E0B04A' } : uById(m.u); return { n: u.name, c: u.bg, t: m.t }; }),
-      showRateAsk: s.rateCount === 0 && Date.now() >= s.rateNext && !s.menu && !on, rateLater: this.rateLater,
-      askStars: [1, 2, 3, 4, 5].map((n) => ({ a: n + ' / 5', pick: () => this.setState({ page: 'rate', stars: n, rateNext: Date.now() + 86400000 }) })),
       rateLeft: tx.r_left.replace('{n}', String(3 - s.rateCount)), canRateAgain: s.rateCount < 3, rateMaxed: s.rateCount >= 3,
       aiTyping: s.aiTyping, cStatus: s.aiOn ? tx.c_aiStatus : tx.c_status, cNote: s.aiOn ? tx.c_aiNote : tx.c_note,
       tabAd: this.tabAd, tabBot: this.tabBot, tabIsAd: s.admTab === 'ad', tabIsBot: s.admTab === 'bot', tabAdCls: s.admTab === 'ad' ? 'seg-on' : 'seg-off', tabBotCls: s.admTab === 'bot' ? 'seg-on' : 'seg-off', tabAdP: s.admTab === 'ad' ? 'true' : 'false', tabBotP: s.admTab === 'bot' ? 'true' : 'false',

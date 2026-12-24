@@ -68,18 +68,56 @@
     };
   }
 
-  const OT = { tk: ['Möhüm bildirişler', 'Bildiriş ýok. Möhüm zatlar (şübheli çagyryşlar, Premium satuwy, AI limiti, ýalňyşlyklar) şu ýere gelýär.', 'Profili', 'Suraty', 'Bildirişleri görmek üçin admin paneline giriň', 'şu gün'],
-    ru: ['Важные уведомления', 'Уведомлений нет. Сюда приходит важное: подозрительные приглашения, продажи Premium, лимит AI, ошибки.', 'Профиль', 'Фото', 'Чтобы видеть уведомления, войдите в панель администратора', 'сегодня'],
-    tr: ['Önemli bildirimler', 'Bildirim yok. Önemli şeyler (şüpheli davetler, Premium satışı, AI limiti, hatalar) buraya gelir.', 'Profil', 'Fotoğraf', 'Bildirimleri görmek için admin paneline girin', 'bugün'] };
+  const OT = { tk: ['Möhüm bildirişler', 'Bildiriş ýok. Möhüm zatlar (ses öçürmeler, şübheli çagyryşlar, Premium satuwy, AI limiti, ýalňyşlyklar) şu ýere gelýär.', 'Profili', 'Suraty', 'Bildirişleri görmek üçin admin paneline giriň', 'şu gün'],
+    ru: ['Важные уведомления', 'Уведомлений нет. Сюда приходит важное: муты, подозрительные приглашения, продажи Premium, лимит AI, ошибки.', 'Профиль', 'Фото', 'Чтобы видеть уведомления, войдите в панель администратора', 'сегодня'],
+    tr: ['Önemli bildirimler', 'Bildirim yok. Önemli şeyler (susturmalar, şüpheli davetler, Premium satışı, AI limiti, hatalar) buraya gelir.', 'Profil', 'Fotoğraf', 'Bildirimleri görmek için admin paneline girin', 'bugün'] };
+  // 1.49.4: ses öçürmek — sebäbi, galan wagty, düwmeler (bildirişler sahypasy we profil)
+  const MT = { tk: { off: '{n} — sesi öçürildi', why: 'Sebäbi', who: 'Kim öçürdi', bot: 'Bot (söz süzgüji)', ai: 'AI', you: 'Eýesi (chatda)', wr: 'Ýazany', last: 'Soňky ýazan habary', saw: 'AI-nyň suratda göreni', left: 'Ýene {t} ýazyp bilmez', was: 'Häzir ýazyp bilýär', ban: 'VPN-den doly gadagan edilen', none: 'Sesi öçürilmedik',
+      open: 'Sesini aç', h6: '+6 sag', d1: '+1 gün', m6: '6 sag öçür', b1: 'Doly gadagan', b0: 'Gadagany aýyr', pr: 'Premium-y aýyr', api0: 'API-siz et', api1: 'API aç', f: ['Hemmesi', 'Ses öçürilenler', 'Beýlekiler'], ok: 'Edildi', g: 'gün', s: 'sag', d: 'min', n: 'Bu bölümde bildiriş ýok.', prev: 'Öňki ses öçürme' },
+    ru: { off: '{n} — мут', why: 'Причина', who: 'Кто выдал', bot: 'Бот (фильтр слов)', ai: 'AI', you: 'Владелец (в чате)', wr: 'Написал(а)', last: 'Последнее сообщение', saw: 'Что AI увидел на фото', left: 'Не может писать ещё {t}', was: 'Сейчас может писать', ban: 'Полностью заблокирован(а) в VPN', none: 'Мута нет',
+      open: 'Снять мут', h6: '+6 ч', d1: '+1 день', m6: 'Мут 6 ч', b1: 'Полный бан', b0: 'Снять бан', pr: 'Убрать Premium', api0: 'Без API', api1: 'Включить API', f: ['Все', 'Муты', 'Остальные'], ok: 'Готово', g: 'дн', s: 'ч', d: 'мин', n: 'В этом разделе пусто.', prev: 'Прошлый мут' },
+    tr: { off: '{n} — susturuldu', why: 'Sebep', who: 'Kim susturdu', bot: 'Bot (kelime filtresi)', ai: 'AI', you: 'Sahip (chatte)', wr: 'Yazdığı', last: 'Son yazdığı mesaj', saw: 'AI’nın fotoğrafta gördüğü', left: '{t} daha yazamaz', was: 'Şu an yazabiliyor', ban: 'VPN’den tamamen banlı', none: 'Susturulmamış',
+      open: 'Sesini aç', h6: '+6 sa', d1: '+1 gün', m6: '6 sa sustur', b1: 'Tamamen banla', b0: 'Banı kaldır', pr: 'Premium’u al', api0: 'API’siz yap', api1: 'API’yi aç', f: ['Hepsi', 'Susturulanlar', 'Diğerleri'], ok: 'Tamam', g: 'gün', s: 'sa', d: 'dk', n: 'Bu bölümde bildirim yok.', prev: 'Önceki susturma' } };
+  const MW = { tk: { bad: 'Sögünç', 18: '18+ söz', vpn: 'VPN kody / linki', id: 'ID ýa-da telefon belgisi', code: 'Çagyryş kody', 3169: '31 / 69 degişme', sell: 'VPN / kod satmak', pic: 'Gelşiksiz ýa-da masgara surat', spam: 'Spam', adm: 'Admin öçürdi' },
+    ru: { bad: 'Мат', 18: '18+', vpn: 'VPN-код / ссылка', id: 'ID или номер телефона', code: 'Код приглашения', 3169: 'Шутки 31 / 69', sell: 'Продажа VPN / кодов', pic: 'Неприличное или издевательское фото', spam: 'Спам', adm: 'Мут от админа' },
+    tr: { bad: 'Küfür', 18: '18+ söz', vpn: 'VPN kodu / linki', id: 'ID ya da telefon numarası', code: 'Davet kodu', 3169: '31 / 69 şakası', sell: 'VPN / kod satışı', pic: 'Uygunsuz ya da alaycı fotoğraf', spam: 'Spam', adm: 'Admin susturdu' } };
+  const mt = (l) => MT[l] || MT.tk;
+  const left = (u, l) => { const t = mt(l), m = Math.max(1, Math.ceil((u - Date.now() / 1000) / 60)), g = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60); return g ? g + ' ' + t.g + (h ? ' ' + h + ' ' + t.s : '') : h ? h + ' ' + t.s + (m % 60 ? ' ' + m % 60 + ' ' + t.d : '') : m + ' ' + t.d; };
+  const said = (q) => String(q.x || '').replace(/^📷 \[surat\]\s*/u, '');   // suratyň ýerine goýlan bellik — tekst däl
+  const muted = (u) => +u > Date.now() / 1000;
+  const why = (q, l) => ((MW[l] || MW.tk)[q.k] || noE(q.w) || '?') + (q.m ? ' · «' + q.m + '»' : '');
+  const who = (q, l) => { const t = mt(l), s = String(q.s || ''); return s === 'bot' ? t.bot : /^AI/.test(s) ? t.ai : /^👑/u.test(s) ? t.you : noE(s) || '?'; };
+  /** 1.49.4: profilde — sesi öçürilenmi, sebäbi, kim, näme ýazdy (eýesi / adminler; maglumat diňe admin kanalyndan). */
+  function mute(up, mi, l) {
+    const t = mt(l), q = mi && mi.L && mi.L[0], on = mi && muted(mi.u), kv = [], Q = [];
+    if (mi) up.miSt = mi.ban ? t.ban : on ? t.left.replace('{t}', left(mi.u, l)) : t.none; else up.miSt = '';
+    up.miC = mi && (mi.ban || on) ? 'bad' : '';
+    if (q) { const d = new Date(q.t * 1000); kv.push([on ? t.why : t.prev, why(q, l)], [t.who, who(q, l) + ' · ' + two(d.getDate()) + '.' + two(d.getMonth() + 1) + ' ' + two(d.getHours()) + ':' + two(d.getMinutes())]); if (q.o) kv.push([t.saw, q.o]); if (said(q)) Q.push({ k: t.wr, t: said(q) }); }
+    if (mi && mi.last && !(q && q.x === mi.last)) Q.push({ k: t.last, t: mi.last });
+    up.miHas = kv.length > 0; up.miRows = kv.map((x) => ({ k: x[0], v: x[1] })); up.miQ = Q; return on;
+  }
   /** 1.49.3: eýesiniň bildirişleri — düwme (baş ekran, menýu) we sahypa. */
   function own(r, s, w) {
-    const t = OT[s.lang] || OT.tk, day = (x) => { const d = new Date(x * 1000), n = new Date(), c = two(d.getHours()) + ':' + two(d.getMinutes()); return d.toDateString() === n.toDateString() ? t[5] + ' ' + c : two(d.getDate()) + '.' + two(d.getMonth() + 1) + ' ' + c; };
+    const l = s.lang, t = OT[l] || OT.tk, u = mt(l), day = (x) => { const d = new Date(x * 1000), n = new Date(), c = two(d.getHours()) + ':' + two(d.getMinutes()); return d.toDateString() === n.toDateString() ? t[5] + ' ' + c : two(d.getDate()) + '.' + two(d.getMonth() + 1) + ' ' + c; };
     r.ownBtn = w.ok && s.page === 'main' && (window.__H || 844) >= 600;   // gaty pes ekranda (560) kartalaryň üstüne düşýär — menýuda bar
     r.ownHas = w.n > 0; r.ownN = w.n > 9 ? '9+' : String(w.n); r.goOwn = () => C.goOwn(); r.ownT = t[0];
     r.isOwn = s.page === 'own' && w.ok; if (r.isOwn) r.pageTitle = t[0];
-    r.ownNeed = r.isOwn && !w.adm; r.ownNeedT = t[4]; r.ownNeedGo = () => C.setState({ page: 'admin' }); r.ownNone = r.isOwn && w.adm && !w.l.length; r.ownNoneT = t[1];
-    r.ownL = r.isOwn && w.adm ? w.l.map((q) => ({ t: noE(q.t), x: noE(q.x).replace(/^[ \t]+/gm, ''), hasX: !!q.x, at: day(+q.ts || 0) + (q.n > 1 ? ' · ×' + q.n : ''), nw: +q.id > (+s.ownFrom || 0), cls: +q.id > (+s.ownFrom || 0) ? 'nw-new' : '',
-      act: !!(q.d || q.pi), hasD: !!q.d, prof: () => C.openProf(q.d), profT: t[2], hasP: !!q.pi, img: () => w.img(q.pi), imgT: t[3] })) : [];
+    const f = s.ownF || 0, all = r.isOwn && w.adm ? w.l : [], L = all.filter((q) => !f || (f === 1) === !!q.mu), ai = all.find((q) => q.k === 'ai');
+    r.ownNeed = r.isOwn && !w.adm; r.ownNeedT = t[4]; r.ownNeedGo = () => C.setState({ page: 'admin' }); r.ownNone = r.isOwn && w.adm && !L.length; r.ownNoneT = f && all.length ? u.n : t[1];
+    r.ownFs = all.some((q) => q.mu) && all.some((q) => !q.mu); r.ownF = u.f.map((x, i) => ({ t: x, c: f === i ? 'chip-on' : '', p: f === i ? 'true' : 'false', go: () => C.setState({ ownF: i }) }));
+    const SN = {};   // düwmeler adamyň iň täze bildirişinde (şol bir adam üçin gaýtalanmasyn)
+    r.ownL = L.map((q) => {
+      const m = q.mu, st = q.d && w.st[q.d], on = st && muted(st.u), b = [], nm = noE((m && m.n) || (st && st.n) || '') || '?', add = (i, x, go, c) => b.push({ i, t: x, go, c: c || '' });
+      if (st && !st.own && !SN[q.d]) { SN[q.d] = 1;
+        if (on) { add('vol', u.open, () => w.act('gmute', { dev: q.d, m: 0 })); add('timer', u.h6, () => w.act('gmute', { dev: q.d, m: 360, add: 1 })); add('timer', u.d1, () => w.act('gmute', { dev: q.d, m: 1440, add: 1 })); }
+        else if (m && !st.ban) add('mute', u.m6, () => w.act('gmute', { dev: q.d, m: 360 }));
+        if (q.k === 'prem' && st.pr) add('crown', u.pr, () => w.ask('prem', nm, () => w.act('punprem', { dev: q.d })), 'chip-r');
+        add(st.ban ? 'unlock' : 'ban', st.ban ? u.b0 : u.b1, () => w.ask(st.ban ? 'ban0' : 'ban1', nm, () => w.act('ban', { dev: q.d, on: !st.ban })), st.ban ? '' : 'chip-r'); }
+      if (q === ai && w.api != null) add(w.api ? 'bot' : 'zap', w.api ? u.api0 : u.api1, () => w.act('gaiapi', { on: !w.api }));
+      const x = m ? u.why + ': ' + why(m, l) + '\n' + u.who + ': ' + who(m, l) + (m.o ? '\n' + u.saw + ': ' + m.o : '') : noE(q.x).replace(/^[ \t]+/gm, '');
+      return { t: m ? u.off.replace('{n}', nm) : noE(q.t), x, hasX: !!x, q: m && said(m), hasQ: !!(m && said(m)), at: day(+q.ts || 0) + (q.n > 1 ? ' · ×' + q.n : ''), nw: +q.id > (+s.ownFrom || 0), cls: +q.id > (+s.ownFrom || 0) ? 'nw-new' : '',
+        hasSt: !!st && (st.ban || on || !!m), st: st ? (st.ban ? u.ban : on ? u.left.replace('{t}', left(st.u, l)) : u.was) : '', stC: st && st.ban ? 'bad' : on ? 'on' : '',
+        act: !!(q.d || q.pi || b.length), hasD: !!q.d, prof: () => C.openProf(q.d), profT: t[2], hasP: !!q.pi, img: () => w.img(q.pi), imgT: t[3], b }; });
   }
   /** o = { C, NB, INFO, A, SV, online, withFc, hfmt, szKB } */
   function vals(r, s, o) {
@@ -132,5 +170,5 @@
     r.cfOk = cut(r.cfOk); r.cfCls = s.cf && s.cf.danger ? 'n-bd' : 'n-b1'; r.bcBtns = (r.bcBtns || []).map((q) => Object.assign({}, q, { t: cut(q.t) }));
     if (r.toast) { r.toastCls = /^(⚠|❌|⛔)/.test(r.toast) ? 'er' : ''; r.toast = cut(r.toast); } else r.toastCls = '';
   }
-  window.PAGES = { vals, ev, run, T, liveT: (l) => (T[l] || T.tk).live };
+  window.PAGES = { vals, ev, run, mute, mt, T, liveT: (l) => (T[l] || T.tk).live };
 })();

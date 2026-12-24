@@ -124,7 +124,7 @@ FID = "f" * 20; POSTS, REACT = [], []
 sb.app_mut(lambda x: x.update({"fid": FID, "gai_api": True, "devs": {"a" * 12: {"nick": "Aman", "ver": "1.49.0", "f": 1, "l": time.time()}}}))
 sb.app_gai_post = lambda a, t, o, pi=None: POSTS.append(t) or True
 sb.app_gai_react = lambda a, o, e: REACT.append(e)
-sb.glrn_vary_safe = lambda: asyncio.sleep(0); REC = []; sb.glrn_record = lambda *a: REC.append(1)
+sb.glrn_review_safe = lambda: asyncio.sleep(0); REC = []; sb.glrn_record = lambda *a: REC.append(1)
 N = [0]
 def chat(text, tag=True):
     N[0] += 1; o = {"id": f"g{N[0]}", "i": "a" * 12, "n": "Aman", "t": text, "ts": time.time()}

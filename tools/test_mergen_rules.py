@@ -187,8 +187,8 @@ L_ = S.glrn_load(); check("ýazgy: 4 (emoji ýok)", len(L_) == 4, len(L_))
 check("diňe kontekstsiz ulanylýar", [e["q"] for e in L_ if S.glrn_ok(e)] == ["Mergen haysy telefon ulanyan"], [(e["q"], S.glrn_ok(e)) for e in L_])
 _old_call, _old_live = S.ai_call, S.ai_models_live
 S.ai_models_live = lambda: [None]
-S.ai_call = lambda *a__, **k__: _js.dumps({"items": [{"id": L_[0]["id"], "qv": ["Telefonyn name", "haysy telda otyrsyn", "Nm telefon ulanyan sen"], "av": ["Samsung dos", "Samsungda otyryn"]}]})
-check("görnüşler döredildi", S.glrn_vary_job() == 1 and len(L_[0]["qv"]) == 3 and len(L_[0]["av"]) == 2, L_[0])
+S.ai_call = lambda *a__, **k__: _js.dumps({"items": [{"id": L_[0]["id"], "ok": True, "s": True, "a": "Samsung ulanyan dos", "qv": ["Telefonyn name", "haysy telda otyrsyn", "Nm telefon ulanyan sen"], "av": ["Samsung dos", "Samsungda otyryn"]}]})
+check("görnüşler döredildi", ([e_.update(ts=0) for e_ in L_], S.glrn_review_job(a_))[1] == 1 and len(L_[0]["qv"]) == 3 and len(L_[0]["av"]) == 2, L_[0])
 S.ai_call, S.ai_models_live = _old_call, _old_live
 S.glrn_save(); S._GLRN["d"] = None; check("faýldan okalýar", len(S.glrn_load()) == 4)
 r, sc = S.glrn_find("Mergen haysy telefon ulanyan", False, "Mergen"); check("şol sorag tapylýar", r and r[0] == "Samsung ulanyan dos", (r, sc))
@@ -199,7 +199,8 @@ ar_ = {"gai_api": False}
 out_ = S.app_gai_rules_answer(ar_, [({"id": "z1", "t": "Mergen nm telefon ulanyan sen", "i": "dd"}, True)], [])
 check("API-siz: öwrenilen jogap", out_ and out_[0][1] in ["Samsung ulanyan dos", "Samsung dos", "Samsungda otyryn"], out_)
 out_ = S.app_gai_rules_answer(ar_, [({"id": "z2", "t": "nm telefon ulanyan sen", "i": "dd"}, "q")], [])
-check("API-siz: Mergene ýüzlenmedik sorag — öwrenilen jogap ýok", not out_, out_)
+check("API-siz: ýüzlenmedik sorag — diňe barlanan we gaty meňzeş (24.12.2026)", bool(out_), out_)
+L_ = S.glrn_load(); L_[0].pop("rv"); out_ = S.app_gai_rules_answer(ar_, [({"id": "z2", "t": "nm telefon ulanyan sen", "i": "dd"}, "q")], []); check("API-siz: ýüzlenmedik sorag, barlanmadyk ýazgy — jogap ýok", not out_, out_); L_[0]["rv"] = 1
 out_ = S.app_gai_rules_answer({"glrn_off": True}, [({"id": "z3", "t": "Mergen nm telefon ulanyan sen", "i": "dd"}, True)], [])
 check("/mergen ogren kapat — ulanylmaýar", not out_ or out_[0][1] not in ["Samsung ulanyan dos", "Samsung dos", "Samsungda otyryn"], out_)
 out_ = S.app_gai_rules_answer(ar_, [({"id": "z4", "t": "Mergen vpn islanok", "i": "dd"}, True)], [])

@@ -20,6 +20,20 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**174.** 24.12.2026 — **Mergen kendi cevaplarını kontrol edip düzeltiyor, yıldız sorusu kalktı, önemli bildirimlerde susturulanlar + düğmeler (1.49.4 + bot).**
+Kullanıcı üç şey istedi: AI her gün kendini düzeltsin (model değişince sıfırdan başlamasın; «API'siz AI yazılanları kaydediyor mu?»), yıldızlı oylama bildirimi kalksın, önemli bildirimlerde susturulan kişi + mesajı + düğmeler olsun.
+**Bulgu (koddan):** kayıt vardı ama API'siz mod kayıtlara çok az bakıyordu (önce hazır cevaplar, sadece Mergen'e yazılan ve bağlamsız soru); cevapların doğruluğunu kimse kontrol etmiyordu; dosya yazma hatası sessizdi. Bot yeniden başlayınca son konuşma unutuluyordu.
+VPS'teki gerçek dosya görülmedi — `/mergen ogren` artık kayıt sayısını, son 24 saati, dosya boyunu ve hatayı gösterir.
+(1) **Kendini düzeltme** (`glrn_review_job`, eski `glrn_vary_*` yerine): API açıkken en sık 10 dakikada bir, en çok 20 yeni soru–cevap kuralların tamamıyla kontrol edilir → doğru / düzeltilmiş cevap / kullanılmaz + kısa dersler (`ai_lessons`, en çok 40; link, sayı, küfür içeren ders alınmaz).
+Kişinin ve sahibin (👑) cevaptan sonraki sözü de kayda eklenir; sahibin düzeltmesi en önemlisi. API'siz bilinemeyen soru (`miss`) sıraya alınır, API açılınca cevabı öğrenilir. Dersler ve benzer kontrol edilmiş cevaplar her modele gider (model değişince kaybolmaz).
+API'siz: kontrol edilmiş cevap, 0.8 benzerlikte Mergen'e doğrudan yazılmayan soruda da ve genel «Mende isleya…» cevabının önünde kullanılır (kontrol edilmemişte eşik 0.65, eskisi gibi). Bot açılınca son 40 dakikanın konuşması okunur. Bozuk dosya üstüne yazılmaz, `.bozuk…` adıyla saklanır.
+Günde bir sessiz rapor; `/mergen ders` (liste / sil).
+(2) **Yıldız kartı** ana ekrandan tamamen kaldırıldı («Baha ber» sayfası menüde duruyor).
+(3) **Önemli bildirimler:** susturulan kişi, sebep, kim susturdu, yazdığı, fotoğrafta AI'nın gördüğü, kalan süre; düğmeler: profil, fotoğraf, susturmayı kaldır, +6 sa, +1 gün, tamamen banla / banı kaldır. Diğer bildirimlerde: Premium ver / al, AI'ı API'siz yap / API'yi aç, profil, ban. Süzgeç: hepsi / susturulanlar / diğerleri. Tam ban önce sorar.
+Profilde (sahip, tam admin, chat admin) sebep + son yazdığı (`minfo`); satıcı ve sıradan kullanıcı görmez. Cevaplar hafif (`lt`), 170 KB'lık panel gönderilmez.
+Bulunup düzeltilen: AI kontrolü sürerken sahibin kaldırdığı susturma geri geliyordu (`app_gmod_after`); spam susturması günlüğe yazılmıyordu.
+Testler 0 hata: yeni `tools/test_owren_bot.py` 36, owner 56, mergen 132, ai 49, admin 27, liste 58, gchat 45, davet 19, nabad 9, cevap 10, kodawy 32, pubg 37, ui_1493 49, ui_14810 4925, ui_14811 15, dunya 22. Gerçek AI ve gerçek telefonda denenmedi (cevapların kalitesi modele bağlı).
+
 **173.** 24.12.2026 — **AI fotoğraf susturması (6 sa), içeridekilerin sayısı + ana ekranda akan chat, @ad, «Ýaz» hemen, sahibin bildirim düğmesi, şüpheli davet uyarısı (1.49.3 + bot).**
 Kullanıcı (2 chat ekran görüntüsüyle) altı şey istedi.
 (1) **Fotoğraf:** `app_gpic_*` — Global chat'e konan her yeni fotoğraf (yanıt olarak konan ve 5. fotoğraf da) Mergen cevap vermeden önce kısa AI kontrolünden geçer: `ok / gross / mock / person`.

@@ -51,8 +51,11 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
   let admAt = 0, admPend = 0;
   let OWN = LS.get('own', []) || [];   // 1.49.3: eýesiniň möhüm bildirişleri (bot admin açary bilen şifrläp iberýär); okalany — LS «ownSeen» (iň uly id)
   const ownNew = () => { const sn = +LS.get('ownSeen', 0) || 0; return OWN.filter((q) => +q.id > sn).length; };
+  let OWS = LS.get('owns', {}) || {}, OWA = null;   // 1.49.4: bildirişdäki adamlaryň ýagdaýy {telefon: {u: haçana çenli sesi öçük, ban, pr}} we AI (API) ýagdaýy
+  const MI = {};   // 1.49.4: profilde — ses öçürmegiň sebäbi we ýazany {telefon: bot jogaby}
+  const canMute = () => { const m = admMe(); return !!(C0() && C0().state.admOn) && (m.role === 'f' || m.perm === 'all' || m.perm === 'own2' || m.perm === 'chat'); }, C0 = () => window.C;
   const ADM_PAGES = ['admin', 'adm_t', 'adm_u', 'adm_b', 'adm_k', 'adm_kd', 'adm_x', 'adm_l', 'adm_s', 'adm_st', 'adm_ai', 'adm_or', 'adm_bn'];
-  const act = (a, o) => { NB.adm(JSON.stringify(Object.assign({ a }, o || {}))); if (!admPend) admPend = Date.now(); if (a !== 'get' && a !== 'alog') alogPush('a', a + ' ' + JSON.stringify(o || {}).slice(0, 90)); };
+  const act = (a, o) => { NB.adm(JSON.stringify(Object.assign({ a }, o || {}))); if (!admPend) admPend = Date.now(); if (['get', 'alog', 'own', 'minfo'].indexOf(a) < 0) alogPush('a', a + ' ' + JSON.stringify(o || {}).slice(0, 90)); };
   const TKO = {};   // 1.46.7: bilet ýagdaýy (ýapdym / açdym) — bot jogap berýänçä
   // 1.46.7: admin log — eýesinden başga adminleriň programmadaky hereketleri (basan düwmesi, açan sahypasy, eden işi) bota; diňe eýesi görýär
   const AL = []; let alAt = 0;
@@ -1180,8 +1183,10 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
             .concat(ui2.mv ? [[UL[13], UL[14]]] : []).map((q) => ({ k: q[0], v: q[1] })) : []; }
         // 1.45: Global chat — sesini öçürmek (doly admin / chat admin)
         if (r.isUprof && r.up && s.upDev) { const d = s.upDev, ok = !!s.admOn && (full2 || am2.perm === 'chat') && d !== me1 && !roleOf(d);
-          r.up.muteOn = ok; r.up.mutes = [[10, tx.gm_10], [60, tx.gm_60], [1440, tx.gm_1d], [0, tx.gm_off]].map((q) => ({ t: q[1], go: () => act('gmute', { dev: d, m: q[0] }) })); }
-        else if (r.up) { r.up.muteOn = false; r.up.mutes = []; }
+          r.up.muteOn = ok; const mi = ok ? MI[d] : null, on = PAGES.mute(r.up, mi, s.lang), MB = PAGES.mt(s.lang);   // 1.49.4: sebäbi, ýazany, «wagtyny uzalt»
+          const go = (m, add) => () => { act('gmute', Object.assign({ dev: d, m, lt: 'mi' }, add ? { add: 1 } : {})); this.say(tx.k_wait); };
+          r.up.mutes = (on ? [[0, MB.open], [360, MB.h6, 1], [1440, MB.d1, 1]] : [[10, tx.gm_10], [60, tx.gm_60], [360, '6 ' + MB.s], [1440, tx.gm_1d]].concat(mi ? [] : [[0, tx.gm_off]])).map((q) => ({ t: q[1], go: go(q[0], q[2]) })); }
+        else if (r.up) { r.up.muteOn = false; r.up.mutes = []; r.up.miSt = ''; r.up.miHas = false; r.up.miRows = []; r.up.miQ = []; }
         // 1.45: ulanyjy gözlemek (admin paneli)
         r.usQ = s.usQ || ''; r.onUsQ = (e) => this.setState({ usQ: String(e.target.value || '').slice(0, 32) });
         r.usGo = () => { const q = (this.state.usQ || '').trim(); if (q.length < 2) return; this.setState({ usDone: false, usRes: [] }); act('usearch', { q }); };
@@ -1332,7 +1337,11 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
         r.gdxAll = () => { if (!X || !X.dev) return; act('gdelall', { dev: X.dev }); G.forEach((m) => { if (m.i === X.dev) gDel[m.id] = true; }); this.setState({ gdx: null, gTick: (this.state.gTick || 0) + 1 }); this.say('🗑 ' + tx.gd_done); }; }
       if (r.isMain) HOME.vals(r, s, { H: window.__H || 844, prem: !!INFO.prem, sess: SESS, online: Math.max(+INFO.inApp || 0, +INFO.online || 0), live: PAGES.liveT(s.lang), co: CO });   // 1.48.10: täze baş ekran
       const ownOk = roleOf(INFO.dev) === 'o' || admMe().role === 'f';   // 1.49.3: diňe eýesi
-      PAGES.vals(r, s, { C: this, NB, INFO, own: { ok: ownOk, l: OWN, n: ownOk ? ownNew() : 0, adm: !!s.admOn, img: (id) => { if (GI[id]) this.setState({ zoom: GI[id] }); else { PZ = id; askImg('g', id); this.say('…'); } } }, online: +INFO.online || 0, good: SV.filter((v) => s.pings[v.id] > 0).length, withFc, hfmt, szKB, cname: (k) => { const q = CO[String(k || '').toUpperCase()]; return q ? q[{ tk: 2, ru: 3, tr: 4 }[s.lang] || 2] : ''; } });   // 1.49.0: täze sahypalar
+      PAGES.vals(r, s, { C: this, NB, INFO, own: { st: OWS, api: OWA,
+        act: (a, o) => { const q = OWS[o.dev], n = Date.now() / 1000; if (q) { if (a === 'gmute') q.u = o.m ? Math.round((o.add && q.u > n ? q.u : n) + o.m * 60) : 0; else if (a === 'ban') q.ban = o.on; else if (a === 'punprem') q.pr = false; } if (a === 'gaiapi') OWA = o.on ? 2 : 0;
+          act(a, Object.assign({ lt: 'own' }, o)); this.say(tx.k_wait); this.setState({ ownTick: Date.now() }); },
+        ask: (k, n, go) => this.confirm((k === 'prem' ? tx.pr_qRm : k === 'ban1' ? tx.fb_qOn : tx.fb_qOff).replace('{n}', n), k === 'prem' ? tx.pr_rm : k === 'ban1' ? tx.fb_on : tx.fb_off, go, k !== 'ban0'),
+        ok: ownOk, l: OWN, n: ownOk ? ownNew() : 0, adm: !!s.admOn, img: (id) => { if (GI[id]) this.setState({ zoom: GI[id] }); else { PZ = id; askImg('g', id); this.say('…'); } } }, online: +INFO.online || 0, good: SV.filter((v) => s.pings[v.id] > 0).length, withFc, hfmt, szKB, cname: (k) => { const q = CO[String(k || '').toUpperCase()]; return q ? q[{ tk: 2, ru: 3, tr: 4 }[s.lang] || 2] : ''; } });   // 1.49.0: täze sahypalar
       return r;
     };
   };
@@ -1404,6 +1413,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       if (dev === INFO.dev) { C.setState({ page: 'profile', menu: false }); return; }
       if (C.state.page !== 'uprof' && !(C.state.page === 'dm' && C._dmBack === 'uprof')) C._back = C.state.page;   // 1.47.78: profil → Ýaz → ady → profil: «yza» aýlawy bolmasyn
       C.setState({ page: 'uprof', upDev: dev, menu: false }); NB.prof(dev);
+      if (canMute()) act('minfo', { dev });
     };
     C.openDm = (dev) => {
       if (!dev || dev === INFO.dev) return;
@@ -1507,7 +1517,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
     C.goOwn = () => {
       const sn = +LS.get('ownSeen', 0) || 0; C.setState({ page: 'own', menu: false, ownFrom: sn });
       if (OWN.length) LS.set('ownSeen', Math.max(sn, ...OWN.map((q) => +q.id)));
-      if (C.state.admOn) act('own');
+      if (C.state.admOn) act('own', { v: 2 });
     };
     C.replyTo = (id) => {
       const s0 = C.state;
@@ -1621,7 +1631,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
     };
     // admin paneli: «Admine ýaz» adyna 10 gezek basmak (tasarymdaky ýaly) → açar söz
     if (INFO.adm) Object.assign(C.state, { admOn: true, admRole: (INFO.admMe || {}).role || 'h' });
-    if (INFO.adm && admMe().role === 'f') setTimeout(() => { if (C.state.admOn) act('own'); }, 9000);   // 1.49.3: açylanda bildirişler (telefona gelmedik belgi üçin ätiýaçlyk)
+    if (INFO.adm && admMe().role === 'f') setTimeout(() => { if (C.state.admOn) act('own', { v: 2 }); }, 9000);   // 1.49.3: açylanda bildirişler (telefona gelmedik belgi üçin ätiýaçlyk)
     C.admLogin = () => {
       const s = C.state, tx = C.T()[s.lang];
       if (s.admLock > Date.now()) { C.setState({ admErr: tx.ad_locked.replace('{s}', String(Math.ceil((s.admLock - Date.now()) / 1000))) }); return; }
@@ -1933,7 +1943,10 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
         } else { A = null; LS.set('admA', null); up.admOn = false; if (ADM_PAGES.indexOf(s.page) >= 0) up.page = 'main'; C.say('🔒 ' + (e.err === 'busy' ? tx.ad_busy : tx.ad_closed)); }
         return;
       }
+      if (e.d && e.d.act) C.say(e.d.err ? '⚠️ ' + String(e.d.err).slice(0, 120) : '✓ ' + tx.gm_ok);   // 1.49.4: bildiriş / profil düwmesiniň netijesi
+      if (e.d && e.d.a === 'minfo') { const m = e.d.mi; if (m && m.dev) { MI[m.dev] = m; if (OWS[m.dev]) Object.assign(OWS[m.dev], { u: m.u, ban: m.ban }); } up.ownTick = t; return; }
       if (e.d && e.d.a === 'own') {   // 1.49.3: ýeňil jogap — panel ýagdaýy (A) üýtgemeýär
+        OWS = e.d.st || {}; OWA = e.d.api == null ? null : e.d.api; LS.set('owns', OWS);
         OWN = (e.d.own || []).filter((q) => q && q.id); LS.set('own', OWN); up.ownTick = t;
         if (s.page === 'own') LS.set('ownSeen', Math.max(+LS.get('ownSeen', 0) || 0, ...OWN.map((q) => +q.id)));
         return;
@@ -2048,7 +2061,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       } else if (m.k === 'preqdup') {   // 1.47: bu alyjynyň haýyşy eýýäm bar — ilkinji satyja
         if (m.to) { LS.set('preqTo', { d: m.to, at: Date.now() }); C.openDm(m.to); }
         C.say('👑 ' + ({ ru: 'Вы уже отправили запрос продавцу — пишите ему', tr: 'Zaten bir satıcıya istek gönderdiniz — ona yazın' }[s.lang] || 'Siz eýýäm satyja haýyş iberdiňiz — şoňa ýazyň'));
-      } else if (m.k === 'own') { if (s.admOn) act('own');   // 1.49.3: täze möhüm bildiriş — sanawy sora
+      } else if (m.k === 'own') { if (s.admOn) act('own', { v: 2 });   // 1.49.3: täze möhüm bildiriş — sanawy sora
       } else if (m.k === 'preq') {   // 1.43: satyja / eýesine täze haýyş
         const L = (LS.get('preqs', []) || []).filter((q) => q.id !== m.id); L.unshift({ id: m.id, dev: m.dev, n: m.n, plan: m.plan, ts: m.ts, st: 'new' }); LS.set('preqs', L.slice(0, 60));
         C.say('👑 ' + tx.pr_newReq.replace('{n}', m.n || '?').replace('{p}', (m.plan === 'y' ? tx.pr_y : m.plan === 'w' ? ({ ru: '1 неделя', tr: '1 hafta' }[s.lang] || '1 hepde') : tx.pr_m)), () => C.openDm(m.dev)); up.payTick = t;

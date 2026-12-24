@@ -136,6 +136,7 @@ cd $S/apkwt && git rm -q *.apk && cp /home/user/vpn/android/app/build/outputs/ap
 
 ### Bot / ekran nasıl test edilir
 Örnek testler: `tools/test_davet_bot.py` (bot, 10 kontrol) ve `tools/test_davet_ui.js` (ekran, Playwright); kullanımı dosyaların başında.
+1.49.4 (günlük 174): `tools/test_owren_bot.py <klasör>` (Mergen'in kendini kontrolü, dersler, API'siz öğrenme); bildirim düğmeleri `test_owner_bot.py` + `test_ui_1493.js` içinde.
 1.49.3 (günlük 173): `tools/test_owner_bot.py <klasör>` (fotoğraf, içeridekiler, sahip bildirimleri, şüpheli davet) ve `tools/test_ui_1493.js`. Telefon → bot `k:"on"` (ekran açık, 4 dk'da bir, doğrudan habar sunucusuna);
 bot → telefon «…on» konusunda `on` = VPN açık, `in` = programın içinde, listede `#tvon` / `#tvin`; sahip bildirimleri `app["own_ntf"]`, telefona sadece admin kanalından (`app_adm` «own»).
 Yeni test için aynı yol: Python ile `subbot.py`'yi `importlib` ile yükle. Veritabanını geçici klasöre yönlendir:

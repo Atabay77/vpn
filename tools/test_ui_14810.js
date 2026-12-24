@@ -61,8 +61,8 @@ const need = (rn, st, r) => {
     const tag = '[' + rn + ' ' + lang + '] ';
     for (const st of Object.keys(ST)) { await p.evaluate((x) => { window.S = Object.assign(JSON.parse(window.S0), x); }, ST[st]); await p.waitForTimeout(1150);
       for (const H of [560, 615, 693, 760, 844, 960]) { await p.setViewportSize({ width: 390, height: H });
-        for (const card of st === 'on' ? [0, 1] : st === 'off' ? [0, 2] : [0]) { await p.evaluate((c) => window.C.setState({ tipAt: c === 1 ? Date.now() + 60000 : 0, rateCount: c === 2 ? 0 : 9, rateNext: 0 }), card); await p.evaluate(() => new Promise((r2) => requestAnimationFrame(() => requestAnimationFrame(r2)))); steps++;
-          const L = need(rn, st, r); if (card === 1) L.push(['maslahat kartasy', '.h2-card .h2-x']); if (card === 2) L.push(['ýyldyz', '.h2-strs button:nth-child(5)'], ['soňra', '.h2-card .h2-ol']);
+        for (const card of st === 'on' ? [0, 1] : [0]) { await p.evaluate((c) => window.C.setState({ tipAt: c === 1 ? Date.now() + 60000 : 0, rateCount: 0, rateNext: 0 }), card); await p.evaluate(() => new Promise((r2) => requestAnimationFrame(() => requestAnimationFrame(r2)))); steps++;
+          const L = need(rn, st, r); if (card === 1) L.push(['maslahat kartasy', '.h2-card .h2-x']);
           const o = await p.evaluate(probe, L), T = tag + st + ' H' + H + (card ? ' karta' + card : '') + ': ';
           chk('[' + T + '] hemme düwme bar', !o.miss.length, o.miss); chk('[' + T + '] düwme basylýar', !o.hit.length, o.hit); chk('[' + T + '] ekranyň içinde', !o.edge.length, o.edge); chk('[' + T + '] çakyşma ýok', !o.over.length, o.over); chk('[' + T + '] ýazgy kesilmeýär', !o.cut.length, o.cut); } } }
     chk(tag + 'ýalňyşlyk ýok', !errs.length, errs); await cx.close(); });
@@ -75,7 +75,7 @@ const need = (rn, st, r) => {
     ['.h2-ext', (q) => q.page === 'invite', 'free', 'on'], ['.h2-red .h2-gld', (q) => q.page === 'servers', 'satyjy', 'dead'], ['.h2-red .h2-ol', (q) => q.calls.includes('connect'), 'satyjy', 'dead'], ['.h2-red .h2-gld', (q) => q.calls.includes('connect'), 'satyjy', 'hold'], ['.h2-red .h2-ol', (q) => q.calls.includes('vpnOff'), 'satyjy', 'hold'],
     ['.h2-card .h2-cbt', (q) => q.calls.includes('update'), 'satyjy', 'off', { upd: '9.9.9' }], ['.h2-card .h2-x', (q) => !q.warn, 'acar', 'off', null, {}, 'warn'], ['.h2-card .h2-gld', (q) => q.page === 'invite', 'acar', 'off', null, {}, 'warn'],
     ['.h2-card .h2-gld', (q) => q.page === 'news', 'free', 'off', null, { newsBan: true, bcast: [{ id: 7, t: 'Uzyn habar ady — täze serwerler goşuldy we çaltlandy' }] }], ['.h2-card .h2-x', (q) => !q.newsBan, 'free', 'off', null, { newsBan: true, bcast: [{ id: 7, t: 'Täze' }] }],
-    ['.h2-card .h2-x', (q) => !q.tip, 'free', 'on', null, { tipAt: 9e15 }], ['.h2-strs button:nth-child(4)', (q) => q.page === 'rate' && q.stars === 4, 'free', 'off', null, { rateCount: 0, rateNext: 0 }], ['.h2-card .h2-ol', (q) => q.rateNext > Date.now(), 'free', 'off', null, { rateCount: 0, rateNext: 0 }] ];
+    ['.h2-card .h2-x', (q) => !q.tip, 'free', 'on', null, { tipAt: 9e15 }] ];
   const groups = {}; CL.forEach((c, n) => { const rn = c[2] || 'satyjy'; let k = 0; while ((groups[rn + '#' + k] || []).length >= 6) k++; (groups[rn + '#' + k] = groups[rn + '#' + k] || []).push([n, c]); });
   if (process.env.SHOTS) { jobs.length = 0; for (const k in groups) delete groups[k]; }   // diňe surat
   Object.keys(groups).forEach((gk) => jobs.unshift(async () => { const rn = gk.split('#')[0]; const { p, cx, errs } = await open(rn, 'tk', 11, true, 760, true);

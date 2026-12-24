@@ -34,8 +34,9 @@ check("gelşiksiz surat — pozulýar + 6 sagat", one(P("g2", "gross")) and "g2"
 check("ulanyja «mute» gitdi, sebäbi surat", any(d == A1 and o["k"] == "mute" for d, o in sent), sent)
 n0 = left(A1); L0 = len(A().get("gmlog") or [])
 check("şol toparyň 2-nji suraty — diňe pozulýar (täze ýazgy ýok)", one(P("g3", "mock1")) and "g3" in dele and len(A().get("gmlog") or []) == L0)
-sb.app_mut_flush(); own = A().get("own_ntf") or []
-check("eýesiniň sanawynda: kim, AI näme gördi, surat, profil", own and "Aman" in own[0]["t"] and "shirtless" in own[0]["x"] and own[0]["d"] == A1 and own[0]["pi"] == "gross", own)
+sb.app_mut_flush(); own = sb.own_list(A(), True)
+check("eýesiniň sanawynda: kim, sebäbi, AI näme gördi, surat, profil", own and own[0]["mu"]["n"] == "Aman" and "shirtless" in own[0]["mu"]["o"] and own[0]["d"] == A1 and own[0]["pi"] == "gross" and own[0]["mu"]["k"] == "pic", own)
+check("1.49.3 programma — adaty at + tekst", "Aman" in sb.own_list(A())[0]["t"] and "Sebep" in sb.own_list(A())[0]["x"])
 check("surat üçin telefon jyňlamaýar (push ýok)", not sb.RUN.get("own_push"))
 check("/aiban-da görünýär", "fotoğraf" in sb.aiban_view(A())[0].lower() and "Aman" in sb.aiban_view(A())[0])
 check("masgara — 6 sagat", one(P("g4", "mock1", A2, "Bagt")) and left(A2) == 6.0)
@@ -91,8 +92,33 @@ sent.clear(); sb.RUN["ref_al_at"] = time.time(); asyncio.run(sb.own_tick(App)); 
 for i in range(80): sb.own_add(f"n{i}")
 sb.app_mut_flush(); o = A()["own_ntf"]; check("iň köp 60, id-ler artýar", len(o) == 60 and all(a_["id"] > b_["id"] for a_, b_ in zip(o, o[1:])), len(o))
 out = []; sb.app_adm_out = lambda d, pw, r: out.append((d, pw, r)); snap = []; sb.app_adm_snap = lambda *a, **k: snap.append(1) or {}
-def adm(aid, pw, dev): asyncio.run(sb.app_adm(App, dev, {"aid": aid, "x": sb.app_enc("adm|" + pw, json.dumps({"a": "own", "ts": int(time.time() * 1000)}))}))
-adm("own", "P" * 16, OW); print("   ", str(out[-1:])[:200]); check("eýesi: ýeňil jogap (doly panel däl)", out and out[-1][2].get("a") == "own" and len(out[-1][2].get("own") or []) == 60 and not snap, out[-1:])
+def adm(aid, pw, dev): asyncio.run(sb.app_adm(App, dev, {"aid": aid, "x": sb.app_enc("adm|" + pw, json.dumps({"a": "own", "ts": int(time.time() * 1000) + (200000 if aid == "adm" else 0)}))}))
+adm("own", "P" * 16, OW); print("   ", str(out[-1:])[:200]); check("eýesi: ýeňil jogap (doly panel däl)", out and out[-1][2].get("a") == "own" and sum(q["t"].startswith("n") for q in out[-1][2]["own"]) == 60 and any("susturuldu" in q["t"] for q in out[-1][2]["own"]) and "st" not in out[-1][2] and not snap, out[-1:])
+
+print("— 1.49.4: bildiriş / profil düwmeleri —")
+TS = [int(time.time() * 1000) + 100000]
+def do(aid, pw, who_, **r):
+    TS[0] += 5; asyncio.run(sb.app_adm(App, who_, {"aid": aid, "x": sb.app_enc("adm|" + pw, json.dumps({"ts": TS[0], **r}))})); return out[-1][2]
+me = lambda **r: do("own", "P" * 16, OW, **r); ad2 = lambda **r: do("adm", "Q" * 16, ST, **r)
+sb.app_mut(lambda x: (x["gmutes"].clear(), x["gmlog"].clear())); sb.RUN["g_recent"] = {"q1": {"i": A1, "t": "köne", "ts": 1}, "q2": {"i": A1, "t": "näme boldy", "ts": 2}}
+sb.app_gm_mute(A(), A1, "Aman", "sen <b>samsyk</b> 31", "3169"); r = me(a="own", v=2)
+check("sanaw: ses öçürme + ýagdaý (galan wagt, gadagan, Premium)", any(q.get("mu", {}).get("x") == "sen <b>samsyk</b> 31" for q in r["own"]) and r["st"][A1]["u"] > time.time() and r["st"][A1]["ban"] is False and r["st"][A1]["n"] == "Aman" and r["api"] in (0, 1, 2), r.get("st"))
+u0 = A()["gmutes"][A1]; sent.clear(); r = me(a="gmute", dev=A1, m=360, add=1, lt="own")
+check("wagtyny uzalt: galan wagtyň üstüne +6 sagat, ýeňil jogap, telefona gitdi", A()["gmutes"][A1] == u0 + 21600 and r["a"] == "own" and r["act"] == "gmute" and not snap and sent[-1][1]["until"] == u0 + 21600, (r.get("a"), sent[-1:]))
+check("uzaldylanda täze ýazgy ýok — şol ýazgynyň möhleti", len(A()["gmlog"]) == 1 and A()["gmlog"][0]["u"] == u0 + 21600)
+r = ad2(a="minfo", dev=A1); mi = r["mi"]; check("admin profilde: galan wagt, sebäbi, ýazany, soňky habary", mi["u"] == u0 + 21600 and mi["L"][0]["k"] == "3169" and "samsyk" in mi["L"][0]["x"] and mi["last"] == "näme boldy", mi)
+check("admin panel ýagdaýy iberilmedi (ýeňil)", r["a"] == "minfo" and not snap); r = ad2(a="gmute", dev=A1, m=0, lt="mi"); check("admin sesini açdy — profil täzelenýär", not A()["gmutes"].get(A1) and r["mi"]["u"] == 0 and r["mi"]["L"], r)
+r = ad2(a="gmute", dev=A2, m=60, lt="mi"); check("adminiň öçüreni hem ýazylýar (kim)", A()["gmlog"][-1]["s"] == "Adm" and A()["gmlog"][-1]["k"] == "adm" and r["mi"]["u"] > 0, r)
+snap.clear(); r = ad2(a="gmute", dev=A2, m=0, lt="own"); check("lt=own diňe eýesine — admine sanaw gitmeýär", "own" not in r and r.get("a") != "own", str(r)[:200])
+snap.clear(); r = me(a="ban", dev=A2, on=True, lt="own"); check("doly gadagan (bildirişden)", A2 in A()["ubans"] and r["st"].get(A2, {}).get("ban") is True and not snap, r.get("st")); r = me(a="ban", dev=A2, on=False, lt="own"); check("gadagany aýyr", A2 not in A()["ubans"])
+r = me(a="gaiapi", on=False, lt="own"); check("AI: API-siz et / API aç", not A().get("gai_api") and r["api"] == 0 and me(a="gaiapi", on=True, lt="own")["api"] == 2 and A()["gai_api"])
+r = ad2(a="gaiapi", on=False, lt="own"); check("AI açary diňe eýesinde", A()["gai_api"] is True)
+sb.app_mut(lambda x: x["apw"].update({"sel": {"pw": "S" * 16, "role": "h", "perm": "sel", "name": "Sat", "dev": A3, "uid": 111}})); r = do("sel", "S" * 16, A3, a="minfo", dev=A1); check("satyjy sebäbi / habary görmeýär", r.get("a") == "minfo" and r["mi"] is None, r)
+sb.app_mut(lambda x: x["apw"].pop("sel")); sb.RUN["gm_at"], sb.RUN["gm_last"] = {}, {}
+base_ = A(); sb.app_mut(lambda x: x["gmutes"].update({A1: int(time.time()) + 999, A2: int(time.time()) + 50}) or None); old = A(); old = json.loads(json.dumps(old)); sb.app_mut(lambda x: (x["gmutes"].pop(A1), x["gmutes"].__setitem__(A2, int(time.time()) + 90000)))
+sb.app_gai_queue = lambda *a: []; asyncio.run(sb.app_gmod_after(old, [], [], dict(old["gmutes"], **{A3: time.time() + 500}), {}, time.time()))
+check("gözegçilik aýlawy eýesiniň ýaňy açanyny / uzaldanyny pozmaýar", A1 not in A()["gmutes"] and A()["gmutes"][A2] > time.time() + 80000 and A3 in A()["gmutes"], A()["gmutes"])
+sb.app_mut(lambda x: x["gmutes"].clear())
 adm("adm", "Q" * 16, ST); check("beýleki admin — boş sanaw", out[-1][2].get("own") == [], out[-1:])
 
 pub = []; sb.ntfy_pub = lambda t, b, *x, **k: pub.append((t, b)); sb.app_relay = lambda *x: "http://r"; sb.app_online_now = lambda fid, sids=False: {"s1", "s2"}; sb.app_out_flush = lambda *x: None; sb.life_tick = lambda *x: None
