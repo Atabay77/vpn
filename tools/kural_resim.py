@@ -21,7 +21,7 @@ GOLD, TXT, SUB, RED = (236, 190, 92), (240, 244, 250), (170, 184, 210), (255, 11
 T1, T2, T3, T4 = font("Montserrat", 50, 800), font("Manrope", 38, 700), font("Manrope", 33, 500), font("Montserrat", 30, 700)
 rules = [("🤬", "Sögünç we kemsitmek"), ("🚫", "Ahlaksyz sözler we degişmeler"), ("🔑", "TM-kodlar (çagyryş kody)"),
          ("🌐", "VPN kody / linki (vless, happ…)"), ("📞", "Telefon belgisi, ID"), ("💰", "VPN ýa-da kod satmak, «liçka ýaz»"),
-         ("🔁", "Spam we başga linkler")]
+         ("🖼", "Gelşiksiz surat, başga adamyň suraty"), ("🔁", "Spam we başga linkler")]
 H = 2100
 img = Image.new("RGB", (W, H)); px = img.load()
 for y in range(H):   # garaňky gök gradient
@@ -45,7 +45,7 @@ box = (PAD, y, W - PAD, y + 250)
 d.rounded_rectangle(box, 26, fill=(58, 24, 32), outline=(140, 52, 62), width=2)
 em = emoji("🔇", 46); img.paste(em, (PAD + 28, y + 26), em)
 d.text((PAD + 92, y + 49), "Bozana — ses öçürilýär", font=T4, fill=RED, anchor="lm")
-for j, l_ in enumerate(["• Habary pozulýar, 2 sagat ýazyp bilmeýär", "• Sögünç: 2–6 sagat", "• Ejä-maşgala degse: 24 sagat"]):
+for j, l_ in enumerate(["• Habary pozulýar, 2 sagat ýazyp bilmeýär", "• Sögünç: 2–6 sagat · gelşiksiz surat: 6 sagat", "• Ejä-maşgala degse: 24 sagat"]):
     d.text((PAD + 32, y + 100 + j * 46), l_, font=T3, fill=TXT)
 y += 280
 box = (PAD, y, W - PAD, y + 206)
@@ -57,5 +57,5 @@ d.text((PAD + 32, y + 140), "Chatda satyn alma — aldaw bolup biler.", font=T3,
 y += 206 + 50
 img = img.crop((0, 0, W, y)); d = ImageDraw.Draw(img)
 d.rounded_rectangle((16, 16, W - 16, y - 16), 44, outline=GOLD, width=3)
-img.save(OUT, "WEBP", quality=80, method=6)
+img.save(OUT, "WEBP", quality=70, method=6)
 print(img.size)

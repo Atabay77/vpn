@@ -68,10 +68,24 @@
     };
   }
 
+  const OT = { tk: ['Möhüm bildirişler', 'Bildiriş ýok. Möhüm zatlar (şübheli çagyryşlar, Premium satuwy, AI limiti, ýalňyşlyklar) şu ýere gelýär.', 'Profili', 'Suraty', 'Bildirişleri görmek üçin admin paneline giriň', 'şu gün'],
+    ru: ['Важные уведомления', 'Уведомлений нет. Сюда приходит важное: подозрительные приглашения, продажи Premium, лимит AI, ошибки.', 'Профиль', 'Фото', 'Чтобы видеть уведомления, войдите в панель администратора', 'сегодня'],
+    tr: ['Önemli bildirimler', 'Bildirim yok. Önemli şeyler (şüpheli davetler, Premium satışı, AI limiti, hatalar) buraya gelir.', 'Profil', 'Fotoğraf', 'Bildirimleri görmek için admin paneline girin', 'bugün'] };
+  /** 1.49.3: eýesiniň bildirişleri — düwme (baş ekran, menýu) we sahypa. */
+  function own(r, s, w) {
+    const t = OT[s.lang] || OT.tk, day = (x) => { const d = new Date(x * 1000), n = new Date(), c = two(d.getHours()) + ':' + two(d.getMinutes()); return d.toDateString() === n.toDateString() ? t[5] + ' ' + c : two(d.getDate()) + '.' + two(d.getMonth() + 1) + ' ' + c; };
+    r.ownBtn = w.ok && s.page === 'main' && (window.__H || 844) >= 600;   // gaty pes ekranda (560) kartalaryň üstüne düşýär — menýuda bar
+    r.ownHas = w.n > 0; r.ownN = w.n > 9 ? '9+' : String(w.n); r.goOwn = () => C.goOwn(); r.ownT = t[0];
+    r.isOwn = s.page === 'own' && w.ok; if (r.isOwn) r.pageTitle = t[0];
+    r.ownNeed = r.isOwn && !w.adm; r.ownNeedT = t[4]; r.ownNeedGo = () => C.setState({ page: 'admin' }); r.ownNone = r.isOwn && w.adm && !w.l.length; r.ownNoneT = t[1];
+    r.ownL = r.isOwn && w.adm ? w.l.map((q) => ({ t: noE(q.t), x: noE(q.x).replace(/^[ \t]+/gm, ''), hasX: !!q.x, at: day(+q.ts || 0) + (q.n > 1 ? ' · ×' + q.n : ''), nw: +q.id > (+s.ownFrom || 0), cls: +q.id > (+s.ownFrom || 0) ? 'nw-new' : '',
+      act: !!(q.d || q.pi), hasD: !!q.d, prof: () => C.openProf(q.d), profT: t[2], hasP: !!q.pi, img: () => w.img(q.pi), imgT: t[3] })) : [];
+  }
   /** o = { C, NB, INFO, A, SV, online, withFc, hfmt, szKB } */
   function vals(r, s, o) {
     C = o.C; const tx = r.tx, t = T[s.lang] || T.tk, pg = s.page, set = (k) => () => C.setState({ page: k, menu: false, fan: false }), has = (k) => Array.isArray(r[k]) && r[k].length > 0;
     r.isLive = pg === 'live'; if (r.isLive) { r.pageTitle = t.live; live(r, s, o, t); } else r.lv = { rows: [], st: [], steps: [] };
+    own(r, s, o.own || { ok: false, l: [], n: 0 });
     r.pageTitle = cut(r.pageTitle); r.ttlCls = r.pageTitle.length > 17 ? 'sm' : '';
     r.goLive = set('live'); r.lvT = t.live; r.lvS = t.lvS;
     // serwerler
@@ -104,7 +118,7 @@
       const it = (k, u) => { const m = M[tx['p_' + k]]; return m && { k, u, t: m.t, go: m.go, cls: k === pg ? 'mi-on' : '', badge: !!m.badge && k !== 'global', bt: k === 'invite' ? t.d1 : cut(m.bt), bc: m.bc || '' }; };
       const lv = { u: 'shieldok', t: t.live, go: r.goLive, cls: pg === 'live' ? 'mi-on' : '', badge: o.online > 0, bt: String(o.online), bc: 'mbadge-g' };
       r.mTiles = [it('servers', 'server'), lv, it('speed', 'gauge'), it('global', 'chat'), it('dms', 'dm'), it('invite', 'adduser')].filter(Boolean);
-      r.mRows = [pg !== 'main' && it('main', 'home'), it('admin', 'shield'), it('news', 'bell'), it('gift', 'gift'), it('vip', 'crown'), it('rate', 'star'), it('help', 'help'), it('settings', 'gear'), it('info', 'info')].filter(Boolean); }
+      r.mRows = [pg !== 'main' && it('main', 'home'), it('admin', 'shield'), o.own && o.own.ok && { u: 'own', t: r.ownT, go: r.goOwn, cls: pg === 'own' ? 'mi-on' : '', badge: o.own.n > 0, bt: r.ownN, bc: '' }, it('news', 'bell'), it('gift', 'gift'), it('vip', 'crown'), it('rate', 'star'), it('help', 'help'), it('settings', 'gear'), it('info', 'info')].filter(Boolean); }
     // Premium
     { const FT = r.pFeat || []; r.pFeat = FT.map((q) => ({ u: ico(q.i, 'ok'), t: q.t })); r.trU = s.trBusy ? 'ref' : r.trCan ? 'gift' : 'timer'; r.trBtnT = cut(r.trBtnT); r.rtPct = o.INFO.rt ? Math.round((+o.INFO.rt.a || 0) * 20) : 0;
       r.pSellHas = has('pSellers'); r.pPickT = cut(r.pPickT); r.rqHas = has('rqList'); r.rpHas = has('rpList'); r.slHas = has('slList'); r.byT = cut(r.byT); r.rqTabs = (r.rqTabs || []).map((q) => Object.assign({}, q, { t: cut(q.t) })); }
@@ -118,5 +132,5 @@
     r.cfOk = cut(r.cfOk); r.cfCls = s.cf && s.cf.danger ? 'n-bd' : 'n-b1'; r.bcBtns = (r.bcBtns || []).map((q) => Object.assign({}, q, { t: cut(q.t) }));
     if (r.toast) { r.toastCls = /^(⚠|❌|⛔)/.test(r.toast) ? 'er' : ''; r.toast = cut(r.toast); } else r.toastCls = '';
   }
-  window.PAGES = { vals, ev, run, T };
+  window.PAGES = { vals, ev, run, T, liveT: (l) => (T[l] || T.tk).live };
 })();

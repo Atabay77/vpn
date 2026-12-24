@@ -166,6 +166,7 @@ open class Main : Activity() {
             GLOB -> push(JSONObject().put("k", "go").put("page", "global"))   // 1.47: @agzamak bildirişi
             ADMT -> push(JSONObject().put("k", "go").put("page", "adm_t").put("tid", i.getIntExtra("tid", 0)))
             PREQ -> push(JSONObject().put("k", "go").put("page", "main").put("rq", true))   // 1.44
+            OWN -> push(JSONObject().put("k", "go").put("page", "own"))   // 1.49.3
         }
     }
 
@@ -291,7 +292,7 @@ open class Main : Activity() {
             val c = this@Main
             val nw = JSONArray(); Sub.news.forEach { (id, ts, j) -> nw.put(JSONObject().put("id", id).put("ts", ts).put("j", j)) }
             return JSONObject().put("dev", Msg.dev(c)).put("code", Msg.code(c)).put("ver", Msg.ver(c)).put("lang", Lang.cur)
-                .put("snd", Snd.on(c)).put("news", nw).put("ai", Sub.ai).put("online", Sub.online).put("bans", JSONArray(Sub.bans.toList())).put("ubans", JSONArray(Sub.ubans.toList()))
+                .put("snd", Snd.on(c)).put("news", nw).put("ai", Sub.ai).put("online", Sub.online).put("inApp", Sub.inApp).put("bans", JSONArray(Sub.bans.toList())).put("ubans", JSONArray(Sub.ubans.toList()))
                 .put("key", Lic.saved(c) ?: "").put("model", Build.MANUFACTURER + " " + Build.MODEL).put("relay", Sub.relay.isNotEmpty() || Fs.on()).put("fs", Fs.on()).put("fsb", if (Fs.vps()) Sub.fsBase else Sub.fsProj)
                 .put("osel", Sub.osel).put("tg", Sub.tg).put("rt", runCatching { JSONObject(Sub.rt) }.getOrNull() ?: JSONObject.NULL).put("pbuy", runCatching { JSONArray(Sub.pbuy) }.getOrNull() ?: JSONArray()).put("prem", Lic.prem(c)).put("pexp", Lic.exp(c) ?: -1L).put("pdevs", JSONArray(Lic.premDevs().toList())).put("pfree", Sub.free.isNotEmpty())
                 .put("dl", Sub.upd["l"]?.second?.takeIf { Upd.isLink(it) } ?: (Sub.upd["all"] ?: Sub.upd["64"] ?: Sub.upd["32"])?.let { runCatching { Sub.fileUrl(it.second) }.getOrNull() } ?: "")   // 1.44.3: salgy bar bolsa şol
@@ -443,6 +444,8 @@ open class Main : Activity() {
         @JavascriptInterface fun photo(d: String) = Msg.photo(this@Main, d)
         @JavascriptInterface fun getPhoto(dev: String) = Msg.getPhoto(dev)
         @JavascriptInterface fun diag() = Thread { push(JSONObject().put("k", "diag").put("r", Msg.diag())) }.start()
+        /** 1.49.3: klawiaturany açmak (ady basyp saklap @ goýlanda) — WebView-iň özi diňe barmak basylanda açýar. */
+        @JavascriptInterface fun kbd() = ui { runCatching { web.requestFocus(); (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).showSoftInput(web, 0) } }
         @JavascriptInterface fun copy(t: String) = ui { runCatching { getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Türkmen VPN", t)) } }
         @JavascriptInterface fun share(t: String) = ui { runCatching { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), null)) } }
         @JavascriptInterface fun open(url: String) = ui { if (url.startsWith("https://") || url.startsWith("http://")) runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
@@ -677,6 +680,7 @@ open class Main : Activity() {
         const val GLOB = "tm.yol.vpn.GLOB"
         const val ADMT = "tm.yol.vpn.ADMT"
         const val PREQ = "tm.yol.vpn.PREQ"
+        const val OWN = "tm.yol.vpn.OWN"
         const val HOST = "tvpn.local"
     }
 }

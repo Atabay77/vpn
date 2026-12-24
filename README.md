@@ -20,6 +20,20 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**173.** 24.12.2026 — **AI fotoğraf susturması (6 sa), içeridekilerin sayısı + ana ekranda akan chat, @ad, «Ýaz» hemen, sahibin bildirim düğmesi, şüpheli davet uyarısı (1.49.3 + bot).**
+Kullanıcı (2 chat ekran görüntüsüyle) altı şey istedi.
+(1) **Fotoğraf:** `app_gpic_*` — Global chat'e konan her yeni fotoğraf (yanıt olarak konan ve 5. fotoğraf da) Mergen cevap vermeden önce kısa AI kontrolünden geçer: `ok / gross / mock / person`.
+Uygunsuz ya da alaycı → silinir + 6 saat (`GM_MUTE_PIC`, anahtar `pic`, `/aiban`da görünür ve kaldırılır). Alay belirtisi olmayan sıradan kişi fotoğrafı → silinir + uyarı, 7 gün içinde tekrarında 6 saat
+(varsayım: AI fotoğraftakinin kim olduğunu bilemez, kendi fotoğrafı da olabilir). Yönetici / satıcı / hikâye muaf; şüphede `ok`; AI görmediyse ceza yok; **API'siz modda kontrol yok**. Mergen artık kişi fotoğrafını övmez.
+Kurallar resmi ve metni yenilendi (`GCHAT_RULES_V` 5 → bot kendisi yeniden sabitler).
+(2) **Sayı:** eski sayı yalnız VPN'i açık olanlardı ve VPN kapalı telefonun işareti (ntfy.sh) TM'de kapalı olduğu için hiç gelmiyordu. 1.49.3 ekran açıkken 4 dakikada bir `k:"on"` işaretini doğrudan habar sunucusuna (köprü) yollar; bot sadece
+bellekte tutar (`app_in_mark`, `app_in_count`: içeridekiler ∪ VPN açıklar, çift sayılmasın diye alt sınır). Yeni alan `in` / `#tvin`; `on` / `#tvon` VPN sayısı olarak kaldı («VPN barlagy» gerçek kalsın). Sayı ana ekranda Global chat yerinde, altında son iki mesaj
+akar (yeni mesajda bir kez kayar), sohbet ana ekranda 12 sn'de bir okunur (önce 30).
+(3) Chat'te ada uzun basınca `@ad` yazı alanına gelir (boşluklu adda @etiketi; bildirim cihaz kimliğiyle gider: `gmen.md`). (4) «Ýaz» profil yüklenirken de görünür; profil iki parça gelir (`Chat.prof`), internet hatası «mektup alamaz» sayılmaz.
+(5) **Şüpheli davet:** `app_ref_alert` 30 dakikada bir; puan ≥50 ya da 24 saatte ≥8 yeni kişi; aynı kişi için +3 davette yeniden; ilk çalışmada tek özet. Telegram + uygulama.
+(6) **Sahip düğmesi:** ana ekranda kalkan (menüde «Möhüm bildirişler»), `own_ntf` son 60 bildirim: `notify_founders`ın sesli olanları + AI limiti, kod paylaşımı, fotoğraf susturması. İçerik yalnız admin anahtarıyla şifreli gider (`app_adm` «own», sadece rol f);
+telefona giden işaret içeriksizdir. Testler: `tools/test_owner_bot.py` 37/0, `tools/test_ui_1493.js` 30/0, 14810 5737/0, 14811 15/0, diğer bot testleri 0 hata. **Gerçek telefonda ve canlı AI ile denenmedi.**
+
 **172.** 24.12.2026 — **«Arkadaşım verileri silip kendi kodunu yazıp zamanını çoğaltıyor» incelemesi + 1.49.2 (Premium / Auto / Free geçiş efekti)**.
 - **İddia:** programın verisi silinince kimlik değişmez (`Msg.dev` = ANDROID_ID'den), kendi kodu «own» ile reddedilir. Kodu yazan kişiye hiçbir şey verilmez, gün sadece kodun sahibine gider. Bot testinde 3 deneme → 0 açar. Telefonu tamamen sıfırlamak (yeni ID) → aynı cihaz izi (`hw`) → ret.
 - **Bulunan 2 açık (bot; (1) tam kapanmadı — ID değişince telefon yeniden başlatılırsa açılış anı da değişir, (2) kapatıldı):** (1) root'lu telefonda ID + ekran boyutu birlikte değişirse `hw` farklı çıkıyordu → `app_same_boot`: aynı model + aynı açılış anı (±10 sn) = aynı telefon. (2) Chatte susturulan kişi (VPN de kapalı) verileri silince telefondaki yasak kayboluyordu,

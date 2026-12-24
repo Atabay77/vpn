@@ -61,6 +61,7 @@ object Sub {
     @Volatile var trUsed: Map<String, Long> = emptyMap()   // 1.47.57: telefon (ilkinji 8 harp) → soňky synag (sn) (#tvtu) — programmany täzeden gurnasa-da hak bilinýär
     @Volatile var kn: Map<String, Int> = emptyMap()                    // key özeti → näçe telefon ulanyp biler (1.16)
     @Volatile var news: List<Triple<String, Long, String>> = emptyList() // (kimlik, wagt, JSON {t,x}) — botdan habarlar
+    @Volatile var inApp = 0                                             // 1.49.3: programmanyň içinde näçe adam (VPN öçük hem)
     @Volatile var online = 0                                            // häzir VPN-de näçe adam (bot hasaplaýar)
     @Volatile var fcmApp = ""                                           // 1.38: FCM programma kimligi (#tvfcm:)
     @Volatile var fast = false                                          // 1.34: çalt rejim (Firestore tölegli): hemme zat Firestore-da, ýygy barlag
@@ -121,6 +122,7 @@ object Sub {
             if (p.size >= 2 && p[0] == "#tvpin:") pn = runCatching { String(android.util.Base64.decode(p[1], android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING), Charsets.UTF_8) }.getOrDefault("")   // 1.46.4: chatda berkidilen habar
             if (p.size >= 2 && p[0] == "#tvuban:") ub.addAll(p[1].split(',').filter { it.isNotBlank() })
             if (p.size >= 2 && p[0] == "#tvon:") on = p[1].toIntOrNull() ?: 0
+            if (p.size >= 2 && p[0] == "#tvin:") p[1].toIntOrNull()?.let { inApp = it }
             if (p.size >= 2 && p[0] == "#tvai:") aiOn = p[1] == "1"
             if (p.size >= 2 && p[0] == "#tvfast:") fa = p[1] == "1"
             if (p.size >= 2 && p[0] == "#tvfcm:" && Regex("^1:\\d{6,20}:android:[0-9a-f]{8,40}$").matches(p[1])) fc = p[1]

@@ -1031,6 +1031,16 @@ class Svc : VpnService() {
                 .setContentText(pl).setContentIntent(open).setAutoCancel(true).build())
         }
 
+        /** 1.49.3: eýesine — täze möhüm bildiriş bar (mazmuny programmanyň içinde). */
+        fun notifyOwn(ctx: Context) = runCatching {
+            val nm = ctx.getSystemService(NotificationManager::class.java)
+            if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel("o", t("Eýesiniň bildirişleri", "Уведомления владельца", "Sahip bildirimleri"), NotificationManager.IMPORTANCE_HIGH))
+            val open = PendingIntent.getActivity(ctx, 10, Intent(ctx, MainActivity::class.java).setAction(Main.OWN), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val nb = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(ctx, "o") else Notification.Builder(ctx)
+            nm.notify(8, nb.setSmallIcon(R.drawable.ic_notif).setContentTitle(t("Möhüm bildiriş", "Важное уведомление", "Önemli bildirim"))
+                .setContentText(t("Görmek üçin basyň", "Нажмите, чтобы посмотреть", "Görmek için dokunun")).setContentIntent(open).setAutoCancel(true).build())
+        }
+
         /** 1.47: Global chatda biri jogap berdi / @agzady. */
         fun notifyMention(ctx: Context, who: String, text: String, reply: Boolean) = runCatching {
             val nm = ctx.getSystemService(NotificationManager::class.java)

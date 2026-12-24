@@ -9,7 +9,7 @@ import java.util.UUID
 
 /** Anonim kullanım sayacı: rastgele cihaz kimliği + sürüm, ntfy.sh üzerinden bota. Kişisel bilgi yok. */
 object Stats {
-    private fun id(ctx: Context): String {
+    internal fun id(ctx: Context): String {
         val p = ctx.getSharedPreferences("p", 0)
         return p.getString("sid", null) ?: UUID.randomUUID().toString().replace("-", "").take(12).also { p.edit().putString("sid", it).apply() }
     }

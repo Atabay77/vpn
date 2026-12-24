@@ -1,0 +1,91 @@
+# 24.12.2026 (günlük 173): surat barlagy, içerdäkiler sany, eýesiniň bildirişleri, şübheli çagyryşlar. Ulanylyşy: python3 tools/test_owner_bot.py <täze bukja>
+import os, sys, time, json, asyncio, importlib.util, shutil
+W = sys.argv[1]; shutil.rmtree(W, ignore_errors=True); os.makedirs(W)
+os.environ.update(BOT_TOKEN="x", ADMIN_IDS="111", API_KEY="KEY", AI_API_KEY="k")
+spec = importlib.util.spec_from_file_location("sb", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "subbot.py")); sb = importlib.util.module_from_spec(spec); spec.loader.exec_module(sb)
+for k, v in dict(DB_FILE="subbot.json", LOCK_FILE="l", VIP_LOG="vip.log", AUDIT_LOG="audit.log", BACKUP_DIR="bk").items(): setattr(sb, k, W + "/" + v)
+ok = [0, 0]
+def check(n, c, x=""): ok[0 if c else 1] += 1; print(("✅ " if c else "❌ ") + n + ("" if c else f"   → {x}"))
+now = int(time.time()); dv = lambda i: f"c{i:011x}"
+OW, ST, A1, A2, A3 = "a00000000001", "a00000000002", "a00000000003", "a00000000004", "a00000000005"
+sb.mutate(lambda d: d.setdefault("app", {}).update({"fid": "F" * 20, "gai_api": True, "devs": {x: {"nick": n, "f": now - 90 * 86400, "l": now} for x, n in ((OW, "Eye"), (ST, "Adm"), (A1, "Aman"), (A2, "Bagt"), (A3, "Jeren"))},
+    "apw": {"own": {"pw": "P" * 16, "role": "f", "name": "Eyesi", "dev": OW, "uid": 111}, "adm": {"pw": "Q" * 16, "role": "a", "perm": "all", "name": "Adm", "dev": ST, "uid": 111}}}))
+A = lambda: sb.app_cfg(sb.load_db())
+sent, posts, dele, ran = [], [], [], []
+sb.app_send = lambda d, o: sent.append((d, dict(o))); sb.app_g_del = lambda a, m: dele.append(m); sb.app_gai_post = lambda a, t, o, pi=None: posts.append(t) or "x"
+sb.ntfy_pub = lambda *a, **k: None; sb.fs_write = lambda *a, **k: None; sb.fs_delete = lambda *a, **k: None; sb.time.sleep = lambda s: None
+sb.app_founder_devs = lambda a=None: [OW]; sb.gm_staff = lambda a: {ST}; sb.gai_on = lambda a: bool(a.get("gai_api")); sb.ai_ready = lambda: True
+
+print("— surat —")
+KIND = {}; sb.app_gi_img = lambda pi: b"\xff\xd8" + pi.encode(); CALLS = []
+def call(system, msgs, mt, to, mdl):
+    import base64
+    pi = base64.b64decode(msgs[0]["content"][1]["source"]["data"])[2:].decode(); CALLS.append((mdl, pi)); r = KIND[pi]
+    if isinstance(r, dict): r = r[mdl]
+    if isinstance(r, Exception): raise r
+    return r
+sb.app_ai_call = call; sb.ai_models_live = lambda: ["m1", "m2"]; bad = []; sb.ai_mark_bad = lambda m, e: bad.append(m)
+J = lambda k, see="a picture": json.dumps({"see": see, "k": k}); P = lambda i, pi, dev=A1, n="Aman", **k: {"id": i, "pi": pi, "i": dev, "n": n, "t": "", **k}
+def one(o): return sb.app_gpic_one(A(), o, [("Aman", "hey")])
+def left(d): return round((float((A().get("gmutes") or {}).get(d) or 0) - time.time()) / 3600, 1)
+KIND.update(ok01=J("ok"), gross=J("gross", "shirtless man meme"), mock1=J("mock"), pers1=J("person"), pers2=J("person"), blind=J("ok", "I cannot see any image"), junk1="bilemok", err01=RuntimeError("HTTP 429"))
+check("adaty surat (skrinşot) — degilmeýär", not one(P("g1", "ok01")) and not dele and left(A1) < 0)
+check("gelşiksiz surat — pozulýar + 6 sagat", one(P("g2", "gross")) and "g2" in dele and left(A1) == 6.0, (dele, left(A1)))
+check("ulanyja «mute» gitdi, sebäbi surat", any(d == A1 and o["k"] == "mute" for d, o in sent), sent)
+n0 = left(A1); L0 = len(A().get("gmlog") or [])
+check("şol toparyň 2-nji suraty — diňe pozulýar (täze ýazgy ýok)", one(P("g3", "mock1")) and "g3" in dele and len(A().get("gmlog") or []) == L0)
+sb.app_mut_flush(); own = A().get("own_ntf") or []
+check("eýesiniň sanawynda: kim, AI näme gördi, surat, profil", own and "Aman" in own[0]["t"] and "shirtless" in own[0]["x"] and own[0]["d"] == A1 and own[0]["pi"] == "gross", own)
+check("surat üçin telefon jyňlamaýar (push ýok)", not sb.RUN.get("own_push"))
+check("/aiban-da görünýär", "fotoğraf" in sb.aiban_view(A())[0].lower() and "Aman" in sb.aiban_view(A())[0])
+check("masgara — 6 sagat", one(P("g4", "mock1", A2, "Bagt")) and left(A2) == 6.0)
+posts.clear(); check("adam suraty: 1-nji gezek duýduryş, pozulýar, ses öçmeýär", one(P("g5", "pers1", A3, "Jeren")) and "g5" in dele and left(A3) < 0 and "Jeren" in posts[0], posts)
+check("adam suraty: 2-nji gezek — 6 sagat", one(P("g6", "pers2", A3, "Jeren")) and left(A3) == 6.0)
+sb.app_mut(lambda x: x["gmutes"].clear())
+n = len(dele); check("AI suraty görmedi / düşnüksiz jogap / ýalňyşlyk — jeza ýok", not one(P("g7", "blind")) and not one(P("g8", "junk1")) and not one(P("g9", "err01")) and len(dele) == n)
+KIND["alt01"] = {"m1": J("ok", "no image"), "m2": J("gross")}; check("1-nji model görmese — 2-nji", one(P("g10", "alt01")) and left(A1) == 6.0)
+check("limit ýalňyşlygy — model bellige alyndy", bad == ["m1", "m2"], bad)
+t = time.time(); kept = [(P("1", "ok01"), t), (P("2", "ok01", ST), t), (P("3", "ok01", OW), t), (P("4", "ok01", sty=1), t), (P("5", "ok01"), t - 900), ({"id": "6", "i": A1, "t": "salam"}, t), (P("7", "ok01", rp={"i": A2}), t)]
+check("barlanýan: täze, admin / eýesi / hekaýa / köne däl; jogap edip goýlany hem", [o["id"] for o in sb.app_gpic_want(A(), kept, t)] == ["1", "7"])
+sb.app_mut(lambda x: x.__setitem__("gai_api", False)); check("API-siz wagtda barlag ýok", not sb.app_gpic_want(A(), kept, t)); sb.app_mut(lambda x: x.__setitem__("gai_api", True))
+async def grun(a, picks, ctx): ran.extend(p[0]["id"] for p in picks)
+sb.app_gai_run = grun; sb.app_mut(lambda x: x["gmutes"].clear())
+asyncio.run(sb.app_gpic_run(A(), [P("h1", "gross"), P("h2", "ok01", A2)], [(P("h1", "gross"), 1), (P("h2", "ok01", A2), 1)], []))
+check("Mergen pozulan surata jogap bermeýär, beýlekisine berýär", ran == ["h2"], ran)
+
+print("— içerde näçe adam —")
+M = lambda d, **k: sb.app_in_mark({"dev": d, "ts": now, **k}); C = sb.app_in_count; sb.RUN["in_app"] = {}
+check("hiç kim — 0; diňe VPN — VPN sany", C(set()) == 0 and C({"s1", "s2"}) == 2)
+M(dv(1), k="on", s="s1"); M(dv(2), k="on", s="s9"); check("VPN-siz hem sanalýar, iki gezek sanalmaýar", C({"s1", "s2"}) == 3, C({"s1", "s2"}))
+M(dv(3), k="pr"); check("köne programma (sid näbelli) — iki gezek sanalmasyn", C({"s1", "s2"}) == 3 and C({"s1"}) == 3, C({"s1", "s2"}))
+M(dv(1), k="pr"); check("başga habar sid-i pozmaýar", sb.RUN["in_app"][dv(1)][1] == "s1")
+M(dv(4), k="tk", ts=now - 3600); check("nobatda duran köne habar sanalmaýar", dv(4) not in sb.RUN["in_app"]); M("x' OR 1", k="on"); check("nädogry telefon belgisi sanalmaýar", len(sb.RUN["in_app"]) == 3)
+check("10 minutdan soň — ýok", C(set(), time.time() + 601) == 0 and not sb.RUN["in_app"])
+sb.RUN["app_on"], sb.RUN["app_in"] = 5, 9; meta = sb.app_meta(A()); check("#tvon — VPN, #tvin — içerde; sanaw işareti (sv) üýtgemeýär", "#tvon: 5" in meta and "#tvin: 9" in meta and any(x == "#tvin:" for x in sb.SV_SOFT))
+n1 = len(sent); asyncio.run(sb.app_on_msg(None, "F", {"dev": A1, "k": "on", "s": "zz", "ts": now})); check("«on» diňe sanalýar, jogap gitmeýär", len(sent) == n1 and sb.RUN["in_app"][A1][1] == "zz")
+
+print("— eýesiniň bildirişleri —")
+class Bot:
+    out = []
+    async def send_message(self, chat_id=None, text="", **k): Bot.out.append(text)
+class App: bot = Bot(); bot_data = {}
+sb.app_mut(lambda x: x.pop("own_ntf", None))
+async def nt(*a, **k): await sb.notify_founders(App, *a, **k)
+asyncio.run(nt("👑 <b>Niýaz</b>: Premium &lt;sattı&gt;\n<blockquote>Leýla · 30 gün</blockquote>")); asyncio.run(nt("sessiz iş", silent=True)); asyncio.run(nt("⚠️ Hata A")); asyncio.run(nt("⚠️ Hata A")); sb.app_mut_flush()
+o = A()["own_ntf"]; check("sesli gelýär (HTML arassa), sessiz gelmeýär, gaýtalanýan — bir setir ×2", [q["t"] for q in o] == ["⚠️ Hata A", "👑 Niýaz: Premium <sattı>"] and o[0]["n"] == 2 and o[1]["x"] == "Leýla · 30 gün", o)
+sent.clear(); sb.RUN["ref_al_at"] = time.time(); asyncio.run(sb.own_tick(App)); check("telefona diňe boş belgi (mazmunsyz), bir gezek", sent == [(OW, {"k": "own"})], sent); asyncio.run(sb.own_tick(App)); check("täze zat ýok — belgi ýok", len(sent) == 1)
+for i in range(80): sb.own_add(f"n{i}")
+sb.app_mut_flush(); o = A()["own_ntf"]; check("iň köp 60, id-ler artýar", len(o) == 60 and all(a_["id"] > b_["id"] for a_, b_ in zip(o, o[1:])), len(o))
+out = []; sb.app_adm_out = lambda d, pw, r: out.append((d, pw, r)); snap = []; sb.app_adm_snap = lambda *a, **k: snap.append(1) or {}
+def adm(aid, pw, dev): asyncio.run(sb.app_adm(App, dev, {"aid": aid, "x": sb.app_enc("adm|" + pw, json.dumps({"a": "own", "ts": int(time.time() * 1000)}))}))
+adm("own", "P" * 16, OW); print("   ", str(out[-1:])[:200]); check("eýesi: ýeňil jogap (doly panel däl)", out and out[-1][2].get("a") == "own" and len(out[-1][2].get("own") or []) == 60 and not snap, out[-1:])
+adm("adm", "Q" * 16, ST); check("beýleki admin — boş sanaw", out[-1][2].get("own") == [], out[-1:])
+
+print("— şübheli çagyryşlar —")
+def inv(a_, i0, n_, f): 
+    for i in range(i0, i0 + n_): a_["devs"][dv(i)] = {"nick": f"u{i}", "f": f, "l": f + 60, "m": "X"}; a_["ref_devs"][dv(i)] = A1
+sb.mutate(lambda d: d["app"].update({"ref_devs": {}})); check("çagyryş ýok — habar ýok, başlangyç bellenildi", sb.app_ref_alert(now) == [] and A().get("ref_al") == {})
+sb.mutate(lambda d: inv(d["app"], 100, 9, now - 3000)); r = sb.app_ref_alert(now); check("24 sagatda 9 täze — habar (profili bilen)", len(r) == 1 and r[0][1] == A1 and "Aman" in r[0][0] and "+9" in r[0][0], r)
+check("gaýtalanmaýar", sb.app_ref_alert(now) == []); sb.mutate(lambda d: inv(d["app"], 200, 2, now - 100)); check("+2 — heniz ýok", sb.app_ref_alert(now) == []); sb.mutate(lambda d: inv(d["app"], 300, 1, now - 100)); r = sb.app_ref_alert(now); check("+3 — ýene habar, öňki san bilen", len(r) == 1 and "önceki uyarıda 9" in r[0][0], r)
+sb.app_mut(lambda x: x.pop("ref_al")); r = sb.app_ref_alert(now); check("ilkinji gezek — bir jemi habar", len(r) == 1 and r[0][1] == "" and "1 kişi" in r[0][0], r)
+print(ok); sys.exit(1 if ok[1] else 0)

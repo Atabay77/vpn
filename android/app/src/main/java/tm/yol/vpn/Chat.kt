@@ -237,9 +237,11 @@ object Chat {
         if (!DEV.matches(dev) || !Fs.on()) return
         Thread {
             val s = Fs.get("p/$dev")?.first?.let { Msg.dec(it) }?.let { runCatching { JSONObject(it) }.getOrNull() }
+            // 1.49.3: ilki kiçi bölegi (ady, «Ýaz» düwmesi) — uly surat + fon (400 KB çenli) garaşdyrmaýar. «dm» diňe hakykatdan okalanda iberilýär: internet ýok — «hat alyp bilmeýär» däl
+            if (s != null) Msg.events.add(JSONObject().put("k", "prof").put("dev", dev).put("th", s.optString("ph")).put("n", s.optString("n")).put("dm", s.optString("k").isNotEmpty()).put("part", 1))
             val b = Fs.get("q/$dev")?.first?.let { Msg.dec(it) }?.let { runCatching { JSONObject(it) }.getOrNull() }
             Msg.events.add(JSONObject().put("k", "prof").put("dev", dev).put("th", s?.optString("ph").orEmpty()).put("n", s?.optString("n").orEmpty())
-                .put("ph", b?.optString("ph").orEmpty()).put("bg", b?.optString("bg").orEmpty()).put("dm", s?.optString("k").orEmpty().isNotEmpty()))
+                .put("ph", b?.optString("ph").orEmpty()).put("bg", b?.optString("bg").orEmpty()).apply { if (s != null) put("dm", s.optString("k").isNotEmpty()) })
         }.start()
     }
 

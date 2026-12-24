@@ -65,9 +65,20 @@ object Msg {
         val last = poll(tp, "6m")?.lastOrNull() ?: return
         val j = dec(last.optString("message"))?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return
         val n = j.optInt("on", -1)
-        if (n >= 0) { Sub.online = n; events.add(JSONObject().put("k", "online").put("n", n)) }
+        val ins = j.optInt("in", -1); if (ins >= 0) Sub.inApp = ins   // 1.49.3: programmanyň içindäkiler (VPN öçük hem)
+        if (n >= 0) { Sub.online = n; events.add(JSONObject().put("k", "online").put("n", n).put("in", Sub.inApp)) }
         val sv = j.optString("sv")   // 1.47: sanaw üýtgedi (meselem mugt PUBG öçürildi) — derrew täzele
         if (sv.isNotEmpty()) { if (lastSv.isNotEmpty() && sv != lastSv) subDue = true; lastSv = sv }
+    }
+
+    @Volatile private var hbAt = 0L
+    /** 1.49.3: «men programmanyň içinde» — göni habar serwerine (köpri VPN-siz hem açyk; ntfy.sh Türkmenistanda ýapyk). Nobata goýulmaýar: gitmese — ýitsin. */
+    private fun here(c: Context) {
+        val tp = topicBot() ?: return
+        Thread { runCatching {
+            val o = JSONObject().put("k", "on").put("dev", dev(c)).put("s", Stats.id(c)).put("ver", ver(c)).put("ts", System.currentTimeMillis() / 1000)
+            val e = enc(o.toString()); if (e == null || !post(tp, e)) hbAt = System.currentTimeMillis() - 180_000L   // bolmady — 1 minutdan ýene
+        } }.start()
     }
 
     /** Telefonyň kimligi (programmany pozup gaýtadan gurnanda hem üýtgemeýär). */
@@ -391,12 +402,13 @@ object Msg {
             val ip = inPend; inPend = false
             if (!rel && (ip || ((visible || on || adm || fast) && now - inAt > (if (adm && !visible && !push) minOf(inEvery, 120_000L) else inEvery)))) { inAt = now; runCatching { inbox(c) } }   // 1.40.1: VPS — relInLoop
             // 1.39.1: chat açyk, ýöne soňky 2 minutda täze habar ýok bolsa 12 sn-da bir (her boş sorag hem 1 okalyş)
-            val gEvery = if (watchG) (if (fast) 1_500L else if (rel) 3_000L else if (Fs.on()) (if (now - gNewAt < 120_000L) 5_000L else 12_000L) else 8_000L) else if (fast) 20_000L else if (rel) 30_000L else if (push) 300_000L else 120_000L
+            val gEvery = if (watchG) (if (fast) 1_500L else if (rel) 3_000L else if (Fs.on()) (if (now - gNewAt < 120_000L) 5_000L else 12_000L) else 8_000L) else if (fast) 20_000L else if (rel) 12_000L else if (push) 300_000L else 120_000L
             val gcl = gcLive()   // 13.12.2026: Google ýoly — FCM setirleri getirýär; gs/last chat açylanda doly, 2 minutda bir diňe sq (az trafik), boşlukda doly
             if (gcl) { if (visible && (now - gAt > (if (watchG) 120_000L else 3_600_000L) || gcFullDue || (gGap() && now - gGapAt > gGapWait()))) { gAt = now; runCatching { global() } } }
             else if (visible && !(rel && watchG) && now - gAt > gEvery) { gAt = now; runCatching { global() } }   // 1.40.1: chat açyk + VPS — relGLoop
             runCatching { gcTopic(now) }
             runCatching { Chat.poll(c, visible, dmPage) }
+            if (visible && relOn() && now - hbAt > 240_000L) { hbAt = now; here(c) }   // 1.49.3
             if ((visible || on) && relOn() && now - onAt > 60_000L) { onAt = now; runCatching { onlineNow() } }   // 1.47: onlaýn sany / sanaw üýtgedimi — her minut
             if ((visible || on) && relOn() && now - cmAt > 60_000L) { cmAt = now; runCatching { crowdNow() } }   // 1.47.81: ortaça ms — her minut (açylan badyna hem)
             if (visible || on) runCatching { State.pingExtra(c) }
@@ -584,6 +596,7 @@ object Msg {
             if (!visible && o.optString("k") == "tk" && o.optString("who") == "a") Svc.notifyReply(c, o.optString("t"))
             if (!visible && o.optString("k") == "gmen") Svc.notifyMention(c, o.optString("n"), o.optString("t"), o.optBoolean("rp"))   // 1.47
             if (!visible && o.optString("k") == "preq") Svc.notifyPreq(c, o.optString("n"), o.optString("plan"))   // 1.44: Premium aljak geldi
+            if (!visible && o.optString("k") == "own" && admPw(c) != null) Svc.notifyOwn(c)   // 1.49.3: eýesine möhüm bildiriş (mazmuny diňe panel açary bilen gelýär)
             if (!visible && o.optString("k") == "atk" && admPw(c) != null) Svc.notifyAdmin(c, o.optInt("tid"), o.optString("n"), o.optString("t"))
         }
     }
