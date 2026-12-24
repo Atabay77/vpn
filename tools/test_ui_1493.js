@@ -35,6 +35,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), A = 'a00000000001',
     chk('klawiatura soraldy', (await p.calls('kbd')).length === 1); await hold(p, `.gnm[data-nm="${A}"]`, 520); q = await gi(); chk('ikinji gezek — gaýtalanmaýar', q.v === '@Merdan ', q);
     await p.evaluate(() => { window.C.setState({ gIn: 'salam' }); }); await sleep(200); await hold(p, `.gnm[data-nm="${B}"]`, 520); q = await gi(); chk('ýazylan tekst galýar; boşlukly nik — @belgisi', /^salam @\S+ $/.test(q.v), q);
     await hold(p, `.gnm[data-nm="${A}"]`, 120); const q2 = await gi(); chk('gysga basmak @ goýmaýar', q2.v === q.v, q2);
+    await p.evaluate(async (sel) => { const e = document.querySelector(sel), r = e.getBoundingClientRect(), t = (y) => new Touch({ identifier: 2, target: e, clientX: r.left + 5, clientY: y }), y0 = r.top + 5;
+      e.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [t(y0)], changedTouches: [t(y0)] })); e.dispatchEvent(new TouchEvent('touchmove', { bubbles: true, touches: [t(y0 + 12)], changedTouches: [t(y0 + 12)] })); await new Promise((r2) => setTimeout(r2, 650)); e.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [t(y0 + 12)] })); }, `.gnm[data-nm="${A}"]`);
+    const q3 = await gi(); chk('chat süýşürilende (barmak adyň üstünde) @ goýulmaýar', q3.v === q.v, q3);
     await p.evaluate(() => window.C.setState({ rxFor: null })); await p.click('.tgsend'); await sleep(400); const gm = (await p.calls('send')).map((c) => JSON.parse(c[1])).filter((x) => x.k === 'gmen'); chk('iberilende şol adama bildiriş (telefon belgisi bilen)', gm.length === 1 && gm[0].md.length === 1 && gm[0].md[0] === B, gm);
     // «Ýaz»
     const wr = () => p.evaluate(() => [...document.querySelectorAll('.n-b1')].some((e) => e.textContent.trim() === 'Ýaz' && e.getBoundingClientRect().height > 0));

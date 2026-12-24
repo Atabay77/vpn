@@ -53,6 +53,20 @@ sb.app_gai_run = grun; sb.app_mut(lambda x: x["gmutes"].clear())
 asyncio.run(sb.app_gpic_run(A(), [P("h1", "gross"), P("h2", "ok01", A2)], [(P("h1", "gross"), 1), (P("h2", "ok01", A2), 1)], []))
 check("Mergen pozulan surata jogap bermeýär, beýlekisine berýär", ran == ["h2"], ran)
 
+print("— hakyky ýol: gözegçilikden soň (app_gmod_after) —")
+batch = []
+async def grun2(a, picks, ctx): batch.append([p[0]["id"] for p in picks])
+sb.app_gai_run = grun2; sb.app_gai_queue = lambda kept, a, now: [(o, 1) for o, _ in kept]
+async def after(rows):
+    batch.clear(); t_ = time.time(); await sb.app_gmod_after(A(), [(o, t_) for o in rows], [], {}, {}, t_); await asyncio.sleep(0)
+    first = list(batch); await asyncio.gather(*[x for x in asyncio.all_tasks() if x is not asyncio.current_task()]); return first
+sb.app_mut(lambda x: x["gmutes"].clear()); dele.clear()
+f1 = asyncio.run(after([P("k1", "gross"), {"id": "k2", "i": A2, "n": "Bagt", "t": "salam"}, P("k3", "ok01", A3, "Jeren")]))
+check("tekst habar suraty garaşmaýar; gelşiksiz surat pozuldy, adaty surata soň jogap", f1 == [["k2"]] and batch == [["k2"], ["k3"]] and dele == ["k1"] and left(A1) == 6.0, (f1, batch, dele))
+old_ = sb.app_gpic_one
+def boom(*a): raise RuntimeError("x")
+sb.app_gpic_one = boom; asyncio.run(after([P("k4", "gross", A2)])); check("barlag ýykylsa hem Mergen işleýär", batch == [["k4"]], batch); sb.app_gpic_one = old_
+
 print("— içerde näçe adam —")
 M = lambda d, **k: sb.app_in_mark({"dev": d, "ts": now, **k}); C = sb.app_in_count; sb.RUN["in_app"] = {}
 check("hiç kim — 0; diňe VPN — VPN sany", C(set()) == 0 and C({"s1", "s2"}) == 2)
@@ -80,6 +94,22 @@ out = []; sb.app_adm_out = lambda d, pw, r: out.append((d, pw, r)); snap = []; s
 def adm(aid, pw, dev): asyncio.run(sb.app_adm(App, dev, {"aid": aid, "x": sb.app_enc("adm|" + pw, json.dumps({"a": "own", "ts": int(time.time() * 1000)}))}))
 adm("own", "P" * 16, OW); print("   ", str(out[-1:])[:200]); check("eýesi: ýeňil jogap (doly panel däl)", out and out[-1][2].get("a") == "own" and len(out[-1][2].get("own") or []) == 60 and not snap, out[-1:])
 adm("adm", "Q" * 16, ST); check("beýleki admin — boş sanaw", out[-1][2].get("own") == [], out[-1:])
+
+pub = []; sb.ntfy_pub = lambda t, b, *x, **k: pub.append((t, b)); sb.app_relay = lambda *x: "http://r"; sb.app_online_now = lambda fid, sids=False: {"s1", "s2"}; sb.app_out_flush = lambda *x: None; sb.life_tick = lambda *x: None
+sb.RUN["in_app"] = {}; sb.RUN["relq"] = {"user": None}; sb.app_lane_put("F" * 20, {"dev": A1, "k": "on", "s": "q", "ts": now}, now)
+check("nobat: «on» derrew sanaldy", A1 in sb.RUN["in_app"], sb.RUN["in_app"])
+sb.own_add("täze"); sent.clear(); real = asyncio.sleep
+async def loop1():
+    n_ = [0]
+    async def sl(s_):
+        n_[0] += 1
+        if n_[0] > 1: raise asyncio.CancelledError
+    sb.asyncio.sleep = sl
+    try: await sb.app_online_loop(App)
+    except asyncio.CancelledError: pass
+    finally: sb.asyncio.sleep = real
+asyncio.run(loop1()); d_ = json.loads(sb.app_dec("F" * 20, pub[0][1])) if pub and hasattr(sb, "app_dec") else {}
+check("minutlyk aýlaw: «on» 2, «in» 3 çap edildi, eýesine belgi gitdi", d_.get("on") == 2 and d_.get("in") == 3 and sent == [(OW, {"k": "own"})], (d_, sent))
 
 print("— şübheli çagyryşlar —")
 def inv(a_, i0, n_, f): 

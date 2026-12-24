@@ -402,7 +402,7 @@ object Msg {
             val ip = inPend; inPend = false
             if (!rel && (ip || ((visible || on || adm || fast) && now - inAt > (if (adm && !visible && !push) minOf(inEvery, 120_000L) else inEvery)))) { inAt = now; runCatching { inbox(c) } }   // 1.40.1: VPS — relInLoop
             // 1.39.1: chat açyk, ýöne soňky 2 minutda täze habar ýok bolsa 12 sn-da bir (her boş sorag hem 1 okalyş)
-            val gEvery = if (watchG) (if (fast) 1_500L else if (rel) 3_000L else if (Fs.on()) (if (now - gNewAt < 120_000L) 5_000L else 12_000L) else 8_000L) else if (fast) 20_000L else if (rel) 12_000L else if (push) 300_000L else 120_000L
+            val gEvery = if (watchG) (if (fast) 1_500L else if (rel) 3_000L else if (Fs.on()) (if (now - gNewAt < 120_000L) 5_000L else 12_000L) else 8_000L) else if (fast) 20_000L else if (rel) 20_000L else if (push) 300_000L else 120_000L
             val gcl = gcLive()   // 13.12.2026: Google ýoly — FCM setirleri getirýär; gs/last chat açylanda doly, 2 minutda bir diňe sq (az trafik), boşlukda doly
             if (gcl) { if (visible && (now - gAt > (if (watchG) 120_000L else 3_600_000L) || gcFullDue || (gGap() && now - gGapAt > gGapWait()))) { gAt = now; runCatching { global() } } }
             else if (visible && !(rel && watchG) && now - gAt > gEvery) { gAt = now; runCatching { global() } }   // 1.40.1: chat açyk + VPS — relGLoop
