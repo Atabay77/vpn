@@ -32,7 +32,8 @@ Günde bir sessiz rapor; `/mergen ders` (liste / sil).
 (3) **Önemli bildirimler:** susturulan kişi, sebep, kim susturdu, yazdığı, fotoğrafta AI'nın gördüğü, kalan süre; düğmeler: profil, fotoğraf, susturmayı kaldır, +6 sa, +1 gün, tamamen banla / banı kaldır. Diğer bildirimlerde: Premium ver / al, AI'ı API'siz yap / API'yi aç, profil, ban. Süzgeç: hepsi / susturulanlar / diğerleri. Tam ban önce sorar.
 Profilde (sahip, tam admin, chat admin) sebep + son yazdığı (`minfo`); satıcı ve sıradan kullanıcı görmez. Cevaplar hafif (`lt`), 170 KB'lık panel gönderilmez.
 Bulunup düzeltilen: AI kontrolü sürerken sahibin kaldırdığı susturma geri geliyordu (`app_gmod_after`); spam susturması günlüğe yazılmıyordu.
-Testler 0 hata: yeni `tools/test_owren_bot.py` 36, owner 56, mergen 132, ai 49, admin 27, liste 58, gchat 45, davet 19, nabad 9, cevap 10, kodawy 32, pubg 37, ui_1493 49, ui_14810 4925, ui_14811 15, dunya 22. Gerçek AI ve gerçek telefonda denenmedi (cevapların kalitesi modele bağlı).
+Son kontrolde kapatılan: sıradan kullanıcı «👑 EÝESI» yazıp sahip gibi AI'a ders veremez; kendini kontrol sırasında limit dolarsa sohbetin modeli işaretlenmez, 1 saat ara verilir. Susturmalar telefonu çaldırmaz (liste açılınca yenilenir).
+Testler 0 hata: yeni `tools/test_owren_bot.py` 38, owner 57, mergen 132, ai 49, admin 27, liste 58, gchat 45, davet 19, nabad 9, cevap 10, kodawy 32, pubg 37, ui_1493 49, ui_14810 4925, ui_14811 15, dunya 22. Gerçek AI ve gerçek telefonda denenmedi (cevapların kalitesi modele bağlı).
 
 **173.** 24.12.2026 — **AI fotoğraf susturması (6 sa), içeridekilerin sayısı + ana ekranda akan chat, @ad, «Ýaz» hemen, sahibin bildirim düğmesi, şüpheli davet uyarısı (1.49.3 + bot).**
 Kullanıcı (2 chat ekran görüntüsüyle) altı şey istedi.

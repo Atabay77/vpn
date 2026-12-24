@@ -8656,7 +8656,7 @@ def glrn_record(a, o, tag, txt, ctx=None):
 
 def glrn_react(a, o):
     """24.12.2026: adamyň Mergeniň jogabyndan soň ýazany («ýok, beýle däl», «işlemedi», eýesiniň düzedişi) — şol ýazga goşulýar, barlaýan AI görýär."""
-    dv, t_ = str(o.get("i") or ""), re.sub(r"\s+", " ", str(o.get("t") or "")).strip()
+    dv, t_ = str(o.get("i") or ""), re.sub(r"\s+", " ", re.sub(r"👑|(?i:e[ýy]es[iı]\s*:)", " ", str(o.get("t") or ""))).strip()   # 👑 EÝESI belligini diňe bot goýýar — ulanyjy ýazyp bilmesin
     rp = o.get("rp") if isinstance(o.get("rp"), dict) else {}; id_ = None
     if not t_: return
     if rp.get("i"):   # Mergeniň habaryna jogap (kim bolsa bolsun) — jogabyň teksti boýunça
@@ -8727,8 +8727,8 @@ def glrn_review_job(a=None):
     seen_ = {e["id"]: len(e.get("nx") or []) for e in todo}; raw = None; mdl_ = ""
     for mdl in ai_models_live():
         try: raw = app_ai_call(sys_, [{"role": "user", "content": user_}], 6000, 120, mdl); mdl_ = ai_mdl_name(mdl); break
-        except Exception as ex: ai_mark_bad(mdl, ex); RUN["glrn_rv_err"] = f"{ai_mdl_name(mdl)}: {str(ex)[:80]}"; log.info("glrn review %s: %s", mdl, ex)
-    if raw is None: return 0
+        except Exception as ex: RUN["glrn_rv_err"] = f"{ai_mdl_name(mdl)}: {str(ex)[:80]}"; log.info("glrn review %s: %s", mdl, ex)
+    if raw is None: RUN["glrn_rv_at"] = time.time() + 3000; return 0   # hiç model jogap bermedi — ~1 sagat dynç; modeli «ýaramaz» diýip belgilemeýär (Global chat şol modeli ulanýar)
     m_ = re.search(r"\{.*\}", raw, re.S)
     try: j = json.loads(m_.group(0)) if m_ else {}
     except Exception: j = {}
@@ -9086,7 +9086,7 @@ def app_gm_notice(a, nick, key, h_=None):
     except Exception as e: log.info("gm notice: %s", e)
 
 def gm_log(x, ent):
-    """Ses öçürmek ýazgysy (soňky 100): /aiban, eýesiniň «Möhüm bildirişler» sahypasy we profildäki sebäp."""
+    """Ses öçürmek ýazgysy (soňky 100): /aiban, eýesiniň «Möhüm bildirişler» sahypasy we profildäki sebäp. Telefon jyňlamaýar (own_push ýok) — günde köp bolup biler."""
     x["gmlog"] = ((x.get("gmlog") or []) + [ent])[-100:]
 
 def gm_last_msg(dv):
@@ -10161,7 +10161,7 @@ async def app_adm(app, dev, o):
                 msg = f"gmute:{m_}"
         elif act == "gaiapi" and F1:   # 1.49.4: «AI limiti doldy» bildirişinden — Mergen API bilen / API-siz (/apikapat ýaly)
             app_mut(lambda x: x.__setitem__("gai_api", bool(r.get("on"))))
-            if r.get("on"): RUN.pop("ai_auto", None)
+            ai_auto_probe(); RUN.pop("ai_auto", None); RUN.pop("ai_auto_msg", None)   # /apikapat bilen birmeňzeş
             msg = "gaiapi"
         elif act == "punprem" and f_:   # 1.45: eýesi Premium-y aýyrýar (islendik adamyň, öz hem)
             dv = str(r.get("dev") or "")

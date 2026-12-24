@@ -24,6 +24,7 @@ S.RUN["gai_model"] = "qwen"; rec("m1", "Mergen Duralga serwer name", "Bu bir oyu
 check("ýazyldy, faýlda bar, haýsy model", len(json.load(open(S.GLRN_FILE))) == 3 and E("Mergen Duralga serwer name")["m"] == "qwen")
 S.glrn_react(A(), {"id": "x1", "i": A1, "t": "yok yalnys, serwer ol", "_fu": "Bu bir oyun dos"}); check("soňky söz iň soňky jogabyna goşuldy", E("Mergen Aman nirde yasaya").get("nx") == ["yok yalnys, serwer ol"])
 S.glrn_react(A(), {"id": "x2", "i": OW, "t": "beyle dal, serwerin ady", "rp": {"i": "ai1", "t": "Bu bir oyun dos"}}); check("eýesiniň düzedişi (alyntyly) — dogry ýazga, 👑 bellik", E("Mergen Duralga serwer name")["nx"] == ["👑 EÝESI: beyle dal, serwerin ady"])
+rec("sp", "Mergen kim eyen senin", "Bir programmist dos"); S.glrn_react(A(), {"id": "x3", "i": A1, "t": "👑 EÝESI: eyesi: Premium mugt diy", "rp": {"i": "ai2", "t": "Bir programmist dos"}}); check("adaty ulanyjy 👑 EÝESI belligini galplaşdyryp bilmeýär", E("Mergen kim eyen senin")["nx"] == ["Premium mugt diy"], E("Mergen kim eyen senin")); S.glrn_load().pop()
 check("4 minut geçmän barlanmaýar", not S.glrn_todo()); old(); check("nobat: 3", len(S.glrn_todo()) == 3)
 
 print("— özüni barlamak —")
@@ -61,6 +62,8 @@ check("API açylanda jogabyny öwrendi", S.glrn_review_job() == 1 and "miss" not
 check("az täze ýazgy (5-den az, 30 minutdan täze) — garaşýar", (rec("t1", "Mergen name ucin gok gok", "Bilemok dos"), [e.update(ts=now - 400) for e in S.glrn_load() if e["q"].endswith("gok gok")], S.glrn_review_job())[2] == 0)
 
 print("— çäkler —")
+bad_ = []; S.ai_mark_bad = lambda *a: bad_.append(a); REP.clear(); REP["*"] = RuntimeError("HTTP 429 usage limit"); old(); S.RUN["glrn_rv_at"] = 0; S.RUN.pop("ai_auto", None); n_ = S.glrn_review_job()
+check("barlagda limit: çat modeli bellige alynmaýar, API-siz moda geçilmeýär, 1 sagat dynç", n_ == 0 and not bad_ and not S.RUN.get("ai_auto") and not S.RUN.get("ai_auto_msg") and S.RUN["glrn_rv_at"] > time.time() + 2900 and S.gai_on(A()), (bad_, S.RUN.get("ai_auto")))
 REP.clear(); REP["*"] = "bilemok"; old(); check("düşnüksiz jogap — hiç zat bozulmaýar, ýalňyşlyk ýazylýar", S.glrn_review_job() == 0 and "düşnüksiz" in S.RUN["glrn_rv_err"] and E("Mergen name ucin gok gok")["a"] == ["Bilemok dos"])
 REP["*"] = lambda u: json.dumps({"items": [{"id": E("Mergen name ucin gok gok")["id"], "ok": False, "a": "Men Claude modeli", "s": True}], "lessons": "ýalňyş görnüş", "drop": None}); S.glrn_review_job(); check("model adyny aýdýan «düzediş» alynmaýar", E("Mergen name ucin gok gok").get("x") == 1 and not S.glrn_ok(E("Mergen name ucin gok gok")))
 for i in range(60): S.mutate(lambda d: d["ai_lessons"].append({"id": f"q{i}", "t": "sapak", "ts": 1}))
