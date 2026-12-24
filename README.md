@@ -20,6 +20,14 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**172.** 24.12.2026 — **«Arkadaşım verileri silip kendi kodunu yazıp zamanını çoğaltıyor» incelemesi + 1.49.2 (Premium / Auto / Free geçiş efekti)**.
+- **İddia:** programın verisi silinince kimlik değişmez (`Msg.dev` = ANDROID_ID'den), kendi kodu «own» ile reddedilir. Kodu yazan kişiye hiçbir şey verilmez, gün sadece kodun sahibine gider. Bot testinde 3 deneme → 0 açar. Telefonu tamamen sıfırlamak (yeni ID) → aynı cihaz izi (`hw`) → ret.
+- **Bulunan 2 açık, kapatıldı (bot):** (1) root'lu telefonda ID + ekran boyutu birlikte değişirse `hw` farklı çıkıyordu → `app_same_boot`: aynı model + aynı açılış anı (±10 sn) = aynı telefon. (2) Chatte susturulan kişi (VPN de kapalı) verileri silince telefondaki yasak kayboluyordu,
+  bot onaylanmış mesajı tekrar göndermiyordu → `ack` = 0 gelirse «mute» yeniden gider (10 dakikada bir). Hâlâ mümkün: başka bir gerçek telefon kullanmak; imzayı taklit eden mod.
+- Free'nin bir bağlantılık süresi her yeni bağlanmada zaten baştan başlar (tasarım böyle) — veri silmek ek süre vermez.
+- **Yeni komut `/davetler`** (`/davetler TM-kod`): dost koduyla gün kazananlar; çağırdıkları hemen kaybolan / VPN hiç açmayan / aynı model / aynı cihaz olanlar ⚠️ üstte. Canlı veride henüz bakılmadı.
+- **Uygulama:** eski (`.mseg .mth`) kayan renk geri geldi: Premium altın, Auto yeşil-altın, Free yeşil; parıltı her geçişte bir kez, dururken animasyon 0. Sunucu elle seçilince renk kaybolur (eskisi gibi).
+
 **171.** 24.12.2026 — **1.49.1: «Premium alanlar» hepdelik / aýlyk, alış ve bitiş zamanı; kapanan istekler soluk; bot takılmasının bir sebebi** (kullanıcı isteği + `/pubgms`, `/yer` çıktıları).
 - **Uygulama («Premium alanlar» ve «Satuw»):** iki düğme «Hepdelik · N» / «Aýlyk · N» (yıllık, süresiz ve özel süreliler varsa üçüncü: «Beýleki»). Her satırda «Aldy: tarih · satıcı» ve «Gutarýar: tarih · galan N gün»; 24 saatten az kalan sarı. Satuw'da her kişi bir kez (en son alışı). Saat Türkmenistan saati.
 - **«Ýapyldy» satırları:** 1.49.0 yeni tasarımında `.prq-done` stili kaybolmuştu. Şimdi zemin koyu, yüz gri, yazı soluk; yeşil etiket yok.

@@ -50,7 +50,7 @@
     r.h2Cls = 'h2 h2-' + (on ? 'on' : s.st === 'wait' ? 'con' : 'off') + (o.H < 760 ? ' h2-sm' : '') + (lo ? ' h2-lo' : '') + (dead ? ' h2-dead' : '') + (card ? ' h2-cd' : '') + (rt.on && !nw ? '' : ' h2-nort'); r.h2V = g.v;
     r.h2PrC = o.prem ? 'h2-hl' : 'h2-vip' + (r.premPillCls === 'ppill-hb' ? ' h2-hb' : '');
     r.h2Rkl = String(r.rkName || '').length > 10 ? 'h2-rkl' : '';
-    r.h2M0 = r.pmCls ? 'h2-gld' : ''; r.h2M1 = r.bhCls ? 'h2-gld' : ''; r.h2M2 = r.frCls ? 'h2-gld' : '';
+    r.h2M0 = r.pmCls ? 'h2-son' : ''; r.h2M1 = r.bhCls ? 'h2-son' : ''; r.h2M2 = r.frCls ? 'h2-son' : ''; r.h2Sg = r.pmCls ? 'h2-g0' : r.bhCls ? 'h2-g1' : r.frCls ? 'h2-g2' : 'h2-gx';
     r.h2Pon = s.pubg ? 'h2-pon' : ''; r.h2PgA = s.pubg ? 'true' : 'false'; r.h2PgS = String(r.pgSub || '').replace('● ', '');
     r.h2Dg = r.dgCls ? 'h2-act' : ''; r.h2Mu = r.muCls === 'mu-on' ? 'h2-act' : ''; r.h2Key = T[0];
     const sv = on ? cur : s.pick >= 0 ? off : {};

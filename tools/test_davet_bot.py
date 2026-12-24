@@ -45,4 +45,32 @@ async def main():
     for n_ in (1, 2):
         sent.clear(); await msg(MV, "TM-AAAAA")
         check(f"göçürilen programma {n_}-nji gezek — refbad", to(MV, "refbad") and not to(I, "key"))
-asyncio.run(main()); print(ok); sys.exit(1 if ok[1] else 0)
+async def hile():
+    print("— 24.12.2026: «verileri silip kendi kodunu yazıyor» —")
+    P, N1, N2, N3, FR = "e00000000001", "e00000000002", "e00000000003", "e00000000004", "e00000000005"; code = sb.app_ref_code(P); bt = now - 50000
+    base = dict(hw="HWP", bt=bt, model="Samsung A14", nick="P")
+    await sb.app_on_msg(None, "f", {"dev": P, "k": "hi", "ver": "1.49.1", "sg": sb.APP_CERT[:8] + ".0.0", **base}); sb.app_mut(lambda x: None)
+    keys = lambda: sum(1 for v in sb.app_cfg(sb.load_db())["keys"].values() if P in sb.app_key_devs(v))
+    for i in range(3): sent.clear(); await msg(P, code, ack=0, **base)
+    check("maglumat pozuldy (kimlik şol), öz kody 3 gezek — ret, açar ýok", [o.get("why") for o in to(P, "refbad")] == ["own"] and keys() == 0)
+    sent.clear(); await msg(N1, code, **{**base, "nick": "N1"}); check("kimlik çalşylan (root), şol wagt — ret", to(N1, "refbad") and keys() == 0)
+    sent.clear(); await msg(N2, code, **{**base, "nick": "N2", "bt": now - 100}); check("telefon doly arassalanan (täze ID, täze açylyş) — şol enjam, ret", to(N2, "refbad") and keys() == 0)
+    sent.clear(); await msg(N3, code, **{**base, "nick": "N3", "hw": "HWX", "bt": bt + 3}); check("kimlik + ekran ululygy üýtgedilen — açylyş wagty şol, ret", to(N3, "refbad") and keys() == 0)
+    sent.clear(); await msg(FR, code, hw="HWF", bt=bt + 4000, model="Samsung A14", nick="FR"); check("hakyky dost (şol model, başga telefon) — kabul, 1 gün", to(FR, "refok") and keys() == 1)
+    # sesi öçürilen adam maglumatlary pozsa
+    sb.app_mut(lambda x: x.setdefault("gmutes", {}).__setitem__(P, now + 7200)); sent.clear()
+    for i in range(2): await sb.app_on_msg(None, "f", {"dev": P, "k": "hi", "ack": 0, "ver": "1.49.1", **base})
+    check("ses öçürilen + maglumat pozuldy — «mute» täzeden (10 min-da bir)", [o["until"] for o in to(P, "mute")] == [now + 7200])
+    sent.clear(); sb.RUN["mute_at"].clear(); await sb.app_on_msg(None, "f", {"dev": P, "k": "hi", "ack": 5, "ver": "1.49.1", **base}); check("maglumaty duran telefona gaýtalanmaýar", not to(P, "mute"))
+    # /davetler
+    H, G = "f00000000001", "f00000000002"; day = 86400
+    def f(x):
+        x["devs"].update({H: {"nick": "Hile <b>", "model": "M1", "f": now - 40 * day, "l": now}, G: {"nick": "Gowy", "model": "M2", "f": now - 40 * day, "l": now}})
+        for i in range(30):
+            h_, g_ = f"1{i:011d}", f"2{i:011d}"; x["devs"][h_] = {"nick": "<&> uzyn at %d" % i, "model": "M1", "hw": "HH%d" % (i % 3), "f": now - 5 * day, "l": now - 5 * day + 300}; x["devs"][g_] = {"nick": "g", "model": "Q%d" % i, "hw": "G%d" % i, "f": now - 9 * day, "l": now, "vd": 6}
+            x["ref_devs"][h_] = H; x["ref_devs"][g_] = G
+        x["codes"].update({sb.app_ref_code(H): H, sb.app_ref_code(G): G})
+    sb.app_mut(f); a = sb.app_cfg(sb.load_db_ro()); t = sb.davetler_text(a); print(t); s_ = t.split("En çok çağıranlar")
+    check("/davetler: hile ⚠️, gowy adam däl", sb.app_ref_code(H) in s_[0] and sb.app_ref_code(G) in s_[1] and "<b>1</b></blockquote>" in s_[0] and len(t) < 4096)
+    t = sb.davetler_text(a, sb.app_ref_code(H)); print(t[:400]); check("/davetler TM-kod", "<b>30</b>" in t and "aynı model" in t and len(t) < 6000 and "&lt;&amp;&gt;" in t)
+asyncio.run(main()); asyncio.run(hile()); print(ok); sys.exit(1 if ok[1] else 0)
