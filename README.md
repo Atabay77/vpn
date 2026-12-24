@@ -27,6 +27,8 @@ TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 - Free'nin bir bağlantılık süresi her yeni bağlanmada zaten baştan başlar (tasarım böyle) — veri silmek ek süre vermez.
 - **Yeni komut `/davetler`** (`/davetler TM-kod`): dost koduyla gün kazananlar; çağırdıkları hemen kaybolan / VPN hiç açmayan / aynı model / aynı cihaz olanlar ⚠️ üstte. Canlı veride henüz bakılmadı.
 - **Uygulama:** eski (`.mseg .mth`) kayan renk geri geldi: Premium altın, Auto yeşil-altın, Free yeşil; parıltı her geçişte bir kez, dururken animasyon 0. Sunucu elle seçilince renk kaybolur (eskisi gibi).
+- **Soru «online sayısı kim?»** (kod okundu): sadece VPN'i bağlı telefonlar, son 10 dakika (`app_online_now`, kalp atışında VPN işareti = 1); programı açıp bağlanmayan sayılmaz.
+- Testler: davet 19/0, admin 27/0, liste 58/0, gchat 45/0, nabad 9/0, cevap 10/0, mergen 131/0, ekran 5737/0 ve 15/0, Android 157/0. Gerçek telefonda denenmedi. APK 1.49.2 (218) `apk` dalında, inen dosyanın SHA-256'sı aynı, imza aynı.
 
 **171.** 24.12.2026 — **1.49.1: «Premium alanlar» hepdelik / aýlyk, alış ve bitiş zamanı; kapanan istekler soluk; bot takılmasının bir sebebi** (kullanıcı isteği + `/pubgms`, `/yer` çıktıları).
 - **Uygulama («Premium alanlar» ve «Satuw»):** iki düğme «Hepdelik · N» / «Aýlyk · N» (yıllık, süresiz ve özel süreliler varsa üçüncü: «Beýleki»). Her satırda «Aldy: tarih · satıcı» ve «Gutarýar: tarih · galan N gün»; 24 saatten az kalan sarı. Satuw'da her kişi bir kez (en son alışı). Saat Türkmenistan saati.
