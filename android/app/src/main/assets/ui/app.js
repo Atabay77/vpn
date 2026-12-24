@@ -1115,17 +1115,29 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
         r.slEmpty = !r.slList.length; r.slEmptyT = SLT[5];
         // 1.47.54: Premium alan ähli ulanyjylar (kim satdy, haýsy tarif, haçan) — basanda profili
         const BY = (full2 && A && A.buys) || [], PLN = (d) => (d === 7 ? SLT[1] : d === 30 ? SLT[2] : d === 365 ? SLT[3] : d === 0 ? '♾' : d + ' ' + tx.days);
-        r.byList = BY.map((q) => Object.assign(ava(q.dev), { name: nm2(q.dev, q.n), sub: PLN(q.d) + ' · ' + (q.by || '?') + ' · ' + (q.at || ''), open: () => { this.setState({ rq: false }); this.openProf(q.dev); } }));
-        r.byList.forEach((x) => { x.hasPh = !!x.photo; x.noPh = !x.photo; }); r.byOn = r.byList.length > 0;
-        r.byT = (({ ru: '👑 Купили Premium', tr: '👑 Premium alanlar' })[s.lang] || '👑 Premium alanlar') + ' · ' + BY.length;
-        r.rqTabs = [['req', tx.pr_tabReq + ' · ' + newN], ['prem', tx.pr_list + ' · ' + PL.length]].concat(full2 ? [['sales', SLT[0] + ' · ' + SLS.reduce((a2, x) => a2 + x.t, 0)]] : []).map((q) => ({ t: q[1], p: rqT === q[0] ? 'true' : 'false', cls: rqT === q[0] ? 'chip-on' : '', pick: () => this.setState({ rqTab: q[0] }) }));
+        // 1.49.1 (eýesi): hepdelik / aýlyk aýry, alan we gutarýan wagty. Her adam bir gezek — iň soňky satyn alşy
+        const PT = ({ ru: ['Неделя', 'Месяц', 'Другие', 'Куплен', 'До', 'осталось', 'ч', 'мин', 'бессрочно'], tr: ['Haftalık', 'Aylık', 'Diğer', 'Aldı', 'Biter', 'kalan', 'saat', 'dk', 'süresiz'] })[s.lang] || ['Hepdelik', 'Aýlyk', 'Beýleki', 'Aldy', 'Gutarýar', 'galan', 'sagat', 'min', 'çäksiz'];
+        const pGr = (d) => (d === 7 ? 'w' : d === 30 ? 'm' : 'o'), p2 = (n) => String(n).padStart(2, '0');
+        const pDt = (t) => { const x = new Date((t + 18000) * 1000), y = x.getUTCFullYear(); return p2(x.getUTCDate()) + '.' + p2(x.getUTCMonth() + 1) + (y !== new Date(Date.now() + 18e6).getUTCFullYear() ? '.' + y : '') + ' ' + p2(x.getUTCHours()) + ':' + p2(x.getUTCMinutes()); };   // Türkmenistan wagty
+        const pLf = (e) => { const n = e - Date.now() / 1000; return n >= 86400 ? Math.floor(n / 86400) + ' ' + tx.days : n >= 3600 ? Math.floor(n / 3600) + ' ' + PT[6] : Math.max(1, Math.floor(n / 60)) + ' ' + PT[7]; };
+        const pSub = (q) => ({ sub: (q.ts ? PT[3] + ': ' + pDt(q.ts) : q.at || '') + (q.by ? ' · ' + q.by : '') + (pGr(q.d) === 'o' && q.d !== undefined ? ' · ' + PLN(q.d) : ''), end: q.exp === undefined ? '' : q.exp ? PT[4] + ': ' + pDt(q.exp) + ' · ' + PT[5] + ' ' + pLf(q.exp) : PT[8], hasEnd: q.exp !== undefined, soon: q.exp && q.exp - Date.now() / 1000 < 86400 ? 'n-soon' : '' });
+        const pSplit = (L) => {   // [bölümler, saýlanan bölümiň adamlary]
+          const c = { w: 0, m: 0, o: 0 }; L.forEach((q) => c[pGr(q.d)]++);
+          const ks = ['w', 'm'].concat(c.o ? ['o'] : []), k = ks.indexOf(s.rqPl) >= 0 ? s.rqPl : c.w || !c.m ? 'w' : 'm';
+          return [ks.map((g) => ({ t: PT['wmo'.indexOf(g)] + ' · ' + c[g], p: g === k ? 'true' : 'false', cls: g === k ? 'chip-on' : '', pick: () => this.setState({ rqPl: g }) })), L.filter((q) => pGr(q.d) === k)]; };
+        const seen1 = {}, BY1 = BY.filter((q) => !seen1[q.dev] && (seen1[q.dev] = 1)), bySp = pSplit(BY1); r.bySeg = bySp[0]; r.byNone = BY1.length > 0 && !bySp[1].length; r.pNoneT = tx.pr_premEmpty;
+        r.byList = bySp[1].map((q) => Object.assign(ava(q.dev), { name: nm2(q.dev, q.n), open: () => { this.setState({ rq: false }); this.openProf(q.dev); } }, pSub(q)));
+        r.byList.forEach((x) => { x.hasPh = !!x.photo; x.noPh = !x.photo; }); r.byOn = BY1.length > 0; r.byHas = r.byList.length > 0;
+        r.byT = (({ ru: '👑 Купили Premium', tr: '👑 Premium alanlar' })[s.lang] || '👑 Premium alanlar') + ' · ' + BY1.length;
+        r.rqTabs = [['req', tx.pr_tabReq + ' · ' + newN], ['prem', (s.lang === 'ru' ? 'Купили' : tx.pr_list) + ' · ' + PL.length]].concat(full2 ? [['sales', SLT[0] + ' · ' + SLS.reduce((a2, x) => a2 + x.t, 0)]] : []).map((q) => ({ t: q[1], p: rqT === q[0] ? 'true' : 'false', cls: rqT === q[0] ? 'chip-on' : '', pick: () => this.setState({ rqTab: q[0] }) }));
         r.rqIsReq = rqT === 'req'; r.rqIsPrem = rqT === 'prem';
         r.rqList = rq.map((q) => Object.assign(ava(q.dev), { name: nm2(q.dev, q.n), sub: ((q.plan === 'y' ? tx.pr_y : q.plan === 'w' ? ({ ru: '1 неделя', tr: '1 hafta' }[s.lang] || '1 hepde') : tx.pr_m)) + ' · ' + (q.at || '') + (q.to ? ' · → ' + q.to : ''),
           cls: q.st === 'done' ? 'prq-done' : '', done: q.st === 'done', open: q.st !== 'done', doneT: tx.pr_done + (q.by ? ' · ' + q.by : ''),
           prof: () => this.setState({ rq: false, page: 'uprof', upDev: q.dev }), write: () => { this.setState({ rq: false }); this.openDm(q.dev); },
           x: () => { rqDone[q.id] = 1; LS.set('preqDone', rqDone); if (this.state.admOn) act('preqx', { id: q.id }); this.setState({ rqTick: (this.state.rqTick || 0) + 1 }); } }));
         r.rqEmpty = !r.rqList.length;
-        r.rpList = PL.map((x) => Object.assign(ava(x.dev), { name: nm2(x.dev, x.n), sub: tx.pr_left.replace('{v}', x.left) + (x.by ? ' · ' + tx.pr_by.replace('{v}', x.by) : ''), open: () => this.setState({ rq: false, page: 'uprof', upDev: x.dev }) }));
+        const plN = PL.some((x) => x.d !== undefined), rpSp = plN ? pSplit(PL) : [[], PL]; r.rpSeg = rpSp[0]; r.rpSegOn = plN && PL.length > 0;   // öňki bot tarifi ibermeýär — bölünmeýär
+        r.rpList = rpSp[1].map((x) => Object.assign(ava(x.dev), { name: nm2(x.dev, x.n), open: () => this.setState({ rq: false, page: 'uprof', upDev: x.dev }) }, pSub(x)));
         r.rpEmpty = !r.rpList.length;
         r.admPremOn = !!s.admOn && full2; r.admPremN = String(PL.length); r.admPremOpen = () => this.setState({ rq: true, rqTab: 'prem' });
         // profilde Premium bermek

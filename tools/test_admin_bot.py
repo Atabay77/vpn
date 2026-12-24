@@ -31,6 +31,10 @@ check("satuw sany üýtgemeýär (geçmiş hasaplanýar)", [x["t"] for x in s["s
 check("Premium-lylar sanawy — diňe dowam edýänler", {x["dev"] for x in s["prem"]} == {LIVE, BACK, UNL})
 check("baş sahypadaky «Premium alanlar» — gutaranlar ýok", not ({DEAD, GONE, GIFT} & {x["d"] for x in sb.app_prem_buyers(a)}))
 
+P_ = {x["dev"]: x for x in s["prem"]}; B_ = {x["dev"]: x for x in reversed(s["buys"])}
+check("tarif: aýlyk / hepdelik / çäksiz", (P_[LIVE]["d"], P_[BACK]["d"], P_[UNL]["d"]) == (30, 7, 0))
+check("alan wagty we gutarýan wagty", P_[LIVE]["ts"] == now - 25 * D and P_[LIVE]["exp"] == now + 5 * D and B_[BACK]["ts"] == now - 6 * D and B_[BACK]["exp"] == now + D and B_[UNL]["exp"] == 0)
+
 print("— 23.12.2026: «👑 Satılan Premium» düwmesi (ana menýu) —")
 SELL2 = "a00000000009"; F0 = 111
 sb.mutate(lambda d: d["app"]["devs"].__setitem__(SELL2, {"nick": "Aman <b>", "f": now, "l": now}))
@@ -53,5 +57,11 @@ check("beýleki eýesiniň hasaby aýratyn", len(sb.psale_new(A(), 222)) == 8)
 sb.app_mut(lambda x: x.__setitem__("prem_log", [{"dev": LIVE, "d": 1, "by": "Eyesi", "ts": now}] * 300))
 check("prem_log dolup köne ýazgylar düşse-de jemi ýitmeýär", len(sb.app_psale(A())) == 8)
 check("Telegram çägi (4096)", len(t3) < 4096)
+import re
+h_, a_ = t3.split("Haftalık alanlar")[1].split("Aylık alanlar"); check("bot: hepdelik we aýlyk aýry", sb.app_ref_code(BACK) in h_ and sb.app_ref_code(BACK) not in a_ and sb.app_ref_code(LIVE) in a_ and "→" in a_ and "süresiz" in a_)
+check("bot: gutaran adamda «bitti»", "bitti" in t3); print(t3[-1500:])
+sb.app_mut(lambda x: (x["devs"].update({f"b{i:011d}": {"nick": "Uzyn_nik_ady_<&>_%d" % i} for i in range(900)}), x["keys"].update({f"Z{i}": key(f"b{i:011d}", now + (i % 29 + 1) * D) for i in range(900)}),
+    x.__setitem__("psale", [[now - i * 900, f"b{i:011d}", (7, 30, 365)[i % 3], "Uzyn satyjy ady %d" % (i % 30)] for i in range(900)][::-1])))
+t4, _ = sb.psale_text(F0, 1); vis = len(re.sub(r"<[^>]+>", "", t4).encode("utf-16-le")) // 2; check(f"900 satuw, uzyn atlar — Telegram çägine sygýar ({vis})", vis < 4096 and len(t4) < 9000)
 check("başgalara ýapyk (FOUNDER_ONLY)", "psale" in sb.FOUNDER_ONLY)
 print("Jemi:", ok[0], "/", ok[1]); sys.exit(1 if ok[1] else 0)

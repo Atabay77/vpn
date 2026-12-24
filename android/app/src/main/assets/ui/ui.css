@@ -430,3 +430,7 @@ html.ny .avw.nyh::after{content:'';position:absolute;left:-8px;top:-11px;width:2
 .n-sh .n-shb>.n-h:not(:first-child){margin-top:12px}
 .n-br .n-b{padding-left:8px;padding-right:8px}.n-br .n-b .ic{margin-right:6px}
 .lv-h .n-h2{margin-top:14px}
+/* 1.49.1: «Aljaklar» — ýapylan haýyş öçügsi; «Premium alanlar» — hepdelik / aýlyk, gutarýan wagty */
+.prq-done{background:rgba(0,0,0,.28)}.prq-done .n-av{opacity:.38;filter:grayscale(1)}.prq-done .n-t b{color:var(--mu);font-weight:600}.prq-done .n-t{opacity:.62}.prq-p{background:none;color:var(--mu);opacity:.75;padding:0}
+.n-end{color:var(--ink2)!important}.n-soon{color:var(--wn)!important}
+.n-sga button{flex:1 1 auto!important;min-width:0}

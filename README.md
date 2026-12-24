@@ -20,6 +20,16 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**171.** 24.12.2026 — **1.49.1: «Premium alanlar» hepdelik / aýlyk, alış ve bitiş zamanı; kapanan istekler soluk; bot takılmasının bir sebebi** (kullanıcı isteği + `/pubgms`, `/yer` çıktıları).
+- **Uygulama («Premium alanlar» ve «Satuw»):** iki düğme «Hepdelik · N» / «Aýlyk · N» (yıllık, süresiz ve özel süreliler varsa üçüncü: «Beýleki»). Her satırda «Aldy: tarih · satıcı» ve «Gutarýar: tarih · galan N gün»; 24 saatten az kalan sarı. Satuw'da her kişi bir kez (en son alışı). Saat Türkmenistan saati.
+- **«Ýapyldy» satırları:** 1.49.0 yeni tasarımında `.prq-done` stili kaybolmuştu. Şimdi zemin koyu, yüz gri, yazı soluk; yeşil etiket yok.
+- **Rusça sekmeler** üst üste biniyordu («Купившие Premium») → sekme genişliği yazıya göre, Rusçada «Купили».
+- **Bot:** panel cevabına `ts` / `d` / `exp` (`app_prem_last`: satıcıdan alınan son tarife; sonradan verilen hediye gün tarifeyi değiştirmez). «👑 Satılan Premium» de haftalık / aylık / diğer olarak bölündü: «aldığı → bittiği (kalan)», süresi geçen «bitti».
+- **`/yer` (24.12):** açılıştan beri 78 takılma, en uzunu 37 sn; RAM 795 MB + 124 MB diskte. İki uzun takılma `db_lock` içinde kilit dosyasını açan satırda: `open(…, "w")` dosyayı her seferinde sıfıra kesiyor = diske yazma; disk meşgulken bot orada bekliyor. Şimdi `"a"` (kesme yok).
+  Veritabanı 6 sn'de bir `json.dump` ile yazılıyordu → `json.dumps` + tek yazma (5 MB'ta 0,40 → 0,05 sn). **Açık:** «ulgam» yazan 37 / 17 / 16 sn'lik takılmaların sebebi bilinmiyor; canlıda `/yer` ile bakılacak.
+- **`/pubgms` (24.12):** Free 12 (hepsi 139–201 ms, 23.12'deki 346 / 449 ms'likler çıkmış), Premium hâlâ 3.
+- Testler: admin 27/0 (yeni: tarife, tarih, 900 satışta Telegram sınırı 3940 / 4096); ekran görüntüleri TM / RU / TR, 390 ve 320 genişlik, 236 kişi.
+
 **170.** 23.12.2026 (gece) — **Bot cevap vermiyor: cevaplar yolda kayboluyormuş** (kullanıcı VPS çıktısını gönderdi; ayrıca «/pubgms'in çalıştığına emin misin»).
 - **VPS çıktısı:** servis hiç durmamış (yeniden açılma 0), chat işi 23:10–23:23 arası sürüyor. Yani bot çökmemiş; **Telegram'a giden cevaplar kaybolmuş** (23:10:18 `telegram.error.TimedOut`). Cevap için sınır 5 sn'ydi (kütüphanenin varsayılanı) ve zaman aşımı sessizce yutuluyordu.
   O sırada VPS dolu: RAM 1833 / 1967 MB + 967 MB diske taşmış, bot 1,15 GB, tek çekirdekte yük 2–2,7; dökümde kod avı turu sürüyordu. Kaynak sıkışıklığının zaman aşımını doğrudan yaptığı kuvvetli ihtimal, canlıda ayrıca kanıtlanmadı.

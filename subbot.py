@@ -119,7 +119,7 @@ def is_admin(uid):
 # ───────── DB (locked, atomic) ─────────
 @contextmanager
 def db_lock():
-    fp = open(LOCK_FILE, "w")
+    fp = open(LOCK_FILE, "a")   # 24.12.2026: «w» däl — faýly nola kesmek diske ýazgy bolýar, disk meşgul bolsa bot 17 sn şu setirde durýardy (/yer)
     try:
         fcntl.flock(fp, fcntl.LOCK_EX)
         yield
@@ -182,7 +182,7 @@ def db_flush():
             blob = _db_fill(); _MEM["dirty"] = False
         try:
             tmp = DB_FILE + ".tmp"
-            with open(tmp, "w", encoding="utf-8") as f: json.dump(marshal.loads(blob), f, ensure_ascii=False, separators=(",", ":"))
+            with open(tmp, "w", encoding="utf-8") as f: f.write(json.dumps(marshal.loads(blob), ensure_ascii=False, separators=(",", ":")))   # 24.12.2026: dumps + bir ýazgy — json.dump-dan ~8 esse az CPU
             os.replace(tmp, DB_FILE)
             return True
         except Exception:
@@ -5285,6 +5285,14 @@ def app_psale(x):
     return sorted([int(q.get("ts") or 0), str(q["dev"]), int(q.get("d") or 0), str(q.get("by") or "")[:32]] for q in x.get("prem_log") or []
                   if q.get("dev") and int(q.get("d") or 0) >= 0 and (q.get("sold") or str(q.get("by") or "") in snm_))
 
+def app_prem_last(x):
+    """24.12.2026: {telefon: (iň soňky Premium wagty, gün)} — «Premium alanlar» hepdelik / aýlyk bölünýär."""
+    got = {}
+    for q in x.get("prem_log") or []:
+        if q.get("dev") and q.get("d") is not None and int(q["d"]) >= 0: got[q["dev"]] = (int(q.get("ts") or 0), int(q["d"]))
+    got.update({q[1]: (q[0], q[2]) for q in app_psale(x)})   # satyjydan alan bolsa — şol (soň berlen sowgat gün tarifi üýtgetmeýär)
+    return got
+
 def app_prem_give(dev, days, who, sold=False):
     """1.43: Premium = telefona baglanan açar. Bar bolsa möhleti uzaldylýar, ýok bolsa täze açar. Dönüş: (açar, möhlet; 0 = çäksiz).
     14.12.2026: diňe Premium açar uzaldylýar — adaty (sowgat / satyn alnan) açar Premium-a öwrülmeýär (öň açaryň ähli galan wagty Premium bolýardy);
@@ -9393,14 +9401,16 @@ def app_adm_snap(a, e, dev):
     sln_ = app_seller_devs(a)
     preq_out = [{"id": qid, "dev": q.get("dev"), "n": q.get("n") or "?", "plan": q.get("plan"), "at": app_hm(q.get("ts")), "ts": int(q.get("ts") or 0),
                  "st": q.get("st"), "to": sln_.get(q.get("to"), "") if q.get("to") else "", "by": q.get("by") or ""} for qid, q in pq_[:60]]
-    prem_out = []; prem_live = set()   # prem_live: häzir Premium-y açyk telefonlar («Premium alanlar» sanawy diňe şolary görkezýär)
+    psl_ = app_prem_last(a)   # 24.12.2026: satyn alan wagty we tarifi (hepdelik / aýlyk)
+    prem_out = []; prem_live = {}   # prem_live: häzir Premium-y açyk telefonlar («Premium alanlar» sanawy diňe şolary görkezýär)
     for k_, v in keys_.items():
         if (v.get("exp") and v["exp"] <= now) or not app_key_prem(v): continue   # 1.43.4: sowgat açarlary Premium däl
-        prem_live.update(app_key_devs(v))
+        for dv_ in app_key_devs(v): prem_live[dv_] = 0 if not v.get("exp") or prem_live.get(dv_) == 0 else max(prem_live.get(dv_, 0), int(v["exp"]))   # 0 = çäksiz
         by_ = str(v.get("by") or "")
         if not (f_ or full) and by_ != f"prem:{e.get('name') or 'admin'}": continue
         for dv_ in app_key_devs(v):
-            prem_out.append({"dev": dv_, "n": ((devs.get(dv_) or {}).get("nick") or "?"), "exp": int(v.get("exp") or 0),
+            ls_ = psl_.get(dv_) or (int(v.get("ts") or 0), 0 if not v.get("exp") else max(1, round((int(v["exp"]) - int(v.get("ts") or 0)) / 86400)))
+            prem_out.append({"dev": dv_, "n": ((devs.get(dv_) or {}).get("nick") or "?"), "exp": int(v.get("exp") or 0), "ts": ls_[0], "d": ls_[1],
                              "left": app_left_txt(v["exp"] - now) if v.get("exp") else "çäksiz", "by": by_.replace("prem:", "").replace("app:", "")})
     prem_out.sort(key=lambda x: (x["exp"] == 0, x["exp"]))
     need |= {q["dev"] for q in preq_out if q.get("dev")} | {x["dev"] for x in prem_out[:300]}
@@ -9452,7 +9462,8 @@ def app_adm_snap(a, e, dev):
         out["sales"] = sorted(sl_.values(), key=lambda x: -x["t"])
         dvb_ = a.get("devs") or {}   # Premium satyn alanlar — iň täzesi ýokarda
         out["buys"] = [{"dev": q.get("dev"), "n": (dvb_.get(q.get("dev")) or {}).get("nk") or (dvb_.get(q.get("dev")) or {}).get("nick") or "?", "d": int(q.get("d") or 0),
-                        "by": str(q.get("by") or "").replace("prem:", "").replace("app:", ""), "at": app_hm(q.get("ts"))}
+                        "by": str(q.get("by") or "").replace("prem:", "").replace("app:", ""), "at": app_hm(q.get("ts")),
+                        "ts": int(q.get("ts") or 0), "exp": prem_live[q["dev"]]}
                        for q in reversed(a.get("prem_log") or []) if q.get("dev") in prem_live and q.get("by") in nm_ok and q.get("d") is not None and int(q.get("d")) >= 0][:300]   # 1.47.56: diňe satyjylardan satyn alanlar (eýesiniň bereni ýok); 23.12.2026 (eýesi): möhleti gutaranlar görünmeýär
     if False:   # 1.47.54: «Sargytlar» aýryldy
         devs_o = a.get("devs") or {}
@@ -17290,15 +17301,32 @@ def psale_text(uid, since=None):
     for q in L:
         e = by.setdefault(q[3] or "?", [0, 0]); e[0] += 1; e[1] += q[0] > since
         pn[q[2]] = pn.get(q[2], 0) + 1
-    row = lambda q: (f"• {esc(short((devs.get(q[1]) or {}).get('nk') or (devs.get(q[1]) or {}).get('nick') or '?', 20))} · <code>{app_ref_code(q[1])}</code> · {pl(q[2])} · "
-                     f"{esc(short(q[3] or '?', 16))} · {tm_fmt(q[0])}" + (" 🆕" if q[0] > since else ""))
+    exp_ = {}   # 24.12.2026 (eýesi: «haftalık ve aylık 2'ye ayrılsın, aldığı ve bitiş zamanı görünsün»)
+    for v in (a.get("keys") or {}).values():
+        if v.get("trial") or not app_key_prem(v) or (v.get("exp") and v["exp"] <= now): continue
+        for dv_ in app_key_devs(v): exp_[dv_] = 0 if not v.get("exp") or exp_.get(dv_) == 0 else max(exp_.get(dv_, 0), int(v["exp"]))
+    last_ = {q[1]: q for q in L}   # her adam bir gezek — iň soňky satyn alşy
+    dt_ = lambda t: tm_fmt(t)[:5] + (tm_fmt(t)[5:10] if tm_fmt(t)[6:10] != str(tm_now().year) else "") + tm_fmt(t)[10:]
+    def end_(q):
+        e = exp_.get(q[1])
+        if e == 0: return "süresiz"
+        if e: return f"{dt_(e)} ({app_left_txt(e - now).replace('sagat', 'saat').replace('min', 'dk')})"
+        t = q[0] + q[2] * 86400
+        return f"{dt_(t)} — bitti" if q[2] and t <= now else "kapalı"
+    row = lambda q: (f"• {esc(short((devs.get(q[1]) or {}).get('nk') or (devs.get(q[1]) or {}).get('nick') or '?', 20))} · <code>{app_ref_code(q[1])}</code> · {esc(short(q[3] or '?', 12))}"
+                     + ("" if q[2] in (7, 30) else f" · {pl(q[2])}") + (" 🆕" if q[0] > since else "") + f"\n   {dt_(q[0])} → {end_(q)}")
+    def grp_(nm, f, n):
+        G = sorted((q for q in last_.values() if f(q[2])), key=lambda q: -q[0])
+        if not G: return ""
+        return f"{nm} — <b>{len(G)}</b> kişi" + (f" <i>(son {n})</i>" if len(G) > n else "") + "\n<blockquote expandable>" + "\n".join(row(q) for q in G[:n]) + "</blockquote>\n"
     return ("👑 <b>Satılan Premium</b> <i>(sadece satıcıların sattığı)</i>\n<blockquote>"
             + (f"🆕 Son bakışından beri (<i>{tm_fmt(since)}</i>): <b>{len(new)}</b>\n" if since else f"🆕 İlk bakış — şimdiye kadar: <b>{len(new)}</b>\n")
             + f"📅 Bugün <b>{cnt(d0)}</b> · dün <b>{cnt(d0 - 86400, d0)}</b> · 7 gün <b>{cnt(d0 - 6 * 86400)}</b> · 30 gün <b>{cnt(d0 - 29 * 86400)}</b>\n"
             + f"Σ Toplam <b>{len(L)}</b> <i>({tm_fmt(L[0][0])[:10]} tarihinden beri)</i>\n"
             + "📦 " + " · ".join(f"{pl(d)}: <b>{n}</b>" for d, n in sorted(pn.items())) + "</blockquote>\n"
             + "🧑‍💼 <b>Satıcılar</b>\n<blockquote>" + "\n".join(f"{esc(short(n, 24))}: <b>{e[0]}</b>" + (f" (+{e[1]} yeni)" if e[1] and since else "") for n, e in sorted(by.items(), key=lambda z: -z[1][0])[:15]) + "</blockquote>\n"
-            + "🕓 <b>Son satılanlar</b>\n<blockquote expandable>" + "\n".join(row(q) for q in reversed(L[-20:])) + "</blockquote>\n"
+            + grp_("🗓 <b>Haftalık alanlar</b>", lambda d: d == 7, 12) + grp_("📆 <b>Aylık alanlar</b>", lambda d: d == 30, 12) + grp_("👑 <b>Diğer</b>", lambda d: d not in (7, 30), 5)
+            + "<i>aldığı zaman → bittiği zaman (kalan)</i>\n"
             + "<i>Senin verdiğin, deneme, hediye ve seviye ödülü Premium'lar sayılmaz.</i>"), since
 
 def bot_users_text():
