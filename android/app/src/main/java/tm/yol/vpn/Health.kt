@@ -26,9 +26,10 @@ class Keep {
     @Synchronized fun forget() { net = 0L }
     /** Tor ýaňy çalşyldy — jogapsyzlyk serweriň günäsi däl (gyzyl ýok, bota n/a ýok). */
     fun moving(now: Long) = netAt > 0 && now - netAt < MOVE
+    @Synchronized fun may(w: String, down: Long, now: Long) = down < QUIET && !(at > 0 && now - at < (if (w == "net") NET_GAP else GAP))
     /** Serwer jogap bermedi: şol serwere täzeden birikmelimi. down — soňky barlagdan bäri gelen baýt. */
     @Synchronized fun again(w: String, down: Long, now: Long): Boolean {
-        if (down >= QUIET || at > 0 && now - at < (if (w == "net") NET_GAP else GAP)) return false
+        if (!may(w, down, now)) return false
         at = now; why = w; return true
     }
     /** Tor çalşylandan näçe ms soň barlamaly: tor durnuklaşsyn; öňki täzeleme ýaňy bolan bolsa — şonuň arasy geçsin (iki gezek yzly-yzyna çalyşma ýitmesin). */

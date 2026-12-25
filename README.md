@@ -27,8 +27,9 @@ Premium / Auto / Free + PUBG sırası 42 → 36 piksel (dokunma alanı küçülm
 *Kayan sekme:* Serwerler (Free yeşil, Premium altın, PUBG karışık) ve Premium aljaklar (üst sekmeler + hepdelik / aýlyk): `.n-sg.sl > .n-th`, yeri `pages.js` → `slide()`. İlk açılışta kaymaz, parıltı geçişte bir kez.
 *Kesintisizlik (`Health.kt` → `Keep`, `Svc.kt` → `again`):*
 - Programda telefonun internet değiştirmesini (Wi-Fi ↔ mobil) izleyen hiçbir şey yoktu. Şimdi izleniyor: 1,5 sn sonra sunucu cevap veriyor mu bakılır; vermiyorsa AYNI sunucuya yeniden bağlanılır (süre, seçim, ekran değişmez). Değişmeden sonraki 30 sn sunucu kırmızı / n/a sayılmaz.
-- Sunucu susunca (iki adres cevapsız + veri gelmiyor) kırmızı olmadan önce aynı sunucuya bir kez yeniden bağlanır, 2 dakikada en çok bir kez. Başka sunucuya geçme eskisi gibi kapalı (sahibin kararı).
-- Hysteria: Xray'de «canlı tut» kapalıydı, 30 sn sessizlikte bağlantı kapanıyordu; `finalmask.quicParams.keepAlivePeriod` = 10 sn. Gerçek Hysteria + Xray ile ölçüldü (40 sn sessizlik): ayarsız istemci 30. saniyede koptu ve yeniden bağlandı, ayarlı kopmadı.
+- Sunucu susunca (iki adres cevapsız + veri gelmiyor, telefonun kendi interneti çalışıyor) kırmızı olmadan önce aynı sunucuya bir kez yeniden bağlanır, 2 dakikada en çok bir kez. Başka sunucuya geçme eskisi gibi kapalı (sahibin kararı).
+- Hysteria: Xray'de «canlı tut» kapalıydı, 30 sn sessizlikte bağlantı kapanıyordu; `finalmask.quicParams.keepAlivePeriod` = 10 sn. Gerçek Hysteria + Xray ile ölçüldü (40 sn sessizlik): ayarsız istemci 30. saniyede koptu ve yeniden bağlandı, ayarlı kopmadı. Kazanç küçük: VPN açıkken programın 15 sn'lik kontrolü bağlantıyı çoğu zaman zaten canlı tutuyordu.
+- Bunlar kopmayı azaltmak içindir; sunucunun hızını (KB/s) artırmaz.
 - Yapılmayanlar (kanıt yok): tampon / hız zorlaması, saate göre sunucu değiştirme, TCP zaman aşımı ayarı.
 *Bot:* `rv` haberi → `/kirmizi`'de «Kopan bağlantıyı aynı sunucuya kendisi yeniledi: … kurtulan x/y», `/loglar`'da bölüm. AI kuralı `APP_V150_RULE`.
 *Test:* `tools/test_ui_1503.js` (yeni), `test_ui_14810.js` 4927 ✅ / 0 ❌, `KeepRuleTest`, `CfgTest.hysteriaKeepAlive`, 20 rütbe × 3 dil rozet sığma ölçümü. *Doğrulanmayan:* internet değişince yeniden bağlanma gerçek telefonda denenmedi — sonucu `/kirmizi` gösterecek.

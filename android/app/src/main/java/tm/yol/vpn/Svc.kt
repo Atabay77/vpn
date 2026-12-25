@@ -909,8 +909,9 @@ class Svc : VpnService() {
         if (hl.ping(v >= 0, dn, busySince(t0), System.currentTimeMillis()) { State.online(this) }) red("")
         State.dead = hl.dead
         keep.why.let { w -> keep.result(v >= 0, hl.dead)?.let { ok -> State.active?.let { a -> runCatching { Msg.send(this, org.json.JSONObject().put("k", "rv").put("hp", a.hp).put("w", w).put("ok", if (ok) 1 else 0)) } } } }
-        // 1.50.3: iki salgy hem jogapsyz we serwerden hiç zat gelmeýär — gyzyl bolmanka şol serwere täze birikme (2 minutda iň köp bir gezek)
-        if (v < 0 && !busySince(t0) && State.hasNet(this) && !gone() && keep.again("miss", dn, System.currentTimeMillis())) { again(g, c); return }
+        // 1.50.3: iki salgy hem jogapsyz we serwerden hiç zat gelmeýär — gyzyl bolmanka şol serwere täze birikme (2 minutda iň köp bir gezek).
+        // Telefonyň öz interneti (VPN-siz) işlemese — degilmeýär: kömegi ýok, açyk birikmeleri bolsa kesýär
+        if (v < 0 && !busySince(t0) && keep.may("miss", dn, System.currentTimeMillis()) && State.online(this) && !gone() && keep.again("miss", dn, System.currentTimeMillis())) { again(g, c); return }
         if (v < 0) return
         // 1.47.31: ms bar, ýöne DNS işlemeýär — telefonda hiç zat açylmaýar (mugt serwerlerde bolýar)
         val now = System.currentTimeMillis()

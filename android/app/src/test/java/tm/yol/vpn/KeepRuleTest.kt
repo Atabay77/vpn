@@ -15,6 +15,7 @@ class KeepRuleTest {
     }
     @Test fun missOnlyWhenSilentAndRare() {
         val k = Keep(); assertFalse("maglumat gelýär — degilmeýär", k.again("miss", 5_000, 1_000)); assertTrue(k.again("miss", 100, 1_000))
+        assertFalse(k.may("miss", 0, 60_000)); assertTrue("soramak hasaby harçlamaýar", k.may("miss", 0, 130_000) && k.may("miss", 0, 130_000))
         assertFalse("2 minutda bir", k.again("miss", 0, 60_000)); assertTrue("tor çalşyldy — garaşdyrmaýar", k.again("net", 0, 60_000)); assertFalse(k.again("net", 0, 65_000))
         assertFalse(k.again("miss", 0, 170_000)); assertTrue(k.again("miss", 0, 181_000)); k.reset(); assertTrue("täze serwer — täze hasap", k.again("miss", 0, 182_000))
     }

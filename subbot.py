@@ -10435,7 +10435,7 @@ async def app_on_msg_safe(app, fid, o):
 # Indi 4 hatar: adm — admin paneli; user — ulanyjynyň öz haýyşlary (nik, açar, sowgat, synag…); view — sahypa görmek; tele — hasabatlar (ping, ulanyş…).
 # Her hataryň içinde tertip saklanýar (app_adm: soň gelen «get» öňki «prem»-den öňe geçse, prem taşlanardy). Köne hasabat (10 minut) taşlanýar:
 # kod kararlary üçin eýýäm könelen, täzesi gelýär.
-LANE_TELE = {"pr", "pe", "pu", "pt", "use", "mt", "cs", "cc", "stall", "reach", "fcmerr", "alog"}
+LANE_TELE = {"pr", "pe", "pu", "pt", "use", "mt", "cs", "cc", "stall", "reach", "fcmerr", "alog", "rv"}
 LANE_VIEW = {"lvlq", "lvof", "payq", "usq", "utag", "pvq"}   # diňe görmek (dereje, baha, gözleg) — nik / açar / sowgat haýyşlaryny saklamasyn
 LANE_OLD = 600
 

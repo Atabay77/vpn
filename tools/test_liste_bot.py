@@ -147,7 +147,9 @@ sb.APP_NEW_OK = True; t = time.time() - 4000
 def conn(d_, h_, at, fr=True, ver="1.48.9"): sb.app_red_conn(d_, {"hp": h_, "fr": fr, "ver": ver, "w": "top", "ts": int(at)}, at)
 # 1.50.3: «rv» — telefon asylan birikmäni şol serwere özi täzeledi
 _rv = sb.RUN.get("rv"); sb.RUN["rv"] = []; assert sb.rv_txt() == ""; [sb.app_rv("d%d" % i, {"hp": "1.1.1.1:443", "w": w_, "ok": o_}) for i, (w_, o_) in enumerate([("net", 1), ("net", 0), ("miss", 1), ("hack", 1)])]
-assert len(sb.RUN["rv"]) == 3 and "<b>1</b>/2" in sb.rv_txt() and "<b>1</b>/1" in sb.rv_txt(), sb.rv_txt(); [sb.app_rv("d", {"w": "net"}) for _ in range(1100)]; assert len(sb.RUN["rv"]) == sb.DIAG_CAP["rv"]; sb.RUN["rv"] = _rv or []
+assert len(sb.RUN["rv"]) == 3 and "<b>1</b>/2" in sb.rv_txt() and "<b>1</b>/1" in sb.rv_txt(), sb.rv_txt(); [sb.app_rv("d", {"w": "net"}) for _ in range(1100)]; assert len(sb.RUN["rv"]) == sb.DIAG_CAP["rv"]
+_se = sb.RUN.get("seen"); sb.RUN["rv"], sb.RUN["seen"] = [], {}; asyncio.run(fl({"dev": "00000000a007", "k": "rv", "hp": "1.1.1.1:443", "w": "miss", "ok": 1, "ver": "1.50.3"}))   # hakyky ýol bilen
+check("«rv» hakyky ýoldan geçýär, hasabat hatarynda, adamy «programmada» diýip sanamaýar", len(sb.RUN["rv"]) == 1 and "rv" in sb.LANE_TELE and "00000000a007" not in sb.RUN["seen"], sb.RUN["rv"]); sb.RUN["seen"] = _se or {}; sb.RUN["rv"] = _rv or []
 def red(d_, h_, at, why=None): return sb.app_red_pr(d_, {"p": {h_: -1}, "ts": int(at), **({"why": why} if why else {})}, at)
 for k in range(10): conn(f"r{k}", hp(12), t)
 R = [red(f"r{k}", hp(12), t + 200 + k, "dns" if k % 2 else None) for k in range(6)]
