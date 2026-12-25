@@ -2872,6 +2872,36 @@ def hunt_hp(c):
 def xray_bin():
     return os.environ.get("XRAY_BIN") or shutil.which("xray") or ("/usr/local/bin/xray" if os.path.exists("/usr/local/bin/xray") else "")
 
+# 25.12.2026: köne Xray (26-dan öň) «hysteria» diýen görnüşi tananok — VPS-de köne bolsa kod awy ähli Hysteria koduny «işlemeýär» diýip taşlaýardy.
+# Şonda diňe Hysteria kodlary üçin programmadaky bilen bir wersiýa botuň öz papkasyna ýüklenýär (VPS-iň Xray-ine degilmeýär).
+XRAY_HY = ("https://github.com/XTLS/Xray-core/releases/download/v26.3.27/Xray-linux-64.zip", "23cd9af937744d97776ee35ecad4972cf4b2109d1e0fe6be9930467608f7c8ae")
+def is_hy2(c): return str(c).strip().lower().startswith(("hysteria2://", "hy2://"))
+def xray_can_hy(b):
+    """Şu Xray Hysteria2 bilýärmi (sazlama barlagy — tora çykmaýar)."""
+    K_ = RUN.setdefault("xr_hy", {}); k_ = f"{b}:{os.path.getmtime(b) if b and os.path.exists(b) else 0}"
+    if k_ not in K_:
+        fd, p_ = tempfile.mkstemp(suffix=".json"); os.write(fd, json.dumps({"outbounds": [hunt_outbound("hysteria2://x@127.0.0.1:443?sni=a.com", "o")]}).encode()); os.close(fd)
+        try: K_[k_] = subprocess.run([b, "run", "-test", "-c", p_], capture_output=True, timeout=20).returncode == 0
+        except Exception as e: log.info("xray hy: %s", e); return False
+        finally: os.remove(p_)
+    return K_[k_]
+
+def xray_hy_bin(get=False):
+    b = xray_bin()
+    if not b or xray_can_hy(b): return b
+    p_ = os.path.join(os.path.dirname(os.path.abspath(DB_FILE)), "xray_hy")
+    if os.path.exists(p_) and xray_can_hy(p_): return p_
+    import platform
+    if not get or platform.machine() not in ("x86_64", "AMD64") or time.time() - RUN.get("xr_hy_get", 0) < 6 * 3600: return ""
+    RUN["xr_hy_get"] = time.time()
+    try:
+        import io, zipfile
+        with urllib.request.urlopen(urllib.request.Request(XRAY_HY[0], headers={"User-Agent": "subbot"}), timeout=180) as r_: z_ = r_.read()
+        if hashlib.sha256(z_).hexdigest() != XRAY_HY[1]: raise ValueError("sha256")
+        with zipfile.ZipFile(io.BytesIO(z_)) as zf, open(p_ + ".tmp", "wb") as f: f.write(zf.read("xray"))
+        os.chmod(p_ + ".tmp", 0o755); os.replace(p_ + ".tmp", p_); log.info("xray_hy ýüklendi"); return p_ if xray_can_hy(p_) else ""
+    except Exception as e: log.warning("xray_hy: %s", e); return ""
+
 def hunt_q(link):
     q = link.split("#", 1)[0].split("?", 1)[1] if "?" in link.split("#", 1)[0] else ""
     return {urllib.parse.unquote(k): urllib.parse.unquote(v) for k, _, v in (x.partition("=") for x in q.split("&") if "=" in x)}
@@ -3033,7 +3063,8 @@ def hunt_test(codes, threads=40, batch=80, port0=21000, timeout=6, cc=False, udp
     xb = xray_bin(); res = {}
     if not xb or not codes: return res
     env_ = {k: v for k, v in os.environ.items() if "proxy" not in k.lower()}   # diňe Xray arkaly
-    def run_batch(cs, port_base):
+    hy_ = [c for c in codes if is_hy2(c)]; xh = xray_hy_bin(True) if hy_ else xb
+    def run_batch(cs, port_base, xb):
         obs, ins, rules, ok_cs = [], [], [], []
         for i, c in enumerate(cs):
             ob = hunt_outbound(c, f"o{i}")
@@ -3053,7 +3084,7 @@ def hunt_test(codes, threads=40, batch=80, port0=21000, timeout=6, cc=False, udp
                 except OSError: time.sleep(0.1)
             if pr.poll() is not None:   # Xray başlamady (bir kod nädogry) — ýarpa bölüp gaýtadan
                 if len(cs) > 1:
-                    run_batch(cs[:len(cs) // 2], port_base); run_batch(cs[len(cs) // 2:], port_base + len(cs) // 2)
+                    run_batch(cs[:len(cs) // 2], port_base, xb); run_batch(cs[len(cs) // 2:], port_base + len(cs) // 2, xb)
                 return
             def one(ic):
                 i, c = ic
@@ -3084,9 +3115,11 @@ def hunt_test(codes, threads=40, batch=80, port0=21000, timeout=6, cc=False, udp
             except Exception: pr.kill()
             try: os.remove(path)
             except Exception: pass
-    for k in range(0, len(codes), batch):
-        RUN["hunt_prog"] = f"Test: {k}/{len(codes)} · {len(res)} çalışıyor"
-        run_batch(codes[k:k + batch], port0 + (k // batch % 10) * batch)
+    n_ = 0
+    for b_, cs_ in ([(xb, codes)] if xh == xb else [(xb, [c for c in codes if not is_hy2(c)]), (xh, hy_)]):   # köne Xray — Hysteria aýratyn
+        for k in range(0, len(cs_) if b_ else 0, batch):
+            RUN["hunt_prog"] = f"Test: {n_}/{len(codes)} · {len(res)} çalışıyor"
+            run_batch(cs_[k:k + batch], port0 + (k // batch % 10) * batch, b_); n_ += len(cs_[k:k + batch])
     return res
 
 def hunt_test2(first, alts=None):
@@ -3958,6 +3991,8 @@ def app_sync(force=False, fast=False):
             except Exception as e: log.info("quota: %s", e)
         for c in app_x_named(codes, app_cfg(load_db())):   # 1.16.6: kanal + admin kodlary
             if code_key(c) not in keys: keys.add(code_key(c)); codes.append(c)
+        for c in hy_codes(cfg, "f"):   # 25.12.2026: öz VPS-indäki Hysteria — mugt
+            if code_key(c) not in keys: keys.add(code_key(c)); codes.append(c)
         try:
             ru_h_ = app_pubg_all(cfg)   # 1.47.54: kod awyndaky Russiýa kody synagda hakyky RU we oýna goýberýär — PUBG (mugt, kanal kody ýaly)
             for c in hunt_codes(app_cfg(load_db())):   # 1.46: kod awy (barlanan, işleýän)
@@ -3986,6 +4021,9 @@ def app_sync(force=False, fast=False):
                 if hp_: php.add(hp_)
                 if code_key(c) not in keys: keys.add(code_key(c)); codes.append(c)
         plast = {k_: v_ for k_, v_ in plast.items() if k_ in {hashlib.md5(u.encode()).hexdigest()[:8] for u in psubs}}
+        for c in hy_codes(cfg, "p"):   # 25.12.2026: öz VPS-indäki Hysteria — Premium
+            php.add(app_x_hp(c))
+            if code_key(c) not in keys: keys.add(code_key(c)); codes.append(c)
         pk_ = None
         if app_pg_on(cfg):   # 23.12.2026: PUBG sanawdaky ÄHLI kodlardan saýlanýar (mugt we Premium aýratyn)
             try:
@@ -13653,6 +13691,7 @@ CMD_HELP = {
     "aibot": "AI'ye yazılan özel mesajlar ayrı bota: <code>/aibot TOKEN TG_ID</code> · <code>/aibot kapat</code> · <code>/aibot</code> durum",
     "indirtest": "Yayınlanmamış son APK'ya VPN'siz test linki (= <code>/indir test</code>; site / uygulamalar değişmez)",
     "indir": "VPN'siz APK indirme linki (GitLab — TM'de açık) — site düğmesi için; <code>/indir test</code> — yayınlanmamış son APK sadece sana (VPN'siz); <code>/indir gizle</code> — GitLab linkinden sahibin adını kaldır; ilk kurulum: <code>/indir gitlab &lt;token&gt; &lt;proje linki&gt;</code>",
+    "hysteria": "kendi VPS'ine Hysteria kurma komutu; çıkan linki Premium / Free listesine ekleme",
     "kopri": "VPN'siz köprüler: düğmeyle ekle / sil / öne al; birinin limiti dolarsa telefonlar sıradakine geçer",
     "minver": "En düşük sürüm — eski sürümler çalışmasın",
     "koruma": "Modlanmış (değiştirilmiş) uygulamalara karşı koruma",
@@ -14480,6 +14519,79 @@ async def kopri_drop(url):
     try: await asyncio.to_thread(app_sync, True)
     except Exception as e: log.info("kopri sync: %s", e)
 
+# ---- 25.12.2026 (eýesi: «bu komut bilen edilen hysteria gaty gowy işleýärdi»): 🚀 öz VPS-inde Hysteria — linkini Premium-a / Free-ä goýmak ----
+HY_CMD = "bash <(curl -fsSL https://raw.githubusercontent.com/Atabay77/vpn/claude/inceleme-aagn5q/tools/hysteria_kur.sh)"
+def hy_id(c_): return hashlib.md5(app_x_hp(c_).encode()).hexdigest()[:10]
+def hy_codes(cfg, w):
+    """Sanawa goşuljak kodlar (w: p — Premium, f — Free). Ady: baýdak + ýurt; mugtda «VIP» belgisi — n/a düzgünleri elle goşulan kody aýyrmaýar."""
+    L_ = [v["c"] for v in cfg.get("own_hy") or [] if v.get("w", "p") == w]
+    if not L_: return []
+    try: geo = geo_lookup([code_host(c_) for c_ in L_])
+    except Exception: geo = {}
+    out = []
+    for c_ in L_:
+        cc = geo.get(code_host(c_)) or ""; out.append(set_name(c_, f"{flag_of(cc) if len(cc) == 2 else '🌐'} {TM_CNAME.get(cc) or cc.upper() or 'Serwer'} · " + ("Hysteria" if w == "p" else "VIP")))
+    return out
+
+def hy_check(link):
+    """Link programma üçin ýaraýarmy. Dönüş: (kod, ýalňyşlyk)."""
+    s_ = str(link or "").strip()
+    if not s_.lower().startswith(("hysteria2://", "hy2://")): return "", "❌ Link <code>hysteria2://</code> ile başlamalı (VPS'te çıkan ilk link)."
+    try: h_, p_ = code_hostport(s_); q_ = hunt_q(s_); ps_ = urllib.parse.unquote(s_.split("://", 1)[1].split("@", 1)[0]) if "@" in s_ else ""
+    except Exception: h_, p_, q_, ps_ = "", 0, {}, ""
+    if not h_ or not p_ or not ps_: return "", "❌ Link eksik kopyalanmış — baştan sona kopyala (parola@IP:port)."
+    if not (q_.get("pinSHA256") or q_.get("pcs")) and str(q_.get("insecure") or q_.get("allowInsecure") or "") in ("1", "true"):
+        return "", "⚠️ Bu «insecure» linki — programımız sertifika parmak izi olmadan bağlanmaz. VPS'te çıkan <b>ilk</b> linki at (içinde <code>pinSHA256=</code> olan)."
+    return s_.split("#", 1)[0], ""
+
+def hy_view(cfg=None):
+    cfg = cfg if cfg is not None else app_cfg(load_db()); L_ = cfg.get("own_hy") or []; hm = cfg.get("hp_ms") or {}; now = time.time(); rows_ = []; kb_ = []
+    try: geo = geo_lookup([code_host(v["c"]) for v in L_]) if L_ else {}
+    except Exception: geo = {}
+    for i_, v in enumerate(L_):
+        hp = app_x_hp(v["c"]); cc = geo.get(code_host(v["c"])) or ""; m_ = hm.get(hp[:80]) or []; ms_ = int(m_[0] or 0) if m_ else 0; ok_ = float(m_[2] or 0) if len(m_) > 2 else 0
+        st_ = f"telefonlarda {ms_} ms" if ms_ > 0 and now - ok_ < 3 * 3600 else "telefonlarda cevap vermiyor (IP Türkmenistan'da kapalı olabilir)" if m_ and now - v.get("ts", 0) > 1800 else "telefonlardan henüz ölçüm yok"
+        rows_.append(f"{i_ + 1}. {flag_of(cc) if len(cc) == 2 else '🌐'} <code>{esc(hp)}</code> — <b>{'Premium' if v.get('w', 'p') == 'p' else 'Free'}</b> · {st_}")
+        kb_.append([B(f"🔁 {i_ + 1}. {'Free' if v.get('w', 'p') == 'p' else 'Premium'}’a geçir", "hy_w:" + hy_id(v["c"])), B(f"🗑 {i_ + 1}. sil", "hy_x:" + hy_id(v["c"]), "danger")])
+    t_ = ("🚀 <b>Hysteria sunucularım</b>\n<blockquote>" + ("\n".join(rows_) or "Henüz yok.") + "</blockquote>\n"
+          "<b>1.</b> Kendi VPS'ine root ile gir, şunu yapıştır:\n<pre>" + esc(HY_CMD) + "</pre>\n<b>2.</b> Çıkan <b>ilk</b> linki «➕ Link ekle» ile bana at — programdaki listeye kendisi girer.\n\n"
+          "<i>Başkalarının hazır kodları Hysteria'ya çevrilemez: Hysteria sunucunun içine kurulur, o sunucuların şifresi bizde yok. VPS'in IP'si Türkmenistan'da açık olmalı (baza ve ön VPS'in IP'leri orada kapalı).</i>")
+    return t_, KB([[B("➕ Link ekle", "hy_add", "primary"), B("🔄 Yenile", "hy")]] + kb_[:15] + [[B("◀️ Ana menü", "menu")]])
+
+async def hy_sync():
+    RUN["app_dirty"] = True
+    try: await asyncio.to_thread(app_sync, True)
+    except Exception as e: log.info("hy sync: %s", e)
+
+async def hy_add(link, w="p"):
+    """Barlap (VPS-den Xray bilen) goşýar. Barlagdan geçmese-de goşulýar — VPS-iň Xray-i köne bolup biler; hakyky netije telefonlardan gelýär."""
+    c_, er_ = hy_check(link)
+    if er_: return False, er_
+    try: ms_ = (await asyncio.to_thread(lambda: hunt_test([c_], 1, 1, 24500, 8))).get(c_) or 0
+    except Exception as e: log.info("hy test: %s", e); ms_ = 0
+    can_ = bool(await asyncio.to_thread(xray_hy_bin))
+    def f(x):
+        L_ = [v for v in x.get("own_hy") or [] if hy_id(v["c"]) != hy_id(c_)]; L_.append({"c": c_, "w": w, "ts": int(time.time())}); x["own_hy"] = L_[-40:]
+    app_mut(f); await hy_sync(); hp = esc(app_x_hp(c_))
+    return True, (f"✅ <code>{hp}</code> eklendi ({'Premium' if w == 'p' else 'Free'}) — VPS'ten deneme: {ms_} ms" if ms_ else
+                  f"✅ <code>{hp}</code> eklendi ({'Premium' if w == 'p' else 'Free'}). VPS'teki Xray Hysteria bilmediği için buradan denenemedi; 10–15 dakika sonra telefonların sonucu burada görünür." if not can_ else
+                  f"✅ <code>{hp}</code> eklendi ({'Premium' if w == 'p' else 'Free'}), ama buradan denemede cevap vermedi. VPS panelinde UDP portunun açık olduğuna bak; 10–15 dakika sonra telefonların sonucu burada görünür.")
+
+async def hy_do(op, id_):
+    def f(x):
+        L_ = x.get("own_hy") or []
+        if op == "x": x["own_hy"] = [v for v in L_ if hy_id(v["c"]) != id_]
+        else:
+            for v in L_:
+                if hy_id(v["c"]) == id_: v["w"] = "f" if v.get("w", "p") == "p" else "p"
+    app_mut(f); await hy_sync()
+
+async def cmd_hysteria(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """🚀 Hysteria: kendi VPS'ine kurma komutu + linki Premium / Free'ye ekleme."""
+    if not is_fo(u.effective_user.id): return
+    uid = u.effective_user.id; out_ = [(await hy_add(x_))[1] for x_ in list(c.args or [])[:10]]
+    t_, kb_ = hy_view(); await c.bot.send_message(uid, "\n".join(out_ + ([""] if out_ else [])) + t_, parse_mode="HTML", reply_markup=kb_, disable_web_page_preview=True)
+
 async def cmd_kopri(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """🌉 Köprüler (VPN'siz yol): düğmelerle ekle / sil / öne al; komutla: /kopri ekle|sil URL, /kopri off."""
     if not is_fo(u.effective_user.id): return
@@ -15102,6 +15214,11 @@ async def msg_handler(u: Update, c: ContextTypes.DEFAULT_TYPE):
                 STATE[uid] = st; await u.message.reply_text(f"⚠️ 1 ile {PEXT_MAX} arasında bir sayı yaz.", reply_markup=back("pxt:" + st["g"])); return
             t_, kb_ = pext_view(st["g"], int(m_.group(1))); await u.message.reply_text(t_, parse_mode="HTML", reply_markup=kb_); return
 
+        elif act == "hy_add":   # 25.12.2026: 🚀 Hysteria linki
+            res_ = [await hy_add(x_) for x_ in txt.split()[:10] if "://" in x_] or [(False, "❌ Mesajda link yok.")]
+            if not any(r_[0] for r_ in res_): STATE[uid] = st
+            t_, kb_ = hy_view(); await u.message.reply_text("\n".join(r_[1] for r_ in res_) + "\n\n" + t_, parse_mode="HTML", reply_markup=kb_, disable_web_page_preview=True); return
+
         elif act == "kop_add":   # 25.12.2026: 🌉 köprü ekle
             res_ = [await kopri_add(x_) for x_ in txt.split()[:10]]
             if not any(r_[0] for r_ in res_): STATE[uid] = st
@@ -15449,7 +15566,7 @@ async def msg_handler(u: Update, c: ContextTypes.DEFAULT_TYPE):
         log.exception("msg_handler")
         await send_error(c, uid, f"mesaj:{act}", e)
 
-FOUNDER_ONLY = {"pxt", "kop", "kop_add", "cmds", "bstat", "psale", "logtxt", "src_mode", "px_adm", "px_now", "ban_menu", "ban_find", "hp", "hp_set", "hp_del", "hp_new", "ref_test", "mk_admin", "mk_price", "mk_oph", "mk_ods", "mk_odr", "bal_find", "usearch", "rep_today", "rep_yday", "tickets_bug", "t_cancel", "tickets", "cp_test", "cp", "cp_set", "cp_del", "ai_adm", "ai_set", "ai_lim", "ai_plim", "ai_del", "ai_use", "ai_tsup", "ai_tmon", "ai_notes", "ai_nadd", "ai_learnv", "ai_lclr", "ai_glv", "ai_glclr", "ai_ownv", "ai_ownclr", "ai_gstv", "ai_gstre", "ai_gstclr", "ul_open", "stats", "chans", "ch_add", "pay_set", "bcast", "bcast_yes", "rollback", "rollback_yes", "auto_ann", "toggle_sys", "mk_rev", "ad_post", "ip_need", "ping_max", "admin", "sources", "s_add", "logs", "upd_now", "get_zip", "sa_menu", "sa_add", "bulk_ann", "bulk_title", "bulk_yes"}
+FOUNDER_ONLY = {"pxt", "hy", "hy_add", "kop", "kop_add", "cmds", "bstat", "psale", "logtxt", "src_mode", "px_adm", "px_now", "ban_menu", "ban_find", "hp", "hp_set", "hp_del", "hp_new", "ref_test", "mk_admin", "mk_price", "mk_oph", "mk_ods", "mk_odr", "bal_find", "usearch", "rep_today", "rep_yday", "tickets_bug", "t_cancel", "tickets", "cp_test", "cp", "cp_set", "cp_del", "ai_adm", "ai_set", "ai_lim", "ai_plim", "ai_del", "ai_use", "ai_tsup", "ai_tmon", "ai_notes", "ai_nadd", "ai_learnv", "ai_lclr", "ai_glv", "ai_glclr", "ai_ownv", "ai_ownclr", "ai_gstv", "ai_gstre", "ai_gstclr", "ul_open", "stats", "chans", "ch_add", "pay_set", "bcast", "bcast_yes", "rollback", "rollback_yes", "auto_ann", "toggle_sys", "mk_rev", "ad_post", "ip_need", "ping_max", "admin", "sources", "s_add", "logs", "upd_now", "get_zip", "sa_menu", "sa_add", "bulk_ann", "bulk_title", "bulk_yes"}
 OWNED = ("kv", "kt", "kn", "ka", "kd", "kdy")   # alt admin sadece kendi kodunda
 def src_find(db, h): return next((s for s in db["sources"] if hashlib.md5(s.encode()).hexdigest()[:8] == h), None)
 
@@ -15463,7 +15580,7 @@ async def cb(u: Update, c: ContextTypes.DEFAULT_TYPE):
         miss = await missing_channels(c.bot, uid)
         if miss:
             await q.answer(); await safe_edit(q, *join_view(lang_of(load_db(), uid), miss)); return
-    if uid not in ADMINS and (a in FOUNDER_ONLY or a.startswith(("pxt:", "pxy:", "kop_1:", "kop_x:", "psale:", "sv:", "se:", "sd:", "sa_del:", "sa_ext:", "sa_lim:", "kx:", "kxs:", "ul:", "chd:", "ord_ok:", "ord_no:", "t_rep:", "t_close:", "t_ai:", "acil_rm:", "tv:", "ug:", "ux:", "uxc:", "ub:", "uv:", "ubal:", "mk_l:", "mk_ok:", "mk_rm:", "mk_ph:", "mk_real:", "mk_fake:", "mk_fakey:", "mk_rv:",  "mk_pok:", "mk_pno:", "mk_prj:", "mk_rjx:", "hl:", "hlp:", "ubn:", "bnd:", "bnq:", "ai_ndel:"))):
+    if uid not in ADMINS and (a in FOUNDER_ONLY or a.startswith(("pxt:", "pxy:", "hy_w:", "hy_x:", "kop_1:", "kop_x:", "psale:", "sv:", "se:", "sd:", "sa_del:", "sa_ext:", "sa_lim:", "kx:", "kxs:", "ul:", "chd:", "ord_ok:", "ord_no:", "t_rep:", "t_close:", "t_ai:", "acil_rm:", "tv:", "ug:", "ux:", "uxc:", "ub:", "uv:", "ubal:", "mk_l:", "mk_ok:", "mk_rm:", "mk_ph:", "mk_real:", "mk_fake:", "mk_fakey:", "mk_rv:",  "mk_pok:", "mk_pno:", "mk_prj:", "mk_rjx:", "hl:", "hlp:", "ubn:", "bnd:", "bnq:", "ai_ndel:"))):
         await q.answer(L(uid, "⛔ Erişim yok", "⛔ Нет доступа"), show_alert=True); return
     if a in OWN2_DENY_CB and uid not in ORIG_ADMINS:   # 1.47: owner 2
         await q.answer("⛔ Sadece asıl kurucu.", show_alert=True); return
@@ -15524,6 +15641,14 @@ async def cb(u: Update, c: ContextTypes.DEFAULT_TYPE):
             STATE[uid] = {"action": "pext", "g": g_}
             await safe_edit(q, *prompt("✏️ <b>Kaç gün eklensin?</b>", f"{PEXT_G.get(g_, '')} alanların hepsine eklenecek gün sayısını yaz (1–{PEXT_MAX}).", f"pxt:{g_}")); return
         await safe_edit(q, *pext_view(g_, int(p_[2]) if len(p_) > 2 else 0))
+
+    elif a in ("hy", "hy_add") or a.startswith(("hy_w:", "hy_x:")):   # 25.12.2026: 🚀 Hysteria
+        if a == "hy_add":
+            STATE[uid] = {"action": "hy_add"}
+            await safe_edit(q, *prompt("➕ <b>Hysteria linki</b>", "VPS'te çıkan <b>ilk</b> linki yapıştır (birkaç tane ise alt alta):\n<code>hysteria2://parola@IP:port?…pinSHA256=…</code>\n\nÖnce Premium'a eklenir; Free'ye sonra düğmeyle geçirebilirsin.", "hy")); return
+        STATE.pop(uid, None)
+        if a != "hy": await hy_do(a[3], a[5:])
+        await safe_edit(q, *hy_view())
 
     elif a in ("kop", "kop_add") or a.startswith(("kop_1:", "kop_x:")):   # 25.12.2026: 🌉 köprüler
         if a == "kop_add":
@@ -17600,7 +17725,7 @@ def _pub_menu_old(db, uid):
 
 def home(uid):
     """1.47.55: hemmä proksi salgylary; esaslandyryja — ýeke «📱 Türkmen VPN programy» düwmesi."""
-    return px_home_text(lang_of(load_db(), uid)), (KB([[B("📱 Türkmen VPN programy", "app_v", "primary")], [B("📣 Herkese habar", "bcast"), B("📋 Komutlar", "cmds")], [B("📊 Bot ulanyjylary", "bstat"), B("🧾 Loglar (txt)", "logtxt")], [B(psale_btn(uid), "psale"), B("⏫ Premium uzat", "pxt")], [B("🌉 Köprüler", "kop")]]) if is_fo(uid) else None)
+    return px_home_text(lang_of(load_db(), uid)), (KB([[B("📱 Türkmen VPN programy", "app_v", "primary")], [B("📣 Herkese habar", "bcast"), B("📋 Komutlar", "cmds")], [B("📊 Bot ulanyjylary", "bstat"), B("🧾 Loglar (txt)", "logtxt")], [B(psale_btn(uid), "psale"), B("⏫ Premium uzat", "pxt")], [B("🌉 Köprüler", "kop"), B("🚀 Hysteria", "hy")]]) if is_fo(uid) else None)
 
 async def credit_ref(c, uid):
     """Doğrulama + kanal şartı tamamlanınca daveti sayar (bir kez)."""
@@ -21732,6 +21857,7 @@ def main():
     app.add_handler(CommandHandler("otogecis", cmd_otogecis))   # 1.47.47: awtomatik serwer çalyşmak
     app.add_handler(CommandHandler("sayt", cmd_sayt))   # 1.47.27
     app.add_handler(CommandHandler("vpsip", cmd_vpsip))   # 1.47.28
+    app.add_handler(CommandHandler("hysteria", cmd_hysteria))   # 25.12.2026
     app.add_handler(CommandHandler("kopri", cmd_kopri))   # 13.12.2026: VPN-siz köpri
     app.add_handler(CommandHandler("indirtest", cmd_indirtest))
     app.add_handler(CommandHandler("aibot", cmd_aibot))   # 14.12.2026   # 14.12.2026: menüde /start-yň ýanynda
