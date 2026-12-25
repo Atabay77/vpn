@@ -79,6 +79,7 @@ def G1(f, ld, dm, ad, dm_at=30, last=0): return sb.app_gift_early({"devs": {"x":
 check("täze telefon, 7 gün 1 sagatda — berilmeýär", G1(0.05, 0, 1, 1) == "clock")
 check("köne telefon, köpden girmän 7 gün 1 sagatda — berilmeýär", G1(60, 0, 1, 30) == "clock")
 check("7 gün hakykatdan giren — berilýär", G1(7, 0, m_(*range(7)), 7) is None and G1(6, 1, m_(*range(6)), 6) is None)
+check("täze dürs ulanyjy: agşam gurnady, 7-nji gün irden aldy (5.1 gün geçdi) — berilýär", G1(5.1, 0, m_(*range(7)), 7) is None)
 check("2 gün internetsiz galan — berilýär, 3 gün — ýok", G1(20, 0, m_(0, 1, 3, 5, 6), 15) is None and G1(20, 0, m_(0, 1, 5, 6), 15) == "clock")
 check("ilkinji hepde (gün ýazgysy täze): köne ulanyjy pida bolmaýar, täze telefon almaýar", G1(20, 0, 1, 12, 1) is None and G1(1, 0, 1, 1, 1) == "clock")
 check("öňki sowgatdan 3 gün geçdi — early", G1(60, 0, 0x7F, 40, 30, 3) == "early")

@@ -5419,10 +5419,9 @@ def app_day_mask(u, day):
 
 def app_gift_early(a, dev, now=None):
     """25.12.2026 (ulanyjy: «telefonyň senesini öňe süýşürip 7 günlük sowgady 1–2 sagatda alyp bolýar»): 7 gün hakykatdan geçdimi — diňe botuň wagty bilen.
-    Dönüş: None — berip bolýar; "early" — öňki sowgatdan 6 gün geçmedi; "clock" — telefon täze ýa-da şol günlerde görünmedi."""
+    Dönüş: None — berip bolýar; "early" — öňki sowgatdan 6 gün geçmedi; "clock" — şol günlerde görünmedi (täze telefonda hem gün az)."""
     now = now or time.time(); u = (a.get("devs") or {}).get(dev) or {}
     if now - float((a.get("gift") or {}).get(dev, 0)) < GIFT_PER: return "early"
-    if now - int(u.get("f") or now) < GIFT_PER: return "clock"
     n_ = bin(app_day_mask(u, tm_now().strftime("%Y-%m-%d")) & 0x7F).count("1")
     if now - float(a.get("gift_dm") or now) < 7 * 86400: n_ = max(n_, int(u.get("ad") or 0))   # ilkinji hepde: gün ýazgysy entek doly däl — jemi işjeň gün
     return None if n_ >= GIFT_DAYS else "clock"
@@ -5505,7 +5504,7 @@ def app_ref_void(x, dev, now=None, dry=False):
     if not dry:
         for d_ in L_: x["ref_devs"].pop(d_, None); x.setdefault("ref_void", {})[d_] = dev
         if cut > 0: v["exp"] = exp - cut
-        w_ = x.setdefault("ref_warn", {}).setdefault(dev, {"n": 0}); w_.update(n=int(w_["n"]) + 1, ts=int(now), c=len(L_))
+        w_ = x.setdefault("ref_warn", {}).setdefault(dev, {"n": 0}); w_.update(n=int(w_["n"]) + 1, ts=int(now), c=len(L_), al=0)
         if dev in (x.get("ref_al") or {}): x["ref_al"][dev] = real   # soňky artyş habary täze sandan sanalsyn
     return res
 
@@ -5527,9 +5526,12 @@ def app_ref_alert(now=None):
         if now - int((devs.get(d_) or {}).get("f") or 0) < 86400: day[i_] = day.get(i_, 0) + 1
     R_ = [r for r in app_ref_scan(a, now) if r[0] >= 50 or day.get(r[1], 0) >= REF_AL_DAY]
     new = [r for r in R_ if al is None or r[1] not in al or r[2] >= int(al[r[1]]) + 3]
+    rep = [(i_, n_) for i_, w_ in (a.get("ref_warn") or {}).items() for n_ in [len(app_ref_fakes(a, i_, now))] if n_ >= REF_FAKE_MIN and n_ > int(w_.get("al") or 0) and i_ not in {r[1] for r in new}]
+    if rep: app_mut(lambda x: [x["ref_warn"][i_].update(al=n_) for i_, n_ in rep if i_ in (x.get("ref_warn") or {})])   # duýduryş alan adam ýene başlasa — balyna garamazdan habar
+    rep = [(f"🚨 <b>Uyarıldığı halde tekrar yaptı: {esc((devs.get(i_) or {}).get('nick') or '?')}</b>\n<blockquote><code>{app_ref_code(i_)}</code> — uyarıdan sonra {n_} yeni sahte davet (DAHA ÖNCE UYARILDI)</blockquote>\n<i>Ayrıntı: /davetler {app_ref_code(i_)}</i>", i_) for i_, n_ in rep]
     if not new:
         if al is None: app_mut(lambda x: x.setdefault("ref_al", {}))
-        return []
+        return rep
     def f(x): x.setdefault("ref_al", {}).update({r[1]: r[2] for r in new})
     app_mut(f)
     def nm(d_): return f"{esc((devs.get(d_) or {}).get('nick') or '?')} <code>{app_ref_code(d_)}</code>"
@@ -5537,8 +5539,8 @@ def app_ref_alert(now=None):
         w_ = [f"son 24 saatte +{day[r[1]]}" if day.get(r[1], 0) else "", f"{r[3]} kişi 1 saatten az kaldı" if r[3] else "", f"{r[4]} kişi VPN'i hiç açmadı" if r[4] else "", f"{r[5]} kişi aynı model" if r[5] > 1 else "", f"{r[6]} telefon birbirinin aynısı" if r[6] else "", "🚨 DAHA ÖNCE UYARILDI" if r[1] in (a.get("ref_warn") or {}) else ""]
         return " · ".join(x for x in w_ if x)
     if al is None or len(new) > 5:
-        return [(f"🕵️ <b>Şüpheli davetler: {len(new)} kişi</b>\n<blockquote>" + "\n".join(f"{nm(r[1])} — {r[2]} davet ({why(r)})" for r in new[:6]) + "</blockquote>\n<i>Hepsi: /davetler. Kesin kanıt değil — bakıp karar ver.</i>", "")]
-    return [(f"🕵️ <b>Şüpheli davet artışı: {esc((devs.get(r[1]) or {}).get('nick') or '?')}</b>\n<blockquote>{nm(r[1])}\nToplam {r[2]} davet" + (f" (önceki uyarıda {int(al[r[1]])})" if r[1] in al else "")
+        return rep + [(f"🕵️ <b>Şüpheli davetler: {len(new)} kişi</b>\n<blockquote>" + "\n".join(f"{nm(r[1])} — {r[2]} davet ({why(r)})" for r in new[:6]) + "</blockquote>\n<i>Hepsi: /davetler. Kesin kanıt değil — bakıp karar ver.</i>", "")]
+    return rep + [(f"🕵️ <b>Şüpheli davet artışı: {esc((devs.get(r[1]) or {}).get('nick') or '?')}</b>\n<blockquote>{nm(r[1])}\nToplam {r[2]} davet" + (f" (önceki uyarıda {int(al[r[1]])})" if r[1] in al else "")
              + f"\n{why(r)}</blockquote>\n<i>Ayrıntı: /davetler {app_ref_code(r[1])}. Kesin kanıt değil — bakıp karar ver.</i>", r[1]) for r in new]
 
 def app_hw_twin(x, dev, log, per, now=None):
@@ -12445,9 +12447,9 @@ async def cmd_davetler(u: Update, c: ContextTypes.DEFAULT_TYPE):
 
 def davetler_kb(a, dv=""):
     """25.12.2026: «🧹 Sahte davetleri geri al» düwmeleri: bir adam (dv) ýa-da ähli şübheliler."""
-    L_ = [(d_, len(app_ref_fakes(a, d_))) for d_ in ([dv] if dv else [z[1] for z in app_ref_scan(a) if z[0] >= 50][:12])]
+    L_ = [(d_, len(app_ref_fakes(a, d_))) for d_ in ([dv] if dv else list(dict.fromkeys([*(a.get("ref_warn") or {}), *(z[1] for z in app_ref_scan(a) if z[0] >= 50)])))]
     nk = lambda d_: short(((a.get("devs") or {}).get(d_) or {}).get("nk") or ((a.get("devs") or {}).get(d_) or {}).get("nick") or d_[:6], 18)
-    rows = [[B(f"🧹 {'Sahte davetleri geri al' if dv else nk(d_)} ({n_})", f"rfv:{d_}", "danger")] for d_, n_ in L_ if n_ >= REF_FAKE_MIN]
+    rows = [[B(f"🧹 {'Sahte davetleri geri al' if dv else nk(d_)} ({n_})", f"rfv:{d_}", "danger")] for d_, n_ in L_ if n_ >= REF_FAKE_MIN][:12]
     return KB(rows) if rows else None
 
 async def refvoid_cb(q, a_):
@@ -12464,13 +12466,14 @@ async def refvoid_cb(q, a_):
         if not r_["n"]: await show(f"✅ {who_} — geri alınacak sahte davet yok."); return
         xp0 = app_xp(a, dv)[0]; xp1 = max(0, xp0 - r_["xp"])
         await show(f"🧹 {who_}\n<blockquote>Silinecek sahte davet: <b>{r_['n']}</b>\nKalacak gerçek davet: <b>{r_['real']}</b>\nPuan: <b>{xp0} → {xp1}</b> (dereje {app_lvl(xp0)} → {app_lvl(xp1)})\n"
-                   f"Geri alınacak gün: <b>{g_(r_['days'])}</b></blockquote>\nSahte = aynı model + 1 saatten az kalmış + VPN'i hiç açmamış.\nPremium'a dokunulmaz. Kişiye «bir daha yaparsan banlanırsın» uyarısı gider.",
+                   f"Geri alınacak gün: <b>{g_(r_['days'])}</b></blockquote>\nSahte = aynı model + 1 saatten az kalmış + VPN'i hiç açmamış (VPN günü 21.11.2026'dan beri sayılıyor).\nPremium'a dokunulmaz. Kişiye «bir daha yaparsan banlanırsın» uyarısı gider.",
                    KB([[B("✅ Geri al ve uyar", f"rfy:{dv}", "danger")], [B("✖️ İptal", "rfn")]])); return
     r_ = await asyncio.to_thread(app_mut, lambda x: app_ref_void(x, dv))
     if not r_["n"]: await show(f"✅ {who_} — zaten geri alınmış."); return
     audit(q.from_user.id, f"ref void {dv[:6]} n={r_['n']} days={r_['days']:.1f}")
+    RUN["app_dirty"] = True
     if r_["days"]:
-        await app_key_fast(); RUN["app_dirty"] = True   # täze möhlet ilki sanawda, soň telefona «sanawy täzele»
+        await app_key_fast()   # täze möhlet ilki sanawda, soň telefona «sanawy täzele»
         try: await asyncio.to_thread(app_send, dv, {"k": "keyupd", "key": r_["key"]})
         except Exception as e: log.info("refvoid key: %s", e)
     try: await asyncio.to_thread(app_lvl_check, dv, True)

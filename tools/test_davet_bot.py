@@ -105,6 +105,13 @@ async def yzyna():
         for i in range(5): d_ = f"4{i:011d}"; x["devs"][d_] = {"nick": "n", "model": "M1", "f": now - 2 * day, "l": now - 2 * day + 100}; x["ref_devs"][d_] = H
     sb.app_mut(again); r = sb.app_ref_alert(now); check("gaýtalasa — habarda «DAHA ÖNCE UYARILDI»", any(d_ == H and "DAHA ÖNCE UYARILDI" in t_ for t_, d_ in r))
     check("/davetler TM-kod: uyarıldı", "Uyarıldı" in sb.davetler_text(A(), sb.app_ref_code(H)))
+    def many(x):   # 40 hakyky dost + 5 ýalan: şübhe baly pes, ýöne duýduryş alan adam
+        for i in range(40): d_ = f"5{i:011d}"; x["devs"][d_] = {"nick": "n", "model": "Q%d" % i, "f": now - 5 * day, "l": now, "vd": 4}; x["ref_devs"][d_] = H
+        x["ref_al"][H] = 60; x["ref_warn"][H]["al"] = 0
+    sb.app_mut(many); sc = next(z[0] for z in sb.app_ref_scan(A(), now) if z[1] == H); r = sb.app_ref_alert(now)
+    check("köp hakyky dostuň arasynda az ýalan — duýduryş alana habar we düwme bar", sc < 50 and any(d_ == H and "tekrar yaptı" in t_ for t_, d_ in r) and "rfv:" + H in kb(sb.davetler_kb(A())))
+    check("şol habar gaýtalanmaýar", not any(d_ == H for t_, d_ in sb.app_ref_alert(now)))
+    sb.app_mut(lambda x: [x["ref_devs"].pop(f"5{i:011d}") for i in range(40)])
     # Premium wagtynda duran açar: Premium galan wagty hasaba alynmaýar, Premium-a degilmeýär; DM bolmasa — goldaw söhbeti
     def prem(x): x["keys"]["PR"] = {"exp": now + 30 * day, "dev": H, "by": "buy", "prem": 1}; x["keys"]["KEY-" + H]["exp"] = now + 32 * day; x["ref_devs"].pop("300000000001"); x["ref_devs"].pop("300000000002"); x["ref_devs"].pop("300000000003"); x["ref_devs"].pop("300000000004"); x["devs"][H]["lang"] = "tk"
     sb.app_mut(prem)

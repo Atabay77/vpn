@@ -24,12 +24,13 @@ TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 Kullanıcının gönderdiği `/davetler <kod>` çıktısı incelendi: 25 davet iki kısa aralıkta (7 dk'da 15, 5 dk'da 10), hepsi aynı model, <1 saat, VPN 0 gün → sahte.
 `/davetler`, `/davetler TM-kod` ve «Şüpheli davet» bildirimlerinde 🧹 düğme: önce ne gideceğini gösterir (davet, puan, dereje, gün), «Geri al ve uyar» ile uygular.
 Sahte (`app_ref_fakes`, hepsi birden): 24 saatten eski + 1 saatten az kalmış + VPN hiç açmamış + davet edenle aynı model / cihaz; en az 3 tane. `app_ref_void`: davet `ref_void`'a taşınır (o telefon kodu yeniden kullanamaz), puan −50'şer, davet açarından kullanılmamış sahte günler;
-gerçek davet günleri ve Premium'a dokunulmaz (sahte puanla alınmış eski dereje hediyesi Premium günü geri alınmaz). Uyarı kişinin dilinde özel mesajla (olmazsa destek sohbeti). Otomatik ban YOK: tekrar ederse bildirimde «🚨 DAHA ÖNCE UYARILDI». Test: `test_davet_bot.py`.
+gerçek davet günleri ve Premium'a dokunulmaz (sahte puanla alınmış eski dereje hediyesi Premium günü geri alınmaz). Uyarı kişinin dilinde özel mesajla (olmazsa destek sohbeti). Otomatik ban YOK: uyarılan kişi ≥3 yeni sahte davet yaparsa şüphe puanına bakmadan «🚨 Uyarıldığı halde tekrar yaptı» bildirimi gelir.
+Not: VPN günü sayacı 21.11.2026'da eklendi — daha eski davetlerde «VPN 0 gün» kanıt değil, orada fiilen üç şart var. Uyarının gerçek telefona gidişi canlıda henüz denenmedi. Test: `test_davet_bot.py`.
 
 **175.** 25.12.2026 — **Günlük hediye açığı: telefonun tarihini ileri alarak 7 günü 1–2 saatte doldurmak (sadece bot).**
 Bir kullanıcı bildirdi, koddan doğrulandı: 7 günlük sayaç telefonda, telefonun tarihiyle sayılıyordu; bot sadece «önceki hediyeden 6 gün geçti mi» diye bakıyordu → ilk hediye (2 günlük açar) birkaç dakikada, sonrakiler 6 günde bir her gün girmeden alınabiliyordu.
 Puan / dereje etkilenmiyor: işjeň gün (+10 bal) zaten botun tarihiyle, günde bir.
-Düzeltme (`app_gift_early`, `app_day_mask`): bot her telefonun son 14 günde hangi gün göründüğünü kendi tarihiyle tutar (`dm`); hediye için telefon ≥6 gündür kayıtlı ve son 7 günde ≥5 ayrı gün görülmüş olmalı (2 gün internetsiz kalan mağdur olmaz).
+Düzeltme (`app_gift_early`, `app_day_mask`): bot her telefonun son 14 günde hangi gün göründüğünü kendi tarihiyle tutar (`dm`); hediye için son 7 günde ≥5 ayrı gün görülmüş olmalı (2 gün internetsiz kalan mağdur olmaz).
 İlk hafta gün kaydı dolmadığı için eski kullanıcıda toplam işjeň gün sayılır. Reddedilen, bütün sürümlerin anladığı «24 saat sonra tekrar bas» cevabını alır; sebep `/sowgatlar`da 🕒. APK gerekmez. AI kuralına eklendi. Test `test_liste_bot.py` 67 (9 yeni).
 Ayrıca soru: `/davetler`deki «aynı model» = davet edenin telefon modeliyle aynı (APK sürümü değil). Açık öneri: sahte davetlerin verdiği gün / puanı geri alan düğme — kullanıcı onayı bekleniyor.
 
