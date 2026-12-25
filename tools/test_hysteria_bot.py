@@ -82,8 +82,8 @@ async def main():
     f1, f2, vl = INS("9.8.1.1:443"), INS("9.8.1.2:443"), VL("9.8.1.3:443", "x", 7); S_ = sb.hunt_st(); sb.hunt_seen().add(["9.8.1.1:443", "9.8.1.3:443"]); S_["_dead"] = {"9.8.1.2:443": int(now)}
     nw = lambda: set(sb.hunt_slim([f1, f2, vl], time.time())); check("yasaklı insecure adres bir kez yeniden denenir, VLESS değil", nw() == {"9.8.1.1:443", "9.8.1.2:443"}, nw())
     PINS["9.8.1.1:443"] = G; r = sb.hunt_test2([("9.8.1.1:443", f1), ("9.8.1.2:443", f2), ("9.8.1.3:443", vl)]); check("kod avı: listeye düzelmiş kod girer, cevapsız girmez", set(r) == {"9.8.1.1:443", "9.8.1.3:443"} and "pinSHA256=" + G in r["9.8.1.1:443"][0], r)
-    check("ikinci turda eski yasak geçerli", nw() == set(), nw())
-    f3 = INS("9.8.1.4:443"); sb.hunt_seen().add(["9.8.1.4:443"]); PINS["err"] = 1; sb.RUN["hy_pin_err"] = "deneme hatası"; k0 = len(sb.hy_cache()); sb.hy_learn([f3])
+    S_["_dead"]["9.8.1.1:443"] = int(time.time()); check("ikinci turda bekleme süresi geçerli", nw() == set(), nw())   # 25.12.2026 (182): Hysteria için kalıcı yasak yok, sadece «_dead»
+    f3 = INS("9.8.1.4:443"); S_["_dead"]["9.8.1.4:443"] = int(time.time()); PINS["err"] = 1; sb.RUN["hy_pin_err"] = "deneme hatası"; k0 = len(sb.hy_cache()); sb.hy_learn([f3])
     check("araç çalışmıyorsa: hiçbir şey «ölü» yazılmaz, tekrar tekrar denenmez, sebep görünür", len(sb.hy_cache()) == k0 and not sb.hunt_slim([f3], time.time()) and "deneme hatası" in (await tap("hy"))[0]); t = (await tap("hy"))[0]; check("panelde elle kurma komutu", "pip install" in t and "hy_lib" in t and "🖥 VPS" in t, t[-600:]); PINS.pop("err"); sb.RUN.pop("hy_pin_err")
     chc = INS("9.8.2.1:443"); fc = sb.fetch_codes; sb.fetch_codes = lambda u: prem + [chc]; PINS["9.8.2.1:443"] = G; NF.clear(); sb.RUN["subs_now"] = True; sb.app_sync(True); g1 = [c for c in FIN["c"] if "9.8.2.1" in c]
     check("Premium aboneliğindeki insecure kod: liste yazılırken ağa çıkılmaz", not NF and len(g1) == 1 and "pinSHA256" not in g1[0] and sb.RUN["hy_todo"] == [chc], (NF, g1))

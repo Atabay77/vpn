@@ -169,7 +169,9 @@ object State {
     /** Ölçeg tertibi: öz işlän kodlary, soň ähli telefonlaryň ortaça ms-i boýunça, soň galanlary (öňki tertipde). */
     internal fun sortFirst(l: List<Server>, own: List<String>, crowd: Map<String, Long>): List<Server> {
         val o = HashMap<String, Int>(); own.forEachIndexed { i, hp -> if (hp !in o) o[hp] = i }
-        return l.sortedWith(compareBy({ o[it.hp] ?: Int.MAX_VALUE }, { crowd[it.hp] ?: Long.MAX_VALUE }))
+        val s = l.sortedWith(compareBy({ o[it.hp] ?: Int.MAX_VALUE }, { crowd[it.hp] ?: Long.MAX_VALUE }))
+        val hy = s.filter { isHy(it) }.take(HY_FRONT)   // 1.50.2: birikme Hysteria-ny saýlaýar — iň umytly 8-si ilki ölçensin (hemmesi däl: UDP ýapyk hatda beýleki kodlary saklamasyn)
+        return if (hy.isEmpty()) s else hy + (s - hy.toSet())
     }
     /** 1.47.80: toparlaryň tertibi — Premium-ly telefonda ilki Premium (+PUBG), beýlekilerde ilki Free. */
     fun order(prem: Boolean): List<Int> = if (prem) listOf(0, 1) else listOf(1, 0)
@@ -409,6 +411,8 @@ object State {
         noPing = false; noNet = false
         val all = cands()
         if (all.isEmpty()) return null
+        hyMiss = false
+        if (!pubg(ctx)) hyFirst(all, recent(ctx))?.let { return it }   // 1.50.2 (eýesi): işleýän Hysteria bar bolsa — ms-e seretmän şoňa
         if (premAuto(ctx)) premFirst(all, true, recent(ctx))?.let { how = "prem"; return it }   // 1.48.12: soňky 3 serwer — şol reňkiň içinde yzda (premKnown)
         val c = avoidRecent(all, recent(ctx))
         if (c.size < all.size) {
@@ -417,6 +421,52 @@ object State {
             noPing = false   // täze serwerleriň hiç biri işlemedi — öňki serwerler hem (birikmesiz galmasyn)
         }
         return bestIn(ctx, all)
+    }
+
+    /** 1.50.2 (25.12.2026, eýesi: «işleýän Hysteria kody bar bolsa iň pes ms-lini goýup, Hysteria-a birikdir — Türkmenistanda iň gowy işleýänler şolar»):
+     *  Premium / Auto / Free awtomatik birikmesinde ilki Hysteria. PUBG düwmesi we elle saýlanan serwer — öňki ýaly.
+     *  «Işleýän» — DIŇE şu telefonyň öz ölçegi (soňky 2 minut ýa-da şu wagtky synag). Ortaça ms ýeterlik däl: käbir hatda UDP ýapyk — ulanyjy ölü serwere birigip galardy. */
+    internal fun isHy(s: Server) = s.proto == "Hysteria"
+    private const val HY_FRONT = 8
+    private const val HY_N = 6
+    /** Hysteria synagy iň köp şunça; başga serwer jogap berenden soň Hysteria-a ýene iň köp HY_GRACE garaşylýar. */
+    internal const val HY_MS = 3_500L
+    internal const val HY_GRACE = 1_500L
+    private const val HY_OFF_MS = 120_000L
+    private val hyOff = ConcurrentHashMap<String, Long>()
+    @Volatile private var hyMiss = false   // synagda hiç kim jogap bermedi — adaty saýlaw gysga garaşýar (Free jemi 5–10 sn)
+    /** Ulanyjy birikenden 2 minut geçmänkä öçürdi — «hiç zat açylmady» diýmek bolup biler: şol Hysteria 10 minut saýlanmaýar (ýeke Hysteria bar bolsa hem başga serwere birikýär). */
+    fun hyStop(s: Server?, t: Long = System.currentTimeMillis()) { if (s != null && isHy(s) && t - onAt < HY_OFF_MS) hyOff[s.hp] = t }
+    /** Synap boljak Hysteria kodlary: ýaňy n/a bolan ýok; soňky 10 minutda ölçenenleriniň (≥5 ýa-da hemmesi) hiç biri işlemedik bolsa — bu hatda UDP ýapyk, wagt ýitirilmeýär. */
+    internal fun hyCands(c: List<Server>, t: Long = System.currentTimeMillis()): List<Server> {
+        val h = c.filter { isHy(it) && !bad(it) && !ruOf(it) && t - (hyOff[it.hp] ?: 0L) > 600_000L }
+        val m = h.filter { t - (gotTs[it.key] ?: 0L) < 600_000L }
+        if (h.isEmpty() || m.size >= minOf(5, h.size) && m.none { (pings[it.key] ?: -1L) > 0 }) return emptyList()
+        return h.filter { !((pings[it.key] ?: 0L) < 0 && t - (gotTs[it.key] ?: 0L) < FRESH_MS) }
+    }
+    /** Iň gowy toparyň (reňk, öz abunasy) iň çalt 3-sinden tötänleýin — hemmeler bir serwere dykylmasyn. */
+    private fun hyPick(l: List<Pair<Server, Long>>): Server? {
+        val r = l.minOfOrNull { premRank(it.first, it.second) } ?: return null
+        return l.filter { premRank(it.first, it.second) == r }.sortedBy { it.second }.take(3).random().let { ms = it.second; it.first }
+    }
+    internal fun hyFirst(all: List<Server>, rec: List<String>, run: (List<Server>, Long, (Server, Long) -> Boolean, () -> Boolean) -> Unit = ::raceMs): Server? {
+        val hs = hyCands(all); if (hs.isEmpty()) return null
+        val fr = hs.filter { fresh(it) }
+        if (fr.isNotEmpty()) return hyPick(avoidRecent(fr, rec).map { it to (pings[it.key] ?: 0L) })?.also { how = "hy" }
+        if (offline()) return null
+        val ownL = app?.let { own(it).toSet() } ?: emptySet()
+        val by = compareBy<Server>({ it.hp in rec }, { chan(it) }, { it.hp !in ownL }, { shownMs(it)?.let { v -> tone(v) } ?: 3 }, { it.hp !in Sub.top })
+        val h = hs.shuffled().sortedWith(by).take(HY_N)
+        // ýaňy ms beren başga serwer bar bolsa — diňe Hysteria synalýar (RACE_MS); ýogsa adaty dalaşgärler hem bile (wagt iki gezek ýitmesin)
+        val rest = all.filter { !isHy(it) && !bad(it) && !ruOf(it) }
+        val o = if (rest.any { fresh(it) }) emptyList() else rest.filter { shownMs(it) != null }.shuffled().sortedWith(by).take(4)
+        val got = ConcurrentHashMap<Server, Long>(); val at = java.util.concurrent.atomic.AtomicLong(0)
+        run(h + o, if (o.isEmpty()) RACE_MS else HY_MS, { s, v -> if (v > 0) { got[s] = v; at.compareAndSet(0, System.currentTimeMillis()) }; v > 0 && isHy(s) && s.hp !in rec },
+            { at.get().let { it > 0 && System.currentTimeMillis() - it > HY_GRACE } })
+        val hy = got.entries.filter { isHy(it.key) }.map { it.key to it.value }
+        hyPick(hy.filter { it.first.hp !in rec }.ifEmpty { hy })?.let { how = "hy"; return it }
+        hyMiss = o.isNotEmpty() && got.isEmpty()
+        return got.entries.minWithOrNull(compareBy({ premRank(it.key, it.value) }, { it.value }))?.let { ms = it.value; how = if (!chan(it.key)) "prem" else if (it.key.hp in Sub.top) "top" else "free"; it.key }
     }
 
     /** Uzak oýnalýan serwerlerden jogap berenleri — botuň tertibinde; ýöne iň çaltysyndan 120 ms-den haýaly yza (şu telefonyň hatyndan ol uzak). */
@@ -431,7 +481,7 @@ object State {
         if (!pubg(ctx) && Lic.prem(ctx) && !premAuto(ctx)) premFirst(c)?.let { how = "prem"; return it }
         // 14.12.2026 (eýesi: «Free kodlarda hem Premium ýaly ilkinji ms berene göni»): 500 KB barlag ýok; köp ulanylýanlar (#tvtop) öňde.
         // Hiç biri jogap bermese — sanawda ms görünýän koda (1.47.91), ýogsa «ping ýok / internet ýok». PUBG — öňki ýaly (aşakda, barlag bilen).
-        if (!pubg(ctx)) { freeFirst(c)?.let { how = if (it.hp in Sub.top) "top" else "free"; return it }; return cacheOr(ctx, c, false) }
+        if (!pubg(ctx)) { freeFirst(c, if (hyMiss) FREE_WAIT / 2 else FREE_WAIT)?.let { how = if (it.hp in Sub.top) "top" else "free"; return it }; return cacheOr(ctx, c, false) }
         // 1.50.0 (eýesi: «adamlar haýsysynda uzak oýnaýan bolsa, şoňa birikdir»): ilki #tvpl — jogap bereni; hiç biri bolmasa aşakdaky ýaly
         //        ilkinji 3-si garyşyk — hemmeler bir serwere dykylsa ol haýallaýar
         val fav = Sub.play.mapNotNull { hp -> c.firstOrNull { it.hp == hp } }.let { it.take(3).shuffled() + it.drop(3) }
@@ -480,7 +530,7 @@ object State {
      *  Iň soňky öz netijesi n/a bolan kod (ähli telefonlaryň ortaça ms-i bolsa hem) bu ýerde saýlanmaýar; erbet bellenen / Russiýa — ýok.
      *  Birikenden ~20 sn soň 100 KB barlag (health): geçmese erbet bellenýär — öçürip täzeden birikende başga kod saýlanýar. */
     const val FREE_WAIT = 6_000L   // 25.12.2026: 12 → 6 sn (Free jemi 5–10 sn) — jogap gelmese popular(): şu telefonda soňky işlän / köp adamda işleýän serwer
-    internal fun freeFirst(c: List<Server>): Server? {
+    internal fun freeFirst(c: List<Server>, wait: Long = FREE_WAIT): Server? {
         val fc = c.filter { !bad(it) && !ruOf(it) }
         if (fc.isEmpty()) return null
         val tp = topPick(fc)
@@ -492,7 +542,7 @@ object State {
         val known = fc.filter { shownMs(it) != null }.shuffled()
         val order = (mine + tp + known).distinct().take(2 * PAR).let { l -> if (known.size >= 3) l else (l + fc.shuffled()).distinct() }
         val first = java.util.concurrent.atomic.AtomicReference<Server?>(null)
-        pingAll(order, each = { s, v -> if (v > 0) first.compareAndSet(null, s) }, stop = { _, v -> v > 0 }, maxWaitMs = if (known.size >= 3) FREE_WAIT else 22_000, parallel = PAR, tries = 2, sieve = true)
+        pingAll(order, each = { s, v -> if (v > 0) first.compareAndSet(null, s) }, stop = { _, v -> v > 0 }, maxWaitMs = if (known.size >= 3) wait else 22_000, parallel = PAR, tries = 2, sieve = true)
         return first.get()?.also { ms = pings[it.key] ?: 0L }
     }
     /** 1.47.91: şu gezekki ölçeg jogap bermedi, ýöne sanawda ms görünýän serwer bar — «Internetiňiz ýok» diýmän şoňa birikilýär (eýesiniň islegi). */
@@ -557,9 +607,10 @@ object State {
     internal fun raceTop(pc: List<Server>, k: List<Pair<Server, Long>>): List<Pair<Server, Long>> =
         ((if (chan(k[0].first)) pc.filter { !chan(it) && pings[it.key] == null && k.none { x -> x.first == it } }.shuffled().take(2).map { it to 1L } else emptyList()) + k).take(3)
     private fun offline() = app?.let { !hasNet(it) } == true
-    private fun raceRun(l: List<Server>, on: (Server, Long) -> Boolean) {
+    private fun raceRun(l: List<Server>, on: (Server, Long) -> Boolean) = raceMs(l, RACE_MS, on) { false }
+    private fun raceMs(l: List<Server>, wait: Long, on: (Server, Long) -> Boolean, end: () -> Boolean) {
         val t0 = System.currentTimeMillis(); val cb = cbOf(null)
-        runCatching { Pinger.run(l, parallel = l.size, maxWaitMs = RACE_MS, excl = false, stop = { s, v -> if (v > 0) cb(s, v); on(s, v) }, cancel = { System.currentTimeMillis() - t0 > RACE_MS }) }
+        runCatching { Pinger.run(l, parallel = l.size, maxWaitMs = wait, excl = false, stop = { s, v -> if (v > 0) cb(s, v); on(s, v) }, cancel = { System.currentTimeMillis() - t0 > wait || end() }) }
     }
     /** 1.47.53: Premium sanawy (mugt däl) — soňky 10 minutda (1.47.56) ms beren bolsa derrew iň çaltysy, ýogsa ilkinji jogap beren. Premium ýok / hiç biri jogap bermese — null (adaty saýlaw). */
     internal fun premFirst(c: List<Server>, chans: Boolean = false, rec: List<String> = emptyList()): Server? {
@@ -994,6 +1045,7 @@ class Svc : VpnService() {
     }
 
     private fun stop() {
+        if (State.now == State.ON) State.hyStop(State.active)   // 1.50.2
         want = false; gen++; wasOn = false; onFlag(this, false); State.dead = false; State.hl.reset()
         h.removeCallbacks(tick)
         Lic.setStart(this, 0)

@@ -25,7 +25,7 @@ def ffetch(url, etag="", ua=""):
     if b is None: raise OSError("ýok")
     return 200, b, ""
 sb.hunt_fetch = ffetch; U = sb.HUNT_AGG[0]; UL = "https://raw.githubusercontent.com/Leon406/SubCrawler/main/sub/share/vless"
-check("15 çeşme, gaýtalanýan ýok", len(sb.HUNT_AGG) == 15 == len(set(sb.HUNT_AGG)) and UL in sb.HUNT_AGG and sb.HUNT_THIN <= set(sb.HUNT_AGG))
+check("16 çeşme, gaýtalanýan ýok", len(sb.HUNT_AGG) == 16 == len(set(sb.HUNT_AGG)) and UL in sb.HUNT_AGG and sb.HUNT_THIN <= set(sb.HUNT_AGG))
 CLK = [time.time()]
 class FT:
     def __getattr__(s, n): return getattr(time, n)

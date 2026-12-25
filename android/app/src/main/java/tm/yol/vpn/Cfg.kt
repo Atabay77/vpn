@@ -21,10 +21,10 @@ object Cfg {
         val host: String; val port: Int
         if (hp.startsWith("[")) {
             host = hp.substring(1, hp.indexOf(']'))
-            port = hp.substringAfter("]:", "443").toInt()
+            port = hp.substringAfter("]:", "443").takeWhile { it.isDigit() }.toInt()
         } else {
             host = hp.substringBeforeLast(':')
-            port = hp.substringAfterLast(':', "443").toInt()
+            port = hp.substringAfterLast(':', "443").takeWhile { it.isDigit() }.toInt()
         }
         val q = query.split('&').filter { it.contains('=') }
             .associate { dec(it.substringBefore('=')) to dec(it.substringAfter('=')) }

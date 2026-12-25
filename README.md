@@ -20,6 +20,24 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**182.** 25.12.2026 — **Öncelik Hysteria: bot daha çok Hysteria kodu buluyor, program çalışan Hysteria'ya ms'e bakmadan bağlanıyor (1.50.2/225).** Kullanıcı: «Bana daha fazla hysteria kodu bulmasını sağla, öncelik hysteria olsun; bundan sonra çalışan hysteria kodu varsa en düşük ms'liyi boş verip hysteria'ya bağlansın, Türkmenistan'da en iyi çalışanlar onlar, buna fazla odaklanılsın».
+
+*Varsayım:* otomatik bağlanma (Premium / Auto / Free). Elle seçilen sunucu ve PUBG düğmesi (kendi ms / oyun süresi kuralı) değişmedi.
+
+*Bulgu:* 18 açık listede 850 kadar Hysteria kodu, 290 ayrı adres vardı; asıl kayıp kaynak azlığı değil, botun gördüğünü kaybetmesiydi:
+- Öğrenilmiş puan Hysteria'yı sıranın sonuna atabiliyordu (×3 yetmiyordu) → artık ayrı basamak: kuyruk, telefon denemesi, havuz taşması, listeye giriş ve liste sırasında Hysteria hep önde.
+- Tek telefonun n/a'sı kodu kalıcı siliyordu; kontrol kodları TCP olduğu için bu UDP hakkında bir şey söylemiyor → Hysteria için 2 telefon gerekir, kalıcı yasak yok (telefonda çalışmayan 3 gün, VPS'te çalışmayan 12 saat bekler; önceki yasaklılar bir kez daha denenir).
+- `allow_insecure` yazımı tanınmıyordu (28 kod); işaretsiz ama kendinden imzalı sunuculara parmak izi sorulmuyordu; port aralıklı / portsuz linkler ve obfs parolasında «@» olanlar atılıyordu; aynı portta VLESS varsa Hysteria düşüyordu; Xray JSON'dan obfs / parmak izi / insecure alınmıyordu. Hepsi düzeldi (`hy_norm`, `hy_ins`, `hy_link`).
+- VPS'ten hiçbir Hysteria açılmıyorsa (UDP kapalı / eski Xray) kodlar «ölü» sayılmıyor: parmak izi gerekmeyenler doğrudan telefonda denenir (en çok 100, `vx`), diğerleri sırada bekler.
+- «Yeni kod yok» diye kapatılan GitHub dosyalarından Hysteria verenler kapanmıyor; kapatılmışlar bir kez yeniden okunur.
+*Yeni kaynak:* Clash / Mihomo (YAML), sing-box ve Hysteria'nın kendi ayar dosyası okunuyor (`hy_extract`); GitHub'da her turda bir Hysteria araması + bilinen 13 depodan ikisi; sadece Hysteria veren bir liste (`HUNT_AGG` 16); adında hysteria / hy2 geçen ~350 Telegram kanal adı (turda 25); Hysteria paylaşan kanal 20 dakikada bir okunur. Listeye giriş ms sınırı Hysteria için 4000 (diğerleri 2500).
+*Eski sürümler:* APK beklemeden Free'de Hysteria'ya yönlendirilir: `#tvtop` (`app_hy_top`) — son 20 dk'da en az 3 telefonda ve ≥%25 çalışan en çok 8 Hysteria + en çok kullanılan 2 başka kod; %12'nin altına inince çıkar (liste titremesin).
+*Program (`Svc.kt`, `hyFirst`):* bu telefonda son 2 dakikada ms veren Hysteria varsa beklemeden ona (en iyi 3'ünden rastgele, herkes tek sunucuya yığılmasın); yoksa 6 Hysteria + 4 başka sunucu birlikte denenir, başka sunucu önce cevap verse de Hysteria'ya 1,5 sn beklenir. «Çalışıyor» sadece telefonun kendi ölçümü — ortalama ms yetmez (bazı hatlarda UDP kapalı, ölü sunucuya bağlanıp kalırdı). 5 Hysteria üst üste n/a ise o hatta beklenmez. Bağlandıktan 2 dakika içinde kapatılan Hysteria 10 dakika seçilmez («öçürip täzeden birikdiriň» yine başka sunucu verir). Son 3 sunucu kuralı Hysteria'nın içinde geçerli. Ölçümde en umutlu 8 Hysteria önce.
+*Teşhis:* `/hysteria` — görülen → VPS'te çalışan → telefonda onaylı → listede, Hysteria'nın ms verme oranı diğer kodlarla yan yana; `/olcum`'da «🚀 Hysteria» bağlanma yolu. AI kuralı eklendi.
+
+*Test:* yeni `test_hy_av_bot.py` 40 ✅ / 0 ❌, `HyFirstTest` (13), `test_hysteria_bot.py` gerçek Hysteria sunucusuyla 54 ✅ / 0 ❌, diğer bütün bot testleri ve uygulama birim testleri geçti.
+*Ölçülemeyen:* buradan UDP ve GitHub araması kapalı → depoların kaçının gerçekten Hysteria verdiği ve kaç kodun TM telefonlarında çalıştığı ancak canlıda, `/hysteria`'da görünür. Premium sekmesi avlanan (Free) Hysteria'ları görmez: orada abonelik, kendi VPS'imiz ve iki kanalın kodları var.
+
 **181.** 25.12.2026 — **«Insecure» Hysteria kodları düzeltiliyor (bot) + chatta profildeki çerçevelerin aynısı (1.50.1).** Kullanıcı: «Evet, insecure Hysteria kodlarını düzeltip listeye ekle», «neden büyük profillerin çerçevesi ile küçüklerinki farkli ayni yap».
 
 *Hysteria — sorun:* hazır listelerdeki Hysteria kodlarının çoğu «insecure» (sertifika kendinden imzalı). 18 açık listede 297 adres vardı: 193'ü insecure, 190'ında parmak izi yok. Programdaki Xray parmak izi olmadan bağlanmıyor, bu kodlar boşa gidiyordu.
