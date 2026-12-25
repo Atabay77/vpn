@@ -5488,6 +5488,76 @@ def app_prem_give(dev, days, who, sold=False):
     app_mut(f)
     return res["k"], res["exp"]
 
+PEXT_G = {"w": "Haftalık", "m": "Aylık"}; PEXT_MAX = 365
+def app_prem_plan(v, dev, last):
+    """Telefonyň tarifi (gün) we alan wagty: iň soňky ýazgydan; ýazgy ýok bolsa açaryň möhletinden («pl» — toplu uzaldylanda bellenen tarif)."""
+    return last.get(dev) or (int(v.get("ts") or 0), int(v["pl"]) if v.get("pl") else 0 if not v.get("exp") else max(1, round((int(v["exp"]) - int(v.get("ts") or 0)) / 86400)))
+
+def app_pext_groups(x, now=None):
+    """25.12.2026 (eýesi: «Premium'u devam edenlere aylık ve haftalık ayrı olacak şekilde toplu süre uzatma»): {"w": {telefon: açar}, "m": {…}, "o": beýlekiler}.
+    Diňe häzir işleýän hakyky Premium: synag, möhleti gutaran, möhletsiz — ýok."""
+    now = now or time.time(); best = {}
+    for k_, v in (x.get("keys") or {}).items():
+        if v.get("trial") or not app_key_prem(v) or (v.get("exp") and v["exp"] <= now): continue
+        for d_ in app_key_devs(v):
+            if d_ not in best or not v.get("exp") or (best[d_][1].get("exp") and v["exp"] > best[d_][1]["exp"]): best[d_] = (k_, v)
+    last = app_prem_last(x); out = {"w": {}, "m": {}, "o": 0}
+    for d_, (k_, v) in best.items():
+        g_ = {7: "w", 30: "m"}.get(app_prem_plan(v, d_, last)[1]) if v.get("exp") else None
+        if g_: out[g_][d_] = k_
+        else: out["o"] += 1
+    return out
+
+def app_pext(g, days, who, rid):
+    """Toparyň hemmesiniň möhletine «days» gün goşýar. Dönüş: [(telefon, açar, täze möhlet)] ýa-da None — şu haýyş (rid) eýýäm ýerine ýetirildi.
+    prem_log / psale-a ýazylmaýar — satuw sany, «Premium alanlar» we adamyň tarifi (hepdelik / aýlyk) üýtgemeýär; aýratyn defter — «prem_ext»."""
+    now = time.time(); res = []
+    if g not in PEXT_G or not 1 <= int(days) <= PEXT_MAX: return []
+    def f(x):
+        del res[:]; L_ = x.setdefault("prem_ext", [])
+        if any(q.get("id") == str(rid) for q in L_): res.append(None); return
+        done_ = set(); last = app_prem_last(x)
+        for d_, k_ in app_pext_groups(x, now)[g].items():
+            v = x["keys"][k_]
+            if k_ not in done_:
+                v["pl"] = app_prem_plan(v, d_, last)[1]; v["exp"] = int(v["exp"] + days * 86400); done_.add(k_)
+            app_key_pause(x, d_, days * 86400, now)   # adaty açar Premium wagtynda durýar
+            res.append((d_, k_, v["exp"]))
+        L_.append({"id": str(rid), "ts": int(now), "g": g, "d": int(days), "n": len(res), "by": str(who)[:32]}); del L_[:-30]
+    app_mut(f)
+    return None if res == [None] else list(res)
+
+async def app_pext_run(g, days, who, rid):
+    """Uzaltmak → sanaw bir gezek ýazylýar → soň telefonlara habar (fonda; habar ýitse-de möhlet sanawdan gelýär). Dönüş: adam sany ýa-da None (gaýtalanan haýyş)."""
+    L_ = await asyncio.to_thread(app_pext, g, days, who, rid)
+    if not L_: return None if L_ is None else 0
+    RUN["app_dirty"] = True; await app_key_fast()
+    async def send_():
+        for d_, k_, e_ in L_:
+            try: await asyncio.to_thread(app_send, d_, {"k": "prem", "key": k_, "d": int(days), "exp": e_, "x": 1})
+            except Exception as e: log.info("pext %s: %s", d_, e)
+            await asyncio.sleep(0.05)
+    t_ = asyncio.create_task(send_()); RUN.setdefault("pext_t", set()).add(t_); t_.add_done_callback(RUN["pext_t"].discard)
+    return len(L_)
+
+def pext_view(g="", days=0, note=""):
+    """⏫ Premium uzatma: topar → gün → barlag → uzat."""
+    a = app_cfg(load_db_ro()); G = app_pext_groups(a); n_ = {k_: len(G[k_]) for k_ in PEXT_G}
+    h_ = (note + "\n\n" if note else "") + "⏫ <b>Toplu Premium uzatma</b>\n"
+    if g in PEXT_G and days:
+        devs = a.get("devs") or {}; ex_ = sorted((int(a["keys"][k_]["exp"]), d_) for d_, k_ in G[g].items())[:3]
+        return h_ + (f"<blockquote>{PEXT_G[g]} Premium'u devam eden <b>{n_[g]}</b> kişinin süresine <b>+{days} gün</b> eklenecek.\n\n"
+                     + "\n".join(f"• {esc(short((devs.get(d_) or {}).get('nk') or (devs.get(d_) or {}).get('nick') or '?', 18))}: {tm_fmt(e_)[:10]} → <b>{tm_fmt(e_ + days * 86400)[:10]}</b>" for e_, d_ in ex_)
+                     + ("\n…" if n_[g] > 3 else "") + "</blockquote>\nHerkese programda «Premium-yňyz uzaldyldy» yazısı gider. Geri alma yok — sayıyı kontrol et."), KB(
+            ([[B(f"✅ {n_[g]} kişiye +{days} gün ver", f"pxy:{g}:{days}:{int(time.time())}", "success")]] if n_[g] else []) + [[B("◀️ Geri", f"pxt:{g}")]])
+    if g in PEXT_G:
+        return h_ + f"<blockquote>{PEXT_G[g]} alanlar: <b>{n_[g]}</b> kişi (şu an aktif)</blockquote>\nKaç gün eklensin?", KB(
+            [[B(f"+{d_} gün", f"pxt:{g}:{d_}") for d_ in r_] for r_ in ((1, 2, 3), (5, 7, 10), (15, 20, 30))] + [[B("✏️ Kendim yazayım", f"pxt:{g}:e", "primary")], [B("◀️ Geri", "pxt")]])
+    L_ = "\n".join(f"• {tm_fmt(q['ts'])} — {PEXT_G.get(q['g'], '?')}: {q['n']} kişi, +{q['d']} gün ({esc(q.get('by') or '?')})" for q in reversed((a.get("prem_ext") or [])[-5:]))
+    return h_ + (f"<blockquote>🗓 Haftalık alanlar: <b>{n_['w']}</b> kişi\n📆 Aylık alanlar: <b>{n_['m']}</b> kişi\nDiğer (yıllık, özel, süresiz): {G['o']} — bunlara dokunulmaz</blockquote>\n"
+                 "Sadece Premium'u şu an devam edenler (deneme Premium'u sayılmaz)." + (f"\n\n<b>Son uzatmalar</b>\n{L_}" if L_ else "")), KB(
+        [[B(f"🗓 Haftalık ({n_['w']})", "pxt:w", "primary"), B(f"📆 Aylık ({n_['m']})", "pxt:m", "primary")], [B("◀️ Ana menü", "menu")]])
+
 async def app_prem_resync(dev):
     """14.12.2026 (eýesi: «Premium-y bar, serwerleri gulply diýýär» — Ali_06): telefonda saklanan açar Premium açar däl (açar habary ýitdi /
     başga açar üstünden ýazyldy), botda bolsa şu telefona bagly işleýän Premium açar bar — açar täzeden iberilýär. 6 sagatda iň köp bir gezek;
@@ -10081,7 +10151,7 @@ def app_adm_snap(a, e, dev):
         by_ = str(v.get("by") or "")
         if not (f_ or full) and by_ != f"prem:{e.get('name') or 'admin'}": continue
         for dv_ in app_key_devs(v):
-            ls_ = psl_.get(dv_) or (int(v.get("ts") or 0), 0 if not v.get("exp") else max(1, round((int(v["exp"]) - int(v.get("ts") or 0)) / 86400)))
+            ls_ = app_prem_plan(v, dv_, psl_)
             prem_out.append({"dev": dv_, "n": ((devs.get(dv_) or {}).get("nick") or "?"), "exp": int(v.get("exp") or 0), "ts": ls_[0], "d": ls_[1],
                              "left": app_left_txt(v["exp"] - now) if v.get("exp") else "çäksiz", "by": by_.replace("prem:", "").replace("app:", "")})
     prem_out.sort(key=lambda x: (x["exp"] == 0, x["exp"]))
@@ -10103,6 +10173,7 @@ def app_adm_snap(a, e, dev):
         users = {d_: users[d_] for d_ in set(keep) | (need & set(users))}
     out = {"me": {"role": "f" if f_ else e.get("role"), "perm": "all" if f_ else e.get("perm"), "name": e.get("name") or "", "o2": o2}, "tk": tk_out, "us": users,
            "preq": preq_out, "prem": prem_out[:300], "plans": [list(x_) for x_ in app_plans(a)]}
+    if f_: G_ = app_pext_groups(a); out["pxt"] = {"w": len(G_["w"]), "m": len(G_["m"])}   # 25.12.2026: toplu uzaltmak
     if f_: out["sess"] = app_sess(a); out["fast"] = bool(a.get("fs_fast"))
     if f_:   # 1.47.21: gadagan edilenler — iň soňky gadagan edilen ýokarda
         ba_ = a.get("ban_at") or {}
@@ -10479,6 +10550,15 @@ async def app_adm(app, dev, o):
             app_mut(lambda x: x.__setitem__("gai_api", bool(r.get("on"))))
             ai_auto_probe(); RUN.pop("ai_auto", None); RUN.pop("ai_auto_msg", None)   # /apikapat bilen birmeňzeş
             msg = "gaiapi"
+        elif act == "pext" and f_:   # 25.12.2026: toplu Premium uzaltmak (hepdelik / aýlyk aýry)
+            g_ = str(r.get("g") or "")
+            try: d_ = int(r.get("d") or 0)
+            except Exception: d_ = 0
+            if g_ not in PEXT_G or not 1 <= d_ <= PEXT_MAX: err = f"1–{PEXT_MAX} gün"
+            else:
+                rid_ = f"a{r.get('id') or int(now)}"; n_ = await app_pext_run(g_, d_, who, rid_)
+                if n_ is None: n_ = next((q["n"] for q in app_cfg(load_db_ro()).get("prem_ext") or [] if q.get("id") == rid_), 0)   # gaýtadan gelen haýyş — jogap şol
+                msg = f"pext:{n_}:{d_}"
         elif act == "punprem" and f_:   # 1.45: eýesi Premium-y aýyrýar (islendik adamyň, öz hem)
             dv = str(r.get("dev") or "")
             gone_ = []
@@ -14845,6 +14925,12 @@ async def msg_handler(u: Update, c: ContextTypes.DEFAULT_TYPE):
             t_, kb_ = app_relay_view(app_cfg(load_db()))
             await u.message.reply_text("✅ Baza bellendi (hemme zat şu VPS-de saklanýar). Indi «🌐 Öňdäki VPS» belläň — telefonlar şoňa birikýär.\n\n" + t_, parse_mode="HTML", reply_markup=kb_)
 
+        elif act == "pext":   # 25.12.2026: toplu Premium uzatma — gün elle
+            m_ = re.fullmatch(r"\+?(\d{1,3})(?:\s*g[uü]n)?", txt.strip().lower())
+            if not m_ or not 1 <= int(m_.group(1)) <= PEXT_MAX:
+                STATE[uid] = st; await u.message.reply_text(f"⚠️ 1 ile {PEXT_MAX} arasında bir sayı yaz.", reply_markup=back("pxt:" + st["g"])); return
+            t_, kb_ = pext_view(st["g"], int(m_.group(1))); await u.message.reply_text(t_, parse_mode="HTML", reply_markup=kb_); return
+
         elif act == "kop_add":   # 25.12.2026: 🌉 köprü ekle
             res_ = [await kopri_add(x_) for x_ in txt.split()[:10]]
             if not any(r_[0] for r_ in res_): STATE[uid] = st
@@ -15192,7 +15278,7 @@ async def msg_handler(u: Update, c: ContextTypes.DEFAULT_TYPE):
         log.exception("msg_handler")
         await send_error(c, uid, f"mesaj:{act}", e)
 
-FOUNDER_ONLY = {"kop", "kop_add", "cmds", "bstat", "psale", "logtxt", "src_mode", "px_adm", "px_now", "ban_menu", "ban_find", "hp", "hp_set", "hp_del", "hp_new", "ref_test", "mk_admin", "mk_price", "mk_oph", "mk_ods", "mk_odr", "bal_find", "usearch", "rep_today", "rep_yday", "tickets_bug", "t_cancel", "tickets", "cp_test", "cp", "cp_set", "cp_del", "ai_adm", "ai_set", "ai_lim", "ai_plim", "ai_del", "ai_use", "ai_tsup", "ai_tmon", "ai_notes", "ai_nadd", "ai_learnv", "ai_lclr", "ai_glv", "ai_glclr", "ai_ownv", "ai_ownclr", "ai_gstv", "ai_gstre", "ai_gstclr", "ul_open", "stats", "chans", "ch_add", "pay_set", "bcast", "bcast_yes", "rollback", "rollback_yes", "auto_ann", "toggle_sys", "mk_rev", "ad_post", "ip_need", "ping_max", "admin", "sources", "s_add", "logs", "upd_now", "get_zip", "sa_menu", "sa_add", "bulk_ann", "bulk_title", "bulk_yes"}
+FOUNDER_ONLY = {"pxt", "kop", "kop_add", "cmds", "bstat", "psale", "logtxt", "src_mode", "px_adm", "px_now", "ban_menu", "ban_find", "hp", "hp_set", "hp_del", "hp_new", "ref_test", "mk_admin", "mk_price", "mk_oph", "mk_ods", "mk_odr", "bal_find", "usearch", "rep_today", "rep_yday", "tickets_bug", "t_cancel", "tickets", "cp_test", "cp", "cp_set", "cp_del", "ai_adm", "ai_set", "ai_lim", "ai_plim", "ai_del", "ai_use", "ai_tsup", "ai_tmon", "ai_notes", "ai_nadd", "ai_learnv", "ai_lclr", "ai_glv", "ai_glclr", "ai_ownv", "ai_ownclr", "ai_gstv", "ai_gstre", "ai_gstclr", "ul_open", "stats", "chans", "ch_add", "pay_set", "bcast", "bcast_yes", "rollback", "rollback_yes", "auto_ann", "toggle_sys", "mk_rev", "ad_post", "ip_need", "ping_max", "admin", "sources", "s_add", "logs", "upd_now", "get_zip", "sa_menu", "sa_add", "bulk_ann", "bulk_title", "bulk_yes"}
 OWNED = ("kv", "kt", "kn", "ka", "kd", "kdy")   # alt admin sadece kendi kodunda
 def src_find(db, h): return next((s for s in db["sources"] if hashlib.md5(s.encode()).hexdigest()[:8] == h), None)
 
@@ -15206,7 +15292,7 @@ async def cb(u: Update, c: ContextTypes.DEFAULT_TYPE):
         miss = await missing_channels(c.bot, uid)
         if miss:
             await q.answer(); await safe_edit(q, *join_view(lang_of(load_db(), uid), miss)); return
-    if uid not in ADMINS and (a in FOUNDER_ONLY or a.startswith(("kop_1:", "kop_x:", "psale:", "sv:", "se:", "sd:", "sa_del:", "sa_ext:", "sa_lim:", "kx:", "kxs:", "ul:", "chd:", "ord_ok:", "ord_no:", "t_rep:", "t_close:", "t_ai:", "acil_rm:", "tv:", "ug:", "ux:", "uxc:", "ub:", "uv:", "ubal:", "mk_l:", "mk_ok:", "mk_rm:", "mk_ph:", "mk_real:", "mk_fake:", "mk_fakey:", "mk_rv:",  "mk_pok:", "mk_pno:", "mk_prj:", "mk_rjx:", "hl:", "hlp:", "ubn:", "bnd:", "bnq:", "ai_ndel:"))):
+    if uid not in ADMINS and (a in FOUNDER_ONLY or a.startswith(("pxt:", "pxy:", "kop_1:", "kop_x:", "psale:", "sv:", "se:", "sd:", "sa_del:", "sa_ext:", "sa_lim:", "kx:", "kxs:", "ul:", "chd:", "ord_ok:", "ord_no:", "t_rep:", "t_close:", "t_ai:", "acil_rm:", "tv:", "ug:", "ux:", "uxc:", "ub:", "uv:", "ubal:", "mk_l:", "mk_ok:", "mk_rm:", "mk_ph:", "mk_real:", "mk_fake:", "mk_fakey:", "mk_rv:",  "mk_pok:", "mk_pno:", "mk_prj:", "mk_rjx:", "hl:", "hlp:", "ubn:", "bnd:", "bnq:", "ai_ndel:"))):
         await q.answer(L(uid, "⛔ Erişim yok", "⛔ Нет доступа"), show_alert=True); return
     if a in OWN2_DENY_CB and uid not in ORIG_ADMINS:   # 1.47: owner 2
         await q.answer("⛔ Sadece asıl kurucu.", show_alert=True); return
@@ -15257,6 +15343,16 @@ async def cb(u: Update, c: ContextTypes.DEFAULT_TYPE):
     elif a == "psale" or a.startswith("psale:"):   # 23.12.2026: satyjylaryň satan Premium sany («psale:<wagt>» — Yenile: «son bakıştan beri» üýtgemesin)
         t_, since_ = await asyncio.to_thread(psale_text, uid, int(a[6:]) if a[6:].isdigit() else None)
         await safe_edit(q, t_, KB([[B("🔄 Yenile", f"psale:{since_}", "primary")], [B("◀️ Ana menü", "menu")]]))
+
+    elif a == "pxt" or a.startswith(("pxt:", "pxy:")):   # 25.12.2026: ⏫ toplu Premium uzatma
+        STATE.pop(uid, None); p_ = a.split(":"); g_ = p_[1] if len(p_) > 1 else ""
+        if p_[0] == "pxy":
+            n_ = await app_pext_run(g_, int(p_[2]), q.from_user.first_name or "kurucu", "b" + p_[3])
+            await safe_edit(q, *pext_view(note="⚠️ Bu uzatma zaten yapıldı." if n_ is None else f"✅ {PEXT_G[g_]}: <b>{n_}</b> kişiye +{p_[2]} gün eklendi.")); return
+        if len(p_) > 2 and p_[2] == "e":
+            STATE[uid] = {"action": "pext", "g": g_}
+            await safe_edit(q, *prompt("✏️ <b>Kaç gün eklensin?</b>", f"{PEXT_G.get(g_, '')} alanların hepsine eklenecek gün sayısını yaz (1–{PEXT_MAX}).", f"pxt:{g_}")); return
+        await safe_edit(q, *pext_view(g_, int(p_[2]) if len(p_) > 2 else 0))
 
     elif a in ("kop", "kop_add") or a.startswith(("kop_1:", "kop_x:")):   # 25.12.2026: 🌉 köprüler
         if a == "kop_add":
@@ -17333,7 +17429,7 @@ def _pub_menu_old(db, uid):
 
 def home(uid):
     """1.47.55: hemmä proksi salgylary; esaslandyryja — ýeke «📱 Türkmen VPN programy» düwmesi."""
-    return px_home_text(lang_of(load_db(), uid)), (KB([[B("📱 Türkmen VPN programy", "app_v", "primary")], [B("📣 Herkese habar", "bcast"), B("📋 Komutlar", "cmds")], [B("📊 Bot ulanyjylary", "bstat"), B("🧾 Loglar (txt)", "logtxt")], [B(psale_btn(uid), "psale"), B("🌉 Köprüler", "kop")]]) if is_fo(uid) else None)
+    return px_home_text(lang_of(load_db(), uid)), (KB([[B("📱 Türkmen VPN programy", "app_v", "primary")], [B("📣 Herkese habar", "bcast"), B("📋 Komutlar", "cmds")], [B("📊 Bot ulanyjylary", "bstat"), B("🧾 Loglar (txt)", "logtxt")], [B(psale_btn(uid), "psale"), B("⏫ Premium uzat", "pxt")], [B("🌉 Köprüler", "kop")]]) if is_fo(uid) else None)
 
 async def credit_ref(c, uid):
     """Doğrulama + kanal şartı tamamlanınca daveti sayar (bir kez)."""

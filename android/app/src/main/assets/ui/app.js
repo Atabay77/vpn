@@ -1176,6 +1176,16 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
         const plN = PL.some((x) => x.d !== undefined), rpSp = plN ? pSplit(PL) : [[], PL]; r.rpSeg = rpSp[0]; r.rpSegOn = plN && PL.length > 0;   // öňki bot tarifi ibermeýär — bölünmeýär
         r.rpList = rpSp[1].map((x) => Object.assign(ava(x.dev), { name: nm2(x.dev, x.n), open: () => this.setState({ rq: false, page: 'uprof', upDev: x.dev }) }, pSub(x)));
         r.rpEmpty = !r.rpList.length;
+        { // 25.12.2026 (eýesi): saýlanan toparyň (hepdelik / aýlyk) hemmesiniň möhletini uzaltmak
+          const PX = A && A.pxt, sg = rpSp[0].filter((q) => q.p === 'true')[0], gi = sg ? rpSp[0].indexOf(sg) : -1, g = gi === 0 ? 'w' : gi === 1 ? 'm' : '', n = PX && g ? PX[g] || 0 : 0;
+          const XT = ({ ru: ['Продлить всем', 'Сколько дней?', 'дн.', 'Добавить', 'Всем: {g} — {n} чел. Добавить +{d} дн.? Отменить нельзя.', 'чел.', 'недельные', 'месячные'], tr: ['Hepsinin süresini uzat', 'Kaç gün eklensin?', 'gün', 'Uzat', '{g} Premium\'u devam eden {n} kişiye +{d} gün eklensin mi? Geri alınamaz.', 'kişi', 'Haftalık', 'Aylık'] })[s.lang]
+            || ['Hemmesiniň möhletini uzalt', 'Näçe gün goşulsyn?', 'gün', 'Uzalt', '{g} Premium-y dowam edýän {n} adama +{d} gün goşulsynmy? Yzyna alyp bolmaýar.', 'adam', 'Hepdelik', 'Aýlyk'];
+          const dv = parseInt(s.pxD, 10) || 0;
+          r.pxOn = !!s.admOn && isF2 && !!g && n > 0; r.pxT = XT[0] + ' · ' + n + ' ' + XT[5]; r.pxPh = XT[1]; r.pxB = XT[3]; r.pxD = s.pxD || ''; r.pxOff = dv ? '' : 'n-dis';
+          r.pxIn = (e) => this.setState({ pxD: String(e.target.value || '').replace(/[^0-9]/g, '').slice(0, 3) });
+          r.pxL = [1, 3, 7, 15, 30].map((d) => ({ t: '+' + d, cls: dv === d ? 'chip-on' : '', p: dv === d ? 'true' : 'false', pick: () => this.setState({ pxD: String(d) }) }));
+          r.pxGo = () => { if (!(dv >= 1 && dv <= 365)) { this.say('⚠️ 1–365'); return; }
+            this.confirm(XT[4].replace('{g}', XT[g === 'w' ? 6 : 7]).replace('{n}', n).replace('{d}', dv), '+' + dv + ' ' + XT[2], () => { act('pext', { g: g, d: dv, id: Date.now() }); this.setState({ pxD: '' }); this.say(tx.k_wait); }, false); }; }
         r.admPremOn = !!s.admOn && full2; r.admPremN = String(PL.length); r.admPremOpen = () => this.setState({ rq: true, rqTab: 'prem' });
         // profilde Premium bermek
         r.pDays = s.pDays || ''; r.onPDays = (e) => this.setState({ pDays: String(e.target.value || '').replace(/[^0-9]/g, '').slice(0, 4) });
@@ -2034,6 +2044,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       else if (d.msg && d.msg.indexOf('sess:') === 0) { const m = +d.msg.slice(5); if (A) A.sess = m; up.seCur = null; C.say(tx.se_ok.replace('{v}', m === 0 ? tx.se_unl : hrsT(s.lang, m))); }
       else if (d.msg === 'payok') { C.say('💳 ' + tx.ps_ok); up.payT = null; up.payImg = ''; up.payNoImg = false; LS.set('payInfo', null); }
       else if (d.msg && d.msg.indexOf('xp:') === 0) { const q = d.msg.split(':'); UPX[q[3]] = { lv: +q[1], xp: +q[2] }; LVB[q[3]] = [+q[1], Date.now()]; LS.set('lvb', LVB); C.say('✅ ' + tx.gv_ok.replace('{l}', q[1]).replace('{x}', q[2])); }
+      else if (d.msg && d.msg.indexOf('pext:') === 0) { const q = d.msg.split(':'); C.say('✅ ' + (({ ru: 'Продлено: {n} чел., +{d} дн.', tr: '{n} kişinin süresi +{d} gün uzadı' })[s.lang] || '{n} adamyň möhleti +{d} gün uzaldyldy').replace('{n}', q[1]).replace('{d}', q[2])); act('get'); }
       else if (d.msg && d.msg.indexOf('prem:') === 0) C.say('👑 ' + tx.pr_given);   // 1.43
       else if (d.msg === 'aperm') C.say('✅ ' + tx.ap_ok);   // 1.44
       else if (d.msg && d.msg.indexOf('punprem:') === 0) { C.say('✅ ' + tx.pr_rmOk); A.prem = (A.prem || []).filter((x) => x.dev !== (s.upDev || INFO.dev)); }   // 1.45
@@ -2106,7 +2117,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       else if (m.k === 'kgift') { if (m.ok) { C.say(tx.gf_ok.replace('{n}', m.to || '?').replace('{d}', String(m.d || 1))); up.gfTo = ''; try { NB.refresh(); } catch (e2) {} } else C.say('⚠️ ' + (tx['gf_e_' + m.why] || tx.gf_e_notfound)); }
       else if (m.k === 'pay') { LS.set('payInfo', { p: m.p, i: m.i, pi: m.pi || '', at: Date.now() }); up.payTick = t; }
       else if (m.k === 'prem') {   // 1.43: Premium berildi
-        C.party('👑 ' + (m.m ? tx.tr_got.replace('{m}', String(m.m)) : m.exp === 0 ? tx.pr_gotU : tx.pr_got.replace('{d}', (m.d === 365 ? tx.pr_y : m.d === 30 ? tx.pr_m : m.d + ' ' + tx.pr_days))));   // 1.47.31: synag (minut)
+        C.party('👑 ' + (m.x ? (({ ru: 'Ваш Premium продлён: +{d} дн.', tr: 'Premium süreniz uzatıldı: +{d} gün' })[s.lang] || 'Premium-yňyz uzaldyldy: +{d} gün').replace('{d}', m.d) : m.m ? tx.tr_got.replace('{m}', String(m.m)) : m.exp === 0 ? tx.pr_gotU : tx.pr_got.replace('{d}', (m.d === 365 ? tx.pr_y : m.d === 30 ? tx.pr_m : m.d + ' ' + tx.pr_days))));   // 1.47.31: synag (minut)
         try { NB.refresh(); } catch (e2) {} setTimeout(() => { INFO = J(NB.info(), INFO); C.setState({ payTick: Date.now() }); }, 4000);
         if (m.tr) { INFO = J(NB.info(), INFO); up.trBusy = 0; up.psh = false; up.pick = -1; up.autoP = true; up.autoB = false; }   // 1.47.57: synag Premium — awtomatik Premium saýlanýar
       } else if (m.k === 'trialno') {   // 1.47.57: synag berilmedi

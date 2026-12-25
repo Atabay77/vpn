@@ -436,3 +436,5 @@ html.ny .avw.nyh::after{content:'';position:absolute;left:-8px;top:-11px;width:2
 .prq-done{background:rgba(0,0,0,.28)}.prq-done .n-av{opacity:.38;filter:grayscale(1)}.prq-done .n-t b{color:var(--mu);font-weight:600}.prq-done .n-t{opacity:.62}.prq-p{background:none;color:var(--mu);opacity:.75;padding:0}
 .n-end{color:var(--ink2)!important}.n-soon{color:var(--wn)!important}
 .n-sga button{flex:1 1 auto!important;min-width:0}
+/* 25.12.2026: toplu Premium uzaltmak (eýesi) */
+.px-c{margin:12px 0}.px-t{display:flex;align-items:center;font-size:14px;margin:0 0 10px}.px-t .ic{margin-right:8px;color:var(--gold);flex:none}.px-r{display:flex;margin-top:10px}.px-r .n-in{flex:1 1 0;min-width:0}.px-r .n-b{margin-left:10px;flex:none}.n-dis{opacity:.45}
