@@ -141,6 +141,8 @@ check("minutlyk aýlaw: «on» 2, «in» 3 çap edildi, eýesine belgi gitdi", d
 print("— şübheli çagyryşlar —")
 def inv(a_, i0, n_, f): 
     for i in range(i0, i0 + n_): a_["devs"][dv(i)] = {"nick": f"u{i}", "f": f, "l": f + 60, "m": "X"}; a_["ref_devs"][dv(i)] = A1
+sb.IN_FILE = W + "/in_app.json"; old_ = sb.RUN.get("in_app"); sb.RUN["in_app"] = {"a%011d" % i: (time.time() - (700 if i > 7 else 60), "") for i in range(10)}; sb.app_in_keep(); sb.RUN["in_app"] = {}
+sb.app_in_keep(True); check("bot täzeden açyldy — içerdäkiler ýitmeýär, 10 minutdan köneler sanalmaýar", sb.app_in_count([]) == 8); sb.RUN["in_app"] = old_ or {}
 ev_ = "⬇️ <b>Mail ile Türkmen VPN linki</b>\n<blockquote>x@y.z · 1.49.4</blockquote>"; sb.app_mut_flush(); sb.RUN.pop("own_push", None); n0 = len(A().get("own_ntf") or [])
 sb.own_add(*sb.own_html(ev_)); sb.app_mut_flush(); check("Gmail-e giden APK — möhüm bildirişe düşmeýär, telefona sesi ýok", len(A().get("own_ntf") or []) == n0 and not sb.RUN.get("own_push"))
 sb.own_add(*sb.own_html("⚠️ <b>Gmail okunamadı</b>")); sb.app_mut_flush(); check("Gmail ýalňyşlygy — düşýär", (A().get("own_ntf") or [{}])[0].get("t") == "⚠️ Gmail okunamadı")

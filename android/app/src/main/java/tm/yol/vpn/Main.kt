@@ -171,7 +171,7 @@ open class Main : Activity() {
     }
 
     override fun onStart() {
-        super.onStart(); State.subs += listener; Msg.visible = true; Msg.kick(); onState(); backAt = android.os.SystemClock.elapsedRealtime()
+        super.onStart(); State.subs += listener; Msg.visible = true; Msg.onlineOpen(this); Msg.kick(); onState(); backAt = android.os.SystemClock.elapsedRealtime()
         Stall.backAt = backAt; Stall.start(this); h.removeCallbacks(jsProbe); jsMax = 0L; jsMaxEv = ""; h.postDelayed(jsProbe, 200)   // 13.12.2026: donma ölçegi (/donma)
         Mus.ny = getSharedPreferences("p", 0).getBoolean("nyUi", true); Mus.start(this)   // 1.47.94: fon aýdymy
         h.removeCallbacks(tick); h.post(tick)

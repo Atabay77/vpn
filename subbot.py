@@ -4070,6 +4070,20 @@ def app_in_mark(o):
     if not DEV_RE.match(d_) or 900 < now - ts_ < 86400: return   # nobatda köp duran köne habar — häzir içerde diýmek däl (sagady düýbünden ýalňyş telefon sanalýar)
     M_ = RUN.setdefault("in_app", {}); M_[d_] = (now, str(o.get("s") or "")[:16] if o.get("k") == "on" else (M_.get(d_) or (0, ""))[1])
 
+IN_FILE = os.path.join(os.path.dirname(DB_FILE) or ".", "in_app.json")
+def app_in_keep(load=False):
+    """25.12.2026: içerdäkiler bot täzeden açylanda ýitmesin (öň 5–10 minut san düşýärdi). 10 minutdan köneler özi aýrylýar."""
+    try:
+        if load:
+            with open(IN_FILE, encoding="utf-8") as f: old = json.load(f)
+            M_ = RUN.setdefault("in_app", {})
+            for d_, v in old.items(): M_.setdefault(d_, (float(v[0]), str(v[1])))
+        else:
+            with open(IN_FILE + ".tmp", "w", encoding="utf-8") as f: json.dump(dict(RUN.get("in_app") or {}), f)
+            os.replace(IN_FILE + ".tmp", IN_FILE)
+    except FileNotFoundError: pass
+    except Exception as e: log.info("in_app: %s", e)
+
 def app_in_count(vpn, now=None):
     """Içerdäkiler ∪ VPN-i açyklar (soňky 10 minut). vpn — «sid» toplumy. Köne programmanyň sid-i telefona baglanmaýar: iki gezek sanalmasyn diýip iň pes san alynýar."""
     now = now or time.time(); M_ = RUN.get("in_app") or {}
@@ -4092,14 +4106,14 @@ def app_online_now(fid, sids=False):
 
 async def app_online_loop(app):
     """1.47: onlaýn sany her minut — VPS-e («…on» mowzugy); programma açyk wagty minutda bir okaýar."""
-    await asyncio.sleep(30); last_ = (None, 0)
+    app_in_keep(True); await asyncio.sleep(30); last_ = (None, 0)
     while True:
         try: await asyncio.to_thread(app_out_flush, True)   # 1.47: giden habarlaryň nobaty
         except Exception as e: log.info("out flush: %s", e)
         try:
             fid = app_cfg(load_db_ro()).get("fid")
             if fid and app_relay():
-                vs_ = await asyncio.to_thread(app_online_now, fid, True); n = len(vs_); RUN["app_on"] = n; in_ = RUN["app_in"] = app_in_count(vs_)
+                vs_ = await asyncio.to_thread(app_online_now, fid, True); n = len(vs_); RUN["app_on"] = n; in_ = RUN["app_in"] = app_in_count(vs_); app_in_keep()
                 sv_ = RUN.get("sub_dig") or ""
                 if (n, in_) != last_[0] or sv_ != (last_[2] if len(last_) > 2 else "") or time.time() - last_[1] > 300:
                     await asyncio.to_thread(ntfy_pub, app_topic(fid) + "on", app_enc(fid, json.dumps({"on": n, "in": in_, "sv": sv_, "ts": int(time.time())}))); last_ = ((n, in_), time.time(), sv_)   # «on» — VPN açyk (köne programmalar hem şeýle görkezýär), «in» — programmanyň içinde

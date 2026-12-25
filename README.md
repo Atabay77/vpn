@@ -20,6 +20,11 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**178.** 25.12.2026 — **İçeridekilerin sayısı uygulama yeniden açılınca düşüyordu (300 → 80) — 1.49.5/221 + bot.**
+Sebep (koddan): `Main.onCreate` → `Sub.load` telefonda kayıtlı liste dosyasındaki `#tvin` / `#tvon`'u (saatler öncesinin sayısı olabilir) canlı sayının üstüne yazıyordu; canlı sayı en çok dakikada bir ve chat okumasından sonra soruluyordu.
+Düzeltme: sayı sadece canlı kanaldan (`Msg.onlineNow`); son canlı sayı 10 dk saklanır, açılınca hemen gösterilir ve yenisi ayrı iş parçacığında derhal sorulur; 10 dk'dan eskiyse yenisi gelene kadar sayı gösterilmez.
+Bot: `in_app` artık dosyada da (`in_app.json`) — bot yeniden başlayınca sayı 5–10 dk düşük kalmaz. Eski uygulamalar için `#tvon` / `#tvin` listede duruyor. Testler: `OnlineTest`, `test_owner_bot.py`.
+
 **177.** 25.12.2026 — **Önemli bildirimlerde «Mail ile Türkmen VPN linki» yok (kullanıcı isteği; sadece bot).** `OWN_SKIP`: programdaki listeye düşmez, telefon çalmaz, eskiler de gizlenir. Telegram bildirimi duruyor; Gmail hataları listede kalır. Test `test_owner_bot.py`.
 
 **176.** 25.12.2026 — **Sahte davetleri geri alma düğmesi + ban uyarısı (sadece bot; kullanıcı onayladı).**

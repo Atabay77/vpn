@@ -60,13 +60,21 @@ object Msg {
     }
     @Volatile private var onAt = 0L
     @Volatile private var lastSv = ""
-    private fun onlineNow() {
+    private const val ON_KEEP = 600_000L
+    /** 1.49.5: saklanan san entek görkezip bolýarmy (10 minut — bot hem soňky 10 minudy sanaýar). */
+    internal fun onKeep(at: Long, now: Long) = now - at in 0..ON_KEEP
+    /** 1.49.5: programma açyldy — soňky janly san (10 minutdan köne bolsa görkezilmeýär) we täzesi derrew soralýar. */
+    fun onlineOpen(ctx: Context) {
+        val p = prefs(ctx); val ok = onKeep(p.getLong("onT", 0L), System.currentTimeMillis())
+        Sub.online = if (ok) p.getInt("onN", 0) else 0; Sub.inApp = if (ok) p.getInt("onI", 0) else 0; onAt = 0L
+    }
+    private fun onlineNow(c: Context) {
         val tp = topicOn() ?: return
         val last = poll(tp, "6m")?.lastOrNull() ?: return
         val j = dec(last.optString("message"))?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return
         val n = j.optInt("on", -1)
         val ins = j.optInt("in", -1); if (ins >= 0) Sub.inApp = ins   // 1.49.3: programmanyň içindäkiler (VPN öçük hem)
-        if (n >= 0) { Sub.online = n; events.add(JSONObject().put("k", "online").put("n", n).put("in", Sub.inApp)) }
+        if (n >= 0) { Sub.online = n; prefs(c).edit().putInt("onN", n).putInt("onI", Sub.inApp).putLong("onT", System.currentTimeMillis()).apply(); events.add(JSONObject().put("k", "online").put("n", n).put("in", Sub.inApp)) }
         val sv = j.optString("sv")   // 1.47: sanaw üýtgedi (meselem mugt PUBG öçürildi) — derrew täzele
         if (sv.isNotEmpty()) { if (lastSv.isNotEmpty() && sv != lastSv) subDue = true; lastSv = sv }
     }
@@ -402,6 +410,7 @@ object Msg {
             val ip = inPend; inPend = false
             if (!rel && (ip || ((visible || on || adm || fast) && now - inAt > (if (adm && !visible && !push) minOf(inEvery, 120_000L) else inEvery)))) { inAt = now; runCatching { inbox(c) } }   // 1.40.1: VPS — relInLoop
             // 1.39.1: chat açyk, ýöne soňky 2 minutda täze habar ýok bolsa 12 sn-da bir (her boş sorag hem 1 okalyş)
+            if ((visible || on) && relOn() && now - onAt > 60_000L) { onAt = now; Thread { runCatching { onlineNow(c) } }.start() }   // 1.47: onlaýn sany / sanaw üýtgedimi — her minut (1.49.5: aýratyn akymda — açylanda chat okalýança garaşmaýar)
             val gEvery = if (watchG) (if (fast) 1_500L else if (rel) 3_000L else if (Fs.on()) (if (now - gNewAt < 120_000L) 5_000L else 12_000L) else 8_000L) else if (fast) 20_000L else if (rel) 20_000L else if (push) 300_000L else 120_000L
             val gcl = gcLive()   // 13.12.2026: Google ýoly — FCM setirleri getirýär; gs/last chat açylanda doly, 2 minutda bir diňe sq (az trafik), boşlukda doly
             if (gcl) { if (visible && (now - gAt > (if (watchG) 120_000L else 3_600_000L) || gcFullDue || (gGap() && now - gGapAt > gGapWait()))) { gAt = now; runCatching { global() } } }
@@ -409,7 +418,6 @@ object Msg {
             runCatching { gcTopic(now) }
             runCatching { Chat.poll(c, visible, dmPage) }
             if (visible && relOn() && now - hbAt > 240_000L) { hbAt = now; here(c) }   // 1.49.3
-            if ((visible || on) && relOn() && now - onAt > 60_000L) { onAt = now; runCatching { onlineNow() } }   // 1.47: onlaýn sany / sanaw üýtgedimi — her minut
             if ((visible || on) && relOn() && now - cmAt > 60_000L) { cmAt = now; runCatching { crowdNow() } }   // 1.47.81: ortaça ms — her minut (açylan badyna hem)
             if (visible || on) runCatching { State.pingExtra(c) }
             if (visible && !on) runCatching { Probe.run(c, 24, every = 5 * 60_000L) }   // 1.46: bot tapan kodlary Türkmenistanyň interneti bilen synamak (1.47.41: 5 minutda bir — täze kodlar çalt sanawa)
