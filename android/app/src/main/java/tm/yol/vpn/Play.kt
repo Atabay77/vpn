@@ -1,0 +1,64 @@
+package tm.yol.vpn
+
+import android.content.Context
+import java.net.DatagramPacket
+import java.net.DatagramSocket
+import java.net.InetAddress
+
+/**
+ * 25.12.2026 (eýesi: «haýsy serwerde PUBG-da köp wagt galýan bolsalar şony öňe getir; erbet ms beren serweri özleri öçürýärler»).
+ * Oýun trafigi: UDP iki tarapa hem yzygiderli, kiçi. Ýüklemek / wideo (QUIC) — gelýän köp, gidýän az; jaň hem oýna meňzeýär (şol bir hil gerek: durnukly UDP).
+ * Bir minuda ýakyn üznüksiz dowam edende sanalyp başlanýar. Xray sanajyndan (Svc.flow, ~15 sn-da bir) — hiç hili goşmaça trafik ýok.
+ */
+class Play {
+    private var at = 0L; private var row = 0L; private var miss = 0; private var sum = 0L
+    @Synchronized fun reset(now: Long) { at = now; row = 0L; miss = 0; sum = 0L }
+    @Synchronized fun step(up: Long, dn: Long, now: Long) {
+        val dt = now - at; at = now
+        if (dt < 3_000L || dt > 90_000L) { row = 0L; return }
+        if (!like(up * 1000 / dt, dn * 1000 / dt)) { if (++miss > 1) row = 0L; return }   // bir gezek arasy kesilse (öý ekrany, ýüklenme) — dowam edýär
+        miss = 0; val was = row; row += dt
+        if (row >= MIN) sum += if (was < MIN) row else dt
+    }
+    /** Soňky alnandan bäri oýnalan wagt (sn). */
+    @Synchronized fun take(): Long { val s = sum / 1000; sum = 0L; return s }
+    @Synchronized fun sec() = sum / 1000
+
+    companion object {
+        const val MIN = 55_000L
+        /** Baýt/sn: gidýän ≥ 0,8 KB, gelýän 1–80 KB, gelýän gidýäninden 12 esseden köp däl. */
+        fun like(up: Long, dn: Long) = up >= 800 && dn in 1_000..80_000 && dn <= up * 12
+        val PKGS = listOf("com.tencent.ig", "com.tencent.iglite", "com.pubg.krmobile", "com.pubg.imobile", "com.vng.pubgmobile", "com.rekoo.pubgm", "com.pubg.newstate")
+        /** Telefonda PUBG barmy (AndroidManifest <queries>). */
+        fun has(c: Context) = PKGS.any { p -> runCatching { c.packageManager.getPackageInfo(p, 0); true }.getOrDefault(false) }
+
+        /** UDP gidip-gelme (ms): ýerli port → VPN serwer → Cfg-däki salgy. Soraglar yzly-yzyna; birinjisi hasaba alynmaýar (birikmäni açýar).
+         *  Dönüş: (ortanja ms, ýiten %); jogap ýok — (-1, 100). */
+        fun udp(port: Int, stun: Boolean = false, n: Int = 6, waitMs: Int = 1200): Pair<Int, Int> = runCatching {
+            DatagramSocket().use { so ->
+                val to = InetAddress.getByName("127.0.0.1"); val got = ArrayList<Int>(); var fail = 0; val buf = ByteArray(1500)
+                val pre = if (stun) byteArrayOf(0, 1, 0, 0, 0x21, 0x12, 0xA4.toByte(), 0x42) else ByteArray(8).also { rnd.nextBytes(it) }
+                for (i in 0..n) {
+                    val q = ByteArray(if (stun) 20 else 32).also { rnd.nextBytes(it); pre.copyInto(it) }
+                    val t0 = System.nanoTime(); val w = if (i == 0) waitMs * 2 else waitMs; var ms = -1
+                    so.send(DatagramPacket(q, q.size, to, port))
+                    while (ms < 0) {
+                        val left = w - ((System.nanoTime() - t0) / 1_000_000).toInt(); if (left <= 0) break
+                        so.soTimeout = left; val p = DatagramPacket(buf, buf.size)
+                        try { so.receive(p) } catch (e: java.net.SocketTimeoutException) { break }
+                        if (!stale(q, buf, p.length)) ms = maxOf(1, ((System.nanoTime() - t0) / 1_000_000).toInt())
+                    }
+                    if (ms < 0) fail++ else if (i > 0) got.add(ms)
+                    if (got.isEmpty() && fail >= 3) break
+                }
+                if (got.isEmpty()) -1 to 100 else { got.sort(); got[got.size / 2] to (n - got.size) * 100 / n }
+            }
+        }.getOrDefault(-1 to 100)
+        /** Gijä galan öňki jogap (yzyna gaýtarylan paket ýa-da STUN jogaby, ýöne belgisi başga). Görnüşi näbelli jogap — şu soragyňky hasaplanýar. */
+        internal fun stale(q: ByteArray, b: ByteArray, len: Int): Boolean {
+            if (len < 20 || (8 until 20).all { q[it] == b[it] }) return false
+            return (0 until 8).all { q[it] == b[it] } || (b[0] == 1.toByte() && (4 until 8).all { q[it] == b[it] })
+        }
+        private val rnd = java.security.SecureRandom()
+    }
+}

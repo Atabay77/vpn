@@ -102,9 +102,13 @@ object Cfg {
         return o
     }
 
+    /** Amazon GameLift Frankfurt ping nokady (docs.aws.amazon.com/gameliftservers — reference-udp-ping-beacons) we STUN. */
+    val EU_UDP = listOf("gamelift-ping.eu-central-1.api.aws" to 7770, "stun.cloudflare.com" to 3478)
     /** Tam ayar. tun=true ise VPN arayüzü (TUN) girişi eklenir; false ise yalnız ms ölçümü için.
      *  game — 1.47.41: PUBG serweri: UDP aýratyn çykyşdan («pudp», statistika bilen — oýun wagtynda UDP jogap gelýärmi barlanýar)
-     *  we DNS diňe IPv4 (serwerde IPv6 ýok bolsa oýun IPv6 salgysyna birigip durmasyn). */
+     *  we DNS diňe IPv4 (serwerde IPv6 ýok bolsa oýun IPv6 salgysyna birigip durmasyn).
+     *  25.12.2026: UDP aýratyn çykyşy hemme serwerde (adamlar PUBG-ny adaty serwerde hem oýnaýar — oýun wagty sanalýar, Play.kt);
+     *  dnsck+1 / dnsck+2 portlary — «VPN barlagy»: Frankfurt (oýun serwerleriniň ping nokady) we STUN, ikisi hem UDP. */
     fun full(uri: String, tun: Boolean, socks: Int = 0, dnsck: Int = 0, game: Boolean = false): String {
         val c = JSONObject()
         c.put("log", JSONObject().put("loglevel", "warning"))
@@ -122,13 +126,15 @@ object Cfg {
             // 1.47.31: DNS barlagy — telefonyň DNS soraglary ýaly (dns-out → ýokardaky DNS serwerleri). ms bar, ýöne DNS işlemese saýtlar açylmaýar.
             if (dnsck > 0) ins.put(JSONObject().put("tag", "dnsck").put("protocol", "dokodemo-door").put("listen", "127.0.0.1").put("port", dnsck)
                 .put("settings", JSONObject().put("address", "1.1.1.1").put("port", 53).put("network", "udp")))
+            if (dnsck > 0) EU_UDP.forEachIndexed { i, (h, p) -> ins.put(JSONObject().put("tag", "pgck$i").put("protocol", "dokodemo-door").put("listen", "127.0.0.1").put("port", dnsck + 1 + i)
+                .put("settings", JSONObject().put("address", h).put("port", p).put("network", "udp"))) }
             c.put("inbounds", ins)
         }
         c.put("outbounds", JSONArray()
             .put(outbound(uri))
             .put(JSONObject().put("tag", "direct").put("protocol", "freedom"))
             .put(JSONObject().put("tag", "dns-out").put("protocol", "dns"))
-            .also { if (tun && game) it.put(outbound(uri).put("tag", "pudp")) })   // 1.47.41: PUBG — UDP üçin şol serwer, aýratyn sanaç
+            .also { if (tun) it.put(outbound(uri).put("tag", "pudp")) })   // 1.47.41: UDP üçin şol serwer, aýratyn sanaç
         if (tun) {   // 1.48.10: hemme serwerde (öň diňe PUBG) — «gyzyl» düzgüni serwerden maglumat gelýändigini şundan bilýär (Health)
             c.put("stats", JSONObject())
             c.put("policy", JSONObject().put("system", JSONObject().put("statsOutboundUplink", true).put("statsOutboundDownlink", true)))
@@ -143,7 +149,7 @@ object Cfg {
                 .put("outboundTag", "direct"))))
         if (tun && dnsck > 0) c.getJSONObject("routing").getJSONArray("rules")
             .put(JSONObject().put("type", "field").put("inboundTag", JSONArray().put("dnsck")).put("outboundTag", "dns-out"))   // 1.47.31: DNS barlagy
-        if (tun && game) c.getJSONObject("routing").getJSONArray("rules")
+        if (tun) c.getJSONObject("routing").getJSONArray("rules")
             .put(JSONObject().put("type", "field").put("inboundTag", JSONArray().put("tun")).put("network", "udp").put("outboundTag", "pudp"))   // 1.47.41: oýnuň UDP-si (DNS-den soň)
         return c.toString()
     }

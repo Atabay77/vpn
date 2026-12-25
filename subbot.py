@@ -2437,6 +2437,50 @@ def app_pg_ms(a, now=None):
     for hp, m in app_eu_ms(a, now).items(): out[hp] = (m, True)
     return out
 
+# ---- 25.12.2026 (eýesi: «haýsy serwerde PUBG-da köp wagt galýan bolsalar şony öňe getir; erbet ms beren serweri özleri öçürýärler») ----
+PT_KEEP, PT_PRI, PT_N, PT_CAP = 7 * 86400, 12.0, 2, 90   # depderçe 7 gün; subut az bolsa netije 12 minuda («adaty») ýakyn hasaplanýar; bir oýunçy iň köp 90 minut
+def app_play_report(dev, o, now=None):
+    """Telefon: bagly serwerde näçe sekunt oýun oýnaldy (Play.kt — UDP iki tarapa yzygiderli). 0 — PUBG serwerine birigip, oýnaman taşlap gitdi (≤ 5 minut).
+    plt[hp] = [[birikme wagty, enjam, sekunt, birikmäniň belgisi], …] — bir birikme bir setir (10 minutdan bir we öçende gelýän habarlar goşulýar)."""
+    hp = str((o or {}).get("hp") or "")[:80]
+    if ":" not in hp or o.get("nt") or dev in app_notm_devs(): return False
+    try: s_, c_ = max(0, min(int(o.get("s") or 0), 1800)), max(0, min(int(o.get("c") or 0), 86400))
+    except Exception: return False
+    now = int(now or time.time()); s_ = min(s_, c_); at = now - c_; d8 = str(dev or "")[:8]; id_ = str(o.get("i") or at)[:12]
+    if s_ <= 0 and (not o.get("e") or not o.get("g") or int(o.get("a") or 0) > 0 or not 20 <= c_ <= 300): return False   # uzak açyk durup oýnalmadyk — hiç zat aňlatmaýar
+    def f(x):
+        P = x.setdefault("plt", {}); L = [r for r in (P.get(hp) or []) if now - r[0] < PT_KEEP]
+        r = next((r for r in L if r[1] == d8 and r[3] == id_), None)
+        if r: r[2] += s_
+        else: L.append([at, d8, s_, id_])
+        P[hp] = L[-60:]
+        if len(P) > 300:
+            for h in sorted(P, key=lambda h_: P[h_][-1][0])[:len(P) - 300]: P.pop(h, None)
+    app_mut(f)
+    if s_ >= 300: app_pu_report(dev, {hp: max(1, int(o.get("ms") or 1))}, "play")   # hakykatdan oýnaldy — UDP geçýär
+    return True
+
+def app_play(a, now=None):
+    """{host:port: (ortaça oýun minudy, oýunçy, birikme)} — oýunçy başyna ortaça; az subut «adaty» baha çekilýär (bir adamyň bir oýny sanawy agdarmasyn)."""
+    now = now or time.time(); out = {}
+    for hp, L in (a.get("plt") or {}).items():
+        by = {}
+        for at, d, s_ in (r[:3] for r in L):
+            if now - at < PT_KEEP: by.setdefault(d, []).append(min(s_ / 60, PT_CAP))
+        if by: out[hp] = ((sum(sum(v) / len(v) for v in by.values()) + PT_N * PT_PRI) / (len(by) + PT_N), len(by), sum(map(len, by.values())))
+    return out
+
+def app_play_k(p):
+    """Saýlaw köpeldijisi: uzak oýnalýan — öňe (0,5-e çenli), derrew taşlanýan — yza (1,6-a çenli)."""
+    if not p: return 1.0
+    m = p[0]; return max(0.5, 1 - (m - PT_PRI) / 60) if m >= PT_PRI else 1 + 0.6 * (PT_PRI - m) / PT_PRI
+
+def app_play_good(p): return bool(p) and p[1] >= 2 and p[0] >= 18
+def app_play_line(a, hps, now=None):
+    """«#tvpl: hp,…» — adamlaryň iň uzak oýnaýan PUBG serwerleri (telefon PUBG düwmesinde ilki şolary synaýar, 1.50.0+)."""
+    pl = app_play(a, now); L = sorted((h for h in hps if app_play_good(pl.get(h))), key=lambda h: -pl[h][0])[:5]
+    return ["#tvpl: " + ",".join(L)] if L else []
+
 def app_pg_pick(a, codes, php, now=None):
     """PUBG kodlaryny saýlaýar. codes — sanawdaky ähli kod (öz atlary bilen). Dönüş: {"free": [hp…], "prem": [hp…], "dem": {hp…}, "st": sanlar}.
     Mugt: diri (soňky 3 sagatda telefonda ms), oýun UDP-si geçýär, oýundaky ms çägiň aşagynda; Russiýa — diňe çykyşy subut edilen (ms çäksiz, ilki).
@@ -2446,7 +2490,7 @@ def app_pg_pick(a, codes, php, now=None):
     try:
         with HUNT_SL: aw_ = {hp for hp, v in hunt_st()["pool"].items() if hunt_listed(v, now)}
     except Exception: pass
-    F, P, own, dem, seen, ol = [], [], [], [], set(), 0; fill = not a.get("eu_raw"); st = dict(n=0, live=0, udp=0, no=0, unk=0, slow=0, lf=0, lp=0)
+    F, P, own, dem, seen, ol = [], [], [], [], set(), 0; pl_ = app_play(a, now); fill = not a.get("eu_raw"); st = dict(n=0, live=0, udp=0, no=0, unk=0, slow=0, lf=0, lp=0)
     for c in codes:
         hp = app_x_hp(c)
         if not hp or hp in seen or app_is_info(c): continue
@@ -2465,12 +2509,13 @@ def app_pg_pick(a, codes, php, now=None):
             continue
         if not live or hp not in ms_: continue
         g_, held = ms_[hp][0], hp in prev and now - float(prev[hp]) < PG_HOLD
-        over = g_ >= lim and not held; st["slow"] += over
+        over = g_ >= lim and not held and not app_play_good(pl_.get(hp)); st["slow"] += over   # köp adam uzak oýnaýan bolsa — ms-i ölçegimizden gowy ýa-da ýeterlik
         if over and (not fill or g_ >= PG_SLOW): continue
         k_ = g_ + 2 * int(((a.get("pg") or {}).get(hp) or [0, 0])[1]) + (0 if hp in pok else 40 if str(c).lower().startswith("ss://") else 0)   # ss — UDP-ni TCP-siz iberýär: Türkmen internetinde ýapyk bolup biler, telefonda subut edilýänçä yzda
-        (P if pr else F).append((3 if over else 1 if held else 2, k_ * (0.85 if hp in prev else 1), hp))
+        if app_play_k(pl_.get(hp)) > 1.25 and pl_[hp][1] >= 3: held = False   # ≥3 oýunçy derrew taşlady — «2 sagat durýar» düzgüni goramaýar
+        (P if pr else F).append((3 if over else 0.5 if app_play_good(pl_.get(hp)) else 1 if held else 2, k_ * app_play_k(pl_.get(hp)) * (0.85 if hp in prev else 1), hp))
     F.sort(); P.sort(); nf = min(PG_FREE, max(3, st["lf"] // 3)); np_ = max(0, min(PG_PREM, st["lp"] // 3) - ol)   # diňe diri PUBG kodlary ýer tutýar
-    fr_ = [x[2] for x in F if x[0] == 0][:PG_FREE - 4]; free = fr_ + [x[2] for x in F if x[0] in (1, 2)][:max(3, nf - len(fr_))]
+    fr_ = [x[2] for x in F if x[0] == 0][:PG_FREE - 4]; free = fr_ + [x[2] for x in F if x[0] in (0.5, 1, 2)][:max(3, nf - len(fr_))]
     free += [x[2] for x in F if x[0] == 3][:max(0, min(PG_MIN, nf) - len(free))]
     p_ = [x[2] for x in P if x[0] < 3][:np_]; p_ += [x[2] for x in P if x[0] == 3][:max(0, min(PG_MIN - ol, np_) - len(p_))]; prem = own + p_
     while dem and len(prem) < 3: prem.append(dem.pop(0))   # Premium-yň PUBG bölümi boş galmasyn
@@ -2497,11 +2542,13 @@ def app_pg_names(codes, pk):
 def app_pg_view(a):
     """/pubgms — PUBG serwerleri nähili saýlanýar."""
     now = time.time(); st = RUN.get("pg_st") or {}; r = RUN.get("pg_run") or {}; ms_ = app_pg_ms(a, now); lim = app_pg_lim(a); pg = a.get("pg") or {}; hm = a.get("hp_ms") or {}; php = set(RUN.get("prem_hps") or ()); cs = app_pg_cands(a)
+    pl = app_play(a, now)
     if not st: return "🎮 <b>PUBG sunucuları</b>\nListe henüz hazırlanmadı — 2–3 dakika sonra tekrar yaz."
     def row(hp):
         c = cs.get(hp) or ""; m = re.search(r"[\U0001F1E6-\U0001F1FF]{2}", orig_name(c)); g = ms_.get(hp); v = pg.get(hp) or []; e = (a.get("pu") or {}).get(hp[:80]) or {}
         ev = "oyunda denendi" if v_play(a, hp, now) else "telefonda geçti" if app_pu_state(e, now) > 0 else "VPS testi" if v and v[0] == 1 else "telefonda denenmedi"
-        return f"{m.group(0) if m else '🌐'} <b>{('~' if not g[1] else '') + str(g[0]) + ' ms' if g else '— ms'}</b> · kayıp {f'%{v[1]}' if v and v[0] == 1 else '—'} · {ev} · <code>{esc(hp[:40])}</code>"
+        p = pl.get(hp); pt = f" · ⏱ {round(sum(min(r[2] / 60, PT_CAP) for r in a['plt'][hp]) / max(1, len(a['plt'][hp])))} dk ({p[1]} oyuncu)" if p else ""
+        return f"{m.group(0) if m else '🌐'} <b>{('~' if not g[1] else '') + str(g[0]) + ' ms' if g else '— ms'}</b> · kayıp {f'%{v[1]}' if v and v[0] == 1 else '—'} · {ev}{pt} · <code>{esc(hp[:40])}</code>"
     sel = RUN.get("pg_sel") or {}; fr = sorted((h for h in sel if h not in php), key=lambda h: ms_.get(h, (9999,))[0]); pr = sorted((h for h in sel if h in php), key=lambda h: ms_.get(h, (9999,))[0])
     t = (f"🎮 <b>PUBG sunucuları</b> — Free <b>{len(fr)}</b> · Premium <b>{len(pr)}</b>" + (" · <i>Free PUBG kapalı (/pubgfree ac)</i>" if a.get("pubg_free_off") else "") + "\n"
          f"<blockquote>Listedeki kod: {st['n']} → telefonda ms veren: {st['live']}\nOyun UDP'si geçiyor: <b>{st['udp']}</b> · geçmiyor: {st['no']} · henüz belli değil: {st['unk']}\nms sınırını aşan: {st['slow']} (sınır {lim} ms)</blockquote>\n")
@@ -2513,7 +2560,7 @@ def app_pg_view(a):
     if st.get("over") and not a.get("eu_raw"): t += f"\n<i>Sınırın altında yeterli sunucu olmadığı için en iyi {PG_MIN} taneye kadar biraz yavaşlar da eklendi (en çok {PG_SLOW} ms). İstemezsen <code>/pubgms {lim}</code> yaz — sınır kesin olur.</i>\n"
     n_h = sum(1 for v in (a.get("hp_eu") or {}).values() if v)
     t += (f"\n<i>ms = telefon → VPN → Frankfurt (PUBG Avrupa), en az {APP_EU_PHONES} telefonun ortancası; «~» = telefonun normal ms'i + sunucu→Frankfurt farkı (tahmin). Frankfurt ölçümü olan sunucu: {n_h}. Eski ekran bu sayının yarısını gösteriyordu.\n"
-          "kayıp = VPS'ten yollanan oyun paketlerinden kaçı kayboldu.</i>\n"
+          "kayıp = VPS'ten yollanan oyun paketlerinden kaçı kayboldu. ⏱ = bir bağlanmada ortalama kaç dakika oyun oynandı (son 7 gün, 1.50.0+ telefonlar): uzun oynanan öne, hemen bırakılan arkaya geçer.</i>\n"
           "<code>/pubgms 200</code> — ms sınırı (şimdi " + str(lim) + ") · <code>/pubgms eski</code> — önceki kurala dön")
     return html_cut(t)
 
@@ -3851,7 +3898,7 @@ async def hunt_loop(app):
         except Exception as e: log.exception("hunt loop"); RUN["hunt_err"] = str(e)[:200]
         await asyncio.sleep(60)
 
-SV_SOFT = ("#tvn:", "#tvk:", "#tvkp:", "#tvtu:", "#tvon:", "#tvin:", "#tvtop:", "#tvms:", "#tvfree:", "#tvboth:", "#tvy:", "#tvx:", "#tvpq:", "#tvrt:", "#tvban:")
+SV_SOFT = ("#tvpl:", "#tvn:", "#tvk:", "#tvkp:", "#tvtu:", "#tvon:", "#tvin:", "#tvtop:", "#tvms:", "#tvfree:", "#tvboth:", "#tvy:", "#tvx:", "#tvpq:", "#tvrt:", "#tvban:")
 def app_sub_sv(meta, a, php):
     """22.12.2026: programmalara «sanaw üýtgedi, derrew täzele» diýen belgi (minutda bir barlanýar). Öň tutuş faýlyň hash-y bolany üçin
     ms-ler, onlaýn sany, bir adamyň açary üýtgese hem HER minut täze bolýardy — açyk programmalar her minut ~190 KB ýükleýärdi (Türkmen
@@ -4019,11 +4066,13 @@ def app_sync(force=False, fast=False):
             pcodes = [c for c in codes if app_x_hp(c) not in free_set]
             inner = (["#tvfree: " + ",".join(free_)] if free_ else [])
             if top_: inner.append("#tvtop: " + ",".join(top_))
+            pgh_ = {app_x_hp(c) for c in codes if app_is_game(c)}   # 25.12.2026: adamlaryň uzak oýnaýan PUBG serwerleri (mugt we Premium aýratyn)
+            inner += app_play_line(cfg, pgh_ & free_set); plp_ = app_play_line(cfg, pgh_ - free_set)
             # 17.12.2026 (eýesi: «Premium-y ýok ulanyjylarda Premium-daky kanal kodlary açyk görünýär»): #tvboth diňe Premium zarpynyň içinde —
             #   diňe Premium açary bar telefon açyp görýär (Sub.expandPrem → meta); Premium-syz telefonda kanal kodlary diňe Free-de. APK gerek däl.
             both_set_ = set(both_) if both_l_ else set()
             inner += msf_
-            inner += app_prem_env(cfg, pcodes, ysec, both_l_ + (msp_ if pcodes else []), [c for c in fcodes if app_x_hp(c) in both_set_])   # 17.12.2026 (eýesi: «iki tarapda-da bolsun, Premium-syzlara Premium-da gulply»)
+            inner += app_prem_env(cfg, pcodes, ysec, both_l_ + (msp_ + plp_ if pcodes else []), [c for c in fcodes if app_x_hp(c) in both_set_])   # 17.12.2026 (eýesi: «iki tarapda-da bolsun, Premium-syzlara Premium-da gulply»)
             fv_ = app_force_ver(cfg)   # 1.47.50: zorunlu täzelenme — köne wersiýa sanawy açyp bilmeýär
             meta.append(app_y_line(cfg, fv_ or APP_YVER, fcodes, inner, ysec))
             if not cfg.get("xoff"):   # geçiş döwri: 1.47.0–1.47.15 köne şifr (#tvx) bilen işleýär — eýesi /koruma bilen öçürende diňe asyl 1.47.16+ işleýär
@@ -6922,6 +6971,7 @@ async def app_on_msg(app, fid, o):
                                                 o.get("t"), o.get("kb"), bool(o.get("top")), o.get("nt"), bool(o.get("fr"))]); del L_[:-DIAG_CAP["cs"]]
         app_red_conn(dev, o)
         return
+    if k == "pt": await asyncio.to_thread(app_play_report, dev, o); return   # 25.12.2026: oýun wagty
     if k == "pu": await asyncio.to_thread(app_pu_report, dev, o.get("p"), str(o.get("w") or ""), o.get("ver")); return   # 1.47.41: PUBG UDP (telefondan)
     if k == "cc": await asyncio.to_thread(app_cc_report, dev, o.get("hp"), o.get("c")); return   # 1.47.31: PUBG serweriň telefondan çykyş ýurdy
     if k == "alog": await asyncio.to_thread(alog_add, dev, o.get("e")); return   # 1.47: admin log
@@ -10004,7 +10054,7 @@ async def app_on_msg_safe(app, fid, o):
 # Indi 4 hatar: adm — admin paneli; user — ulanyjynyň öz haýyşlary (nik, açar, sowgat, synag…); view — sahypa görmek; tele — hasabatlar (ping, ulanyş…).
 # Her hataryň içinde tertip saklanýar (app_adm: soň gelen «get» öňki «prem»-den öňe geçse, prem taşlanardy). Köne hasabat (10 minut) taşlanýar:
 # kod kararlary üçin eýýäm könelen, täzesi gelýär.
-LANE_TELE = {"pr", "pe", "pu", "use", "mt", "cs", "cc", "stall", "reach", "fcmerr", "alog"}
+LANE_TELE = {"pr", "pe", "pu", "pt", "use", "mt", "cs", "cc", "stall", "reach", "fcmerr", "alog"}
 LANE_VIEW = {"lvlq", "lvof", "payq", "usq", "utag", "pvq"}   # diňe görmek (dereje, baha, gözleg) — nik / açar / sowgat haýyşlaryny saklamasyn
 LANE_OLD = 600
 

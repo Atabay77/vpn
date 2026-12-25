@@ -15,6 +15,14 @@
         <package android:name="com.google.android.gms" />
         <!-- 1.47: köne programma (göçmek üçin) -->
         <package android:name="tm.yol.vpn" />
+        <!-- 25.12.2026: PUBG gurnalanmy (Play.kt — oýun wagty diňe oýny bar telefonda sanalýar) -->
+        <package android:name="com.tencent.ig" />
+        <package android:name="com.tencent.iglite" />
+        <package android:name="com.pubg.krmobile" />
+        <package android:name="com.pubg.imobile" />
+        <package android:name="com.vng.pubgmobile" />
+        <package android:name="com.rekoo.pubgm" />
+        <package android:name="com.pubg.newstate" />
         <!-- 1.47.92: Telegram programmalary (Telegram, iMe, AyuGram…) — kanal saýlawy -->
         <intent>
             <action android:name="android.intent.action.VIEW" />

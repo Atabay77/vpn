@@ -116,6 +116,33 @@ for m in (1, 1.5, 2, 3, 5): f_, p_ = scale(m); print(f"   telefon ms ×{m} (orta
 f_, p_ = scale(2); check("çägiň aşagynda kod az bolsa hem PUBG boş däl (iň gowy, UDP-si subut edilen)", len(f_) == sb.PG_MIN and len(p_) >= 5, (len(f_), len(p_))); mx = max(sb.app_pg_ms(sb.app_cfg(sb.load_db()))[h][0] for h in f_); check("doldurylanlar 500 ms-den çalt", mx < sb.PG_SLOW, mx)
 f_, p_ = scale(2, 240); check("eýesi çäk goýsa (/pubgms 240) — berk, doldurylmaýar", len(f_) <= 1, len(f_)); scale(1)
 
+print("— oýun wagty: adamlaryň uzak oýnaýan serweri öňe (25.12.2026) —")
+A(lambda x: (x.pop("plt", None), x.__setitem__("pu", {}), x.pop("pg_sel", None), pgs(x), [x["hp_ms"].__setitem__(h, [100 + k, int(now), int(now), 0, []]) for k, h in enumerate(sorted(hunt))])); sb.RUN["pg_sel"] = {}
+cfg = lambda: sb.app_cfg(sb.load_db()); cs_ = [sb.set_name(c, "🇩🇪 Germany") for c in hunt.values()]; pick = lambda: sb.app_pg_pick(cfg(), cs_, set(), now); g1 = pick()["free"]; no = [h for h in hunt if h.startswith("5.9.0.") and h not in g1]
+slow, quick = no[-1], next(h for h in g1 if h.startswith("5.9.0."))
+P = lambda d, hp, s, c, **k: sb.app_play_report(d, dict({"hp": hp, "s": s, "c": c, "g": 1, "ms": 90, "i": 1798000000}, **k), now)
+check("bozuk / daşary ýurt / oýnalmadyk uzak birikme sanalmaýar", not any([P("d1", "x", 60, 60), P("d1", slow, 600, 700, nt=1), P("d1", slow, 0, 4000, e=1, a=0), P("d1", slow, 0, 100), P("d1", slow, 0, 100, e=1, a=900)]) and not cfg().get("plt"))
+P("aaaa1111", slow, 600, 650); P("aaaa1111", slow, 600, 1250); P("aaaa1111", slow, 300, 1560, e=1, a=1500); L_ = cfg()["plt"][slow]; check("bir birikme — bir setir (10 minutdan bir gelýän habarlar goşulýar)", len(L_) == 1 and L_[0][2] == 1500, L_)
+check("ýalan san: birikme wagtyndan köp oýun bolmaýar", P("zz", no[0], 99999, 60) and cfg()["plt"][no[0]][0][2] == 60)
+m1 = sb.app_play(cfg(), now)[slow]; check("bir oýunçy — entek «gowy» däl", m1[1] == 1 and not sb.app_play_good(m1) and sb.app_play_line(cfg(), [slow], now) == [], m1)
+for d in ("bbbb2222", "cccc3333"): P(d, slow, 1700, 1800, e=1, a=1700)
+check("3 oýunçy ~28 minut — gowy; hakyky oýun UDP-ni hem subut etdi", sb.app_play_good(sb.app_play(cfg(), now)[slow]) and sb.app_pg_state(cfg(), slow, hunt[slow], now) == 1, sb.app_play(cfg(), now)[slow])
+g2 = pick()["free"]; check("uzak oýnalýan serwer PUBG sanawyna girdi (ms-i has uly bolsa-da)", slow not in g1 and slow in g2)
+sb.RUN["pg_sel"] = {h: int(now) for h in g2}
+for d in ("e1", "e2", "e3", "e4", "e5", "e6"): P(d + "xxxxxx", quick, 0, 60, e=1, a=0)
+k_ = sb.app_play_k(sb.app_play(cfg(), now)[quick]); g3 = pick()["free"]; check("6 adam derrew taşlan serwer çykdy (2 sagat durmak düzgüni goramady)", quick in g2 and quick not in g3 and k_ > 1.25, (round(k_, 2), quick in g3))
+P("ff", g3[1], 0, 60, e=1, a=0); check("bir adamyň taşlamagy bilen çykmaýar", g3[1] in pick()["free"])
+L6 = sync(); inn = {}; pe = sb.app_prem_env
+def pe2(cfg_, pc, y, extra=None, lock=None): inn["x"] = list(extra or []); return pe(cfg_, pc, y, extra, lock)
+yl = sb.app_y_line
+def yl2(cfg_, fv, fc, inner, y): inn["f"] = list(inner); return yl(cfg_, fv, fc, inner, y)
+sb.app_prem_env, sb.app_y_line = pe2, yl2; hp_p = "7.7.1.3:443"
+for d in ("p1", "p2", "p3"): P(d + "yyyyyy", hp_p, 1700, 1800, e=1, a=1700)
+A(lambda x: x.__setitem__("min_ver", "1.47.92")); sync(); pf, px = [l for l in inn.get("f", []) if l.startswith("#tvpl")], [l for l in inn.get("x", []) if l.startswith("#tvpl")]
+check("telefona: mugt #tvpl — şifrli böleginde, Premium-yňky diňe Premium zarpynda", pf == [f"#tvpl: {slow}"] and px == [f"#tvpl: {hp_p}"], (pf, px))
+sb.app_prem_env, sb.app_y_line = pe, yl
+A(lambda x: x["plt"].__setitem__("old:1", [[int(now) - 8 * 86400, "q", 1500, "1"]])); check("7 günden köne depder — ýok", "old:1" not in sb.app_play(cfg(), now)); A(lambda x: x["pg"].__setitem__("7.7.1.2:443", [0, 100, 0, 20, int(now)]))
+
 print("— /pubgms —")
 sent = []; C = type("C", (), {}); c = C(); c.args = []; c.bot = C()
 async def sm(uid, t, **k): sent.append(t)
@@ -123,6 +150,6 @@ c.bot.send_message = sm; u = C(); u.effective_user = C(); u.effective_user.id = 
 sb.RUN["pg_run"] = {"at": now - 300, "n": 80, "ok": 40, "reach": 60, "broken": False}
 def cmd(*a): c.args = list(a); asyncio.run(sb.cmd_pubgms(u, c)); return sent[-1]
 t = cmd(); print(re.sub(r"<[^>]+>", "", t)[:1500]); check("tekst 4096-dan gysga, teg deň", len(t) < 4096 and t.count("<b>") == t.count("</b>") and t.count("<blockquote") == t.count("</blockquote>"), len(t))
-check("PUBG-dan çykarylan Premium kod görkezilýär", "çıkarılan: 1" in t and "7.7.1.2:443" in t); cmd("180"); check("/pubgms 180 — çäk ýazyldy", sb.app_pg_lim(sb.app_cfg(sb.load_db())) == 180)
+check("/pubgms: oýun wagty görünýär", " dk (3 oyuncu)" in t); check("PUBG-dan çykarylan Premium kod görkezilýär", "çıkarılan: 1" in t and "7.7.1.2:443" in t); cmd("180"); check("/pubgms 180 — çäk ýazyldy", sb.app_pg_lim(sb.app_cfg(sb.load_db())) == 180)
 t = cmd("eski"); check("/pubgms eski — öňki düzgün", sb.app_cfg(sb.load_db()).get("pubg_old") and "/pubgms yeni" in t); cmd("yeni"); check("/pubgms yeni — täze düzgün", not sb.app_cfg(sb.load_db()).get("pubg_old"))
 print(f"\nJemi: {res[0]} ✅ / {res[1]} ❌"); os._exit(1 if res[1] else 0)

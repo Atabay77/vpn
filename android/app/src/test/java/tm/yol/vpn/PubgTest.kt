@@ -101,9 +101,9 @@ class PubgTest {
         val rules = j.getJSONObject("routing").getJSONArray("rules"); val last = rules.getJSONObject(rules.length() - 1)
         assertEquals("udp", last.getString("network")); assertEquals("pudp", last.getString("outboundTag"))
         assertEquals("dns-out", rules.getJSONObject(0).getString("outboundTag"))   // DNS (53) öňki ýaly — oýnuň UDP düzgüninden öň
-        // adaty serwer — UDP aýratyn çykyş ýok (1.48.10: sanaç hemme serwerde — HealthRuleTest.statsInEveryTunnel)
+        // 1.50.0: UDP aýratyn çykyşy adaty serwerde hem (oýun wagty — Play.kt), ýöne DNS öňki ýaly (IPv4-e çäklenmeýär)
         val k = JSONObject(Cfg.full(ss, true, 30000, 30001))
-        val ko = k.getJSONArray("outbounds"); assertFalse((0 until ko.length()).any { ko.getJSONObject(it).getString("tag") == "pudp" }); assertFalse(k.getJSONObject("dns").has("queryStrategy"))
+        val ko = k.getJSONArray("outbounds"); assertTrue((0 until ko.length()).any { ko.getJSONObject(it).getString("tag") == "pudp" }); assertFalse(k.getJSONObject("dns").has("queryStrategy"))
         assertEquals("tcp://1.1.1.1:53", k.getJSONObject("dns").getJSONArray("servers").getString(0))
     }
 }
