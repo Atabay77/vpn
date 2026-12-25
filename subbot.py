@@ -4151,6 +4151,16 @@ def app_in_mark(o):
     except Exception: ts_ = now
     if not DEV_RE.match(d_) or 900 < now - ts_ < 86400: return   # nobatda köp duran köne habar — häzir içerde diýmek däl (sagady düýbünden ýalňyş telefon sanalýar)
     M_ = RUN.setdefault("in_app", {}); M_[d_] = (now, str(o.get("s") or "")[:16] if o.get("k") == "on" else (M_.get(d_) or (0, ""))[1])
+    if o.get("k") not in LANE_TELE: RUN.setdefault("seen", {})[d_] = now   # hasabatlar (ping, ulanyş…) arka fonda-da gelýär — olar «programmada» diýmek däl
+
+SEEN_ON = 330   # programma açyk wagty 4 minutda bir «on» gelýär — şondan täze bolsa «häzir onlaýn»
+def app_seen_age(dev, l=None, now=None):   # l — devs[dev]
+    """Adam programmada iň soňky haçan boldy: 0 — häzir içerde, >0 — näçe sekunt öň, None — bilinmeýär. (Telefonyň sagadyna garamaýar — sekunt iberilýär.)"""
+    now = now or time.time()
+    if dev == GAI_DEV: return 0
+    u_ = l if isinstance(l, dict) else {}; t_ = max(int((RUN.get("seen") or {}).get(dev) or 0), int(u_.get("la") or 0))
+    if t_: return 0 if now - t_ < SEEN_ON else int(now - t_)
+    return max(SEEN_ON, int(now - int(u_["l"]))) if u_.get("l") else None   # entek «la» ýok (köne ýazgy) — iň soňky habar, «onlaýn» diýilmeýär
 
 IN_FILE = os.path.join(os.path.dirname(DB_FILE) or ".", "in_app.json")
 def app_in_keep(load=False):
@@ -4165,6 +4175,46 @@ def app_in_keep(load=False):
             os.replace(IN_FILE + ".tmp", IN_FILE)
     except FileNotFoundError: pass
     except Exception as e: log.info("in_app: %s", e)
+
+# 25.12.2026 (eýesi: «Premiumlar için yeni özellikler»): 1) söhbetde ady we habar gutusy üçin reňk (devs[d].ps), 2) «Profilime kim seretdi»
+PST_N = 8            # saýlanyp bilinýän reňkler (programmadaky PSTY bilen deň; 0 — adaty)
+PV_DAYS = 30; PV_PER = 60; PV_ALL = 20000   # depder: 30 gün, bir adama iň köp 60 seredijisi, jemi çäk (RAM)
+def pv_file(): return os.path.join(os.path.dirname(DB_FILE) or ".", "pviews.json")
+def app_pview(who, target, now=None):
+    """who — target-iň profilini açdy. Eýesi (kanal eýesi) we öz profilini açan ýazylmaýar."""
+    now = int(now or time.time())
+    if who == target or target == GAI_DEV: return False
+    a_ = app_cfg(load_db_ro()); dv_ = a_.get("devs") or {}
+    if who not in dv_ or target not in dv_ or who in app_founder_devs(a_): return False
+    P_ = RUN.setdefault("pviews", {}); M_ = P_.setdefault(target, {}); M_[who] = now
+    if len(M_) > PV_PER:
+        for d_ in sorted(M_, key=M_.get)[:len(M_) - PV_PER]: M_.pop(d_, None)
+    RUN["pv_dirty"] = True
+    return True
+def app_pviews(target, prem, now=None):
+    """«Profilime kim seretdi»: san hemmelere (7 gün), atlar diňe Premium-a."""
+    now = now or time.time(); a_ = app_cfg(load_db_ro()); dv_ = a_.get("devs") or {}
+    L_ = sorted(((d_, t_) for d_, t_ in dict((RUN.get("pviews") or {}).get(target) or {}).items() if now - t_ < PV_DAYS * 86400 and d_ in dv_), key=lambda x: -x[1])
+    return {"k": "pvs", "n": sum(1 for _, t_ in L_ if now - t_ < 7 * 86400), "p": int(bool(prem)), "l": [[d_, str((dv_.get(d_) or {}).get("nick") or "?")[:24], int(now - t_)] for d_, t_ in L_[:30]] if prem else []}
+def pv_keep(load=False):
+    try:
+        if load:
+            with open(pv_file(), encoding="utf-8") as f: old = json.load(f)
+            P_ = RUN.setdefault("pviews", {})
+            for t_, m in old.items():
+                M_ = P_.setdefault(t_, {})
+                for d_, ts_ in m.items(): M_[d_] = max(int(ts_), int(M_.get(d_) or 0))
+            RUN["pv_ok"] = True
+        elif RUN.get("pv_dirty") and time.time() - RUN.get("pv_at", 0) > 300:
+            RUN["pv_dirty"] = False; RUN["pv_at"] = time.time(); lim_ = time.time() - PV_DAYS * 86400
+            P_ = {t_: {d_: x for d_, x in dict(m).items() if x > lim_} for t_, m in list((RUN.get("pviews") or {}).items())}; P_ = {t_: m for t_, m in P_.items() if m}
+            if sum(map(len, P_.values())) > PV_ALL:   # iň köne ýazgylar aýrylýar
+                cut_ = sorted(x for m in P_.values() for x in m.values())[-PV_ALL]; P_ = {t_: m2 for t_, m in P_.items() for m2 in [{d_: x for d_, x in m.items() if x >= cut_}] if m2}
+            RUN["pviews"] = P_
+            with open(pv_file() + ".tmp", "w", encoding="utf-8") as f: json.dump(P_, f, separators=(",", ":"))
+            os.replace(pv_file() + ".tmp", pv_file())
+    except FileNotFoundError: RUN["pv_ok"] = True
+    except Exception as e: log.info("pviews: %s", e)
 
 # 25.12.2026: barlag depderleri (/olcum, /donma, /kirmizi, /chathiz, /loglar) diskde — bot täzeden açylanda ýitmesin. Diňe ýazgylar: kod saýlaw ýagdaýy (cm, cm_bad, blank) dikeldilmeýär.
 DIAG_CAP = {"mt": 400, "cs": 400, "stall": 200, "gp_lat": 300, "red": 3000, "red_h": 20000, "sv_ch": 500, "gai_ring": 200, "wave": 2016, "cut_l": 500, "back_l": 300}
@@ -4207,6 +4257,13 @@ def app_in_count(vpn, now=None):
     """Içerdäkiler ∪ VPN-i açyklar (soňky 10 minut). vpn — «sid» toplumy. Köne programmanyň sid-i telefona baglanmaýar: iki gezek sanalmasyn diýip iň pes san alynýar."""
     now = now or time.time(); M_ = RUN.get("in_app") or {}
     for d_ in [d_ for d_, v in list(M_.items()) if now - v[0] >= 600]: M_.pop(d_, None)
+    S_ = RUN.get("seen") or {}; out_ = {d_: int(S_.pop(d_)) for d_ in [d_ for d_, t_ in list(S_.items()) if now - t_ >= 600]}
+    if out_:   # 25.12.2026: programmadan çykdy — «soňky giren wagty» bazada galýar (profilde hemmelere)
+        def f(a):
+            for d_, t_ in out_.items():
+                u_ = (a.get("devs") or {}).get(d_)
+                if u_ and t_ > int(u_.get("la") or 0): u_["la"] = t_
+        app_mut_later(f)
     M_ = dict(M_); sid_ = {v[1] for v in M_.values() if v[1]}; none_ = sum(1 for v in M_.values() if not v[1])
     return len(M_) + max(0, len(set(vpn) - sid_) - none_)
 
@@ -4225,14 +4282,14 @@ def app_online_now(fid, sids=False):
 
 async def app_online_loop(app):
     """1.47: onlaýn sany her minut — VPS-e («…on» mowzugy); programma açyk wagty minutda bir okaýar."""
-    app_in_keep(True); diag_keep(True); await asyncio.sleep(30); last_ = (None, 0)
+    app_in_keep(True); diag_keep(True); pv_keep(True); await asyncio.sleep(30); last_ = (None, 0)
     while True:
         try: await asyncio.to_thread(app_out_flush, True)   # 1.47: giden habarlaryň nobaty
         except Exception as e: log.info("out flush: %s", e)
         try:
             fid = app_cfg(load_db_ro()).get("fid")
             if fid and app_relay():
-                vs_ = await asyncio.to_thread(app_online_now, fid, True); n = len(vs_); RUN["app_on"] = n; in_ = RUN["app_in"] = app_in_count(vs_); app_in_keep()
+                vs_ = await asyncio.to_thread(app_online_now, fid, True); n = len(vs_); RUN["app_on"] = n; in_ = RUN["app_in"] = app_in_count(vs_); app_in_keep(); await asyncio.to_thread(pv_keep)
                 sv_ = RUN.get("sub_dig") or ""
                 if (n, in_) != last_[0] or sv_ != (last_[2] if len(last_) > 2 else "") or time.time() - last_[1] > 300:
                     await asyncio.to_thread(ntfy_pub, app_topic(fid) + "on", app_enc(fid, json.dumps({"on": n, "in": in_, "sv": sv_, "ts": int(time.time())}))); last_ = ((n, in_), time.time(), sv_)   # «on» — VPN açyk (köne programmalar hem şeýle görkezýär), «in» — programmanyň içinde
@@ -7113,7 +7170,20 @@ async def app_on_msg(app, fid, o):
         out_ = {d_: app_lvl(app_xp(a_, d_)[0]) for d_ in ds_ if d_ in dv_}
         if GAI_DEV in ds_: out_[GAI_DEV] = int(a_.get("gai_lv") or GAI_LV)   # 1.47.46: AI-nyň derejesi (eýesiniň islegi); 12.12.2026: profilden üýtgedilýär
         vv_ = {d_: str((dv_.get(d_) or {}).get("ver") or "")[:12] for d_ in ds_ if (dv_.get(d_) or {}).get("ver")}   # 1.47.83: ulanýan wersiýasy — profilde hemmelere (eýesiniň islegi)
-        await asyncio.to_thread(app_send, dev, {"k": "lvs", "m": out_, "v": vv_})
+        se_ = {d_: app_seen_age(d_, dv_.get(d_)) for d_ in ds_[:60] if d_ in dv_ or d_ == GAI_DEV}   # 25.12.2026 (eýesi): onlaýnmy / soňky giren wagty — profilde hemmelere
+        ps_ = {d_: int(dv_[d_]["ps"]) for d_ in ds_ if (dv_.get(d_) or {}).get("ps") and app_dev_prem(a_, d_)}   # Premium reňki — diňe Premium dowam edýän wagty
+        await asyncio.to_thread(app_send, dev, {"k": "lvs", "m": out_, "v": vv_, "a": {d_: v_ for d_, v_ in se_.items() if v_ is not None}, "s": ps_})
+        if o.get("p") and len(ds_) == 1: app_pview(dev, ds_[0])   # profili açdy
+    elif k == "pst":   # 25.12.2026: Premium — söhbetde ady / habar gutusy üçin reňk (0 — adaty)
+        try: n_ = int(o.get("n") or 0)
+        except Exception: n_ = -1
+        if not 0 <= n_ <= PST_N or (n_ and not app_dev_prem(app_cfg(load_db_ro()), dev)): await asyncio.to_thread(app_send, dev, {"k": "pst", "ok": False, "n": 0}); return
+        def f_(x):
+            u_ = (x.get("devs") or {}).get(dev)
+            if u_ is not None: u_.pop("ps", None); u_.update({"ps": n_} if n_ else {})
+        app_mut(f_); await asyncio.to_thread(app_send, dev, {"k": "pst", "ok": True, "n": n_})
+    elif k == "pvq":   # 25.12.2026: «Profilime kim seretdi»
+        await asyncio.to_thread(app_send, dev, app_pviews(dev, app_dev_prem(app_cfg(load_db_ro()), dev) or dev in app_founder_devs(app_cfg(load_db_ro()))))
     elif k == "kgift":   # 1.28: öz açaryňdan dostuňa (ID bilen) gün sowgat etmek
         to_ = str(o.get("to") or "").upper().strip()
         d_ = int(o.get("d") or 0) if str(o.get("d") or "").isdigit() else 0
@@ -9929,7 +9999,7 @@ async def app_on_msg_safe(app, fid, o):
 # Her hataryň içinde tertip saklanýar (app_adm: soň gelen «get» öňki «prem»-den öňe geçse, prem taşlanardy). Köne hasabat (10 minut) taşlanýar:
 # kod kararlary üçin eýýäm könelen, täzesi gelýär.
 LANE_TELE = {"pr", "pe", "pu", "use", "mt", "cs", "cc", "stall", "reach", "fcmerr", "alog"}
-LANE_VIEW = {"lvlq", "lvof", "payq", "usq", "utag"}   # diňe görmek (dereje, baha, gözleg) — nik / açar / sowgat haýyşlaryny saklamasyn
+LANE_VIEW = {"lvlq", "lvof", "payq", "usq", "utag", "pvq"}   # diňe görmek (dereje, baha, gözleg) — nik / açar / sowgat haýyşlaryny saklamasyn
 LANE_OLD = 600
 
 def app_lane_put(fid, o, ts, b=None):
