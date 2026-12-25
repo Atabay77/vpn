@@ -156,11 +156,12 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
   let SESS = 60;
   const LVB = LS.get('lvb', {}) || {};   // 1.30.2: botdan alnan derejeler {telefon: [dereje, wagt]}
   const VERB = LS.get('verb', {}) || {};   // 1.47.83: botdan alnan wersiýalar {telefon: [wersiýa, wagt]} — profilde hemmelere
-  let lvAskAt = 0;
+  let lvAskAt = 0, pvD = ''; PERKS.load(LS);
+  const isPremD = (d) => (d === INFO.dev ? !!INFO.prem && !isOwnShown(d) : isPrem(d)), pStyle = (d) => PERKS.style(d, INFO.dev, isPremD(d), LS);   // Premium reňki (0 — ýok)
   const lvOf = (dev, msgLv) => (LVB[dev] ? LVB[dev][0] : msgLv || 0);
   const ASKD = {};
-  const lvAsk = (devs, force) => { const tn = Date.now(), need = devs.filter((d) => d && d !== INFO.dev && (!LVB[d] || !(VERB[d] && VERB[d][0]) || tn - LVB[d][1] > 15 * 60000));
-    if (!need.length || (tn - lvAskAt < 60000 && !(force && need.every((d) => tn - (ASKD[d] || 0) > 20000)))) return; lvAskAt = tn; need.forEach((d) => { ASKD[d] = tn; }); NB.send(JSON.stringify({ k: 'lvof', d: need.filter((d, i) => need.indexOf(d) === i).slice(0, 60) })); };   // 1.47.83: profil (force) — 60 sn garaşmaýar, şol adam üçin 20 sn-da bir; 1.47.84: wersiýasy gelmedik (köne bot boş jogap berdi) bolsa 15 minut garaşman gaýtadan soralýar
+  const lvAsk = (devs, force) => { const tn = Date.now(), need = devs.filter((d) => d && d !== INFO.dev && (!LVB[d] || !(VERB[d] && VERB[d][0]) || tn - LVB[d][1] > 15 * 60000 || (force === 'p' && PERKS.stale(d))));
+    if (!need.length || (tn - lvAskAt < 60000 && !(force && need.every((d) => tn - (ASKD[d] || 0) > 20000)))) return; lvAskAt = tn; need.forEach((d) => { ASKD[d] = tn; }); NB.send(JSON.stringify(Object.assign({ k: 'lvof', d: need.filter((d, i) => need.indexOf(d) === i).slice(0, 60) }, pvD && need.length === 1 && need[0] === pvD ? { p: 1 } : {}))); if (need[0] === pvD) pvD = ''; };   // 25.12.2026: p — profil açyldy («Profilime kim seretdi»), onlaýn ýagdaýy 60 sn-dan bir; 1.47.83: profil (force) — 60 sn garaşmaýar, şol adam üçin 20 sn-da bir; 1.47.84: wersiýasy gelmedik (köne bot boş jogap berdi) bolsa 15 minut garaşman gaýtadan soralýar
   const UPX = {};         // 1.21: eýesiniň beren bal/derejesiniň netijesi
   // 1.22: tegelek baýdaklar (img/flags/xx.svg) — emoji baýdagyndan ýurt kody
   const FLAGS = new Set('ac,ad,ae,af,ag,ai,al,am,an,ao,aq,ar,as,at,au,aw,ax,az,ba,bb,bd,be,bf,bg,bh,bi,bj,bl,bm,bn,bo,bq,br,bs,bt,bv,bw,by,bz,ca,cc,cd,cf,cg,ch,ci,ck,cl,cm,cn,co,cp,cq,cr,cu,cv,cw,cx,cy,cz,de,dg,dj,dk,dm,do,dz,ea,ec,ee,eg,eh,er,es,et,eu,fi,fj,fk,fm,fo,fr,fx,ga,gb,gd,ge,gf,gg,gh,gi,gl,gm,gn,gp,gq,gr,gs,gt,gu,gw,gy,hk,hm,hn,hr,ht,hu,ic,id,ie,il,im,in,io,iq,ir,is,it,je,jm,jo,jp,ke,kg,kh,ki,km,kn,kp,kr,kw,ky,kz,la,lb,lc,li,lk,lr,ls,lt,lu,lv,ly,ma,mc,md,me,mf,mg,mh,mk,ml,mm,mn,mo,mp,mq,mr,ms,mt,mu,mv,mw,mx,my,mz,na,nc,ne,nf,ng,ni,nl,no,np,nr,nu,nz,om,pa,pe,pf,pg,ph,pk,pl,pm,pn,pr,ps,pt,pw,py,qa,re,ro,rs,ru,rw,sa,sb,sc,sd,se,sg,sh,si,sj,sk,sl,sm,sn,so,sr,ss,st,su,sv,sx,sy,sz,ta,tc,td,tf,tg,th,tj,tk,tl,tm,tn,to,tr,tt,tv,tw,tz,ua,ug,uk,um,un,us,uy,uz,va,vc,ve,vg,vi,vn,vu,wf,ws,xk,xx,ye,yt,yu,za,zm,zw'.split(','));
@@ -561,14 +562,14 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       C._gIds = gl.slice(gLim).map((m) => m.id); C._gTm = gl.slice(gLim).map((m) => m.time || 0); C._gN0 = gFrom - gLim;
       r.gMsgs = gl.slice(gFrom).map((m) => {   // 1.47.62: ýene 300 habar (eýesiniň islegi; 1.47.60-da 50 bolupdy)
         const mine = m.i === me, nm = mine ? this.meName : m.n || '?', lvq = mine ? (LS.get('lvl', {}) || {}).lv || 0 : lvOf(m.i, m.lv), rt = rkT(lvq);
-        const ph = mine ? s.photo : thumbOf(m.i);   // 1.47.45: profilden gelen surat hem
+        const ow = isOwnShown(m.i), ps = ow ? 0 : pStyle(m.i), ph = mine ? s.photo : thumbOf(m.i);   // 1.47.45: profilden gelen surat hem
         return { name: nm + (mine ? ' · ' + tx.g_you : ''), ini: ini(nm), bg: mine ? '#E0B04A' : colorOf(m.i), nc: mine ? '#06100B' : colorOf(m.i), photo: ph, hasPh: !!ph, noPh: !ph,
-          dev: m.i, t: m.st ? '' : GE.E[m.id] != null ? GE.E[m.id] : m.t, time: (GE.E[m.id] != null ? tx.m_edited + ' ' : '') + this.hm((m.time || 0) * 1000 || now) + (m.pend ? ' ⏳' : '') + (PDel[m.id] ? ' · ' + pdT(s.lang) : m.v ? ' · v' + String(m.v).slice(0, 10) : ''), gk: m.id, cls: (mine ? 'gm-me' : 'gm-o') + (PDel[m.id] ? ' gdl' : ''), bcls: mine ? 'gb-me' : 'gb-o',   // 1.47.59: reňkli dereje gutulary aýryldy — hemmesi açyk-aýna
+          dev: m.i, t: m.st ? '' : GE.E[m.id] != null ? GE.E[m.id] : m.t, time: (GE.E[m.id] != null ? tx.m_edited + ' ' : '') + this.hm((m.time || 0) * 1000 || now) + (m.pend ? ' ⏳' : '') + (PDel[m.id] ? ' · ' + pdT(s.lang) : m.v ? ' · v' + String(m.v).slice(0, 10) : ''), gk: m.id, cls: (mine ? 'gm-me' : 'gm-o') + (PDel[m.id] ? ' gdl' : ''), bcls: (mine ? 'gb-me' : 'gb-o') + (ow ? ' gb-ow' : ps ? ' pb' + ps : ''), avc: ow ? 'av-ow' : isPremD(m.i) ? 'av-gp' : '',   // 1.47.59: reňkli dereje gutulary aýryldy — hemmesi açyk-aýna
           canDel: false,   // 1.47.54: derejä görä reňkli habar gutusy (1.47.56: eýesi hem — öz derejesiniň gutusy) del: null,
-          prof: () => this.openProf(m.i), isO: isOwnShown(m.i), isA: roleOf(m.i) === 'a', isS: roleOf(m.i) === 's', isP: isPrem(m.i), isB: isUban(m.i), ncls: isOwnShown(m.i) ? 'goldtxt' : (lvq ? rkNm(rt) : ''), fr: '', hasFr: !!lvq && !isOwnShown(m.i), frN: String(rt), frCls: rt >= 10 ? 'frx' : '',   // 1.47: surat çarçuwa
+          prof: () => this.openProf(m.i), isO: isOwnShown(m.i), isA: roleOf(m.i) === 'a', isS: roleOf(m.i) === 's', isP: isPrem(m.i), isB: isUban(m.i), ncls: ow ? 'own-nm' : ps ? 'pn' + ps : (lvq ? rkNm(rt) : ''), hasFr: !!lvq || ow, frN: ow ? 'o' : String(rt),   // 1.47: surat çarçuwa
           isSt: !!m.st, st: m.st || '', hasImg: !!(m.pi && GI[m.pi]), img: (m.pi && GI[m.pi]) || '', zoom: () => this.setState({ zoom: GI[m.pi] || '' }),
           hasRp: !!(m.rp && m.rp.n), rpN: m.rp ? m.rp.n : '', rpT: m.rp ? m.rp.t : '', rpI: m.rp ? m.rp.i || '' : '',
-          hasLv: roleOf(m.i) === 'o' ? true : lvq >= 2, lv: String(rt),   // 1.47.56: OWNER ýazgysynyň ýanynda derejesi hem
+          hasLv: !ow && (roleOf(m.i) === 'o' || lvq >= 2), lv: String(rt),   // 25.12.2026 (eýesi): OWNER-de dereje ýok — gök tassyk belgisi
           rx: rxList(RXG, m.id, me, (e) => this.gReact(m.id, e)), hasRx: !!RXG[m.id] && Object.keys(RXG[m.id]).length > 0,
           rxOpen: s.rxFor === m.id, rxPick: RX_E.map((e) => ({ e, go: () => { this.setState({ rxFor: null }); this.gReact(m.id, e); } })).concat([{ e: '➕', go: () => this.setState({ rxFor: null, rxAll: { k: 'g', id: m.id } }) }]), rpGo: () => this.replyTo(m.id) };
       });
@@ -760,7 +761,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       { const gp = SV.filter((v) => v.game).map((v) => s.pings[v.id]);
         r.gAllNa = gp.length > 0 && gp.every((m) => m != null && m < 0); r.gHasNa = !r.gAllNa;
         r.gRefCls = s.refreshing || s.testing ? 'spin' : '';
-        r.gRefresh = () => { if (this.state.refreshing) return; this.setState({ refreshing: true, gRetest: true }); NB.refresh(); }; } r.meNcls = myRole === 'o' ? 'goldtxt' : '';
+        r.gRefresh = () => { if (this.state.refreshing) return; this.setState({ refreshing: true, gRetest: true }); NB.refresh(); }; } r.meNcls = '';
       r.nkBonT = INFO.nkb ? tx.nk_bonYes : '';   // 1.47.25: «üýtgetseňiz +30 minut» maslahaty görkezilmeýär; üýtgedenden soň «✅ 1,5 sagat» galýar
       r.nkIn = s.nkIn == null ? this.meName : s.nkIn; r.onNk = this.onNk; r.saveNk = this.saveNk;
       r.tgIn = s.tgIn != null ? s.tgIn : (tagOf(INFO.dev) || ''); r.onTg = this.onTg; r.saveTg = this.saveTg;   // 1.47.22: öz @belgisi
@@ -771,7 +772,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       if (s.tgSt === 'lock') { r.tgMsg = lockT(s.tgLeft); r.tgCls = 'nk-bad'; }
       r.nkMsg = s.nkSt === 'lock' ? lockT(s.nkLeft) : s.nkSt ? tx['nk_' + s.nkSt] : ''; r.nkCls = s.nkSt === 'ok' ? 'nk-ok' : s.nkSt === 'wait' ? '' : s.nkSt ? 'nk-bad' : '';
       const bgUrl = (d) => (d ? 'linear-gradient(rgba(6,16,11,.45),rgba(6,16,11,.88)),url(' + d + ')' : 'none');
-      { const mt2 = rkT((LS.get('lvl', {}) || {}).lv || 1); r.meFrN = String(mt2); r.meFrCls = mt2 >= 10 ? 'frx' : ''; }   // 1.47: öz çarçuwam
+      { const mt2 = rkT((LS.get('lvl', {}) || {}).lv || 1); r.meFrN = String(mt2); }   // 1.47: öz çarçuwam
       r.pfBgImg = bgUrl(s.pbg); r.hasBg = !!s.pbg; r.onBg = this.onBg; r.delBg = this.delBg;
       r.stOn = !!s.stOn; r.stToggle = this.stToggle; r.stickers = STICKERS.map((e) => ({ e, pick: () => this.pickSticker(e) }));
       // emoji: ýazga goşulýar (Telegram ýaly); stiker: uly bolup gidýär
@@ -882,7 +883,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       r.onBcImg = this.onBcImg; r.bcHasImg = !!s.bcImg; r.bcImg = s.bcImg || ''; r.bcImgDel = () => this.setState({ bcImg: '' });
       const ava = (dev) => { const ph = dev === me1 ? s.photo : thumbOf(dev), nm = dev === me1 ? this.meName : nameOf(dev);
         if (!ph && dev !== me1 && !phAsked[dev]) { phAsked[dev] = 1; NB.getPhoto(dev); }
-        return { photo: ph || '', hasPh: !!ph, noPh: !ph, bg: colorOf(dev), ini: ini(nm), name: nm, isO: isOwnShown(dev), isA: roleOf(dev) === 'a', isS: roleOf(dev) === 's', isP: isPrem(dev), isB: isUban(dev), ncls: isOwnShown(dev) ? 'goldtxt' : '' }; };
+        return { photo: ph || '', hasPh: !!ph, noPh: !ph, bg: colorOf(dev), ini: ini(nm), name: nm, isO: isOwnShown(dev), isA: roleOf(dev) === 'a', isS: roleOf(dev) === 's', isP: isPrem(dev), isB: isUban(dev), ncls: isOwnShown(dev) ? 'own-nm' : pStyle(dev) ? 'pn' + pStyle(dev) : '' }; };
       r.rxWhoRows = (s.rxWho || []).map((q) => Object.assign(ava(q.d), { e: q.e, open: () => { this.setState({ rxWho: null }); this.openProf(q.d); } }));   // 1.47
       // başga adamyň profili
       r.isUprof = pg === 'uprof' && !!s.upDev;
@@ -896,11 +897,11 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
           write: () => this.openDm(d), zoom: () => this.setState({ zoom: (p && p.ph) || a.photo || '' }),
           blockT: st === 'blk' ? '✅ ' + tx.dm_unblk : '🚫 ' + tx.dm_blk, block: () => this.blockDm(d) });
         let ul = mine ? (LS.get('lvl', {}) || {}).lv || 0 : 0;   // derejesi: Global chatdaky iň soňky habaryndan
-        if (!mine) { G.forEach((q) => { if (q.i === d && q.lv) ul = q.lv; }); ul = lvOf(d, ul); lvAsk([d], true); }
+        if (!mine) { G.forEach((q) => { if (q.i === d && q.lv) ul = q.lv; }); ul = lvOf(d, ul); lvAsk([d], 'p'); }
         { let v_ = mine ? INFO.ver || '' : ''; if (!mine) G.forEach((q) => { if (q.i === d && q.v) v_ = String(q.v).slice(0, 12); });   // 1.47.55: ulanýan wersiýasy (Global chatdaky soňky habaryndan)
           if (!mine && VERB[d] && VERB[d][0]) v_ = VERB[d][0];   // 1.47.83: botdan (soňky işledeni) — chatda ýazmadyk adamyňky hem görünýär
-          r.up.verOn = !!v_ && !isAI; r.up.verT = 'Türkmen VPN v' + v_; r.up.verOld = mine && !!s.upd; }
-        Object.assign(r.up, { hasRk: (ul >= 1 || roleOf(d) === 'o') && !a.isO, rkT: String(rkT(ul)), frCls: rkT(ul) >= 10 ? 'frx' : '', rkName: tx['rk_n' + rkT(ul)], rkNcls: rkNc(rkT(ul)) });
+          r.up.verOn = !!v_ && !isAI; r.up.verT = 'v' + v_; r.up.verOld = mine && !!s.upd; }
+        Object.assign(r.up, { hasRk: (ul >= 1 || roleOf(d) === 'o') && !a.isO, rkT: String(rkT(ul)), rkName: tx['rk_n' + rkT(ul)], rkNcls: rkNc(rkT(ul)) });
         // 1.21: sessiz; eýesine — ID we bal/dereje bermek
         const own = myRole === 'o' || admMe().role === 'f', canGive = !!(s.admOn && isF), au2 = (A && A.us && A.us[d]) || null, ux = UPX[d];
         const xpK = ux ? ux.xp : au2 && au2.xp != null ? au2.xp : null, lvK = ux ? ux.lv : xpK != null ? RK_L.filter((q) => xpK >= q).length : ul;
@@ -934,7 +935,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
         r.dmSWaitT = ({ ru: 'Поиск…', tr: 'Aranıyor…' })[s.lang] || 'Gözlenýär…'; r.dmSNoneT = tx.us_none;
         r.dmSRows = r.dmSOn && R ? R.map((u) => Object.assign(ava(u.d), { name: u.n || '?', tag: u.t ? '@' + u.t : '', cp: (e) => { if (e && e.stopPropagation) e.stopPropagation(); if (!u.t) return; NB.copy('@' + u.t); this.say('✓ @' + u.t); }, lv: String(rkT(u.lv || 1)), open: () => { this.setState({ dmQ: '' }); this.openProf(u.d); } })) : [];
         r.dmQph = ({ ru: '🔎 Ник или @метка…', tr: '🔎 Takma ad veya @etiket…' })[s.lang] || '🔎 Nik ýa-da @belgi…';
-        r.meOtOn = roleOf(me1) === 'o'; r.meOtags = r.meOtOn ? otChips(this) : []; r.meOwnCls = r.meOtOn ? 'own-prof' : ''; r.meOwnNm = r.meOtOn ? 'own-name' : '';   // 1.47.24: eýesiniň ähli @atlary
+        r.meOtOn = roleOf(me1) === 'o'; r.meOtags = r.meOtOn ? otChips(this) : []; r.meOwnCls = isOwnShown(me1) ? 'own-prof' : ''; r.meOwnNm = isOwnShown(me1) ? 'own-name' : '';   // 1.47.24: eýesiniň ähli @atlary
         { const mt = tagOf(me1); r.meTag = mt ? '@' + mt : ''; r.cpMyTag = () => { if (!mt) return; NB.copy('@' + mt); this.say('✓ @' + mt); }; } }
       const rows = Object.keys(DMS).filter((d) => d !== me1).sort((a, b) => (DMS[b].lt || 0) - (DMS[a].lt || 0));
       r.dmEmpty = !rows.length;
@@ -1004,7 +1005,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
         cls: roleOf(d) === 'o' ? 'vo' : '', role: roleOf(d) === 'o' ? tx.vip_o : tx.vip_a, d: (i * 0.06).toFixed(2), open: () => this.openProf(d) }, (() => {
           // 1.33: OWNER ýazgysy öçük bolsa (nyşan saýlanan) — derejäniň nyşany, chatdaky ýaly
           let lv = 0; if (d === me1) lv = (LS.get('lvl', {}) || {}).lv || 0; else { G.forEach((q) => { if (q.i === d && q.lv) lv = q.lv; }); lv = lvOf(d, lv); }
-          const o = isOwnShown(d), t = rkT(lv); return { hasLv: !o && (roleOf(d) === 'o' || lv >= 2), lv: String(t), ncls: o ? 'goldtxt' : lv ? rkNm(t) : '' }; })()));
+          const o = isOwnShown(d), t = rkT(lv); return { hasLv: !o && (roleOf(d) === 'o' || lv >= 2), lv: String(t), ncls: o ? 'own-nm' : lv ? rkNm(t) : '' }; })()));
       if (pg === 'vip') lvAsk(Object.keys(INFO.roles || {}));
       // sahypa ady we menýu
       if (pg === 'uprof') r.pageTitle = tx.p_uprof; else if (pg === 'dms') r.pageTitle = tx.p_dms; else if (pg === 'vip') r.pageTitle = tx.p_vip; else if (pg === 'dm') r.pageTitle = r.dp.name;
@@ -1261,7 +1262,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
             on: () => { LS.set('ownTag', !on); this.setState({ owTick: (this.state.owTick || 0) + 1 }); } })); } }
       r.dgLbl = r.dgCls === 'on' ? tx.dg_btnOff : tx.dg_btn;
       // 1.22: derejäni synap görmek (chatda we baş sahypada)
-      { const mt = rkT(r.rkmT); r.rkmFr = ''; r.rkmFrCls = mt >= 10 ? 'frx' : ''; r.rkmNm = rkNm(mt); r.rkmMe = this.meName || '…'; r.rkmIni = ini(this.meName || '?'); r.rkmBg = '#E0B04A'; r.rkmHasB = mt >= 2; }
+      { const mt = rkT(r.rkmT); r.rkmNm = rkNm(mt); r.rkmMe = this.meName || '…'; r.rkmIni = ini(this.meName || '?'); r.rkmBg = '#E0B04A'; r.rkmHasB = mt >= 2; }
       // 1.46.7: biletleriň hemmesini ýapmak; admin log (diňe eýesi)
       { const opN = ((A && A.tk) || []).filter((t) => t.st !== 'closed').length; r.tkAllOn = !!s.admOn && opN > 0; r.tkAllT = tx.tk_all + ' (' + opN + ')'; r.tkCloseAll = this.tkCloseAll;
         const me4 = admMe(); r.alogOn = me4.role === 'f' && !me4.o2;   // 1.47: owner 2 admin logyny görmeýär r.alogGo = () => { act('alog'); this.say(tx.k_wait); };
@@ -1379,6 +1380,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
         r.gdxAll = () => { if (!X || !X.dev) return; act('gdelall', { dev: X.dev }); this.setState({ gdx: null }); pdAdd(G.filter((m) => m.i === X.dev && !m.re && !m.dl && !m.ed).map((m) => m.id)); }; }
       if (r.isMain) HOME.vals(r, s, { H: window.__H || 844, prem: !!INFO.prem, sess: SESS, online: Math.max(+INFO.inApp || 0, +INFO.online || 0), live: PAGES.liveT(s.lang), me: this.meName, co: CO });   // 1.48.10: täze baş ekran
       const ownOk = roleOf(INFO.dev) === 'o' || admMe().role === 'f';   // 1.49.3: diňe eýesi
+      PERKS.vals(r, s, { C: this, NB, INFO, LS, own: isOwnShown(INFO.dev), isOwn: roleOf(INFO.dev) === 'o', ava, page: s.page, up: s.upDev });
       PAGES.vals(r, s, { C: this, NB, INFO, own: { st: OWS, api: OWA,
         act: (a, o) => { const q = OWS[o.dev], n = Date.now() / 1000; if (q) { if (a === 'gmute') q.u = o.m ? Math.round((o.add && q.u > n ? q.u : n) + o.m * 60) : 0; else if (a === 'ban') q.ban = o.on; else if (a === 'punprem') q.pr = false; } if (a === 'gaiapi') OWA = o.on ? 2 : 0;
           act(a, Object.assign({ lt: 'own' }, o)); this.say(tx.k_wait); this.setState({ ownTick: Date.now() }); },
@@ -1454,7 +1456,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       if (!dev) return;
       if (dev === INFO.dev) { C.setState({ page: 'profile', menu: false }); return; }
       if (C.state.page !== 'uprof' && !(C.state.page === 'dm' && C._dmBack === 'uprof')) C._back = C.state.page;   // 1.47.78: profil → Ýaz → ady → profil: «yza» aýlawy bolmasyn
-      C.setState({ page: 'uprof', upDev: dev, menu: false }); NB.prof(dev);
+      pvD = dev; C.setState({ page: 'uprof', upDev: dev, menu: false }); NB.prof(dev);
       if (canMute()) act('minfo', { dev });
     };
     C.openDm = (dev) => {
@@ -2113,7 +2115,9 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       } else if (m.k === 'tagset') { if (m.ok) { tagPut(INFO.dev, m.t); up.tgSt = 'ok'; up.tgIn = null; up.tagTick = t; } else if (m.why === 'wait') { up.tgSt = 'lock'; up.tgLeft = +m.s || 0; } else up.tgSt = m.why === 'taken' ? 'taken' : 'bad';   // 1.47.22: öz @belgisi
       } else if (m.k === 'utag') { tagPut(m.d, m.t); up.tagTick = t;   // 1.47.4: @belgi
       } else if (m.k === 'top') { LS.set('top', m.l || []); up.payTick = t; }
-      else if (m.k === 'lvs') { const tn = Date.now(); Object.keys(m.m || {}).forEach((d) => { LVB[d] = [+m.m[d] || 0, tn]; if ((m.v || {})[d]) VERB[d] = [String(m.v[d]).slice(0, 12), tn]; }); LS.set('lvb', LVB); LS.set('verb', VERB); up.gTick = (s.gTick || 0) + 1; }   // 1.47.83: «v» — wersiýalar
+      else if (m.k === 'pst') { PERKS.ev(m, LS); up.psSel = null; up.psTk = t; C.say(m.ok ? '✓ ' + ({ ru: 'Цвет сохранён', tr: 'Renk kaydedildi' }[s.lang] || 'Reňk ýatda saklandy') : '⚠️ ' + tx.pr_lock); }
+      else if (m.k === 'pvs') { PERKS.ev(m, LS); up.pvTk = Date.now(); }
+      else if (m.k === 'lvs') { PERKS.ev(m, LS); const tn = Date.now(); Object.keys(m.m || {}).forEach((d) => { LVB[d] = [+m.m[d] || 0, tn]; if ((m.v || {})[d]) VERB[d] = [String(m.v[d]).slice(0, 12), tn]; }); LS.set('lvb', LVB); LS.set('verb', VERB); up.gTick = (s.gTick || 0) + 1; }   // 1.47.83: «v» — wersiýalar
       else if (m.k === 'kgift') { if (m.ok) { C.say(tx.gf_ok.replace('{n}', m.to || '?').replace('{d}', String(m.d || 1))); up.gfTo = ''; try { NB.refresh(); } catch (e2) {} } else C.say('⚠️ ' + (tx['gf_e_' + m.why] || tx.gf_e_notfound)); }
       else if (m.k === 'pay') { LS.set('payInfo', { p: m.p, i: m.i, pi: m.pi || '', at: Date.now() }); up.payTick = t; }
       else if (m.k === 'prem') {   // 1.43: Premium berildi
@@ -2184,6 +2188,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
     if (document.getElementById('tvad')) { document.getElementById('tvad').remove(); return true; }
     if (s.zoom) { C.setState({ zoom: '' }); return true; }
     if (s.rkm) { C.setState({ rkm: null }); return true; }
+    if (s.pvOn) { C.setState({ pvOn: false }); return true; }
     if (s.dmPeek) { C.setState({ dmPeek: null }); return true; }
     if (s.sv) { C.setState({ sv: null }); return true; }
     if (s.ma) { C.setState({ ma: null }); return true; }

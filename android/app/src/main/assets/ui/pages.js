@@ -147,7 +147,7 @@
     r.pfStats = (r.pfStats || []).map((q, i) => Object.assign({}, q, { u: ['cal', 'clock', 'users', 'key'][i] || 'info', v: q.v === '♾' ? '∞' : q.v }));
     r.rkRows = (r.rkRows || []).map((q) => Object.assign({}, q, { isOk: q.st === '✓', isLk: q.st === '🔒', stT: q.st === '✓' || q.st === '🔒' ? '' : q.st, pk: (q.pk || []).map((x) => Object.assign({}, x, { t: noE(x.t) })) })); r.rkmPk = (r.rkmPk || []).map((x) => Object.assign({}, x, { t: noE(x.t) }));
     ['gPinH', 'pinOvH'].forEach((k) => { if (r[k]) r[k] = cut(r[k]); });
-    { const u = r.up; u.pbg = u.bgImg && u.bgImg !== 'none' ? 'pf-bgd' : ''; u.frOn = u.hasRk ? 'frd' : ''; u.rkLv = t.rk + ' ' + (u.rkT || ''); u.anyRow = !!(u.idOn || u.uiOn || u.hasMute || u.canBlk);
+    { const u = r.up; u.pbg = u.bgImg && u.bgImg !== 'none' ? 'pf-bgd' : ''; u.frOn = u.hasRk || u.isO ? 'frd' : ''; u.rkLv = t.rk + ' ' + (u.rkT || ''); u.anyRow = !!(u.idOn || u.uiOn || u.hasMute || u.canBlk);
       ['muteT', 'blockT', 'fbT', 'uiT', 'selT', 'premNow'].forEach((k) => { if (u[k]) u[k] = cut(u[k]); }); if (u.roles) u.roles = u.roles.map((q) => Object.assign({}, q, { t: cut(q.t) })); }
     // hususy habarlar
     r.dmQph = t.find; r.dmHas = has('dmRows'); r.dmSHas = has('dmSRows'); r.dmRows = (r.dmRows || []).map((q) => Object.assign({}, q, { selOn: q.sel ? 'on' : '' })); if (r.pk && r.pk.muteT) r.pk.muteT = cut(r.pk.muteT);
@@ -158,7 +158,7 @@
       r.mTiles = [it('servers', 'server'), lv, it('speed', 'gauge'), it('global', 'chat'), it('dms', 'dm'), it('invite', 'adduser')].filter(Boolean);
       r.mRows = [pg !== 'main' && it('main', 'home'), it('admin', 'shield'), o.own && o.own.ok && { u: 'own', t: r.ownT, go: r.goOwn, cls: pg === 'own' ? 'mi-on' : '', badge: o.own.n > 0, bt: r.ownN, bc: '' }, it('news', 'bell'), it('gift', 'gift'), it('vip', 'crown'), it('rate', 'star'), it('help', 'help'), it('settings', 'gear'), it('info', 'info')].filter(Boolean); }
     // Premium
-    { const FT = r.pFeat || []; r.pFeat = FT.map((q) => ({ u: ico(q.i, 'ok'), t: q.t })); r.trU = s.trBusy ? 'ref' : r.trCan ? 'gift' : 'timer'; r.trBtnT = cut(r.trBtnT); r.rtPct = o.INFO.rt ? Math.round((+o.INFO.rt.a || 0) * 20) : 0;
+    { const FT = r.pFeat || []; r.pFeat = FT.map((q) => ({ u: ico(q.i, 'ok'), t: q.t })).concat(PERKS.feats(s.lang).map((q) => ({ u: q[0], t: q[1] }))); r.trU = s.trBusy ? 'ref' : r.trCan ? 'gift' : 'timer'; r.trBtnT = cut(r.trBtnT); r.rtPct = o.INFO.rt ? Math.round((+o.INFO.rt.a || 0) * 20) : 0;
       r.pSellHas = has('pSellers'); r.pPickT = cut(r.pPickT); r.rqHas = has('rqList'); r.rpHas = has('rpList'); r.slHas = has('slList'); r.byT = cut(r.byT); r.rqTabs = (r.rqTabs || []).map((q) => Object.assign({}, q, { t: cut(q.t) })); }
     // admin
     r.usResOn = has('usRes'); r.usHas = has('usList'); r.auTkOn = has('auTk'); r.xHas = has('xList'); r.bnHas = has('bnList'); r.aiHas = has('aiList'); r.aiSwCls = s.aiOn ? 'sw-on' : ''; r.bcSCls = s.bcT && s.bcX ? 'n-b1' : ''; r.bcAiT = cut(r.bcAiT); r.probeT = cut(r.probeT);
