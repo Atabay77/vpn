@@ -46,7 +46,7 @@
     r.h2Time = on && !dead && !o.prem && r.timer !== '♾'; r.h2Hint = !!r.hintText && !r.h2Time;
     r.h2ArcOn = r.h2Time && r.showUl && o.sess > 0; r.h2Arc = r.h2ArcOn ? f(414.7 * Math.max(0, Math.min(1, s.left / (o.sess * 60)))) : 0;
     // kartalaryň çak beýikligi (3 dilde ölçeldi): iň ýokarkysy ýurduň belligine ýetse — bellik gizlenýär (ady aşakda hem bar)
-    const cd = [r.deadOn && 111, r.ksHold && 95, r.tipOn && 80, r.showUpd && 61, r.showNewsBan && 61, r.showWarn && 61].concat((r.qAlerts || []).map(() => 61)).filter(Boolean);
+    const cd = [r.deadOn && 111, r.ksHold && 95, r.tipOn && 80, r.noSv && 112, r.showUpd && 61, r.showNewsBan && 61, r.showWarn && 61].concat((r.qAlerts || []).map(() => 61)).filter(Boolean);
     const lo = o.H < 760 && !r.h2Time, top = o.H - 284 - Math.min(o.H - (lo ? 434 : 474), cd.reduce((a, h) => a + h + 8, -8)), card = cd.length && rt.on && top < g.Y - 150 + parseFloat((/top:([\d.]+)/.exec(r.h2Rt.tag) || [0, 0])[1]) + 29;
     r.h2Cls = 'h2 h2-' + (on ? 'on' : s.st === 'wait' ? 'con' : 'off') + (o.H < 760 ? ' h2-sm' : '') + (lo ? ' h2-lo' : '') + (dead ? ' h2-dead' : '') + (card ? ' h2-cd' : '') + (rt.on && !nw ? '' : ' h2-nort'); r.h2V = g.v;
     r.h2PrC = o.prem ? 'h2-hl' : 'h2-vip' + (r.premPillCls === 'ppill-hb' ? ' h2-hb' : '');

@@ -4217,7 +4217,7 @@ def pv_keep(load=False):
     except Exception as e: log.info("pviews: %s", e)
 
 # 25.12.2026: barlag depderleri (/olcum, /donma, /kirmizi, /chathiz, /loglar) diskde — bot täzeden açylanda ýitmesin. Diňe ýazgylar: kod saýlaw ýagdaýy (cm, cm_bad, blank) dikeldilmeýär.
-DIAG_CAP = {"mt": 400, "cs": 400, "stall": 200, "gp_lat": 300, "red": 3000, "red_h": 20000, "sv_ch": 500, "gai_ring": 200, "wave": 2016, "cut_l": 500, "back_l": 300}
+DIAG_CAP = {"mt": 400, "cs": 400, "stall": 200, "gp_lat": 300, "red": 3000, "red_h": 20000, "sv_ch": 500, "gai_ring": 200, "wave": 2016, "cut_l": 500, "back_l": 300, "zero": 400}
 def diag_file(): return os.path.join(os.path.dirname(DB_FILE) or ".", "diag.json")
 def diag_keep(load=False):
     try:
@@ -4818,6 +4818,8 @@ async def kopri_loop(app):
                 if app_cfg(load_db_ro()).get("fid") or app_cfg(load_db_ro()).get("subs"):
                     try: await asyncio.to_thread(app_sync, True)
                     except Exception as e: log.info("kopri sync: %s", e)
+            try: await asyncio.to_thread(gl_seed)
+            except Exception as e: log.info("gl seed: %s", e)
         except Exception as e: log.info("kopri: %s", e)
         await asyncio.sleep(KOPRI_EVERY)
 
@@ -6794,7 +6796,7 @@ async def app_on_msg(app, fid, o):
     dup_nick = bool(o.get("nick")) and app_nick_taken(a00_, str(o.get("nick"))[:40], dev)   # 1.47.23: programmanyň beren nigi başga adamda bar
     def reg(a):
         u = a.setdefault("devs", {}).setdefault(dev, {"f": now})
-        for f_ in ("nick", "model", "ver", "lang", "sg", "hw", "bt"):   # 1.47.31: hw / bt — enjamyň barmak yzy we açylan wagty (klon programmany tanamak)
+        for f_ in ("nick", "model", "ver", "lang", "sg", "hw", "bt", "os"):   # 1.47.31: hw / bt — enjamyň barmak yzy we açylan wagty (klon programmany tanamak)
             if f_ == "nick" and dup_nick: continue
             if o.get(f_): u[f_] = str(o[f_])[:40]
         u["l"] = now
@@ -6809,7 +6811,7 @@ async def app_on_msg(app, fid, o):
         if not u.get("mvto"): a.setdefault("codes", {})[app_ref_code(dev)] = dev   # 1.47: göçürilen köne telefon kody täzesinde galýar
     a0_ = app_cfg(load_db_ro()); u0_ = (a0_.get("devs") or {}).get(dev)   # 1.47: hiç zat üýtgemedik bolsa baza ýazylmaýar (her habarda ýazmak — bot haýallaýardy)
     if (u0_ is None or u0_.get("ld") != tm_now().strftime("%Y-%m-%d") or now - int(u0_.get("l") or 0) > 300 or app_ref_code(dev) not in (a0_.get("codes") or {})
-            or any(o.get(f_) and str(o[f_])[:40] != u0_.get(f_) for f_ in (("model", "ver", "lang", "sg", "hw", "bt") if dup_nick else ("nick", "model", "ver", "lang", "sg", "hw", "bt")))
+            or any(o.get(f_) and str(o[f_])[:40] != u0_.get(f_) for f_ in (("model", "ver", "lang", "sg", "hw", "bt", "os") if dup_nick else ("nick", "model", "ver", "lang", "sg", "hw", "bt", "os")))
             or (o.get("vpn") and (u0_.get("vld") != tm_now().strftime("%Y-%m-%d") or now - int(u0_.get("vl") or 0) > 1800))):
         app_mut_later(reg)   # 1.47: toplumlaýyn (2 sn)
     try: await asyncio.to_thread(app_resend, fid, dev, int(o.get("ack") or 0))
@@ -6905,6 +6907,10 @@ async def app_on_msg(app, fid, o):
         L_ = RUN.setdefault("mt", []); L_.append([time.time(), str(dev or "")[:12], str(o.get("ver") or "?")[:12], bool(o.get("pr")), o.get("g"), o.get("late"), o.get("t"), o.get("e")]); del L_[:-DIAG_CAP["mt"]]
         app_red_mt(dev, o.get("t"))
         if not o.get("pr"): asyncio.create_task(app_prem_resync(dev))   # 14.12.2026: telefon «Premium däl», bot «Premium bar» — açar täzeden
+        return
+    if k == "zero":   # 25.12.2026: programma açylanda sanaw birbada gelmedi (/sifir): sebäbi, näçe sekunt garaşyldy, nireden geldi
+        L_ = RUN.setdefault("zero", []); L_.append([int(time.time()), str(dev or "")[:12], str(o.get("ver") or "?")[:12], str(o.get("os") or "?")[:6], str(o.get("model") or "")[:40], str(o.get("w") or "?")[:40],
+                                                  int(o.get("s") or 0), str(o.get("src") or "")[:8]]); del L_[:-DIAG_CAP["zero"]]
         return
     if k == "stall":   # 13.12.2026: programma doňdy (fondan gaýdyp gelende) — haýsy kod garaşdyrdy (/donma)
         L_ = RUN.setdefault("stall", []); L_.append([time.time(), str(dev or "")[:12], str(o.get("ver") or "?")[:12], str(o.get("w") or "")[:10],
@@ -10613,7 +10619,7 @@ async def app_adm(app, dev, o):
                     if add_ and L_: L_[-1]["u"] = until_   # şol bir ses öçürme — täze ýazgy däl
                     else: gm_log(x, {"t": int(now), "d": dv, "n": str(((x.get("devs") or {}).get(dv) or {}).get("nick") or "?")[:32], "x": gm_last_msg(dv)[0], "w": "admin", "s": str(who)[:32], "u": until_, "k": "adm"})
                 app_mut(fm_)
-                try: await asyncio.to_thread(app_send, dv, {"k": "mute", "until": until_})
+                try: await asyncio.to_thread(app_send, dv, dict({"k": "mute", "until": until_}, **({"by": "o" if F1 else "a"} if not m_ and cur_ > now else {})))   # by — «sesiňiz … tarapyndan açyldy» bildirişi (1.50.0)
                 except Exception as e2: log.info("gmute: %s", e2)
                 msg = f"gmute:{m_}"
         elif act == "gaiapi" and F1:   # 1.49.4: «AI limiti doldy» bildirişinden — Mergen API bilen / API-siz (/apikapat ýaly)
@@ -13114,6 +13120,31 @@ async def cmd_kirmizi(u: Update, c: ContextTypes.DEFAULT_TYPE):
     if not is_fo(u.effective_user.id): return
     await c.bot.send_message(u.effective_user.id, await asyncio.to_thread(kirmizi_txt), parse_mode="HTML")
 
+def sifir_txt(now=None):
+    """/sifir teksti (25.12.2026): sunucu listesi ilk açılışta gelmeyen telefonlar — sebep, Android sürümü, kaç saniye beklediler."""
+    now = now or time.time(); L = [x for x in list(RUN.get("zero") or []) if now - x[0] < 3 * 86400]; dv = app_cfg(load_db_ro()).get("devs") or {}
+    osv = lambda s: {24: "7.0", 25: "7.1", 26: "8.0", 27: "8.1", 28: "9", 29: "10", 30: "11", 31: "12", 32: "12", 33: "13", 34: "14", 35: "15", 36: "16"}.get(int(re.match(r"\d*", str(s)).group() or 0), str(s))
+    top = lambda C, n=12: " · ".join(f"{esc(k)} <b>{v}</b>" for k, v in sorted(C.items(), key=lambda z: -z[1])[:n])
+    A_ = {}
+    for u_ in dv.values():
+        if u_.get("os") and now - float(u_.get("l") or 0) < 3 * 86400: A_[osv(u_["os"])] = A_.get(osv(u_["os"]), 0) + 1
+    out = ["0️⃣ <b>«0 sunucu» defteri</b> <i>(son 3 gün, 1.50.0+)</i>"]
+    if A_: out.append("📱 Kullanıcıların Android sürümü: " + top(A_))
+    if not L: return "\n".join(out + ["Listeyi ilk açılışta alamayan telefon haberi gelmedi."])
+    W_ = {"NET": "internet yok / zayıf", "WAGT": "telefonun tarihi yanlış", "TLS": "sertifika", "LIB": "native kütüphane yüklenmedi", "SYR": "liste geldi ama açılmadı", "BOS": "boş liste"}
+    w, o_ = {}, {}
+    for x in L:
+        k = W_.get(x[5].split(" ")[0], x[5]); w[k] = w.get(k, 0) + 1; o_[osv(x[3])] = o_.get(osv(x[3]), 0) + 1
+    s = sorted(x[6] for x in L)
+    out += [f"⚠️ Listeyi geç alan: <b>{len(L)}</b> kez, {len({x[1] for x in L})} telefon · ortanca bekleme <b>{s[len(s) // 2]} sn</b>, en uzun {s[-1]} sn", "🧾 Sebep: " + top(w), "🤖 Android: " + top(o_)]
+    out.append("<blockquote expandable>" + "\n".join(f"{datetime.datetime.fromtimestamp(x[0]):%d.%m %H:%M} v{esc(x[2])} Android {esc(osv(x[3]))}{' 32-bit' if '/32' in str(x[3]) else ''} · {esc(x[4])} · {esc(x[5])} · {x[6]} sn · {esc(x[7])}" for x in reversed(L[-25:])) + "</blockquote>")
+    out.append("<i>Listeyi hiç alamayan telefon bota da yazamaz — onlar burada görünmez; ekranlarında sebep yazar.</i>")
+    return html_cut("\n".join(out))
+
+async def cmd_sifir(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """25.12.2026: /sifir — «0 sunucu» çıkan telefonlar: sebep, Android sürümü, kaç saniye beklediler."""
+    if is_fo(u.effective_user.id): await c.bot.send_message(u.effective_user.id, await asyncio.to_thread(sifir_txt), parse_mode="HTML")
+
 async def cmd_donma(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """13.12.2026: /donma — programma doňan wagty (fondan gaýdyp gelende) haýsy kod garaşdyrdy (1.47.96+)."""
     if not is_fo(u.effective_user.id): return
@@ -13470,7 +13501,7 @@ async def log_all(uid):
         try: return nm, (await asyncio.wait_for(co, 45)) or "— (boş)"
         except Exception as e: return nm, f"⚠️ alınamadı: {type(e).__name__}: {str(e)[:300]}"
     T = asyncio.to_thread; pl = lambda fn: T(lambda: log_plain(fn()))
-    S_ = [await one("/" + " ".join((nm, *ar)), cmd_text(fn, uid, *ar)) for nm, fn, *ar in (("natest", cmd_natest), ("zayif", cmd_zayif), ("omur", cmd_omur), ("kirmizi", cmd_kirmizi), ("olcum", cmd_olcum), ("donma", cmd_donma), ("yer", cmd_yer),
+    S_ = [await one("/" + " ".join((nm, *ar)), cmd_text(fn, uid, *ar)) for nm, fn, *ar in (("natest", cmd_natest), ("zayif", cmd_zayif), ("omur", cmd_omur), ("kirmizi", cmd_kirmizi), ("olcum", cmd_olcum), ("donma", cmd_donma), ("sifir", cmd_sifir), ("yer", cmd_yer),
           ("chathiz", cmd_chathiz), ("kanalkod", cmd_kanalkod), ("pubgms", cmd_pubgms), ("chatai", cmd_chatai), ("mergen", cmd_mergen, "ogren"), ("mergen", cmd_mergen, "ders"))]
     S_ += [await one("/reach", pl(reach_report)), await one("/aikey", pl(lambda: re.sub(r"…\S{4}", "…", aikey_view())))]
     S_ += await T(log_raw)
@@ -13535,6 +13566,7 @@ CMD_HELP = {
     "vpn": "Bütün komutlar (bu liste)",
     "aikey": "AI anahtarları ve durumu; <code>/aikey ANAHTAR</code> — ana siteye anahtar ekle; <code>/aikey openrouter.ai ANAHTAR</code> — başka siteden ekle (ucuz, fotoğraf okuyan modeli kendisi bulur); <code>/aikey sil 2</code>",
     "aimodel": "<code>/aimodel qwen/qwen4-max</code> — programın AI'sının ana modelini değiştir (kota dolarsa ücretsiz Qwen'e geçer); <code>/aimodel ucuz</code> — ucuz, fotoğraf okuyan modeli kendisi bulur; <code>/aimodel 0</code> — eskisi",
+    "sifir": "«0 sunucu» çıkan telefonlar: liste neden gelmedi, hangi Android sürümü, kaç saniye beklediler",
     "donma": "Uygulama donma raporları (1.47.96+): ana iş parçacığı / JS köprüsü / JS — takıldığı kod ve süresi",
     "olcum": "Telefonların ms ölçüm zaman çizelgesi (Premium / Free ayrı, 1.47.78+) + son bağlanmalar: top koda mı, kaç sn (1.47.87+)",
     "apikapat": "Mergen API kullanmasın (sadece hazır cevaplar, para harcamaz); <code>/apikapat ac</code> — API'yi geri açar; <code>/apikapat durum</code>. AI limiti dolunca bu moda kendisi geçer, açılınca kendisi döner",
@@ -14036,8 +14068,9 @@ async def aiban_cb(q, dv):
     """1.47.81: «🔊 Kaldır» — sesini açmak (programma derrew bilýär)."""
     done = ""
     if DEV_RE.match(dv):
+        was_ = float((app_cfg(load_db_ro()).get("gmutes") or {}).get(dv) or 0) > time.time()
         app_mut(lambda x: (x.get("gmutes") or {}).pop(dv, None))
-        try: await asyncio.to_thread(app_send, dv, {"k": "mute", "until": 0})
+        try: await asyncio.to_thread(app_send, dv, dict({"k": "mute", "until": 0}, **({"by": "o"} if was_ else {})))   # by — «sesiňiz eýesi tarapyndan açyldy»
         except Exception as e: log.info("aiun: %s", e)
         done = f"✅ <code>{esc(dv[:6])}</code> — susturma kaldırıldı."
     t_, kb_ = aiban_view(app_cfg(load_db()), done)
@@ -14463,6 +14496,24 @@ def gl_links(cfg):
     g_ = cfg.get("gl") or {}
     if not (g_.get("web") and g_.get("br")): return "", ""
     return f"{g_['web']}/-/raw/{g_['br']}/{GL_FILE}", (f"{g_['web']}/-/raw/{g_['sha']}/{GL_FILE}" if g_.get("sha") else "")
+
+GL_SEED = "seed.txt"; GL_SEED_MIN = 1800
+def gl_seed(now=None):
+    """25.12.2026 («0 serwer»): täze gurnalan programma Google-dan sanaw alyp bilmese köpriniň salgysyny GitLab-dan tapýar (Türkmenistanda VPN-siz açyk).
+    Faýl şifrli (app_enc). Diňe köpriler üýtgände, ýarym sagatda bir gezekden köp ýazylmaýar (her ýazgy — bir commit). Dönüş: ýazyldymy."""
+    now = now or time.time(); cfg = app_cfg(load_db_ro()); g_ = cfg.get("gl") or {}; sid_ = RUN.get("kopri_sid") or cfg.get("kopri_sid") or ""
+    L_ = [u_ for u_ in (RUN.get("kopri_ok") or []) if u_.startswith("https://")][:6]
+    if not (g_.get("tok") and g_.get("pid") and cfg.get("fid") and sid_ and L_): return False
+    t_ = f"#tvrels: {sid_} " + " ".join(L_); s_ = cfg.get("gl_seed") or {}
+    if s_.get("t") == t_ or now - max(float(s_.get("ts") or 0), RUN.get("gl_seed_at", 0)) < GL_SEED_MIN: return False
+    RUN["gl_seed_at"] = now   # ýalňyşlyk bolsa hem ýarym sagatdan soň gaýtadan
+    fl_ = f"/projects/{g_['pid']}/repository/files/{GL_SEED}"; d_ = {"branch": g_.get("br") or "main", "commit_message": "seed", "content": app_enc(cfg["fid"], t_)}
+    try: gl_api(cfg, fl_, d_, "PUT")
+    except urllib.error.HTTPError as e:
+        if e.code not in (400, 404): raise
+        gl_api(cfg, fl_, d_, "POST")   # faýl entek ýok
+    app_mut(lambda x: x.__setitem__("gl_seed", {"t": t_, "ts": int(now)}))
+    return True
 
 def gl_put(ver, data):
     """APK GitLab-a (bir commit). Dönüş: commit sha. Soňra programmalar (#tvul) we saýt şondan ýükleýär."""
@@ -21613,6 +21664,7 @@ def main():
     app.add_handler(CommandHandler("chathiz", cmd_chathiz))   # 1.47.53
     app.add_handler(CommandHandler("yer", cmd_yer))   # 22.12.2026
     app.add_handler(CommandHandler("olcum", cmd_olcum))   # 1.47.78
+    app.add_handler(CommandHandler("sifir", cmd_sifir))   # 25.12.2026
     app.add_handler(CommandHandler("donma", cmd_donma))   # 13.12.2026
     app.add_handler(CommandHandler("natest", cmd_natest))   # 13.12.2026: n/a kodlar
     app.add_handler(CommandHandler("kodtest", cmd_kodtest))   # 13.12.2026: Termux kod testi (GitLab)

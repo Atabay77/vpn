@@ -591,6 +591,7 @@ end:
     return rc;
 }
 static void init_once(JNIEnv *e, jobject ctx) {
+    if (!ctx) return;   /* 25.12.2026: Context-siz (ekransyz başlan proses) hasaplansa F_PKG tutuş proses üçin galýardy — sanaw soň hem açylmaýardy («0 serwer») */
     pthread_mutex_lock(&g_mx);
     if (g_init) { pthread_mutex_unlock(&g_mx); return; }
     Maps m; memset(&m, 0, sizeof m);

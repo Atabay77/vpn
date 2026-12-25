@@ -9,6 +9,7 @@ import org.robolectric.RobolectricTestRunner
 /** 1.47.53: Premium — garaşmazdan ilki ms beren Premium serwere (500 KB barlag ýok); mugt serwerler bu saýlawa girmeýär. */
 @RunWith(RobolectricTestRunner::class)
 class PremFirstTest {
+    @org.junit.Before fun noNet() { State.app = null }   // başga synagdan galan Context «internet ýok» diýýärdi (State.offline)
     private fun srv(ip: String, flag: String = "🇩🇪") = Server(flag, "X", "t", "VLESS", "vless://11111111-1111-4111-8111-111111111111@$ip:443?type=tcp&security=none#x", ru = flag == "🇷🇺")
     @Test fun fastestPremiumNotFree() {
         val free = srv("1.1.1.1"); val p1 = srv("2.2.2.2"); val p2 = srv("3.3.3.3"); val ru = srv("4.4.4.4", "🇷🇺")

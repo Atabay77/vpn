@@ -116,7 +116,8 @@ open class Main : Activity() {
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 2)
         web.loadUrl("https://$HOST/index.html" + (if (intent?.action == CHAT) "#chat" else ""))
         Thread {
-            var ok = Sub.refresh(this, 7000)
+            val z0 = System.currentTimeMillis(); var ok = Sub.refresh(this, 7000)
+            val first = if (Sub.list.isEmpty()) Sub.why.ifEmpty { "?" } else ""
             push(JSONObject().put("k", "srv").put("ok", ok))
             if (!ok && Sub.list.isEmpty()) clockCheck()   // 1.47.31: täze telefon — sene/wagt nädogry bolsa serwerler ýüklenmeýär
             // 1.47.31: sanaw ýok — 15 sn-da bir (has uzyn garaşyp) gaýtadan synanyşýar (öň 1–5 minut garaşylýardy)
@@ -127,6 +128,8 @@ open class Main : Activity() {
                 push(JSONObject().put("k", "srv").put("ok", ok))
                 if (!ok && tries == 2) clockCheck()
             }
+            if (first.isNotEmpty() && Sub.list.isNotEmpty())   // 25.12.2026: sanaw birbada gelmedi — sebäbi we näçe sekunt garaşylandygy bota (/sifir)
+                Msg.send(this, JSONObject().put("k", "zero").put("w", first).put("s", (System.currentTimeMillis() - z0) / 1000).put("src", Sub.src))
             // 1.13-den täzelenenler: ýatda saklanan açar heniz telefona baglanmadyk bolsa bota habar (1 açar = 1 telefon)
             Lic.saved(this)?.let { k -> val h = Lic.hash(k); if (ok && Sub.keys.containsKey(h) && Msg.dev(this) !in Lic.devs(h) && Lic.exp(this) != null) Msg.send(this, JSONObject().put("k", "ka").put("h", h)) }
             Stats.beat(this, false)
@@ -290,7 +293,7 @@ open class Main : Activity() {
             val c = this@Main
             val nw = JSONArray(); Sub.news.forEach { (id, ts, j) -> nw.put(JSONObject().put("id", id).put("ts", ts).put("j", j)) }
             return JSONObject().put("dev", Msg.dev(c)).put("code", Msg.code(c)).put("ver", Msg.ver(c)).put("lang", Lang.cur)
-                .put("snd", Snd.on(c)).put("news", nw).put("ai", Sub.ai).put("online", Sub.online).put("inApp", Sub.inApp).put("bans", JSONArray(Sub.bans.toList())).put("ubans", JSONArray(Sub.ubans.toList()))
+                .put("snd", Snd.on(c)).put("news", nw).put("ai", Sub.ai).put("online", Sub.online).put("inApp", Sub.inApp).put("why", if (Sub.list.isEmpty()) Sub.why else "").put("bans", JSONArray(Sub.bans.toList())).put("ubans", JSONArray(Sub.ubans.toList()))
                 .put("key", Lic.saved(c) ?: "").put("model", Build.MANUFACTURER + " " + Build.MODEL).put("relay", Sub.relay.isNotEmpty() || Fs.on()).put("fs", Fs.on()).put("fsb", if (Fs.vps()) Sub.fsBase else Sub.fsProj)
                 .put("osel", Sub.osel).put("tg", Sub.tg).put("rt", runCatching { JSONObject(Sub.rt) }.getOrNull() ?: JSONObject.NULL).put("pbuy", runCatching { JSONArray(Sub.pbuy) }.getOrNull() ?: JSONArray()).put("prem", Lic.prem(c)).put("mv", Lic.vpnMuted(c)).put("pexp", Lic.exp(c) ?: -1L).put("pdevs", JSONArray(Lic.premDevs().toList())).put("pfree", Sub.free.isNotEmpty())
                 .put("dl", Sub.upd["l"]?.second?.takeIf { Upd.isLink(it) } ?: (Sub.upd["all"] ?: Sub.upd["64"] ?: Sub.upd["32"])?.let { runCatching { Sub.fileUrl(it.second) }.getOrNull() } ?: "")   // 1.44.3: salgy bar bolsa şol

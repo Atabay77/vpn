@@ -295,6 +295,7 @@ object Msg {
             .put("model", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL).put("code", code(c)).put("vpn", State.now == State.ON)
             .put("ack", prefs(c).getInt("seq", 0)).put("sg", sg(c))   // 1.47.16: gorag ýagdaýy — bot modlary tanamak üçin
             .put("hw", Dev.hw(c)).put("bt", Dev.boot())   // 1.47.31: şol bir telefondaky klon programmany tanamak
+            .put("os", android.os.Build.VERSION.SDK_INT.toString() + (if (android.os.Build.SUPPORTED_64_BIT_ABIS.isEmpty()) "/32" else ""))   // 25.12.2026: Android derejesi — «0 serwer» haýsy telefonlarda (/sifir)
         if (Dev.virt(c)) o.put("cl", 1)
         if (Dev.multi()) o.put("mu", Dev.userId())   // 1.47.48: telefonyň öz ikili programmasy (başga Android ulanyjysy)
         if (o.optString("k") == "ref" && oldApp(c)) o.put("old", true)   // 1.47: köne programma bar — täze ulanyjy däl (çagyryş bonusy berilmeýär)
@@ -614,6 +615,7 @@ object Msg {
             if (o.optString("k") == "migok") prefs(c).edit().putBoolean("migd", true).apply()   // 1.47: köne programmadan göçürildi
             pend(c, JSONObject().put("k", "in").put("m", o))
             if (!visible && o.optString("k") == "tk" && o.optString("who") == "a") Svc.notifyReply(c, o.optString("t"))
+            if (!visible && o.optString("k") == "mute" && o.optString("by").isNotEmpty()) Svc.notifyUnmute(c, o.optString("by") == "o")   // 25.12.2026
             if (!visible && o.optString("k") == "gmen") Svc.notifyMention(c, o.optString("n"), o.optString("t"), o.optBoolean("rp"))   // 1.47
             if (!visible && o.optString("k") == "preq") Svc.notifyPreq(c, o.optString("n"), o.optString("plan"))   // 1.44: Premium aljak geldi
             if (!visible && o.optString("k") == "own" && admPw(c) != null) Svc.notifyOwn(c)   // 1.49.3: eýesine möhüm bildiriş (mazmuny diňe panel açary bilen gelýär)

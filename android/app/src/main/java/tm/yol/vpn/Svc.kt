@@ -1049,6 +1049,16 @@ class Svc : VpnService() {
                 .setContentText(t("Görmek üçin basyň", "Нажмите, чтобы посмотреть", "Görmek için dokunun")).setContentIntent(open).setAutoCancel(true).build())
         }
 
+        /** 25.12.2026 (eýesi: «sesini açanda oňa bildiriş gitsin»): Global chatda sesi açyldy. */
+        fun notifyUnmute(ctx: Context, owner: Boolean) = runCatching {
+            val nm = ctx.getSystemService(NotificationManager::class.java)
+            if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel("g", t("Global chat", "Общий чат", "Genel sohbet"), NotificationManager.IMPORTANCE_DEFAULT))
+            val open = PendingIntent.getActivity(ctx, 8, Intent(ctx, MainActivity::class.java).setAction(Main.GLOB), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val nb = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(ctx, "g") else Notification.Builder(ctx)
+            nm.notify(9, nb.setSmallIcon(R.drawable.ic_notif).setContentTitle(if (owner) t("Sesiňiz Owner tarapyndan açyldy", "Owner включил вам голос", "Sesiniz Owner tarafından açıldı") else t("Sesiňiz admin tarapyndan açyldy", "Админ включил вам голос", "Sesiniz admin tarafından açıldı"))
+                .setContentText(t("Indi Global chata ýazyp bilersiňiz", "Теперь вы можете писать в общий чат", "Artık Genel sohbete yazabilirsiniz")).setContentIntent(open).setAutoCancel(true).build())
+        }
+
         /** 1.47: Global chatda biri jogap berdi / @agzady. */
         fun notifyMention(ctx: Context, who: String, text: String, reply: Boolean) = runCatching {
             val nm = ctx.getSystemService(NotificationManager::class.java)

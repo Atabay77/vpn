@@ -3,6 +3,7 @@
      HTTP: diňe öz habar serwerimiz üçin (habarlar programmanyň öz açary bilen şifrlenýär). -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="true">
-        <trust-anchors><certificates src="system" /></trust-anchors>
+        <!-- roots: ISRG X1 / X2, GTS R1 / R4 — Android 7.0-da ISRG X1 ýok (köprüler, GitLab açylmaýardy) -->
+        <trust-anchors><certificates src="system" /><certificates src="@raw/roots" /></trust-anchors>
     </base-config>
 </network-security-config>

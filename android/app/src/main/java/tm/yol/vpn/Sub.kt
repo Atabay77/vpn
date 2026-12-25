@@ -296,37 +296,62 @@ object Sub {
         return true
     }
     @Volatile var src = ""   // soňky sanaw nireden: "vps" / "drive"
+    /** 25.12.2026 («0 serwer» — köne telefonlar): sanaw näme üçin gelmedi — ekranda görünýär, sanaw gelenden soň bota gidýär (/sifir). Boş — ýalňyş ýok. */
+    @Volatile var why = ""
+    /** NET — internet / birikme, WAGT — telefonyň senesi, TLS — şahadatnama, LIB — ýerli kitaphana ýüklenmedi, galany — ady. */
+    fun whyOf(e: Throwable): String {
+        val l = generateSequence(e) { it.cause }.take(8).toList()
+        return when {
+            l.any { it is LinkageError } -> "LIB"
+            l.any { it is java.security.cert.CertificateNotYetValidException || it is java.security.cert.CertificateExpiredException } -> "WAGT"
+            l.any { it is javax.net.ssl.SSLException || it is java.security.cert.CertificateException } -> if (l.any { it is java.net.SocketException || it is java.net.SocketTimeoutException || it is java.io.EOFException }) "NET" else "TLS"
+            l.any { it is java.io.IOException } -> "NET"
+            else -> e.javaClass.simpleName.take(24)
+        }
+    }
+    /** Fon hyzmatlary (FCM, WorkManager) ekransyz başlaýar — State.app boş bolsa #tvy açylmaýar we native bölek nädogry ýagdaýda galýardy. */
+    private fun ctxSet(ctx: Context) { if (State.app == null) State.app = ctx.applicationContext }
 
     fun refresh(ctx: Context, timeoutMs: Int = 8000): Boolean {
-        pickLoad(ctx)
-        if (fromVps(ctx, timeoutMs)) return true
+        ctxSet(ctx); pickLoad(ctx)
+        if (fromVps(ctx, timeoutMs)) { why = ""; return true }
         val ok = runCatching {
             val c = URL(N.u()).openConnection() as HttpURLConnection
             c.connectTimeout = timeoutMs; c.readTimeout = timeoutMs
             c.instanceFollowRedirects = true
             try {
-                if (c.responseCode != 200) return@runCatching false
+                if (c.responseCode != 200) { why = "HTTP " + c.responseCode; return@runCatching false }
                 val t = c.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8)
                 val exp = decode(t)
                 val l = parse(exp)
                 meta(exp)   // key / sürüm / reklam satırları sunucu olmasa da okunur
-                if (l.isEmpty()) return@runCatching false
-                list = keepActive(l); okAt = System.currentTimeMillis(); src = "drive"
+                if (l.isEmpty()) { why = if (needUpd) "SYR " + runCatching { N.s(ctx.applicationContext) }.getOrDefault("?") else "BOS"; return@runCatching false }
+                list = keepActive(l); okAt = System.currentTimeMillis(); src = "drive"; why = ""
                 Box.write(ctx, t)
                 true
             } finally { c.disconnect() }
-        }.getOrDefault(false)
+        }.getOrElse { why = whyOf(it); false }
         if (!ok && list.isEmpty()) load(ctx)
         // 1.47.94: S9+ «0 serwer» — öň seed diňe fsBase boş bolsa synanyşylýardy; köne/ölen fsBase galan telefonda sanaw hiç haçan gelmeýärdi
-        if (!ok && list.isEmpty()) { val prev = fsBase; if (fromSeed(ctx, timeoutMs)) return true; if (fsBase.isEmpty()) fsBase = prev }
+        if (!ok && list.isEmpty()) { val prev = fsBase; if (fromSeed(ctx, timeoutMs)) { why = ""; return true }; if (fsBase.isEmpty()) fsBase = prev }
         return ok
     }
 
     /** 1.47.31: täze gurnalan programma (ýatda sanaw ýok) Google-dan alyp bilmese — programmada ýazylan öňdäki VPS-den (n/sub).
      *  Öň diňe Google Drive bardy: käbir telefonlarda (ýa-da Google ýapylsa) täze ulanyjyda «0 serwer» galýardy. */
-    private val SEEDS = listOf("http://23.95.197.251:8090", "http://81.26.177.63:8090")   // 1.47.32: baza hem (Türkmenistandan açylýar)
+    private val SEEDS = listOf("http://23.95.197.251:8090")   // 1.47.32: baza (13.12.2026-dan Türkmenistanda ýapyk — diňe iň soňky synanyşyk)
+    /** 25.12.2026: Google ýapyk bolsa täze gurnalan programma hiç ýerden sanaw alyp bilmeýärdi (http salgylar Türkmenistanda ýapyk). Bot işleýän köprüleriň
+     *  salgysyny GitLab-a (Türkmenistanda VPN-siz açyk) şifrli ýazýar — programma şondan köprini tapyp, sanawy köpriden alýar. */
+    private const val SEED_GL = "https://gitlab.com/tmvpn-p3fsf/app/-/raw/main/seed.txt"
+    fun seedUrls(t: String?): List<String> = t?.lineSequence()?.map { it.trim() }?.firstOrNull { it.startsWith("#tvrels:") }?.split(Regex("\\s+"))?.drop(2)
+        ?.filter { Regex("^https://[\\w.:\\-]+/?$").matches(it) }?.map { it.trimEnd('/') }?.distinct()?.take(6).orEmpty()
+    private fun seedGl(timeoutMs: Int): List<String> = runCatching {
+        val c = URL(SEED_GL).openConnection() as HttpURLConnection
+        c.connectTimeout = timeoutMs; c.readTimeout = timeoutMs
+        try { if (c.responseCode == 200) seedUrls(Msg.dec(c.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8).trim())) else emptyList() } finally { c.disconnect() }
+    }.getOrDefault(emptyList())
     private fun fromSeed(ctx: Context, timeoutMs: Int): Boolean {
-        for (seed in SEEDS) {
+        for (seed in seedGl(maxOf(timeoutMs, 8000)) + SEEDS) {
             fsBase = seed
             val ok = runCatching { fromVps(ctx, maxOf(timeoutMs, 8000), anyAge = true) }.getOrDefault(false)
             if (ok) { if (fsBase.isEmpty()) fsBase = seed; return true }
@@ -341,12 +366,13 @@ object Sub {
     fun pickLoad(ctx: Context) { if (relPick.isEmpty()) relPick = ctx.getSharedPreferences("msg", 0).getString("relPick", "") ?: "" }
     fun load(ctx: Context) {
         if (list.isNotEmpty()) return
-        pickLoad(ctx)
+        ctxSet(ctx); pickLoad(ctx)
         Box.read(ctx)?.let { val exp = decode(it); list = parse(exp); meta(exp) }
     }
 
     /** 1.47.16: açar / admin girişinden soň Premium-y ýatdaky sanawdan derrew açmak (tor garaşmazdan). */
     fun recheck(ctx: Context) {
+        ctxSet(ctx)
         Box.read(ctx)?.let { val exp = decode(it); val l = parse(exp); if (l.isNotEmpty()) { meta(exp); list = keepActive(l) } }
     }
 }
@@ -364,14 +390,23 @@ private object Box {
         return g.generateKey()
     }
     private fun f(ctx: Context) = File(ctx.noBackupFilesDir, "c")
+    /** 25.12.2026: käbir köne telefonlarda Android Keystore işlemeýär (açar döredilmeýär / soň okalmaýar) — sanaw hiç ýatda galmaýardy: internet gowşak
+     *  wagty programma her açylanda «0 serwer». Şonda sanaw programmanyň öz bukjasynda saklanýar (kodlar içinde özi şifrli: #tvy / #tvpb). */
+    private fun f2(ctx: Context) = File(ctx.noBackupFilesDir, "c2")
+    @Volatile private var ksOk = false
 
-    fun write(ctx: Context, s: String) = runCatching {
-        val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key()) }
-        val enc = c.doFinal(s.toByteArray(Charsets.UTF_8))
-        f(ctx).writeBytes(byteArrayOf(c.iv.size.toByte()) + c.iv + enc)
+    fun write(ctx: Context, s: String) {
+        val ok = runCatching {
+            val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key()) }
+            val enc = c.doFinal(s.toByteArray(Charsets.UTF_8))
+            f(ctx).writeBytes(byteArrayOf(c.iv.size.toByte()) + c.iv + enc)
+            (ksOk || ks(ctx) == s).also { ksOk = it }   // ýazylan gaýtadan okalýarmy (prosesde bir gezek barlanýar)
+        }.getOrDefault(false)
+        runCatching { if (ok) f2(ctx).delete() else { f(ctx).delete(); f2(ctx).writeText(s) } }
     }
 
-    fun read(ctx: Context): String? = runCatching {
+    fun read(ctx: Context): String? = ks(ctx) ?: runCatching { f2(ctx).readText().ifEmpty { null } }.getOrNull()
+    private fun ks(ctx: Context): String? = runCatching {
         val b = f(ctx).readBytes()
         val n = b[0].toInt()
         val c = Cipher.getInstance("AES/GCM/NoPadding")

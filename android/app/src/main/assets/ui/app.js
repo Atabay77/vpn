@@ -427,6 +427,14 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       r.tipOn = on && !s.dead && !!s.tipAt && now - s.tipAt < 7000; r.tipX = () => this.setState({ tipAt: 0 });
       r.tipH = ({ ru: 'Ничего не открывается?', tr: 'Hiçbir şey açılmıyor mu?' })[s.lang] || 'Hiç zat açylmaýarmy?';
       r.tipS = ({ ru: 'Выключите VPN и подключитесь снова — сменится страна.', tr: 'VPN\'i kapatıp yeniden bağlanın — kendisi başka ülkeye bağlanır.' })[s.lang] || 'VPN-i öçürip, täzeden birikdiriň — özi başga ýurda birikýär.';
+      // 25.12.2026 («0 serwer»): sanaw gelmedik bolsa sebäbi we näme etmeli — boş «Serwer ýok» ýerine
+      r.noSv = !SV.length && !!INFO.why; { const w = String(INFO.why || ''), c = w.split(' ')[0], i = c === 'WAGT' || c === 'TLS' ? 1 : c === 'SYR' || c === 'LIB' ? 2 : c === 'NET' ? 0 : 3;
+        r.noSvH = ({ ru: 'Список серверов не загрузился', tr: 'Sunucu listesi yüklenmedi' })[s.lang] || 'Serwer sanawy ýüklenmedi';
+        r.noSvS = (({ ru: ['Интернет слабый или отсутствует. Программа пробует снова сама.', 'Проверьте дату и время на телефоне: включите «Автоматически».', 'Программа установлена не полностью. Удалите её и установите заново с сайта.', 'Список временно недоступен. Программа пробует снова сама.'],
+          tr: ['İnternet zayıf veya yok. Program kendisi tekrar dener.', 'Telefonun tarih ve saatini kontrol edin: «Otomatik» yapın.', 'Program tam kurulmamış. Silip siteden yeniden kurun.', 'Liste geçici olarak açılmıyor. Program kendisi tekrar dener.'] })[s.lang]
+          || ['Internet gowşak ýa-da ýok. Programma özi gaýtadan synanyşýar.', 'Telefonyň senesini we wagtyny barlaň: «Awtomatik» ediň.', 'Programma doly gurnalmandyr. Pozup, saýtdan täzeden gurnaň.', 'Sanaw wagtlaýyn açylmaýar. Programma özi gaýtadan synanyşýar.'])[i];
+        if (r.noSv) r.showNewsBan = r.showWarn = false;   // kiçi ekranda sygmaýar — diňe möhümi
+        r.noSvC = w; r.noSvB = s.refreshing ? '…' : (({ ru: 'Снова', tr: 'Tekrar' })[s.lang] || 'Gaýtala'); r.noSvGo = () => { if (!this.state.refreshing) { this.setState({ refreshing: true }); NB.refresh(); } }; }
       if (admMe().o2 && Array.isArray(r.botTiles)) r.botTiles = r.botTiles.filter((t) => t.go !== this.sysToggle);   // 1.47: owner 2 — «Ulgamy duruz» ýok
       if (Array.isArray(r.botTiles) && A && A.pgf != null) {   // 1.47: mugt PUBG serwerini öçürmek / açmak (trafik köp bolanda)
         const pgf = !!A.pgf; r.botTiles = r.botTiles.concat([{ i: '🎮', t: (({ ru: 'Free PUBG: ', tr: 'Free PUBG: ' })[s.lang] || 'Mugt PUBG: ') + (pgf ? '🟢' : '🔴'), st: pgf ? 'border-color:rgba(111,219,156,.7)' : 'border-color:rgba(255,138,120,.6)',
@@ -1052,6 +1060,8 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
           const nl = (tab === 'pubg' ? r.gList : r.srvList) || [];
           if (n0 > 0 && !nl.length && !(tab === 'pubg' && r.gAllNa)) {   // diňe süzgüç hemme setiri gizlände (kod asla ýok bolsa — öňki ýazgy)
             r.svEmpty = true;
+            const all = SV.filter((v) => !v.lock); const nOff = !s.testing && all.length > 0 && all.every((v) => (s.pings || {})[v.id] < 0);   // 25.12.2026: ölçeg gutardy, hiç biri jogap bermedi — «barlanýar» diýip durmasyn
+            if (nOff) r.svEmptyT = ({ ru: 'Сейчас ни один сервер не ответил. Проверьте интернет (Wi-Fi ↔ мобильный) и нажмите «Обновить» вверху', tr: 'Şu an hiçbir sunucu cevap vermedi. İnterneti kontrol edin (Wi-Fi ↔ mobil) ve yukarıdan «Yenile»ye basın' }[s.lang] || 'Häzir hiç bir serwer jogap bermedi. Interneti barlaň (Wi-Fi ↔ mobil) we ýokardan «Täzele» basyň'); else
             r.svEmptyT = ({ ru: '⏳ Коды проверяются… Рабочие (с ms) появятся здесь сами', tr: '⏳ Kodlar kontrol ediliyor… Çalışanlar (ms) burada kendiliğinden görünecek' }[s.lang] || '⏳ Kodlar barlanýar… Işleýänleri (ms) şu ýerde özi peýda bolar'); } }
         if (tab === 'free' && FHID) { r.srvList = []; r.gList = []; r.svEmpty = false; }
         r.svOwnNote = tab === 'free' && FHID ? ({ ru: '👁 Бесплатные серверы видите только вы (владелец). Пользователи видят только «Авто».', tr: '👁 Ücretsiz sunucuları sadece siz (sahip) görüyorsunuz. Kullanıcılar sadece «Otomatik» görür.' }[s.lang]
@@ -2155,7 +2165,8 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       else if (m.k === 'clone') { INFO.uban = true; INFO.clone = true; up.banTick = Date.now(); }   // 1.47.31: şol telefonda esasy programma bar   // 1.47.21: tutuş ekran gadagan ýazgysy (ýazyp / basyp bolmaýar)
       else if (m.k === 'quota') { qAdd(m.id, m.t, m.at); up.qTick = (s.qTick || 0) + 1; }
       else if (m.k === 'atk') { if (INFO.adm) { C.say((m.new ? tx.atk_new : '🎫') + ' #' + m.tid + (m.n ? ' · ' + m.n : '') + ': ' + String(m.t || '').slice(0, 70)); admAt = 0; } }
-      else if (m.k === 'mute') { LS.set('muteUntil', (m.until || 0) * 1000); if ((m.until || 0) * 1000 > Date.now()) C.say('🔇 ' + (m.why ? m.why + ' — ' : '') + muteTxt(tx)); }   // 1.47.81: sebäbi we näçe minut; until=0 — eýesi aýyrdy
+      else if (m.k === 'mute') { LS.set('muteUntil', (m.until || 0) * 1000); if ((m.until || 0) * 1000 > Date.now()) C.say('🔇 ' + (m.why ? m.why + ' — ' : '') + muteTxt(tx));
+        else if (m.by) { const ow = m.by === 'o'; C.say('🔊 ' + (({ ru: (ow ? 'Owner' : 'Админ') + ' включил вам голос. Теперь можно писать в общий чат', tr: 'Sesiniz ' + (ow ? 'Owner' : 'admin') + ' tarafından açıldı. Artık Genel sohbete yazabilirsiniz' })[s.lang] || 'Sesiňiz ' + (ow ? 'Owner' : 'admin') + ' tarapyndan açyldy. Indi Global chata ýazyp bilersiňiz')); } }   // 1.47.81: sebäbi we näçe minut; until=0 — eýesi aýyrdy
       else if (m.k === 'gwarn') { C.say('⚠️ ' + tx.g_warn.replace('{n}', String(m.n || 1))); }
     }
   }

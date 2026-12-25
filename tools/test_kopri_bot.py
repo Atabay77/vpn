@@ -50,4 +50,25 @@ async def main():
     C_.args = ["sil", B]; await sb.cmd_kopri(types.SimpleNamespace(effective_user=types.SimpleNamespace(id=111)), C_); check("/kopri sil", sb.kopri_all() == [A]); C_.args = ["ekle", B]; await sb.cmd_kopri(types.SimpleNamespace(effective_user=types.SimpleNamespace(id=111)), C_); check("/kopri ekle", sb.kopri_all() == [A, B])
     C_.args = ["off"]; await sb.cmd_kopri(types.SimpleNamespace(effective_user=types.SimpleNamespace(id=111)), C_); check("/kopri off — doğrudan baza", sb.app_relay_pub() == BASE and not sb.kopri_all()); C_.args = []
     await tap("kop_add"); await write(A); await tap("kop_x:" + sb.kopri_id(A)); check("son köprü silinince baza", sb.app_relay_pub() == BASE, sb.app_relay_pub())
-asyncio.run(main()); print(f"{ok[0]} ✅ / {ok[1]} ❌"); sys.exit(1 if ok[1] else 0)
+# ---- 25.12.2026: «0 serwer» — GitLab-daky köpri salgysy (seed.txt) we /sifir ----
+def seed():
+    import time
+    calls = []; now = time.time(); st = {"file": False}
+    def api(cfg_, path, data=None, method=None, timeout=60):
+        calls.append((method, path, data))
+        if method == "PUT" and not st["file"]: raise urllib.error.HTTPError(path, 400, "x", {}, None)
+        if method == "POST": st["file"] = True
+        return {}
+    sb.gl_api = api; sb.RUN.update(kopri_ok=[A, "http://1.2.3.4:8090", B], kopri_sid="S1"); sb.RUN.pop("gl_seed_at", None)
+    sb.mutate(lambda d: d["app"].pop("gl", None)); check("GitLab sazlanmadyk — hiç zat ýazylmaýar", sb.gl_seed(now) is False and not calls)
+    sb.mutate(lambda d: d["app"].update({"gl": {"tok": "T", "pid": 7, "br": "main"}}))
+    check("faýl ýok — döredildi (PUT 400 → POST)", sb.gl_seed(now) is True and [c[0] for c in calls] == ["PUT", "POST"] and calls[-1][1].endswith("/files/seed.txt"), calls)
+    c_ = calls[-1][2]["content"]; check("mazmuny şifrli, içinde diňe https köpriler", c_.startswith("v1.") and "srv.us" not in c_ and sb.app_dec("f", c_) == f"#tvrels: S1 {A} {B}", c_)
+    calls.clear(); check("üýtgeşme ýok — commit ýok", sb.gl_seed(now + 9999) is False and not calls)
+    sb.RUN["kopri_ok"] = [B]; check("üýtgedi, ýöne ýarym sagat geçmedi — garaşýar", sb.gl_seed(now + 60) is False and not calls)
+    check("ýarym sagatdan soň täzelendi", sb.gl_seed(now + 1900) is True and [c[0] for c in calls] == ["PUT"] and sb.app_dec("f", calls[0][2]["content"]) == f"#tvrels: S1 {B}", calls)
+    calls.clear(); sb.RUN["kopri_ok"] = []; check("işleýän köpri ýok — öňki salgy galýar", sb.gl_seed(now + 9999) is False and not calls)
+    sb.RUN["zero"] = []; check("/sifir boş", "gelmedi" in sb.sifir_txt(now))
+    sb.RUN["zero"] = [[int(now) - 50, "ab" * 6, "1.50.0", "24/32", "LG <K10>", "NET", 95, "drive"], [int(now) - 40, "cd" * 6, "1.50.0", "29", "Tecno", "SYR 128", 22, "vps"]]
+    t_ = sb.sifir_txt(now); check("/sifir: sebäp, Android, garaşma", "internet yok / zayıf <b>1</b>" in t_ and "liste geldi ama açılmadı <b>1</b>" in t_ and "Android 7.0 32-bit" in t_ and "LG &lt;K10&gt;" in t_ and "en uzun 95 sn" in t_, t_)
+asyncio.run(main()); seed(); print(f"{ok[0]} ✅ / {ok[1]} ❌"); sys.exit(1 if ok[1] else 0)

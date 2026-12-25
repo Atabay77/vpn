@@ -121,8 +121,8 @@
   function schedule() { if (!queued) { queued = true; requestAnimationFrame(render); } }
 
   /** Tasarym faýlyny ýükläp işledýär. */
-  async function boot(file, mount) {
-    const t = await (await fetch(file)).text();
+  function boot(file, mount) { return fetch(file).then((r) => r.text()).then((t) => start(t, mount)); }   // 25.12.2026: async / await ýok — köne WebView (Android 7) tutuş faýly açyp bilmeýärdi
+  function start(t, mount) {
     const helmet = (/<helmet>([\s\S]*?)<\/helmet>/.exec(t) || [, ''])[1];
     document.head.insertAdjacentHTML('beforeend', helmet);
     const tpl = /<x-dc>([\s\S]*?)<\/x-dc>/.exec(t)[1].replace(/<helmet>[\s\S]*?<\/helmet>/, '');
