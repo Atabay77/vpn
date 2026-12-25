@@ -5409,6 +5409,24 @@ async def app_sync_now():
 
 GIFT_PER = 5.9 * 86400   # 12.12.2026: günlük sowgat — iki açaryň arasy (7 senenama güni ≥ 6 gün + birnäçe minut)
 
+GIFT_DAYS = 5   # 25.12.2026: soňky 7 günde bot bu telefony iň az 5 dürli günde gören bolmaly (2 gün internetsiz galmak bolýar)
+
+def app_day_mask(u, day):
+    """25.12.2026: soňky 14 günüň haýsysynda telefon işjeň boldy (bit 0 = «day») — botuň öz senesi bilen; telefonyň sagadyna garamaýar."""
+    try: n_ = (datetime.date.fromisoformat(day) - datetime.date.fromisoformat(str(u.get("ld") or ""))).days
+    except ValueError: n_ = 99   # ilkinji gezek görülýär
+    return (((int(u.get("dm") or 0) << n_) if 0 <= n_ < 14 else 0) | 1) & 0x3FFF
+
+def app_gift_early(a, dev, now=None):
+    """25.12.2026 (ulanyjy: «telefonyň senesini öňe süýşürip 7 günlük sowgady 1–2 sagatda alyp bolýar»): 7 gün hakykatdan geçdimi — diňe botuň wagty bilen.
+    Dönüş: None — berip bolýar; "early" — öňki sowgatdan 6 gün geçmedi; "clock" — telefon täze ýa-da şol günlerde görünmedi."""
+    now = now or time.time(); u = (a.get("devs") or {}).get(dev) or {}
+    if now - float((a.get("gift") or {}).get(dev, 0)) < GIFT_PER: return "early"
+    if now - int(u.get("f") or now) < GIFT_PER: return "clock"
+    n_ = bin(app_day_mask(u, tm_now().strftime("%Y-%m-%d")) & 0x7F).count("1")
+    if now - float(a.get("gift_dm") or now) < 7 * 86400: n_ = max(n_, int(u.get("ad") or 0))   # ilkinji hepde: gün ýazgysy entek doly däl — jemi işjeň gün
+    return None if n_ >= GIFT_DAYS else "clock"
+
 def app_key_extend(dev, days):
     """12.12.2026: telefona baglanan möhletli (Premium däl, 1 telefonlyk) açar bar bolsa — «days» gün uzaldylýar, şol açar gaýdýar; ýok bolsa None.
     Programma täze sowgat açaryny diňe açary ýok bolsa saklaýar — şonuň üçin barynyň möhleti uzaldylýar."""
@@ -6024,7 +6042,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - 1.47.79: Serwerler sahypasynda käbir setirleriň kutusy görünmeýärdi — düzedildi; Premium serwerleriň ms ölçegi birbada köp ölçeg sebäpli dykylýardy — çäklendirildi. Premium ms-i ýa-da kutular nädogry görünse — täze wersiýany da.gd/tmvpn2-den guruň.
 - 1.47.78: «Awtomatik» Free-de ulanyjylaryň iň köp hakykatdan ulanýan (internet geçýän) mugt kodlaryna birikýär — birnäçesi saklanýar we tötänleýin biri saýlanýar (hemmeler bir koda dykylmasyn); ol kodlar işlemese öňki ýaly iň çalt kod saýlanýar. Hususy hatda «Yza» düwmesi profil bilen hatyň arasynda aýlanyp galýardy — düzedildi. Premium ms-i gijä galýan bolsa — täze wersiýany da.gd/tmvpn2-den guruň.
 - 1.47.77: Serwerler sahypasynda ms ölçegi düzedildi — Free we Premium aýry-aýry we bir wagtda ölçülýär, her serwer 3 gezege çenli synalýar (Türkmen internetinde ilkinji synanyşyk köplenç boşa gidýär). Öňki wersiýalarda Premium-da «n/a» ýa-da ms gijä galýardy — täze wersiýany da.gd/tmvpn2-den guruň.
-- «Günlük sowgat»: 7 gün yzygiderli — 2 gün wagt çäksiz. 2 günlük açar ÖZI goşulýar — hiç zat ýazmak gerek däl; nireden görmeli: Menýu → «Açar ýaz» sahypasynyň aşagynda «Häzirki açar: N gün galdy». Telefonda öňden möhletli açar bar bolsa täze açar berilmeýär — şol açaryň möhleti +2 gün uzalýar (şol ýerde görünýär). «7 gün doldy, açar gelmedi» diýse: interneti barlap programmany açyk saklasyn; iki sowgadyň arasy iň az 6 gün; ýene gelmese — şu ýerde adminlere ID-sini ýazsyn (eýesi /sowgatlar bilen barlaýar).
+- «Günlük sowgat»: 7 gün yzygiderli — 2 gün wagt çäksiz. 2 günlük açar ÖZI goşulýar — hiç zat ýazmak gerek däl; nireden görmeli: Menýu → «Açar ýaz» sahypasynyň aşagynda «Häzirki açar: N gün galdy». Telefonda öňden möhletli açar bar bolsa täze açar berilmeýär — şol açaryň möhleti +2 gün uzalýar (şol ýerde görünýär). «7 gün doldy, açar gelmedi» diýse: interneti barlap programmany açyk saklasyn; iki sowgadyň arasy iň az 6 gün; gün botuň senesi bilen sanalýar — telefonyň senesini / sagadyny üýtgetmek kömek etmeýär, her gün hakykatdan girmeli; ýene gelmese — şu ýerde adminlere ID-sini ýazsyn (eýesi /sowgatlar bilen barlaýar).
 - Premium wagtynda açar ýazyp BOLMAÝAR («Premium wagtynda açar ýazyp bolmaýar» diýen ýazgy çykýar). Öňki adaty açar (sowgat / dost / satyn alnan gün) Premium wagtynda DURÝAR — galan günleri ýitmeýär, Premium gutaranda özi dowam edýär. Premium wagtynda gelen sowgat açary hem Premium gutarandan soň işleýär. Dostuňa gün sowgat etmek diňe adaty açardan (Premium günleri sowgat edilmeýär).
 - Premium AÇAR BILEN ALYNMAÝAR: Premium-y diňe satyjy ulanyjynyň profilinden açýar (baş sahypa → «Premium» → satyjy). Programmadaky «Satyn al» ýok. Açar diňe wagt çägini aýyrýar (Premium bermeýär). Premium açaryny başga adama berip bolmaýar — ol diňe öz telefonynda işleýär.
 - Ana menýuda «Premium» düwmesiniň sagynda tegelek 🔑 düwme — basanda ähli açarlaryň (häzirki, Premium wagtynda duran, öňki) ýarym-dury penjirede görünýär. 7 gün yzly-yzyna sowgat alnanda berilýän 2 günlük açar hem şol ýerde (özi goýulýar).
@@ -6471,6 +6489,7 @@ async def app_on_msg(app, fid, o):
             u["vl"] = now
             if u.get("vld") != day_: u["vld"] = day_; u["vd"] = int(u.get("vd") or 0) + 1
         if u.get("ld") != day_:
+            u["dm"] = app_day_mask(u, day_); a.setdefault("gift_dm", now)
             u["ld"] = day_; u["ad"] = int(u.get("ad") or 0) + 1; RUN.setdefault("lvl_q", set()).add(dev)   # 1.19: işjeň gün
             if app_dev_prem(a, dev): u["pb"] = int(u.get("pb") or 0) + 10   # 1.47: Premium — bal 2 esse
         if not u.get("mvto"): a.setdefault("codes", {})[app_ref_code(dev)] = dev   # 1.47: göçürilen köne telefon kody täzesinde galýar
@@ -6895,14 +6914,14 @@ async def app_on_msg(app, fid, o):
         # 00:01 = 6 gün) — indi GIFT_PER; (2) ret edilende telefona jogap gitmeýärdi — indi «giftno»; (3) telefonda başga möhletli açar bar bolsa
         # programma täze sowgat açaryny saklamaýardy (Msg.kt: Lic.exp == null) — indi şol açar 2 gün uzaldylýar; (4) her synanyşyk gift_log-da.
         last = (a.get("gift") or {}).get(dev, 0)
-        why_ = "early" if now - last < GIFT_PER else None
+        why_ = app_gift_early(a, dev, now)   # (5) 25.12.2026: telefonyň senesini öňe süýşürmek kömek etmeýär
         if not why_:
             rb_ = app_reward_block(a, dev, o)
             why_ = rb_ or ("twin" if app_hw_twin(a, dev, a.get("gift"), GIFT_PER, now) else None)   # 1.47.88: çoklu hasap bilen sowgat ýygnamak
         if why_:
             gift_log(dev, "", why_)
             vlog(f"🧬 Sowgat berilmedi ({why_}): {dev[:6]}…")
-            await asyncio.to_thread(app_send, dev, {"k": "giftno", "why": why_, "left": int(max(0, GIFT_PER - (now - last)))}); return
+            await asyncio.to_thread(app_send, dev, {"k": "giftno", "why": "early" if why_ == "clock" else why_, "left": 86400 if why_ == "clock" else int(max(0, GIFT_PER - (now - last)))}); return
         app_mut(lambda a_: a_.setdefault("gift", {}).__setitem__(dev, now))
         gk = app_key_extend(dev, 2)
         if not gk: gk, _ = app_key_make(2, dev, "gift")
@@ -12321,7 +12340,7 @@ async def cmd_synaglar(u: Update, c: ContextTypes.DEFAULT_TYPE):
     t_, kb_ = synag_view(app_cfg(load_db_ro()))
     await c.bot.send_message(u.effective_user.id, t_, parse_mode="HTML", reply_markup=kb_)
 
-GIFT_WHY = {"ok": "✅ verildi", "early": "⏳ 6 gün dolmadı", "mod": "🧬 mod / eski sürüm", "own": "🧬 aynı telefon", "used": "🧬 aynı telefon",
+GIFT_WHY = {"clock": "🕒 7 gerçek gün girmemiş (telefonun tarihini ileri almış olabilir)", "ok": "✅ verildi", "early": "⏳ 6 gün dolmadı", "mod": "🧬 mod / eski sürüm", "own": "🧬 aynı telefon", "used": "🧬 aynı telefon",
             "twin": "🧬 aynı telefonda başka hesap"}
 
 async def cmd_sowgatlar(u: Update, c: ContextTypes.DEFAULT_TYPE):

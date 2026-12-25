@@ -57,7 +57,7 @@ print("— açar berlen telefon derrew bilýär (belgi üýtgemese hem) —")
 ev = []; sb.fs_write = lambda proj, path, enc, *a, **k: (fsw(proj, path, enc), ev.append(("sub", None, enc)) if path == "n/sub" else None)
 sb.app_send = lambda d_, o: ev.append((d_, o.get("k"), dict(o)))
 SG = {"ver": "1.48.9", "sg": sb.APP_CERT[:8] + ".0.0"}; G, G2, PR, TG = "a10000000001", "a10000000002", "a10000000003", "a10000000004"
-A(lambda a: a.update({"devs": {d_: {"nick": d_, "f": int(now) - 9 * 86400, "l": int(now), **SG} for d_ in (G, G2, PR, TG)}, "codes": {sb.app_ref_code(d_): d_ for d_ in (G, G2, PR, TG)}}))
+A(lambda a: a.update({"devs": {d_: {"nick": d_, "f": int(now) - 9 * 86400, "l": int(now), "ad": 6, **SG} for d_ in (G, G2, PR, TG)}, "codes": {sb.app_ref_code(d_): d_ for d_ in (G, G2, PR, TG)}}))
 def has_key(enc, k_): return any(l.startswith("#tvk: " + sb.app_key_hash(k_)) for l in sb.app_dec(FID, enc).split("\n"))
 def last_key(d_): return next((o["key"] for x_, k_, o in reversed(ev) if x_ == d_ and k_ == "lvl" and o.get("key")), None)
 async def fl(o): await sb.app_on_msg(None, FID, {**SG, **o})
@@ -71,6 +71,25 @@ sb.app_prem_give(PR, 30, "t"); ev.clear(); asyncio.run(fl({"dev": PR, "k": "gift
 check("Premium-ly telefon: adaty açar «lvl» bilen iberilmeýär (Premium açaryň üstüne ýazylmasyn)", last_key(PR) is None and any(x[0] == PR and x[1] == "key" for x in ev))
 check("hiç birinde ähli telefonlara «täzele» diýilmedi", sync() == prev)
 sb.fs_write = fsw
+
+print("— günlük sowgat: telefonyň senesi öňe süýşürilse (25.12.2026) —")
+from datetime import timedelta
+D = lambda n: (sb.tm_now() - timedelta(days=n)).strftime("%Y-%m-%d"); m_ = lambda *L: sum(1 << n for n in L); t9 = time.time()
+def G1(f, ld, dm, ad, dm_at=30, last=0): return sb.app_gift_early({"devs": {"x": {"f": t9 - f * 86400, "ld": D(ld), "dm": dm, "ad": ad}}, "gift": {"x": t9 - last * 86400} if last else {}, "gift_dm": t9 - dm_at * 86400}, "x", t9)
+check("täze telefon, 7 gün 1 sagatda — berilmeýär", G1(0.05, 0, 1, 1) == "clock")
+check("köne telefon, köpden girmän 7 gün 1 sagatda — berilmeýär", G1(60, 0, 1, 30) == "clock")
+check("7 gün hakykatdan giren — berilýär", G1(7, 0, m_(*range(7)), 7) is None and G1(6, 1, m_(*range(6)), 6) is None)
+check("2 gün internetsiz galan — berilýär, 3 gün — ýok", G1(20, 0, m_(0, 1, 3, 5, 6), 15) is None and G1(20, 0, m_(0, 1, 5, 6), 15) == "clock")
+check("ilkinji hepde (gün ýazgysy täze): köne ulanyjy pida bolmaýar, täze telefon almaýar", G1(20, 0, 1, 12, 1) is None and G1(1, 0, 1, 1, 1) == "clock")
+check("öňki sowgatdan 3 gün geçdi — early", G1(60, 0, 0x7F, 40, 30, 3) == "early")
+u_ = {}
+for n in (9, 8, 7, 3, 1, 0): u_["dm"] = sb.app_day_mask(u_, D(n)); u_["ld"] = D(n)
+check("gün belgisi dogry süýşýär", u_["dm"] == m_(0, 1, 3, 7, 8, 9), bin(u_["dm"]))
+NW = "a10000000009"; ev.clear(); sb.app_send = lambda d_, o: ev.append((d_, o.get("k"), dict(o))); n_k = len(sb.app_cfg(sb.load_db())["keys"])
+for _ in range(3): asyncio.run(fl({"dev": NW, "k": "gift", "ts": int(now) + 86400 * 7}))
+no_ = [x[2] for x in ev if x[0] == NW and x[1] == "giftno"]
+check("hakyky ýol: açar döremedi, köne programma düşünýän jogap, /sowgatlar sebäbi", len(no_) == 3 and no_[0]["why"] == "early" and no_[0]["left"] == 86400 and len(sb.app_cfg(sb.load_db())["keys"]) == n_k and sb.app_cfg(sb.load_db())["gift_log"][-1]["r"] == "clock" and "clock" in sb.GIFT_WHY, no_[:1])
+sb.app_mut_flush(); check("bazada gün ýazgysy açyldy", sb.app_cfg(sb.load_db())["devs"][NW].get("dm") == 1 and sb.app_cfg(sb.load_db()).get("gift_dm"))
 
 print("— programma okap bilýärmi (Sub.decode ýaly) —")
 t = sb.app_dec(FID, out["n/sub"]); y = next(l for l in t.split("\n") if l.startswith("#tvy:")).split(" "); cfg = sb.app_cfg(sb.load_db())
