@@ -2111,6 +2111,20 @@ def app_red_mt(dev, total_ms, now=None):
     if len(M) > 6000:
         for k_ in list(M)[:2000]: M.pop(k_, None)
 
+def app_rv(dev, o, now=None):
+    """1.50.3 «rv»: telefon asylan birikmäni ŞOL serwere täzeden birikdirdi (w: net — Wi-Fi ↔ mobil, miss — serwer jogap bermedi); ok — gaýdyp geldi. /kirmizi-de."""
+    w = str(o.get("w") or "")
+    if w not in ("net", "miss"): return False
+    L = RUN.setdefault("rv", []); L.append([now or time.time(), str(dev or "")[:12], str(o.get("hp") or "")[:60], w, 1 if o.get("ok") else 0]); del L[:-DIAG_CAP["rv"]]
+    return True
+
+def rv_txt(now=None):
+    now = now or time.time(); L = [x for x in list(RUN.get("rv") or []) if now - x[0] < 86400]
+    if not L: return ""
+    p = lambda w: (sum(x[4] for x in L if x[3] == w), sum(1 for x in L if x[3] == w)); n_, m_ = p("net"), p("miss")
+    return (f"♻️ Kopan bağlantıyı aynı sunucuya kendisi yeniledi (1.50.3+): <b>{len(L)}</b> kez, {len({x[1] for x in L})} telefon · internet değişince kurtulan <b>{n_[0]}</b>/{n_[1]}"
+            f" · sunucu susunca kurtulan <b>{m_[0]}</b>/{m_[1]}")
+
 RED_MIN, RED_PCT = 5, 40
 def app_red_bad(now=None):
     """Soňky 3 sagatda ≥5 dürli telefonda gyzyl bolan we birikmeleriň ≥40%-i gyzyl bilen gutaran serwerler — «Awtomatik» sanawyna (#tvtop) girmeýär."""
@@ -4611,7 +4625,7 @@ def pv_keep(load=False):
     except Exception as e: log.info("pviews: %s", e)
 
 # 25.12.2026: barlag depderleri (/olcum, /donma, /kirmizi, /chathiz, /loglar) diskde — bot täzeden açylanda ýitmesin. Diňe ýazgylar: kod saýlaw ýagdaýy (cm, cm_bad, blank) dikeldilmeýär.
-DIAG_CAP = {"mt": 400, "cs": 400, "stall": 200, "gp_lat": 300, "red": 3000, "red_h": 20000, "sv_ch": 500, "gai_ring": 200, "wave": 2016, "cut_l": 500, "back_l": 300, "zero": 400}
+DIAG_CAP = {"mt": 400, "cs": 400, "stall": 200, "gp_lat": 300, "red": 3000, "red_h": 20000, "sv_ch": 500, "gai_ring": 200, "wave": 2016, "cut_l": 500, "back_l": 300, "zero": 400, "rv": 1000}
 def diag_file(): return os.path.join(os.path.dirname(DB_FILE) or ".", "diag.json")
 def diag_keep(load=False):
     try:
@@ -6835,6 +6849,8 @@ APP_V150_RULE = ("\n🆕 " + APP_V150_VER + " WE ONDAN TÄZE WERSIÝADA (ulanyjy
                  "- Birikýärkä programmany arka fona atsaň hem birikme dowam edýär. Free adatça birnäçe sekuntda (10 sekunda çenli) birikýär — birinji basanda işleýän serwer gözlenýär.\n"
                  "- 1.50.2-den başlap awtomatik birikme (Free, Auto, Premium) iň kiçi ms-li serweri däl-de, ilki işleýän Hysteria serwerini saýlaýar: Türkmenistanda iň gowy işleýän görnüş şol. «Näme üçin ms-i uly serwere birikdi?» diýene şuny düşündir — ms uly bolsa hem haýal diýmek däl. "
                  "Hysteria işlemeýän internetde programma özi başga serwere birikýär. Başga serwer isleýän — VPN-i öçürip, täzeden birigsin ýa-da Menýu → Serwerler-den özi saýlasyn. PUBG düwmesi öňki ýaly oýun üçin iň gowy serweri saýlaýar.\n"
+                 "- 1.50.3-den başlap: baş ekranyň ýokarsynda «ID - adyň» durýar (ID-ä bassa göçürilýär, ada bassa profil açylýar); nyşanlaryň hatarynda sagda ýaşyl nokatly «… VPN-de» — häzir VPN-i açyk adamlar (soňky 10 minut), basylsa «VPN barlagy» açylýar. Aşakdaky Global chatyň ýanyndaky san — programmanyň içindäkiler. "
+                 "Telefon Wi-Fi bilen mobil internetiň arasynda geçende ýa-da birikme asylyp galanda programma şol serwere özi täzeden birikýär (birnäçe sekunt garaşmaly); açylmasa — VPN-i öçürip, täzeden birikdirsin.\n"
                  "- Birigensoň «Hiç zat açylmaýarmy?» kartasy çyksa: VPN-i öçürip, täzeden birikdiriň — başga ýurda birikýär.\n"
                  "- «0 serwer», «serwer ýok», «serwer sanawy gelmedi»: indi ekranda «Serwer sanawy ýüklenmedi» kartasy we kiçi harp bilen sebäp kody bar; «Gaýtala» düwmesine bassyn. Kod NET — internet gowşak ýa-da ýok (Wi-Fi / mobil interneti çalşyp görsün); WAGT ýa-da TLS — telefonyň senesi / wagty nädogry "
                  "(Sazlamalar → Sene we wagt → «Awtomatik»); SYR ýa-da LIB — programma doly gurnalmandyr: pozup, da.gd/tmvpn2-den täzeden gurnasyn; başga kod — sanaw wagtlaýyn açylmaýar, birnäçe minutdan gaýtalasyn. Kody bilmeseň — «Kartanyň aşagyndaky kody ýazyň» diý.\n"
@@ -7335,6 +7351,7 @@ async def app_on_msg(app, fid, o):
                                                 o.get("t"), o.get("kb"), bool(o.get("top")), o.get("nt"), bool(o.get("fr"))]); del L_[:-DIAG_CAP["cs"]]
         app_red_conn(dev, o)
         return
+    if k == "rv": app_rv(dev, o); return   # 1.50.3
     if k == "pt": await asyncio.to_thread(app_play_report, dev, o); return   # 25.12.2026: oýun wagty
     if k == "pu": await asyncio.to_thread(app_pu_report, dev, o.get("p"), str(o.get("w") or ""), o.get("ver")); return   # 1.47.41: PUBG UDP (telefondan)
     if k == "cc": await asyncio.to_thread(app_cc_report, dev, o.get("hp"), o.get("c")); return   # 1.47.31: PUBG serweriň telefondan çykyş ýurdy
@@ -13506,6 +13523,7 @@ def kirmizi_txt(now=None):
            f"🔌 Bağlanma: <b>{len(H)}</b> · kırmızı olan: <b>{n}</b> ({pc(n, len(H))})"]
     f_ = sum(1 for x in H if x[2]); rf = sum(1 for e in R if e["fr"])
     out.append(f"   Free {rf}/{f_} ({pc(rf, f_)}) · Premium {n - rf}/{len(H) - f_} ({pc(n - rf, len(H) - f_)})")
+    if (rv_ := rv_txt(now)): out.append(rv_)
     if not n: return "\n".join(out)
     B = (("0–1 dk", 0, 60), ("1–3 dk", 60, 180), ("3–5 dk", 180, 300), ("5–10 dk", 300, 600), ("10–30 dk", 600, 1800), ("30+ dk", 1800, 1e12))
     out.append("⏱ Bağlandıktan kaç dakika sonra: " + " · ".join(f"{nm} <b>{k_}</b>" for nm, lo, hi in B if (k_ := sum(1 for e in R if lo <= e["s"] < hi))))
@@ -13895,6 +13913,7 @@ def log_raw(now=None):
     sec("ÖLÇÜMLER", led("mt", "saat [telefon, sürüm, Premium mu, [[sayı, ms, n/a, cevapsız, ilk ms, Pinger bitti, tekrar +ms, bitti] Premium+PUBG, Free], geç gelen, toplam ms, hatalar]"))
     sec("BAĞLANMALAR", led("cs", "saat [telefon, sürüm, kod, nasıl, seçim ms, KB/s, öne alınan mı, liste boyu, Free mi]"))
     sec("KIRMIZI DÜĞME", lambda: ["saat | telefon | kod | Free | sürüm | nasıl bağlandı | kaç sn sonra | neden | sonra çalıştı mı"] + [row(dt(e["t"]), e["dev"][:6], e["hp"], e["fr"], e["ver"], e["w"], e["s"], e["why"], e["use"]) for e in list(RUN.get("red") or [])[-1000:]])
+    sec("BAĞLANTI YENİLEME", led("rv", "saat [telefon, kod, net = internet değişti / miss = sunucu sustu, kurtuldu mu]"))
     sec("DONMA", led("stall", "saat [telefon, sürüm, nerede, kaç ms, öne çıktıktan kaç ms sonra, [satırlar]]"))
     sec("CHAT HIZI", led("gp_lat", "saat [telefon→relay, relay→bot, bot sırası, chate koyma, telefonda bekleme, internette yol, sürüm, VPN, deneme, yol, kaynak, telefon, sahip mi, toplam, hata, sırada, Google chat]", 0))
     sec("LİSTE «HEMEN YENİLE» SAATLERİ", lambda: " ".join(dt(x, "%d.%m_%H:%M") for x in list(RUN.get("sv_ch") or [])))

@@ -50,6 +50,10 @@ object Cfg {
                         JSONObject().put("type", "salamander")
                             .put("settings", JSONObject().put("password", l.q["obfs-password"] ?: "")))))
                 }
+                // 1.50.3: Xray-da Hysteria «diri sakla» soragy öçük, 30 sekunt maglumat ýok bolsa birikme ýapylýardy (arakesmeden soň ilkinji sahypa garaşýardy) — 10 sekuntda bir kiçijik paket
+                val fm = st.optJSONObject("finalmask") ?: JSONObject().also { st.put("finalmask", it) }
+                val qp = fm.optJSONObject("quicParams") ?: JSONObject().also { fm.put("quicParams", it) }
+                if (!qp.has("keepAlivePeriod")) qp.put("keepAlivePeriod", 10)
                 o.put("streamSettings", st)
             }
             "ss" -> {

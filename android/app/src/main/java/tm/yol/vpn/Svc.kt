@@ -844,8 +844,43 @@ class Svc : VpnService() {
         if (port > 0 && State.plainOk(port)) return maxOf(v.get(), 0L)
         t.join(13_000); return if (State.pingAlive(v.get())) v.get() else -1L
     }
-    /** Öz ölçegimiz barýar ýa-da şu barlagyň içinde gutardy — hat meşguldy. */
-    private fun busySince(t: Long) = Pinger.act.get() > 0 || Pinger.endAt >= t
+    /** Öz ölçegimiz barýar ýa-da şu barlagyň içinde gutardy — hat meşguldy; 1.50.3: ýa-da telefon ýaňy tor çalyşdy. */
+    private fun busySince(t: Long) = Pinger.act.get() > 0 || Pinger.endAt >= t || keep.moving(System.currentTimeMillis())
+
+    // ---- 1.50.3: birikme asylyp galanda şol serwere täzeden (düzgüni Health.kt → Keep) ----
+    private val keep = Keep(); private var netCb: android.net.ConnectivityManager.NetworkCallback? = null
+    private val netRun = Runnable { Thread {
+        val c = core; val g = gen
+        if (c != null && State.now == State.ON && !quick(c, State.socks) && g == gen && c === core && State.now == State.ON && State.hasNet(this)
+            && keep.again("net", 0L, System.currentTimeMillis())) again(g, c)
+    }.start() }
+    /** Çalt barlag: täze tordan serwer jogap berýärmi (täze TCP birikmeli kodlar derrew berýär — olara degilmeýär). */
+    private fun quick(c: CoreController, port: Int): Boolean {
+        val ok = java.util.concurrent.atomic.AtomicBoolean(false); val d = java.util.concurrent.CountDownLatch(1); val n = java.util.concurrent.atomic.AtomicInteger(2)
+        val run = { f: () -> Boolean -> Thread { if (runCatching(f).getOrDefault(false)) { ok.set(true); d.countDown() } else if (n.decrementAndGet() == 0) d.countDown() }.apply { isDaemon = true }.start() }
+        run { State.pingAlive(c.measureDelay(State.PING)) }; run { port > 0 && State.plainOk(port) }
+        d.await(5, java.util.concurrent.TimeUnit.SECONDS); return ok.get()
+    }
+    private fun netWatch(on: Boolean) = runCatching {
+        val cm = getSystemService(android.net.ConnectivityManager::class.java)
+        if (!on) { h.removeCallbacks(netRun); netCb?.let { netCb = null; cm.unregisterNetworkCallback(it) }; keep.forget(); return@runCatching }
+        if (netCb != null) return@runCatching
+        // programma VPN-den daşda (addDisallowedApplication) — «esasy tor» telefonyň hakyky tory: Wi-Fi ýa-da mobil
+        val cb = object : android.net.ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(n: android.net.Network) {
+                if (keep.net(n.networkHandle, System.currentTimeMillis()) && State.now == State.ON) { h.removeCallbacks(netRun); h.postDelayed(netRun, keep.after(System.currentTimeMillis())) }
+            }
+        }
+        cm.registerDefaultNetworkCallback(cb); netCb = cb
+    }
+    /** Şol serwere täze birikme: wagt, saýlaw, ekran üýtgemeýär. Başartmasa — adaty täzeden birikmek. */
+    private fun again(g: Int, c0: CoreController) = synchronized(lock) {
+        val s = State.active
+        if (!want || g != gen || c0 !== core || State.now != State.ON || s == null) return@synchronized
+        State.core = null; State.socks = 0; runCatching { core?.stopLoop() }; core = null
+        try { open(s); if (!want || g != gen) stopCore() else { hcAt = System.currentTimeMillis() - 11_000L; Msg.kick() } }
+        catch (e: Throwable) { if (want && g == gen) runCatching { startService(Intent(this, Svc::class.java)) } }
+    }
     /** Bota: bagly serwer işlemedi — sebäbi, birikenden näçe sekunt soň, näçe KB geçipdi, öz ölçegimiz barmydy (/kirmizi). */
     private fun redMsg(a: Server, why: String): org.json.JSONObject {
         val now = System.currentTimeMillis()
@@ -873,6 +908,9 @@ class Svc : VpnService() {
         val dn = fDn; fDn = 0L
         if (hl.ping(v >= 0, dn, busySince(t0), System.currentTimeMillis()) { State.online(this) }) red("")
         State.dead = hl.dead
+        keep.why.let { w -> keep.result(v >= 0, hl.dead)?.let { ok -> State.active?.let { a -> runCatching { Msg.send(this, org.json.JSONObject().put("k", "rv").put("hp", a.hp).put("w", w).put("ok", if (ok) 1 else 0)) } } } }
+        // 1.50.3: iki salgy hem jogapsyz we serwerden hiç zat gelmeýär — gyzyl bolmanka şol serwere täze birikme (2 minutda iň köp bir gezek)
+        if (v < 0 && !busySince(t0) && State.hasNet(this) && !gone() && keep.again("miss", dn, System.currentTimeMillis())) { again(g, c); return }
         if (v < 0) return
         // 1.47.31: ms bar, ýöne DNS işlemeýär — telefonda hiç zat açylmaýar (mugt serwerlerde bolýar)
         val now = System.currentTimeMillis()
@@ -962,35 +1000,16 @@ class Svc : VpnService() {
             State.noPing = false; State.noNet = false; State.ms = 0; State.dead = false; State.hl.reset()
             if (sel != null) State.ms = State.pings[sel.key]?.takeIf { it > 0 && System.currentTimeMillis() - State.pingAt < 5 * 60_000 } ?: State.shownMs(sel) ?: 0L   // 1.47.81: ýok bolsa ortaça ms
             State.active = s
-            val port = 20000 + java.security.SecureRandom().nextInt(12000)   // 4 port yzly-yzyna; 32768-den aşak — ulgamyň wagtlaýyn portlary bilen gabat gelmesin
-            val cfg = Cfg.full(s.uri, true, port, port + 1, s.game)   // 1.47.41: PUBG serweri — UDP gözegçiligi we diňe IPv4
+            this.keep.reset()
             play.reset(System.currentTimeMillis()); playHp = s.hp; playG = s.game; playAt = System.currentTimeMillis(); playN = 0L
             synchronized(uw) { uw.clear() }; uDown = 0L; uOkSent = false; fDn = 0L; fSum = 0L; fUp = 0L; fUd = 0L
-            dnsPort = port + 1; dnsAt = System.currentTimeMillis() - 40_000L   // ilkinji DNS barlagy birikenden ~20 sn soň
+            dnsAt = System.currentTimeMillis() - 40_000L   // ilkinji DNS barlagy birikenden ~20 sn soň
             dlAt = System.currentTimeMillis() - 600_000L   // 1.47.39: ilkinji ýükleme barlagy hem ~20 sn soň (1.47.49: 10 minutlyk aralykda hem)
-            Libv2ray.initCoreEnv(filesDir.absolutePath, "")
-            val b = Builder().setSession(getString(R.string.app_name)).setMtu(1500)
-                .addAddress("172.19.0.1", 30).addRoute("0.0.0.0", 0)
-                .addAddress("fdfe:dcba:9876::1", 126).addRoute("::", 0)
-                .addDnsServer("1.1.1.1")
-            b.addDisallowedApplication(packageName)   // Xray'in kendi bağlantıları tünele girmesin
-            if (Build.VERSION.SDK_INT >= 29) b.setMetered(false)
-            val fd = b.establish() ?: throw IllegalStateException("izin yok")
-            val old = tun; tun = fd; if (old != null && old !== fd) runCatching { old.close() }
-            State.hold = false
-            val c = Libv2ray.newCoreController(object : CoreCallbackHandler {
-                override fun startup(): Long = 0
-                override fun shutdown(): Long = 0
-                override fun onEmitStatus(p0: Long, p1: String?): Long = 0
-            })
-            core = c
-            c.startLoop(cfg, fd.fd)
-            State.core = c
-            State.socks = port
+            val port = open(s)
             if (!want || g != gen) { stopCore(); return }
             if (Lic.start(this) == 0L) Lic.setStart(this, System.currentTimeMillis())   // 1 sagat bağlanınca başlar
             State.onAt = System.currentTimeMillis(); premAtOn = Lic.prem(this)
-            State.set(State.ON); wasOn = true; onFlag(this, true)
+            State.set(State.ON); wasOn = true; onFlag(this, true); netWatch(true)
             runCatching { getSystemService(NotificationManager::class.java).cancel(3) }   // köne «VPN öçdi / ýapyldy» habary
             State.recentAdd(this, s.hp)   // 1.47.90: indiki awtomatik birikmede soňky 3 serwer saýlanmaýar
             Msg.start(applicationContext); Msg.kick()
@@ -1009,6 +1028,33 @@ class Svc : VpnService() {
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
         }
+    }
+
+    /** Tunel we Xray: s serwerine birikme (start — täze birikme, again — şol serwere täzeden). Dönüş: içki HTTP proksi porty. */
+    private fun open(s: Server): Int {
+        val port = 20000 + java.security.SecureRandom().nextInt(12000)   // 4 port yzly-yzyna; 32768-den aşak — ulgamyň wagtlaýyn portlary bilen gabat gelmesin
+        val cfg = Cfg.full(s.uri, true, port, port + 1, s.game)   // 1.47.41: PUBG serweri — UDP gözegçiligi we diňe IPv4
+        dnsPort = port + 1
+        Libv2ray.initCoreEnv(filesDir.absolutePath, "")
+        val b = Builder().setSession(getString(R.string.app_name)).setMtu(1500)
+            .addAddress("172.19.0.1", 30).addRoute("0.0.0.0", 0)
+            .addAddress("fdfe:dcba:9876::1", 126).addRoute("::", 0)
+            .addDnsServer("1.1.1.1")
+        b.addDisallowedApplication(packageName)   // Xray'in kendi bağlantıları tünele girmesin
+        if (Build.VERSION.SDK_INT >= 29) b.setMetered(false)
+        val fd = b.establish() ?: throw IllegalStateException("izin yok")
+        val old = tun; tun = fd; if (old != null && old !== fd) runCatching { old.close() }
+        State.hold = false
+        val c = Libv2ray.newCoreController(object : CoreCallbackHandler {
+            override fun startup(): Long = 0
+            override fun shutdown(): Long = 0
+            override fun onEmitStatus(p0: Long, p1: String?): Long = 0
+        })
+        core = c
+        c.startLoop(cfg, fd.fd)
+        State.core = c
+        State.socks = port
+        return port
     }
 
     private fun stopLoop() {
@@ -1052,7 +1098,7 @@ class Svc : VpnService() {
     private fun stop() {
         if (State.now == State.ON) State.hyStop(State.active)   // 1.50.2
         want = false; gen++; wasOn = false; onFlag(this, false); State.dead = false; State.hl.reset()
-        h.removeCallbacks(tick)
+        h.removeCallbacks(tick); netWatch(false)
         Lic.setStart(this, 0)
         State.set(State.OFF)
         val app = applicationContext
@@ -1065,7 +1111,7 @@ class Svc : VpnService() {
     }
 
     override fun onRevoke() { stop() }
-    override fun onDestroy() { want = false; h.removeCallbacks(tick); Thread { synchronized(lock) { stopCore() } }.start(); if (State.now != State.FAIL) State.set(State.OFF); super.onDestroy() }
+    override fun onDestroy() { want = false; h.removeCallbacks(tick); netWatch(false); Thread { synchronized(lock) { stopCore() } }.start(); if (State.now != State.FAIL) State.set(State.OFF); super.onDestroy() }
 
     private fun foreground() {
         val nm = getSystemService(NotificationManager::class.java)

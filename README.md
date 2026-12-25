@@ -20,6 +20,19 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**183.** 25.12.2026 — **Ana ekranda VPN kullanan sayısı ve «ID - isim», kayan sekmeler, küçük düğmeler, kopan bağlantıyı kendisi yenileme (1.50.3/226).** Kullanıcı: «VPN'i kaç kişi çalıştırıyor sayısını ana ekrana ekle; ana ekranda ID - kullanıcı ismi gözüksün; Premium / Free / Auto geçişini Sunucular ve Premium aljaklar kısmında da yap, düğmeleri küçült; bir yolunu biliyorsan sunucular daha hızlı, daha kesintisiz çalışsın».
+
+*Ana ekran:* üstte her kullanıcıda (sahip dahil) «TM-… - isim»: ID'ye basınca kopyalanır, isme basınca profil. Rozet sırasında ID'nin eski yerinde «● 1 248 / VPN-de» = SADECE VPN'i açık telefonlar (`INFO.online`, «VPN barlagy» ile aynı sayı); basınca o sayfa açılır, 0 ise görünmez. Aşağıdaki Global chat sayısı (içeridekiler) aynı kaldı. Rozetteki @etiket kalktı (profilde var).
+Premium / Auto / Free + PUBG sırası 42 → 36 piksel (dokunma alanı küçülmedi).
+*Kayan sekme:* Serwerler (Free yeşil, Premium altın, PUBG karışık) ve Premium aljaklar (üst sekmeler + hepdelik / aýlyk): `.n-sg.sl > .n-th`, yeri `pages.js` → `slide()`. İlk açılışta kaymaz, parıltı geçişte bir kez.
+*Kesintisizlik (`Health.kt` → `Keep`, `Svc.kt` → `again`):*
+- Programda telefonun internet değiştirmesini (Wi-Fi ↔ mobil) izleyen hiçbir şey yoktu. Şimdi izleniyor: 1,5 sn sonra sunucu cevap veriyor mu bakılır; vermiyorsa AYNI sunucuya yeniden bağlanılır (süre, seçim, ekran değişmez). Değişmeden sonraki 30 sn sunucu kırmızı / n/a sayılmaz.
+- Sunucu susunca (iki adres cevapsız + veri gelmiyor) kırmızı olmadan önce aynı sunucuya bir kez yeniden bağlanır, 2 dakikada en çok bir kez. Başka sunucuya geçme eskisi gibi kapalı (sahibin kararı).
+- Hysteria: Xray'de «canlı tut» kapalıydı, 30 sn sessizlikte bağlantı kapanıyordu; `finalmask.quicParams.keepAlivePeriod` = 10 sn. Gerçek Hysteria + Xray ile ölçüldü (40 sn sessizlik): ayarsız istemci 30. saniyede koptu ve yeniden bağlandı, ayarlı kopmadı.
+- Yapılmayanlar (kanıt yok): tampon / hız zorlaması, saate göre sunucu değiştirme, TCP zaman aşımı ayarı.
+*Bot:* `rv` haberi → `/kirmizi`'de «Kopan bağlantıyı aynı sunucuya kendisi yeniledi: … kurtulan x/y», `/loglar`'da bölüm. AI kuralı `APP_V150_RULE`.
+*Test:* `tools/test_ui_1503.js` (yeni), `test_ui_14810.js` 4927 ✅ / 0 ❌, `KeepRuleTest`, `CfgTest.hysteriaKeepAlive`, 20 rütbe × 3 dil rozet sığma ölçümü. *Doğrulanmayan:* internet değişince yeniden bağlanma gerçek telefonda denenmedi — sonucu `/kirmizi` gösterecek.
+
 **182.** 25.12.2026 — **Öncelik Hysteria: bot daha çok Hysteria kodu buluyor, program çalışan Hysteria'ya ms'e bakmadan bağlanıyor (1.50.2/225).** Kullanıcı: «Bana daha fazla hysteria kodu bulmasını sağla, öncelik hysteria olsun; bundan sonra çalışan hysteria kodu varsa en düşük ms'liyi boş verip hysteria'ya bağlansın, Türkmenistan'da en iyi çalışanlar onlar, buna fazla odaklanılsın».
 
 *Varsayım:* otomatik bağlanma (Premium / Auto / Free). Elle seçilen sunucu ve PUBG düğmesi (kendi ms / oyun süresi kuralı) değişmedi.

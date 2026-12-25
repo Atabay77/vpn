@@ -184,5 +184,23 @@
       r.toastI = er ? 'i-warn' : /^🗑/.test(r.toast) ? 'i-trash' : ok ? 'i-ok' : r.toastGo ? 'i-chat' : 'i-bell'; r.toastCls = (er ? 'er' : ok ? 'ok' : '') + (r.isMain ? ' mn' : ''); r.toast = cut(r.toast);
     } else { r.toastCls = ''; r.toastI = 'i-bell'; }
   }
+  /** 1.50.3: süýşýän saýlaw (.n-sg.sl > .n-th) — saýlanan düwmäniň ýerine goýýar. Ölçeg diňe saýlaw / ýazgy üýtgände okalýar; ilkinji gezek süýşmän goýulýar. */
+  let slV = 0;
+  function slide() {
+    const L = document.querySelectorAll('.n-sg.sl');
+    for (let i = 0; i < L.length; i++) {
+      const g = L[i], th = g.querySelector('.n-th'), b = g.querySelectorAll('button'); let k = -1; for (let j = 0; j < b.length; j++) if (b[j].classList.contains('on') || b[j].classList.contains('chip-on')) k = j;
+      const sg = k + '|' + slV + '|' + g.textContent; if (!th || th.__sg === sg) continue;
+      const pk = th.__sk; if (k < 0) { th.style.opacity = '0'; th.__sg = sg; th.__sk = -1; continue; }
+      const w = b[k].offsetWidth; if (!w) continue; const mv = pk >= 0 && pk !== k;
+      if (!mv) th.classList.add('n-t0');
+      th.style.left = b[k].offsetLeft + 'px'; th.style.width = w + 'px'; th.style.opacity = '1';
+      if (!mv) { void th.offsetWidth; th.classList.remove('n-t0'); } else { const a = th.classList.contains('n-sa'); th.classList.toggle('n-sa', !a); th.classList.toggle('n-sz', a); }
+      th.__sg = sg; th.__sk = k;
+    }
+  }
+  const slR = () => { slV++; slide(); };
+  if (window.DC) { DC.after.push(slide); window.addEventListener('resize', slR); if (document.fonts && document.fonts.ready) document.fonts.ready.then(slR); }
+
   window.PAGES = { vals, ev, run, mute, mt, T, liveT: (l) => (T[l] || T.tk).live };
 })();

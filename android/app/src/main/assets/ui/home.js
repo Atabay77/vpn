@@ -1,7 +1,7 @@
 /* 1.48.10: baş ekran «Ateşden doglan» — hasap bölegi. Görnüşi main.dc.html-de (.h2 …), ýurt nokatlary geo.js-de, asyl tasarym tools/ana_ekran (2-nji nusga). */
 (function () {
   'use strict';
-  const L = { tk: ['Açar', 'onlaýn', 'Habar ýazyň'], ru: ['Ключ', 'онлайн', 'Напишите в чат'], tr: ['Anahtar', 'çevrimiçi', 'Mesaj yazın'] };
+  const L = { tk: ['Açar', 'onlaýn', 'Habar ýazyň', 'VPN-de'], ru: ['Ключ', 'онлайн', 'Напишите в чат', 'в VPN'], tr: ['Anahtar', 'çevrimiçi', 'Mesaj yazın', 'VPN’de'] };
   const G = window.GEO || {}, TM = G.TM || [620.8, 410.5, ''], K = 0.3, f = (x) => Math.round(x * 10) / 10, RT = {};
   let TK = '', TA = false;   // soňky habar we animasiýa klasy (a / b — her täze habarda bir gezek)
   let LR = null, RN = '';   // LR — soňky ýol, RN — ekrana goýlan ýol
@@ -54,6 +54,7 @@
     r.h2M0 = r.pmCls ? 'h2-son' : ''; r.h2M1 = r.bhCls ? 'h2-son' : ''; r.h2M2 = r.frCls ? 'h2-son' : ''; r.h2Sg = r.pmCls ? 'h2-g0' : r.bhCls ? 'h2-g1' : r.frCls ? 'h2-g2' : 'h2-gx';
     r.h2Pon = s.pubg ? 'h2-pon' : ''; r.h2PgA = s.pubg ? 'true' : 'false'; r.h2PgS = String(r.pgSub || '').replace('● ', '');
     r.h2Dg = r.dgCls ? 'h2-act' : ''; r.h2Mu = r.muCls === 'mu-on' ? 'h2-act' : ''; r.h2Key = T[0];
+    r.h2VnOn = o.vpn > 0; r.h2Vn = String(o.vpn).replace(/\B(?=(\d{3})+$)/g, ' '); r.h2VnT = T[3]; r.h2VnL = r.h2Vn + ' — ' + T[3];   // 1.50.3 (eýesi): diňe VPN-i açyk telefonlar («VPN barlagy» sahypasyndaky san); chatyň ýanyndaky san — programmanyň içindäkiler
     const sv = on ? cur : s.pick >= 0 ? off : {};
     r.h2SvF = sv.fc || ''; r.h2SvE = !sv.fc && sv.f ? sv.f : ''; r.h2SvB = !sv.f;
     r.h2Gift = strip(r.autoFreeT); r.h2Cap = r.homeFree ? '' : tx.sv_pickL; r.h2Q = strip(tx.q_title);

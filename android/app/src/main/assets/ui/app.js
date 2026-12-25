@@ -1150,10 +1150,9 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
         const rq = Object.keys(byId).map((k) => Object.assign(byId[k], rqDone[k] ? { st: 'done' } : {})).sort((a, b) => ((a.st === 'done') - (b.st === 'done')) || ((b.ts || 0) - (a.ts || 0))).slice(0, 60);
         const newN = rq.filter((q) => q.st !== 'done').length;
         r.preqBtnOn = pg === 'main' && isSel; r.preqHas = newN > 0; r.preqN = newN > 9 ? '9+' : String(newN);
-        { // 1.47.22: baş sahypada her ulanyjynyň 🪪 ID-si we @belgisi (eýesiniňki däl); basanda ID göçürilýär
-          const mt = tagOf(INFO.dev);
-          r.idPillOn = pg === 'main' && !!INFO.code && roleOf(INFO.dev) !== 'o'; r.idCode = INFO.code || ''; r.idTag = mt ? '@' + mt : '';
-          r.idCp = () => { NB.copy(INFO.code || ''); this.say('✓ ' + tx.copied + ': ' + (INFO.code || '')); }; }
+        { // 1.50.3: baş sahypada ýokarda her ulanyjynyň «ID - ady» (eýesiniňki hem); ID-ä basanda göçürilýär
+          r.idCode = INFO.code || '';
+          r.idCp = (e) => { if (e && e.stopPropagation) e.stopPropagation(); NB.copy(INFO.code || ''); this.say('✓ ' + tx.copied + ': ' + (INFO.code || '')); }; }
         r.preqOpen = () => { this.setState({ rq: true, rqTab: 'req' }); if (this.state.admOn) act('get'); };
         r.rqOn = !!s.rq; r.rqX = () => this.setState({ rq: false }); r.rqNeedAdm = !s.admOn; r.rqGoAdm = () => this.setState({ rq: false, page: 'admin' });
         const PL = (A && A.prem) || [], rqT = s.rqTab || 'req';
@@ -1177,6 +1176,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
         r.byList = bySp[1].map((q) => Object.assign(ava(q.dev), { name: nm2(q.dev, q.n), open: () => { this.setState({ rq: false }); this.openProf(q.dev); } }, pSub(q)));
         r.byList.forEach((x) => { x.hasPh = !!x.photo; x.noPh = !x.photo; }); r.byOn = BY1.length > 0; r.byHas = r.byList.length > 0;
         r.byT = (({ ru: '👑 Купили Premium', tr: '👑 Premium alanlar' })[s.lang] || '👑 Premium alanlar') + ' · ' + BY1.length;
+        r.rqSg = rqT === 'prem' ? 'tp' : rqT === 'sales' ? 'tf' : 'tg';
         r.rqTabs = [['req', tx.pr_tabReq + ' · ' + newN], ['prem', (s.lang === 'ru' ? 'Купили' : tx.pr_list) + ' · ' + PL.length]].concat(full2 ? [['sales', SLT[0] + ' · ' + SLS.reduce((a2, x) => a2 + x.t, 0)]] : []).map((q) => ({ t: q[1], p: rqT === q[0] ? 'true' : 'false', cls: rqT === q[0] ? 'chip-on' : '', pick: () => this.setState({ rqTab: q[0] }) }));
         r.rqIsReq = rqT === 'req'; r.rqIsPrem = rqT === 'prem';
         r.rqList = rq.map((q) => Object.assign(ava(q.dev), { name: nm2(q.dev, q.n), sub: ((q.plan === 'y' ? tx.pr_y : q.plan === 'w' ? ({ ru: '1 неделя', tr: '1 hafta' }[s.lang] || '1 hepde') : tx.pr_m)) + ' · ' + (q.at || '') + (q.to ? ' · → ' + q.to : ''),
@@ -1388,7 +1388,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
         r.gdxX = () => this.setState({ gdx: null });
         r.gdxOne = () => { if (!X) return; act('gdel', { id: X.gk }); this.setState({ gdx: null }); pdAdd([X.gk]); };
         r.gdxAll = () => { if (!X || !X.dev) return; act('gdelall', { dev: X.dev }); this.setState({ gdx: null }); pdAdd(G.filter((m) => m.i === X.dev && !m.re && !m.dl && !m.ed).map((m) => m.id)); }; }
-      if (r.isMain) HOME.vals(r, s, { H: window.__H || 844, prem: !!INFO.prem, sess: SESS, online: Math.max(+INFO.inApp || 0, +INFO.online || 0), live: PAGES.liveT(s.lang), me: this.meName, co: CO });   // 1.48.10: täze baş ekran
+      if (r.isMain) HOME.vals(r, s, { H: window.__H || 844, prem: !!INFO.prem, sess: SESS, online: Math.max(+INFO.inApp || 0, +INFO.online || 0), vpn: +INFO.online || 0, live: PAGES.liveT(s.lang), me: this.meName, co: CO });   // 1.48.10: täze baş ekran
       const ownOk = roleOf(INFO.dev) === 'o' || admMe().role === 'f';   // 1.49.3: diňe eýesi
       PERKS.vals(r, s, { C: this, NB, INFO, LS, own: isOwnShown(INFO.dev), isOwn: roleOf(INFO.dev) === 'o', ava, page: s.page, up: s.upDev });
       PAGES.vals(r, s, { C: this, NB, INFO, own: { st: OWS, api: OWA,

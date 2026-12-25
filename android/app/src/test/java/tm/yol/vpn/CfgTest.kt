@@ -42,6 +42,14 @@ class CfgTest {
         assertEquals(pin, st.getJSONObject("tlsSettings").getString("pinnedPeerCertSha256")); assertEquals("www.google.com", st.getJSONObject("tlsSettings").getString("serverName"))
         System.getenv("HY_LINK")?.let { java.io.File(System.getenv("HY_OUT")!!).writeText(Cfg.full(it, true, 21500, 21501)) }
     }
+    /** 1.50.3: Hysteria birikmesi diri saklanýar; linkiň öz «fm» sazlamalary (salamander, quicParams) üýtgemeýär. */
+    @Test fun hysteriaKeepAlive() {
+        fun fm(u: String) = Cfg.outbound(u).getJSONObject("streamSettings").getJSONObject("finalmask")
+        assertEquals(10, fm("hysteria2://a@1.2.3.4:443?sni=x#x").getJSONObject("quicParams").getInt("keepAlivePeriod"))
+        val o = fm("hysteria2://a@1.2.3.4:443?sni=x&obfs=salamander&obfs-password=pw#x"); assertEquals("pw", o.getJSONArray("udp").getJSONObject(0).getJSONObject("settings").getString("password")); assertEquals(10, o.getJSONObject("quicParams").getInt("keepAlivePeriod"))
+        val q = fm("hysteria2://a@1.2.3.4:443?sni=x&fm=%7B%22quicParams%22%3A%7B%22congestion%22%3A%22bbr%22%2C%22keepAlivePeriod%22%3A25%7D%7D#x").getJSONObject("quicParams"); assertEquals("bbr", q.getString("congestion")); assertEquals(25, q.getInt("keepAlivePeriod"))
+        assertEquals("başga görnüşlere degilmeýär", null, Cfg.outbound("vless://00000000-0000-0000-0000-000000000000@1.2.3.4:443?security=tls&type=ws#x").getJSONObject("streamSettings").optJSONObject("finalmask"))
+    }
     /** 1.47.20: DNS her sorag üçin täze TCP birikmesi (uzak DoH birikmesi 1–2 minutdan sessiz kesilýärdi); DoH diňe ätiýaç. */
     @Test fun dnsTcpFirst() {
         val d = JSONObject(Cfg.full(fmLink, true)).getJSONObject("dns").getJSONArray("servers")
