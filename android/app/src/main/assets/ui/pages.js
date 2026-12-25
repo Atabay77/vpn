@@ -168,7 +168,10 @@
     r.banNc = /unban|✅/.test(r.banT || '') ? 'n-bg' : 'n-bd'; r.banT = cut(r.banT);
     // penjireler
     r.cfOk = cut(r.cfOk); r.cfCls = s.cf && s.cf.danger ? 'n-bd' : 'n-b1'; r.bcBtns = (r.bcBtns || []).map((q) => Object.assign({}, q, { t: cut(q.t) }));
-    if (r.toast) { r.toastCls = /^(⚠|❌|⛔)/.test(r.toast) ? 'er' : ''; r.toast = cut(r.toast); } else r.toastCls = '';
+    if (r.toast) {   // 25.12.2026 (eýesi: «bildirim yazı ekranını / sunucu ve chat girişini kapatıyor»): ýokarda — baş ekranda ýagdaý ýazgysynyň ýerinde, sahypalarda başlygyň aşagynda
+      const er = /^(⚠|❌|⛔|🚫|🔇)/.test(r.toast), ok = /^(✓|✅|🗑|🔓|📊|🧹)/.test(r.toast);
+      r.toastI = er ? 'i-warn' : /^🗑/.test(r.toast) ? 'i-trash' : ok ? 'i-ok' : r.toastGo ? 'i-chat' : 'i-bell'; r.toastCls = (er ? 'er' : ok ? 'ok' : '') + (r.isMain ? ' mn' : ''); r.toast = cut(r.toast);
+    } else { r.toastCls = ''; r.toastI = 'i-bell'; }
   }
   window.PAGES = { vals, ev, run, mute, mt, T, liveT: (l) => (T[l] || T.tk).live };
 })();

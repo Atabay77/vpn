@@ -23,7 +23,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), A = 'a00000000001',
     const T = Math.floor(Date.now() / 1000) - 600, g = (id, i, n, t) => ({ id, i, n, t, time: T });
     let L = [g('m1', A, 'Merdan', 'salam'), g('m2', B, 'Ak Gül', 'nähili'), g('m3', ME, 'Men', 'gowy')], p = await open(false);
     await p.ev({ k: 'g', list: L });
-    const fl = () => p.evaluate(() => ({ t: [...document.querySelectorAll('.h2-flw .h2-m3')].map((e) => e.textContent.trim()), c: document.querySelector('.h2-fl2').className, n: (document.querySelector('.h2-in') || {}).textContent, lv: document.querySelector('.h2-lv').textContent }));
+    const fl = () => p.evaluate(() => ({ t: [...document.querySelectorAll('.h2-flw .h2-m3')].map((e) => e.textContent.trim()), c: document.querySelector('.h2-fl2').className, n: (document.querySelector('.h2-in') || {}).textContent, lv: document.querySelector('.h2-lvb').textContent }));
     let f = await fl(); chk('baş ekranda soňky 2 habar', f.t.length === 2 && /nähili/.test(f.t[0]) && /gowy/.test(f.t[1]), f); chk('Global chat ýerinde — içerdäkiler (95), ýokarda san ýok', f.n === '95 onlaýn' && !/\d/.test(f.lv), f);
     L = L.concat([g('m4', A, 'Merdan', 'täze habar')]); await p.ev({ k: 'g', list: L }); const f2 = await fl(); chk('täze habar chate girmän akýar, bir gezek süýşýär', /täze habar/.test(f2.t[1]) && /gowy/.test(f2.t[0]) && f2.c !== f.c, f2);
     await p.ev({ k: 'g', list: L }); const f3 = await fl(); chk('täze habar ýok — animasiýa gaýtalanmaýar', f3.c === f2.c, f3);

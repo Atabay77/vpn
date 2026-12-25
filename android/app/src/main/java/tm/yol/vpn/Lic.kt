@@ -40,6 +40,14 @@ object Lic {
      *  Iň köp 8 gün (ýalňyş san gelse telefon hemişelik petiklenmesin). */
     fun muteLeft(ctx: Context): Long = (p(ctx).getLong("muteUntil", 0L) - System.currentTimeMillis()).coerceIn(0L, 8 * 86400_000L)
     fun muted(ctx: Context) = muteLeft(ctx) > 0L
+    /** 25.12.2026 (eýesi: «Premium kullanıcıların chat sesi kapatılınca VPN'i çalıştırmaya devam edebilsin»): sesi öçürilen Premium-da diňe chat ýapyk,
+     *  VPN işleýär. 20 minutlyk synag Premium hasap däl (ses öçürmekden synag bilen sypmak bolmasyn). Sanaw entek ýüklenmedik bolsa (täze proses) — ilki ýüklenýär. */
+    fun vpnMuted(ctx: Context): Boolean {
+        if (!muted(ctx)) return false
+        if (Sub.keys.isEmpty()) runCatching { Sub.load(ctx) }
+        val k = saved(ctx)?.let { norm(it) }
+        return !prem(ctx) || (k != null && k == p(ctx).getString("trKey", null))
+    }
     fun setMute(ctx: Context, untilSec: Long) = p(ctx).edit().putLong("muteUntil", if (untilSec > 0) untilSec * 1000 else 0L).apply()
     fun save(ctx: Context, k: String?) {
         val e = p(ctx).edit().putString("key", k?.let { norm(it) })

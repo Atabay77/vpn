@@ -46,7 +46,6 @@ import java.util.concurrent.Executors
 open class Main : Activity() {
     private lateinit var web: WebView
     private val h = Handler(Looper.getMainLooper())
-    private var fromApp = false
     private var lastState = -1
     private var testing = false
     private var fileCb: ValueCallback<Array<Uri>>? = null
@@ -179,8 +178,7 @@ open class Main : Activity() {
 
     override fun onStop() {
         State.subs -= listener; h.removeCallbacks(tick); Msg.visible = false; Msg.watchG = false; Mus.stop()
-        if (fromApp && State.now == State.WAIT) startService(Intent(this, Svc::class.java).setAction(Svc.STOP))   // bağlanırken çıkılırsa iptal
-        fromApp = false
+        // 25.12.2026 (eýesi: «arka plana atınca da bağlanmaya devam etsin»): birikme Svc-de (foreground) dowam edýär — öň programmadan çykylanda ýatyrylýardy
         super.onStop()
     }
 
@@ -294,7 +292,7 @@ open class Main : Activity() {
             return JSONObject().put("dev", Msg.dev(c)).put("code", Msg.code(c)).put("ver", Msg.ver(c)).put("lang", Lang.cur)
                 .put("snd", Snd.on(c)).put("news", nw).put("ai", Sub.ai).put("online", Sub.online).put("inApp", Sub.inApp).put("bans", JSONArray(Sub.bans.toList())).put("ubans", JSONArray(Sub.ubans.toList()))
                 .put("key", Lic.saved(c) ?: "").put("model", Build.MANUFACTURER + " " + Build.MODEL).put("relay", Sub.relay.isNotEmpty() || Fs.on()).put("fs", Fs.on()).put("fsb", if (Fs.vps()) Sub.fsBase else Sub.fsProj)
-                .put("osel", Sub.osel).put("tg", Sub.tg).put("rt", runCatching { JSONObject(Sub.rt) }.getOrNull() ?: JSONObject.NULL).put("pbuy", runCatching { JSONArray(Sub.pbuy) }.getOrNull() ?: JSONArray()).put("prem", Lic.prem(c)).put("pexp", Lic.exp(c) ?: -1L).put("pdevs", JSONArray(Lic.premDevs().toList())).put("pfree", Sub.free.isNotEmpty())
+                .put("osel", Sub.osel).put("tg", Sub.tg).put("rt", runCatching { JSONObject(Sub.rt) }.getOrNull() ?: JSONObject.NULL).put("pbuy", runCatching { JSONArray(Sub.pbuy) }.getOrNull() ?: JSONArray()).put("prem", Lic.prem(c)).put("mv", Lic.vpnMuted(c)).put("pexp", Lic.exp(c) ?: -1L).put("pdevs", JSONArray(Lic.premDevs().toList())).put("pfree", Sub.free.isNotEmpty())
                 .put("dl", Sub.upd["l"]?.second?.takeIf { Upd.isLink(it) } ?: (Sub.upd["all"] ?: Sub.upd["64"] ?: Sub.upd["32"])?.let { runCatching { Sub.fileUrl(it.second) }.getOrNull() } ?: "")   // 1.44.3: salgy bar bolsa şol
                 .put("roles", JSONObject().apply { Sub.roles.forEach { (d, rn) -> put(d, JSONArray().put(rn.first).put(rn.second)) } })
                 .put("sct", JSONObject().apply { Sub.sct.forEach { (d, j) -> runCatching { put(d, JSONObject(j)) } } })   // 1.47.53
@@ -485,7 +483,7 @@ open class Main : Activity() {
     private fun connect() {
         if (Msg.migNeed(this)) { push(JSONObject().put("k", "mig")); return }   // 1.47: ilki köne programmadan göçmek (hökmany)
         if (Lic.banned(this)) { push(JSONObject().put("k", "in").put("m", JSONObject().put("k", "uban").put("on", true))); return }   // 1.47.21: gadagan — VPN ýok
-        if (Lic.muted(this)) {   // 1.48.3: Global chatda sesi öçürildi — möhlet gutarýança VPN ýok (eýesiniň islegi)
+        if (Lic.vpnMuted(this)) {   // 1.48.3: Global chatda sesi öçürildi — möhlet gutarýança VPN ýok (eýesiniň islegi); 25.12.2026: Premium-da VPN işleýär
             val m = ((Lic.muteLeft(this) + 59_999L) / 60_000L).toString()
             toast(t("Sesiňiz öçürildi — VPN $m minutdan soň açylar", "Вы в муте — VPN откроется через $m мин", "Susturuldunuz — VPN $m dakika sonra açılır")); return
         }
@@ -501,7 +499,6 @@ open class Main : Activity() {
     }
 
     private fun startVpn() {
-        fromApp = true
         val i = Intent(this, Svc::class.java)
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
     }

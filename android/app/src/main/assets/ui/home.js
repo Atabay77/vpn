@@ -46,7 +46,7 @@
     r.h2Time = on && !dead && !o.prem && r.timer !== '♾'; r.h2Hint = !!r.hintText && !r.h2Time;
     r.h2ArcOn = r.h2Time && r.showUl && o.sess > 0; r.h2Arc = r.h2ArcOn ? f(414.7 * Math.max(0, Math.min(1, s.left / (o.sess * 60)))) : 0;
     // kartalaryň çak beýikligi (3 dilde ölçeldi): iň ýokarkysy ýurduň belligine ýetse — bellik gizlenýär (ady aşakda hem bar)
-    const cd = [r.deadOn && 111, r.ksHold && 95, r.tipOn && 61, r.showUpd && 61, r.showNewsBan && 61, r.showWarn && 61].concat((r.qAlerts || []).map(() => 61)).filter(Boolean);
+    const cd = [r.deadOn && 111, r.ksHold && 95, r.tipOn && 80, r.showUpd && 61, r.showNewsBan && 61, r.showWarn && 61].concat((r.qAlerts || []).map(() => 61)).filter(Boolean);
     const lo = o.H < 760 && !r.h2Time, top = o.H - 284 - Math.min(o.H - (lo ? 434 : 474), cd.reduce((a, h) => a + h + 8, -8)), card = cd.length && rt.on && top < g.Y - 150 + parseFloat((/top:([\d.]+)/.exec(r.h2Rt.tag) || [0, 0])[1]) + 29;
     r.h2Cls = 'h2 h2-' + (on ? 'on' : s.st === 'wait' ? 'con' : 'off') + (o.H < 760 ? ' h2-sm' : '') + (lo ? ' h2-lo' : '') + (dead ? ' h2-dead' : '') + (card ? ' h2-cd' : '') + (rt.on && !nw ? '' : ' h2-nort'); r.h2V = g.v;
     r.h2PrC = o.prem ? 'h2-hl' : 'h2-vip' + (r.premPillCls === 'ppill-hb' ? ' h2-hb' : '');
@@ -57,7 +57,8 @@
     const sv = on ? cur : s.pick >= 0 ? off : {};
     r.h2SvF = sv.fc || ''; r.h2SvE = !sv.fc && sv.f ? sv.f : ''; r.h2SvB = !sv.f;
     r.h2Gift = strip(r.autoFreeT); r.h2Cap = r.homeFree ? '' : tx.sv_pickL; r.h2Q = strip(tx.q_title);
-    r.h2Onl = s.lang === 'ru' ? 'Общий чат' : tx.p_global; r.h2In = o.online > 0 ? String(o.online).replace(/\B(?=(\d{3})+$)/g, ' ') : ''; r.h2InT = T[1]; r.h2InOn = !!r.h2In; r.h2Lv = o.live || '';   // 1.49.3 (eýesi): san ýene Global chat ýerinde — programmanyň içindäkiler (VPN öçük hem); ýokarda diňe «VPN barlagy»
+    r.h2Onl = s.lang === 'ru' ? 'Общий чат' : tx.p_global; r.h2In = o.online > 0 ? String(o.online).replace(/\B(?=(\d{3})+$)/g, ' ') : ''; r.h2InT = T[1]; r.h2InOn = !!r.h2In; { const lv = String(o.live || '').split(' '); r.h2Lv1 = lv[0] || ''; r.h2Lv2 = lv.slice(1).join(' '); r.h2LvC = (r.nyOk ? 'h2-lv2' : '') + (o.H < 600 && cd.length ? ' h2-lv0' : ''); r.h2Me = o.me || 'Profil'; }   // 25.12.2026 (eýesi): «VPN barlagy» sagdaky nyşan, ýokarky ýazgy profili açýar
+      // 1.49.3 (eýesi): san ýene Global chat ýerinde — programmanyň içindäkiler (VPN öçük hem); ýokarda diňe «VPN barlagy»
     const tk = (r.ticker || []).filter((q) => q.n && q.n !== '🌐').slice(-2), id = tk.length ? tk[tk.length - 1].id : ''; r.h2Tk = tk.length ? tk.map((q) => ({ n: q.n + ':', t: String(q.t || '').replace(/\s+/g, ' ') })) : [{ n: '', t: T[2] }];
     if (id !== TK) { if (TK) TA = !TA; else TA = null; TK = id; } r.h2TkC = TA == null || !id ? '' : TA ? 'h2-fa' : 'h2-fb2';   // 1.49.3: soňky iki habar; täzesi gelende bir gezek aşakdan süýşýär
     if (window.GLOBE) window.GLOBE.sync(on, rt.on ? rt.fc : '', (o.co || {})[String(rt.fc || '').toUpperCase()]);   // 1.49.0: elde aýlanýan Dünýä

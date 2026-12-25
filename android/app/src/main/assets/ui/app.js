@@ -44,6 +44,15 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
   let SV = [];          // serwerler (tasarym görnüşinde)
   let G = [];           // Global chat habarlary
   let gDel = {};
+  // 25.12.2026 (eýesi: «herkesten silinmeden benden silinmesin»): pozulýan habar serwerden «hemmelerde pozuldy» gelýänçä ekranda solgun durýar («pozulýar…»)
+  let PDel = {}; const PD_MAX = 120000;
+  const pdLeft = () => { const n = Date.now(), D = editsOf(G, 'i', 't').D, C = window.C; let ok = 0, bad = 0;
+    Object.keys(PDel).forEach((id) => { if (gDel[id] || D[id] || (G.length && !G.some((m) => m.id === id))) { delete PDel[id]; ok++; } else if (n - PDel[id] >= PD_MAX) { delete PDel[id]; bad++; } });
+    if (!C || !(ok || bad)) return; const l = C.state.lang;
+    C.say(bad ? '⚠️ ' + ({ ru: 'Не удалено — слабый интернет, попробуйте ещё раз', tr: 'Silinmedi — internet zayıf, tekrar deneyin' }[l] || 'Pozulmady — internet gowşak, gaýtadan synanyşyň') : '🗑 ' + C.T()[l].gd_done);
+    C.setState({ gTick: (C.state.gTick || 0) + 1 }); };
+  const pdAdd = (ids) => { const n = Date.now(); ids.forEach((id) => { if (id && !gDel[id]) PDel[id] = n; }); setTimeout(pdLeft, PD_MAX + 500); const C = window.C; if (C) C.setState({ gTick: (C.state.gTick || 0) + 1 }); };
+  const pdT = (l) => ({ ru: 'удаляется…', tr: 'siliniyor…' })[l] || 'pozulýar…';
   let lastSt = 'off', lastOn = 0, lastRx = 0, sessKB = 0, lastTipOn = 0;
   // başgalaryň profil suratlary: telefon → {d, at}. 1.49.6: her surat aýratyn açarda («tv.ph.<telefon>») — öň her gelen suratda 80 suratyň hemmesi täzeden ýazylýardy
   // (JSON + localStorage): fondan gaýdyp gelende 18 surat birden — 23 sn doňma (/donma). Uly suratlar (köne wersiýalar 60 KB) kiçeldilýär (phShrink), ýat çägi — PH_MAX sany / PH_LEN harp.
@@ -308,7 +317,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
   }
   const rpOf = (m, nm) => ({ i: m.id || m.gk || '', n: nm || '', t: (m.st || (m.pi || m.ph ? '📷' : '') || m.x || m.t || '').slice(0, 90) });
 
-  const muteTxt = (tx) => tx.g_muteOn.replace('{m}', String(Math.max(1, Math.ceil(((+LS.get('muteUntil', 0) || 0) - Date.now()) / 60000))));   // 1.47.81: galan minut
+  const muteTxt = (tx) => (J(NB.info(), INFO).mv === false ? tx.g_muteOn.replace(/,[^,]*$/, '') : tx.g_muteOn).replace('{m}', String(Math.max(1, Math.ceil(((+LS.get('muteUntil', 0) || 0) - Date.now()) / 60000))));   // 1.47.81: galan minut
 
   function loadServers() {
     const r = J(NB.servers(), { list: [], pings: {} });
@@ -413,9 +422,10 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       r.timer = s.hasKey ? keyTxt : s.nolim ? '♾' : two(Math.floor(s.left / 3600)) + ':' + two(Math.floor(s.left % 3600 / 60)) + ':' + two(s.left % 60);
       r.showUl = on && !s.hasKey && !s.nolim;
       // 14.12.2026 (eýesi: birikenden soň Premium-da we Free-de görünsin): «hiç zat açylmasa — öçürip täzeden ýakyň» kartasy;
-      // 14.12 agşam (eýesi: «2-3 saniye görünüp kaybolsun»): 3 sn ýa-da ✕
-      r.tipOn = on && !s.dead && !!s.tipAt && now - s.tipAt < 3000; r.tipX = () => this.setState({ tipAt: 0 });
-      r.tipS = ({ ru: 'Если ничего не открывается — выключите и снова включите VPN: он сам подключится к другой стране.', tr: 'Hiçbir şey açılmıyorsa VPN\'i kapatıp yeniden açın — kendisi başka bir ülkeye bağlanır.' }[s.lang] || 'Eger hiç zat açylmasa — VPN-i öçürip täzeden ýakyň, özi başga ýurda birikýär.');
+      // 25.12.2026 (eýesi: «daha dikkat çekici yap»): uly mis reňkli karta, 7 sn ýa-da ✕ (öň 3 sn)
+      r.tipOn = on && !s.dead && !!s.tipAt && now - s.tipAt < 7000; r.tipX = () => this.setState({ tipAt: 0 });
+      r.tipH = ({ ru: 'Ничего не открывается?', tr: 'Hiçbir şey açılmıyor mu?' })[s.lang] || 'Hiç zat açylmaýarmy?';
+      r.tipS = ({ ru: 'Выключите VPN и подключитесь снова — сменится страна.', tr: 'VPN\'i kapatıp yeniden bağlanın — kendisi başka ülkeye bağlanır.' })[s.lang] || 'VPN-i öçürip, täzeden birikdiriň — özi başga ýurda birikýär.';
       if (admMe().o2 && Array.isArray(r.botTiles)) r.botTiles = r.botTiles.filter((t) => t.go !== this.sysToggle);   // 1.47: owner 2 — «Ulgamy duruz» ýok
       if (Array.isArray(r.botTiles) && A && A.pgf != null) {   // 1.47: mugt PUBG serwerini öçürmek / açmak (trafik köp bolanda)
         const pgf = !!A.pgf; r.botTiles = r.botTiles.concat([{ i: '🎮', t: (({ ru: 'Free PUBG: ', tr: 'Free PUBG: ' })[s.lang] || 'Mugt PUBG: ') + (pgf ? '🟢' : '🔴'), st: pgf ? 'border-color:rgba(111,219,156,.7)' : 'border-color:rgba(255,138,120,.6)',
@@ -553,7 +563,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
         const mine = m.i === me, nm = mine ? this.meName : m.n || '?', lvq = mine ? (LS.get('lvl', {}) || {}).lv || 0 : lvOf(m.i, m.lv), rt = rkT(lvq);
         const ph = mine ? s.photo : thumbOf(m.i);   // 1.47.45: profilden gelen surat hem
         return { name: nm + (mine ? ' · ' + tx.g_you : ''), ini: ini(nm), bg: mine ? '#E0B04A' : colorOf(m.i), nc: mine ? '#06100B' : colorOf(m.i), photo: ph, hasPh: !!ph, noPh: !ph,
-          dev: m.i, t: m.st ? '' : GE.E[m.id] != null ? GE.E[m.id] : m.t, time: (GE.E[m.id] != null ? tx.m_edited + ' ' : '') + this.hm((m.time || 0) * 1000 || now) + (m.pend ? ' ⏳' : '') + (m.v ? ' · v' + String(m.v).slice(0, 10) : ''), gk: m.id, cls: mine ? 'gm-me' : 'gm-o', bcls: mine ? 'gb-me' : 'gb-o',   // 1.47.59: reňkli dereje gutulary aýryldy — hemmesi açyk-aýna
+          dev: m.i, t: m.st ? '' : GE.E[m.id] != null ? GE.E[m.id] : m.t, time: (GE.E[m.id] != null ? tx.m_edited + ' ' : '') + this.hm((m.time || 0) * 1000 || now) + (m.pend ? ' ⏳' : '') + (PDel[m.id] ? ' · ' + pdT(s.lang) : m.v ? ' · v' + String(m.v).slice(0, 10) : ''), gk: m.id, cls: (mine ? 'gm-me' : 'gm-o') + (PDel[m.id] ? ' gdl' : ''), bcls: mine ? 'gb-me' : 'gb-o',   // 1.47.59: reňkli dereje gutulary aýryldy — hemmesi açyk-aýna
           canDel: false,   // 1.47.54: derejä görä reňkli habar gutusy (1.47.56: eýesi hem — öz derejesiniň gutusy) del: null,
           prof: () => this.openProf(m.i), isO: isOwnShown(m.i), isA: roleOf(m.i) === 'a', isS: roleOf(m.i) === 's', isP: isPrem(m.i), isB: isUban(m.i), ncls: isOwnShown(m.i) ? 'goldtxt' : (lvq ? rkNm(rt) : ''), fr: '', hasFr: !!lvq && !isOwnShown(m.i), frN: String(rt), frCls: rt >= 10 ? 'frx' : '',   // 1.47: surat çarçuwa
           isSt: !!m.st, st: m.st || '', hasImg: !!(m.pi && GI[m.pi]), img: (m.pi && GI[m.pi]) || '', zoom: () => this.setState({ zoom: GI[m.pi] || '' }),
@@ -974,12 +984,12 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
           typing = x.msgs.some((m) => m.f === d && m.ty && nowS - (m.t || 0) < 7);
         if (typing && !this._tyT) this._tyT = setTimeout(() => { this._tyT = null; this.setState({ dmTick: (this.state.dmTick || 0) + 1 }); }, 3000);
         r.dmSub = typing ? tx.dm_typing : tx.dm_e2e; r.dmSubCls = typing ? 'tytxt' : '';
-        const DE = editsOf(x.msgs, 'f', 'x');
+        const DE = editsOf(x.msgs.filter((m) => !(m.dl && m.pend)), 'f', 'x'), DP = {}; x.msgs.forEach((m) => { if (m.dl && m.pend && nowS - (m.t || 0) < 180) DP[m.dl] = 1; });   // 25.12.2026: pozmak serwere ýetýänçä habar solgun durýar
         r.dmMsgs = x.msgs.filter((m) => !isCtl(m) && !DE.D[m.id]).map((m) => { if (DE.E[m.id] != null) m = Object.assign({}, m, { x: DE.E[m.id], edd: 1 });
           if (m.sys) return { id: m.id, hasRp: false, rpN: '', rpT: '', cls: 'dmm-s', isSys: true, isMsg: false, t: m.sys === 'acc' ? tx.dm_acced : m.sys === 'key' ? tx.dm_keyChg.replace('{n}', r.dp.name) : m.sys, bcls: '', hasImg: false, img: '', zoom: null, isSt: false, st: '', parts: [], time: '' };
           const mine2 = m.f === me1;
-          return { id: m.id, cls: mine2 ? 'dmm-me' : 'dmm-o', bcls: mine2 ? 'gb-me' + (!m.pend && (m.t || 0) <= peerRd ? ' rd' : ' nrd') : 'gb-o', isSys: false, isMsg: true, t: '', hasImg: !!m.ph, img: m.ph || '', zoom: () => this.setState({ zoom: m.ph }),
-            isSt: !!m.st, st: m.st || '', parts: m.x ? withMent(withKeys(this.lk(m.x), this), this) : [], time: (m.edd ? tx.m_edited + ' ' : '') + this.hm((m.t || 0) * 1000 || now) + (m.pend ? ' ⏳' : ''),
+          return { id: m.id, cls: (mine2 ? 'dmm-me' : 'dmm-o') + (DP[m.id] ? ' gdl' : ''), bcls: mine2 ? 'gb-me' + (!m.pend && (m.t || 0) <= peerRd ? ' rd' : ' nrd') : 'gb-o', isSys: false, isMsg: true, t: '', hasImg: !!m.ph, img: m.ph || '', zoom: () => this.setState({ zoom: m.ph }),
+            isSt: !!m.st, st: m.st || '', parts: m.x ? withMent(withKeys(this.lk(m.x), this), this) : [], time: (m.edd ? tx.m_edited + ' ' : '') + this.hm((m.t || 0) * 1000 || now) + (m.pend ? ' ⏳' : '') + (DP[m.id] ? ' · ' + pdT(s.lang) : ''),
             hasRp: !!(m.rp && m.rp.n), rpN: m.rp ? m.rp.n : '', rpT: m.rp ? m.rp.t : '', rpI: m.rp ? m.rp.i || '' : '',
             rx: rxList(RXD, m.id, me1, (e) => this.dmReact(d, m.id, e)), hasRx: !!RXD[m.id] && Object.keys(RXD[m.id]).length > 0,
             rxOpen: s.rxFor === m.id, rxPick: RX_E.map((e) => ({ e, go: () => { this.setState({ rxFor: null }); this.dmReact(d, m.id, e); } })).concat([{ e: '➕', go: () => this.setState({ rxFor: null, rxAll: { k: 'dm', peer: d, id: m.id } }) }]), rpGo: () => this.replyTo(m.id) };
@@ -1308,7 +1318,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
           r.svRpSend = () => { const t = (this.state.svRpIn || '').trim(); if (!t) return;
             if (this._dmPush) this._dmPush(V.d, { x: t, rp: { i: V.d, n: r.svName, t: '📷 ' + tx.sv_rpQ } }); this._svHold = false; this.setState({ svRpIn: '' }); this.say('✉️ ' + tx.sv_rpOk); this._svT = setTimeout(() => this.svAuto(), 2500); };
           r.svCanDel = V.d === me1 || !!(s.admOn && full);   // 1.39: doly hukukly adminler hem pozup bilýär
-          r.svDel = () => this.confirm(tx.m_delQ, '🗑 ' + tx.m_del, () => { if (V.d === me1) this.gSendX({ dl: cur.id }); else { act('gdel', { id: cur.id }); gDel[cur.id] = true; } this.setState({ sv: null }); this.say('🗑 ' + tx.sty_del); });
+          r.svDel = () => this.confirm(tx.m_delQ, '🗑 ' + tx.m_del, () => { if (V.d === me1) this.gSendX({ dl: cur.id }); else { act('gdel', { id: cur.id }); pdAdd([cur.id]); } this.setState({ sv: null }); this.say('🗑 ' + pdT(s.lang)); });
         } else { if (this._svKey) { clearTimeout(this._svT); this._svKey = null; } Object.assign(r, { svRpOn: false, svImg: '', svHasImg: false, svNoImg: true, svIsVid: false, svVid: '', svName: '', svAgo: '', svBars: [], svCanDel: false, svDel: null, svMine: false, svViews: '0', svvOn: false, svvList: [], svvEmpty: true, svvOpen: null, svvX: null }); }
         r.svX = () => { this._svHold = false; this.setState({ sv: null, svRpIn: '' }); };
         r.svNext = () => { this._svHold = false; if ((this.state.svRpIn || '').trim()) this.setState({ svRpIn: '' }); this.svNext(); };   // el bilen geçmek — saklamak aýrylýar
@@ -1355,9 +1365,9 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       { const X = s.gdx; r.gdxOn = !!X; r.gdxName = X ? X.name : ''; r.gdxT = X ? X.t : ''; r.gdxAllOn = !!(X && X.dev && X.n > 1);
         r.gdxAllT = X ? tx.gd_all.replace('{n}', String(X.n)) : '';
         r.gdxX = () => this.setState({ gdx: null });
-        r.gdxOne = () => { if (!X) return; act('gdel', { id: X.gk }); gDel[X.gk] = true; this.setState({ gdx: null, gTick: (this.state.gTick || 0) + 1 }); this.say('🗑 ' + tx.gd_done); };
-        r.gdxAll = () => { if (!X || !X.dev) return; act('gdelall', { dev: X.dev }); G.forEach((m) => { if (m.i === X.dev) gDel[m.id] = true; }); this.setState({ gdx: null, gTick: (this.state.gTick || 0) + 1 }); this.say('🗑 ' + tx.gd_done); }; }
-      if (r.isMain) HOME.vals(r, s, { H: window.__H || 844, prem: !!INFO.prem, sess: SESS, online: Math.max(+INFO.inApp || 0, +INFO.online || 0), live: PAGES.liveT(s.lang), co: CO });   // 1.48.10: täze baş ekran
+        r.gdxOne = () => { if (!X) return; act('gdel', { id: X.gk }); this.setState({ gdx: null }); pdAdd([X.gk]); };
+        r.gdxAll = () => { if (!X || !X.dev) return; act('gdelall', { dev: X.dev }); this.setState({ gdx: null }); pdAdd(G.filter((m) => m.i === X.dev && !m.re && !m.dl && !m.ed).map((m) => m.id)); }; }
+      if (r.isMain) HOME.vals(r, s, { H: window.__H || 844, prem: !!INFO.prem, sess: SESS, online: Math.max(+INFO.inApp || 0, +INFO.online || 0), live: PAGES.liveT(s.lang), me: this.meName, co: CO });   // 1.48.10: täze baş ekran
       const ownOk = roleOf(INFO.dev) === 'o' || admMe().role === 'f';   // 1.49.3: diňe eýesi
       PAGES.vals(r, s, { C: this, NB, INFO, own: { st: OWS, api: OWA,
         act: (a, o) => { const q = OWS[o.dev], n = Date.now() / 1000; if (q) { if (a === 'gmute') q.u = o.m ? Math.round((o.add && q.u > n ? q.u : n) + o.m * 60) : 0; else if (a === 'ban') q.ban = o.on; else if (a === 'punprem') q.pr = false; } if (a === 'gaiapi') OWA = o.on ? 2 : 0;
@@ -1502,7 +1512,8 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
         const low = (o.t || '').toLowerCase(), md = Object.keys(C._gMd || {}).filter((x) => low.includes(x)).map((x) => C._gMd[x]).slice(0, 5); C._gMd = {};   // 1.49.3
         if (to.length || nm.length || md.length) NB.send(JSON.stringify({ k: 'gmen', to, nm, md, t: (o.t || o.st || '').slice(0, 160), n: C.meName }));
       } catch (e) {}
-      if (o.dl || o.ed) { LCTL.push({ id: 'c' + Date.now(), i: INFO.dev, dl: o.dl || '', ed: o.ed || '', t: o.t || '', time: Date.now() / 1000 }); tick(); }
+      if (o.dl) pdAdd([o.dl]);
+      else if (o.ed) { LCTL.push({ id: 'c' + Date.now(), i: INFO.dev, dl: '', ed: o.ed || '', t: o.t || '', time: Date.now() / 1000 }); tick(); }
       else if (!o.ph && !o.sty && (o.t || o.st)) { LGM.push({ id: 'l' + Date.now(), i: INFO.dev, n: o.n, t: o.t || '', st: o.st || '', rp: o.rp || null, time: Date.now() / 1000, pend: true }); tick(); }
       return true;
     };
@@ -1782,8 +1793,8 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
           UH[hk] = (UH[hk] || 0) + d; up.usageH = UH;
         }
         if (lastSt !== 'on') lastOn = n.onAt || now;
-        if (n.onAt && n.onAt !== lastTipOn && now - n.onAt < 10000) { up.tipAt = now; setTimeout(() => { try { C.setState({ tipTick: Date.now() }); } catch (e2) {} }, 3100); }   // 14.12.2026: birikdi — maslahat kartasy (3 sn soň özi gizlenýär); 14.12 agşam (eýesi: «ilkinji gezek geldi, soň gelmedi»): «wait» 1 sn-dan gysga bolsa poll görmeýärdi — indi her täze birikme (onAt)
-        if (n.onAt) lastTipOn = n.onAt;
+        if (n.onAt && n.onAt !== lastTipOn && !document.hidden && now - n.onAt < 120000) { up.tipAt = now; setTimeout(() => { try { C.setState({ tipTick: Date.now() }); } catch (e2) {} }, 7100); }   // 14.12.2026: birikdi — maslahat kartasy (3 sn soň özi gizlenýär); 14.12 agşam (eýesi: «ilkinji gezek geldi, soň gelmedi»): «wait» 1 sn-dan gysga bolsa poll görmeýärdi — indi her täze birikme (onAt)
+        if (n.onAt && (!document.hidden || now - n.onAt >= 120000)) lastTipOn = n.onAt;   // 25.12.2026: arka fonda birikse — karta programma açylanda görünýär
       } else up.hist = [];
       if (lastSt === 'on' && st !== 'on' && lastOn) {
         const sv = SV[s.si] || {}, rec = { at: lastOn, f: sv.f || '🌐', n: (sv.n || {})[s.lang] || '', dur: Math.round((now - lastOn) / 1000), kb: Math.round(sessKB) };
@@ -1900,6 +1911,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       LGM = LGM.filter((l) => Date.now() / 1000 - l.time < 120 && !G.some((g) => g.i === l.i && (g.t || '') === (l.t || '') && (g.st || '') === (l.st || '') && g.time >= l.time - 30));
       askPhotos();
       (e.del || []).forEach((id) => { gDel[id] = true; });
+      pdLeft();
       INFO = J(NB.info(), INFO);
       up.gTick = (s.gTick || 0) + 1;
     } else if (e.k === 'phretry') {

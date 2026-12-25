@@ -461,6 +461,7 @@ object State {
      *  2) ýogsa ölçeg (birbada PAR, 2 synanyşyk — Termux /kodtest: 2 synanyşyk ýeterlik): ilkinji ms beren; köp ulanylýanlar öňde, garyşyk tertipde.
      *  Iň soňky öz netijesi n/a bolan kod (ähli telefonlaryň ortaça ms-i bolsa hem) bu ýerde saýlanmaýar; erbet bellenen / Russiýa — ýok.
      *  Birikenden ~20 sn soň 100 KB barlag (health): geçmese erbet bellenýär — öçürip täzeden birikende başga kod saýlanýar. */
+    const val FREE_WAIT = 6_000L   // 25.12.2026: 12 → 6 sn (Free jemi 5–10 sn) — jogap gelmese popular(): şu telefonda soňky işlän / köp adamda işleýän serwer
     internal fun freeFirst(c: List<Server>): Server? {
         val fc = c.filter { !bad(it) && !ruOf(it) }
         if (fc.isEmpty()) return null
@@ -469,11 +470,11 @@ object State {
         (tp.firstOrNull { fresh(it, now) } ?: fc.filter { fresh(it, now) }.minByOrNull { pings[it.key] ?: Long.MAX_VALUE })?.let { ms = pings[it.key] ?: 0L; return it }
         // 1.48.10: şu telefonda soňky işlän kodlar hem öňde (gowşak internetde az kod işleýär — tötänleýin tertipde 8 sn-da tapylmaýardy); TCP elegi; tapylýança iň köp 22 sn (öň 8 sn + köne usul 14 sn)
         val ownL = app?.let { own(it).toSet() } ?: emptySet(); val mine = fc.filter { it.hp in ownL && it !in tp }.shuffled().take(PAR / 2)
-        // 1.48.12: ortaça ms-i belli serwer bar — diňe şolar (iň köp 2 × PAR) synanylýar, iň köp 12 sn; hiç biri jogap bermese popular() (cacheOr). Ýok bolsa — öňki ýaly hemmesi, 22 sn
+        // 1.48.12: ortaça ms-i belli serwer bar — diňe şolar (iň köp 2 × PAR) synanylýar, iň köp FREE_WAIT; hiç biri jogap bermese popular() (cacheOr). Ýok bolsa — öňki ýaly hemmesi, 22 sn
         val known = fc.filter { shownMs(it) != null }.shuffled()
         val order = (mine + tp + known).distinct().take(2 * PAR).let { l -> if (known.size >= 3) l else (l + fc.shuffled()).distinct() }
         val first = java.util.concurrent.atomic.AtomicReference<Server?>(null)
-        pingAll(order, each = { s, v -> if (v > 0) first.compareAndSet(null, s) }, stop = { _, v -> v > 0 }, maxWaitMs = if (known.size >= 3) 12_000 else 22_000, parallel = PAR, tries = 2, sieve = true)
+        pingAll(order, each = { s, v -> if (v > 0) first.compareAndSet(null, s) }, stop = { _, v -> v > 0 }, maxWaitMs = if (known.size >= 3) FREE_WAIT else 22_000, parallel = PAR, tries = 2, sieve = true)
         return first.get()?.also { ms = pings[it.key] ?: 0L }
     }
     /** 1.47.91: şu gezekki ölçeg jogap bermedi, ýöne sanawda ms görünýän serwer bar — «Internetiňiz ýok» diýmän şoňa birikilýär (eýesiniň islegi). */
@@ -490,6 +491,8 @@ object State {
     internal fun popular(c: List<Server>): Server? {
         val k = c.filter { !bad(it) && !ruOf(it) && shownMs(it) != null }
         val open = k.filter { why[it.key] != Pinger.TCP_WHY }.ifEmpty { k }
+        val mine = app?.let { own(it) }.orEmpty().take(6).let { o -> open.filter { it.hp in o } }   // 25.12.2026: şu telefonda (şu torda) soňky ölçeglerde ms berenler öňde
+        if (mine.isNotEmpty()) return mine.randomOrNull()
         return open.filter { it.hp in Sub.top }.ifEmpty { open }.sortedBy { shownMs(it) }.take(5).randomOrNull()
     }
     /** Elle saýlanan serwer birikip bilermi. Premium serwer — göni. 14.12.2026: mugt (Free) serwer hem göni — 500 KB barlag ýok (1.47.60–1.48.4-de bardy);
@@ -639,7 +642,11 @@ class Svc : VpnService() {
                 hcAt = now0; hcBusy = true; val me = this
                 Thread { try { health() } finally { hcBusy = false; if (want && State.hl.shaky) { h.removeCallbacks(me); h.postDelayed(me, 4_000) } } }.start()   // 1.48.10: şübhe bar — indiki barlag çalt
             }
-            if (want && (Lic.banned(this@Svc) || Lic.muted(this@Svc))) { stop(); return }   // 1.48.3: sesi öçürilen hem   // 1.47.21: birikip durka gadagan edildi — derrew kesilýär
+            if (want && Lic.vpnMuted(this@Svc)) {   // 1.48.3: sesi öçürilen hem; 25.12.2026: Premium-da VPN işleýär — ses öçükkä Premium gutarsa ýapylýar (sebäbi bilen)
+                stop(); val m = (Lic.muteLeft(this@Svc) + 59_999L) / 60_000L
+                alert(t("Chatda sesiňiz öçürilen — VPN $m minutdan soň açylar", "Вы в муте в чате — VPN откроется через $m мин", "Sohbette susturuldunuz — VPN $m dakika sonra açılır")); return
+            }
+            if (want && Lic.banned(this@Svc)) { stop(); return }   // 1.47.21: birikip durka gadagan edildi — derrew kesilýär
             // 1 sagat dolunca (key yoksa) VPN durur; kullanıcı elle yeniden başlatır
             if (want && State.now == State.ON && Lic.left(this@Svc) == 0L) { stop(); expired(); return }
             // 1.47.94: synag Premium gutardy — birikme derrew kesilýär (öň mugt serwere geçip / Premium serwerde açyk galýardy)
@@ -804,11 +811,11 @@ class Svc : VpnService() {
         if (intent == null) {   // 1.48.11: Android programmany ýapdy (ýat ýetmezçiligi) we hyzmaty özi täzeden açdy — özi birikmeýär, diňe habar berýär
             if (want) return START_STICKY
             val was = onFlag(this); onFlag(this, false)
-            if (was && !Lic.banned(this) && !Lic.muted(this)) alert(t("Telefon VPN-i ýapdy. Täzeden birikiň.", "Телефон закрыл VPN. Подключитесь снова.", "Telefon VPN'i kapattı. Yeniden bağlanın."))
+            if (was && !Lic.banned(this) && !Lic.vpnMuted(this)) alert(t("Telefon VPN-i ýapdy. Täzeden birikiň.", "Телефон закрыл VPN. Подключитесь снова.", "Telefon VPN'i kapattı. Yeniden bağlanın."))
             stopSelf(); return START_NOT_STICKY
         }
         if (intent.action == STOP) { stop(); return START_NOT_STICKY }
-        if (Lic.banned(this) || Lic.muted(this)) { stop(); return START_NOT_STICKY }   // 1.48.3: sesi öçürilen — möhlet gutarýança   // 1.47.21: gadagan — VPN asla açylmaýar (Tile / awtomatik hem)
+        if (Lic.banned(this) || Lic.vpnMuted(this)) { stop(); return START_NOT_STICKY }   // 1.48.3: sesi öçürilen — möhlet gutarýança   // 1.47.21: gadagan — VPN asla açylmaýar (Tile / awtomatik hem)
         if (State.now != State.ON && Lic.trialOver(this)) Lic.trialDone(this)   // 1.47.94: gutaran synag açary — täze birikme mugt
         foreground()
         val reconnect = State.now == State.ON && Lic.start(this) > 0   // sunucu değiştirmek süreyi sıfırlamaz
@@ -838,7 +845,8 @@ class Svc : VpnService() {
             val quick = Sub.list.isNotEmpty() && (age < 10 * 60_000L || age < 30 * 60_000L && (!Lic.prem(this) ||   // sanaw täze bolsa; 1.47.94: Free hem 30 minut (3–5 sn)
                 ((!State.pubg(this) && State.selKey(this).let { it == "auto:p" || it == "auto:b" }) || State.selected(this)?.let { it.hp !in Sub.free } == true))
                 || !Lic.prem(this) && State.freeReady(this))   // 1.48.11: Free — şu telefonda ýaňy ölçenip ms beren serwer bar — köne sanawyň täzelenmegine 5 sn garaşylmaýar
-            if (!quick) th.join(5000)
+            // 25.12.2026 (eýesi: «Free 5–10 saniyede bağlansın»): Free-de ms-i belli serwerler bar bolsa täzelenmä iň köp 2 sn garaşylýar (fonda dowam edýär)
+            if (!quick) th.join(if (!Lic.prem(this) && Sub.list.isNotEmpty() && State.freeKnown(this)) 2000 else 5000)
             val slow = th.isAlive
             if (Sub.list.isEmpty()) Sub.load(this)
             if (!want || g != gen) return
