@@ -20,6 +20,8 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**177.** 25.12.2026 — **Önemli bildirimlerde «Mail ile Türkmen VPN linki» yok (kullanıcı isteği; sadece bot).** `OWN_SKIP`: programdaki listeye düşmez, telefon çalmaz, eskiler de gizlenir. Telegram bildirimi duruyor; Gmail hataları listede kalır. Test `test_owner_bot.py`.
+
 **176.** 25.12.2026 — **Sahte davetleri geri alma düğmesi + ban uyarısı (sadece bot; kullanıcı onayladı).**
 Kullanıcının gönderdiği `/davetler <kod>` çıktısı incelendi: 25 davet iki kısa aralıkta (7 dk'da 15, 5 dk'da 10), hepsi aynı model, <1 saat, VPN 0 gün → sahte.
 `/davetler`, `/davetler TM-kod` ve «Şüpheli davet» bildirimlerinde 🧹 düğme: önce ne gideceğini gösterir (davet, puan, dereje, gün), «Geri al ve uyar» ile uygular.

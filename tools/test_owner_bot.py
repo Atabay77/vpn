@@ -141,6 +141,10 @@ check("minutlyk aýlaw: «on» 2, «in» 3 çap edildi, eýesine belgi gitdi", d
 print("— şübheli çagyryşlar —")
 def inv(a_, i0, n_, f): 
     for i in range(i0, i0 + n_): a_["devs"][dv(i)] = {"nick": f"u{i}", "f": f, "l": f + 60, "m": "X"}; a_["ref_devs"][dv(i)] = A1
+ev_ = "⬇️ <b>Mail ile Türkmen VPN linki</b>\n<blockquote>x@y.z · 1.49.4</blockquote>"; sb.app_mut_flush(); sb.RUN.pop("own_push", None); n0 = len(A().get("own_ntf") or [])
+sb.own_add(*sb.own_html(ev_)); sb.app_mut_flush(); check("Gmail-e giden APK — möhüm bildirişe düşmeýär, telefona sesi ýok", len(A().get("own_ntf") or []) == n0 and not sb.RUN.get("own_push"))
+sb.own_add(*sb.own_html("⚠️ <b>Gmail okunamadı</b>")); sb.app_mut_flush(); check("Gmail ýalňyşlygy — düşýär", (A().get("own_ntf") or [{}])[0].get("t") == "⚠️ Gmail okunamadı")
+check("öňki Gmail setirleri hem görünmeýär", [q["t"] for q in sb.own_list({"own_ntf": [{"id": 2, "ts": 2, "t": "⬇️ Mail ile Türkmen VPN linki"}, {"id": 1, "ts": 1, "t": "Başga"}]})] == ["Başga"])
 sb.mutate(lambda d: d["app"].update({"ref_devs": {}})); check("çagyryş ýok — habar ýok, başlangyç bellenildi", sb.app_ref_alert(now) == [] and A().get("ref_al") == {})
 sb.mutate(lambda d: inv(d["app"], 100, 9, now - 3000)); r = sb.app_ref_alert(now); check("24 sagatda 9 täze — habar (profili bilen)", len(r) == 1 and r[0][1] == A1 and "Aman" in r[0][0] and "+9" in r[0][0], r)
 check("gaýtalanmaýar", sb.app_ref_alert(now) == []); sb.mutate(lambda d: inv(d["app"], 200, 2, now - 100)); check("+2 — heniz ýok", sb.app_ref_alert(now) == []); sb.mutate(lambda d: inv(d["app"], 300, 1, now - 100)); r = sb.app_ref_alert(now); check("+3 — ýene habar, öňki san bilen", len(r) == 1 and "önceki uyarıda 9" in r[0][0], r)

@@ -11431,10 +11431,11 @@ async def safe_edit(q, text, kb=None):
 # ---- 24.12.2026 (eýesi: «Telegram'a az giriyorum, genellikle APK'dayım — owner'a buton, önemli bildirimler oraya gelsin»): bildirişler sanawy.
 # Mazmuny diňe admin açar sözi bilen şifrli jogapda gidýär (app_adm «own»); telefona diňe «täze bildiriş bar» diýen boş belgi (d<telefon> mowzugyny modlanan programma okap biler).
 OWN_MAX = 60
+OWN_SKIP = ("⬇️ Mail ile Türkmen VPN linki",)   # 25.12.2026 (eýesi: «Gmail'e giden APK'yı yazmasın»): programmadaky möhüm bildirişlere düşmeýär (Telegramda galýar)
 def own_add(t, x="", d="", pi="", push=True, k=""):
     """Eýesiniň sanawyna goşmak. 10 minutda şol bir at gaýtalansa — täze setir däl, sany artýar (ýalňyşlyk tolkuny sanawy doldurmasyn)."""
     t, now = str(t or "").strip()[:140], int(time.time())
-    if not t: return
+    if not t or t.startswith(OWN_SKIP): return
     def f(a_):
         L_ = a_.setdefault("own_ntf", [])
         o_ = next((q for q in L_[:10] if q.get("t") == t and str(q.get("d") or "") == str(d or "") and now - int(q.get("ts") or 0) < 600), None)
@@ -11446,7 +11447,7 @@ def own_add(t, x="", d="", pi="", push=True, k=""):
 OWN_MUTES = 30
 def own_list(a, v2=False):
     """Eýesiniň sanawy: bildirişler + soňky ses öçürmeler (gmlog-dan — aýratyn saklanmaýar, satuw / çagyryş habarlaryny sanawdan çykarmaýar)."""
-    L_ = [dict(q) for q in (a.get("own_ntf") or [])[:OWN_MAX]]
+    L_ = [dict(q) for q in (a.get("own_ntf") or [])[:OWN_MAX] if not str(q.get("t") or "").startswith(OWN_SKIP)]
     for e in list(reversed(a.get("gmlog") or []))[:OWN_MUTES]:
         q = {"id": int(e.get("t") or 0) * 10, "ts": int(e.get("t") or 0), "d": e.get("d")}
         if e.get("pi"): q["pi"] = e["pi"]
