@@ -6265,7 +6265,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Aýdym: programma açylanda orta sesde (50%) aýdym çalýar (Ýeni ýyl tertibinde — Ýeni ýyl aýdymy). Baş sahypadaky aýdym düwmesi açma-ýapma görnüşinde (uzyn düwmejik, içinde aýlanýan plastinka): açyk — sagda we aýlanýar, ýapyk — çepde; basyp öçürip / açyp bolýar.
 - 20 minutlyk mugt synag Premium wagty gutaran badyna Premium serwerden özi aýrylýar (telefonyň sagadyny üýtgetmek kömek etmeýär) — Free serwere birikiň ýa-da Premium alyň.
 - Premium kodlar has güýçli — 1–2 sekuntda birikýär (Free — adatça birnäçe sekunt).
-- Arka fondan VPN açyk wagty programma açylanda indi doňmaýar / gara ekran bolmaýar. Sazlamalar → diag basylsa telefonyň senesi / wagty we serwer sany görünýär (goldaw üçin skrinşot).
+- Arka fondan VPN açyk wagty programma açylanda gara ekran bolmaýar. Programma uzak wagt fonda durandan soň açylanda birnäçe sekunt doňsa: biraz garaşyň we iň täze wersiýany gurnaň (programmanyň özüne gelýär: Sazlamalar → «Täzele»). Sazlamalar → diag basylsa telefonyň senesi / wagty we serwer sany görünýär (goldaw üçin skrinşot).
 Jogaby diňe şu JSON görnüşinde ber: {"answer": "..."} — ýa-da jogap gerek däl habar üçin diňe {"react": "emoji"}."""
 
 APP_HOME_VER = "1.48.10"   # 22.12.2026: täze baş ekran («Ateşten doğan») — düwmeleriň ýeri başga; çap edilmese we ulanyjyda ýok bolsa AI-a berilmeýär

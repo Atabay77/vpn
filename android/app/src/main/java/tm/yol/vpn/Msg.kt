@@ -737,10 +737,31 @@ object Msg {
 
     /** Ekran üçin ähli täze wakalar. */
     fun take(c: Context): JSONArray = synchronized(this) {
-        val out = JSONArray(prefs(c).getString("pend", "[]"))
-        prefs(c).edit().putString("pend", "[]").apply()
-        while (true) { val e = events.poll() ?: break; out.put(e) }
+        val p = prefs(c).getString("pend", "[]"); val out = JSONArray(p)
+        if (p != "[]") prefs(c).edit().putString("pend", "[]").apply()
+        val l = ArrayList<JSONObject>(); while (true) l.add(events.poll() ?: break)
+        squeeze(l).forEach { out.put(it) }
         out
+    }
+
+    /** 1.49.6: programma fonda durka (VPN açyk) her minut «online» we «srv» ýygnanyp, gaýdyp gelende hemmesi birden işlenýärdi (/donma: 23 + 25 waka). Şol bir görnüşden diňe soňkusy
+     *  berilýär; «g» — doly chat sanawy, soňkusy ýeterlik, ýöne pozulanlar («del») birleşdirilýär. El bilen täzelenen «srv» (manual) galýar. */
+    internal fun squeeze(l: List<JSONObject>): List<JSONObject> {
+        val last = HashMap<String, JSONObject>(); val out = ArrayList<JSONObject>(l.size)
+        for (e in l.asReversed()) {
+            val k = e.optString("k")
+            if (k == "online" || k == "g" || (k == "srv" && !e.optBoolean("manual"))) {
+                val n = last[k]
+                if (n != null) {
+                    val d = if (k == "g") e.optJSONArray("del") else null
+                    if (d != null && d.length() > 0) { n.optJSONArray("del")?.let { x -> for (i in 0 until x.length()) d.put(x.get(i)) }; n.put("del", d) }
+                    continue
+                }
+                last[k] = e
+            }
+            out.add(e)
+        }
+        return out.asReversed()
     }
 
     // Firestore Global chat: ilki soňky 150, soň diňe täzeler (okalyş az bolsun). 1.32.1: doly täzelemek diňe chat açyk wagty 15 minutda bir

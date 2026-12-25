@@ -45,7 +45,28 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
   let G = [];           // Global chat habarlary
   let gDel = {};
   let lastSt = 'off', lastOn = 0, lastRx = 0, sessKB = 0, lastTipOn = 0;
-  let PH = LS.get('ph', {});   // başgalaryň profil suratlary: telefon → {d, at}
+  // başgalaryň profil suratlary: telefon → {d, at}. 1.49.6: her surat aýratyn açarda («tv.ph.<telefon>») — öň her gelen suratda 80 suratyň hemmesi täzeden ýazylýardy
+  // (JSON + localStorage): fondan gaýdyp gelende 18 surat birden — 23 sn doňma (/donma). Uly suratlar (köne wersiýalar 60 KB) kiçeldilýär (phShrink), ýat çägi — PH_MAX sany / PH_LEN harp.
+  const PH = {}, PH_K = 'tv.ph.', PH_MAX = 200, PH_LEN = 1500000, PH_BIG = 24000;
+  const phRm = (k) => { try { localStorage.removeItem(PH_K + k); } catch (e) {} };
+  function phTrim() { const ks = Object.keys(PH).sort((a, b) => PH[b].at - PH[a].at); let n = 0; ks.forEach((k, i) => { n += PH[k].d.length; if (i >= PH_MAX || n > PH_LEN) { delete PH[k]; phRm(k); } }); }
+  function phSet(k, d, at) { PH[k] = { d, at }; phTrim(); if (PH[k]) try { localStorage.setItem(PH_K + k, JSON.stringify(PH[k])); } catch (e) {} }
+  (function () {
+    const okp = (v) => v && typeof v.d === 'string' && +v.at > 0;
+    try {
+      const old = localStorage.getItem('tv.ph');
+      if (old != null) { const o = J(old, null) || {}; localStorage.removeItem('tv.ph'); Object.keys(o).forEach((k) => { if (okp(o[k])) PH[k] = o[k]; }); phTrim();   // köne ýeke ýazgy — bir gezek bölünýär (ulylary kiçeldilenden soň ýazylýar)
+        Object.keys(PH).forEach((k) => { if (PH[k].d.length > PH_BIG) phShrink(k, PH[k].d, PH[k].at); else localStorage.setItem(PH_K + k, JSON.stringify(PH[k])); }); return; }
+      const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf(PH_K) === 0) ks.push(k.slice(PH_K.length)); }
+      ks.forEach((k) => { const v = J(localStorage.getItem(PH_K + k), null); if (okp(v)) PH[k] = v; else phRm(k); });
+    } catch (e) {}
+  })();
+  /** Uly surat (sanaw / chat üçin 128 nokat ýeterlik) — bir gezek kiçeldilýär. */
+  function phShrink(k, d, at) {
+    const img = new Image();
+    img.onload = () => { try { const z = 128, q = Math.max(z / img.width, z / img.height), cv = document.createElement('canvas'); cv.width = cv.height = z; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, z, z); g.drawImage(img, (z - img.width * q) / 2, (z - img.height * q) / 2, img.width * q, img.height * q); const s = cv.toDataURL('image/jpeg', 0.8); if (s.length < d.length && PH[k] && PH[k].at === at) phSet(k, s, at); } catch (e) {} };
+    img.src = d;
+  }
   const phAsked = {};
   let A = LS.get('admA', null);   // admin paneli: botdan gelen ýagdaý (biletler, ulanyjylar, açarlar…); 1.47.56: soňky ýagdaý saklanýar — panel derrew açylýar, täzesi gelende çalşylýar
   let admAt = 0, admPend = 0;
@@ -1690,8 +1711,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
     if (LS.get('hiDay') !== dayKey(Date.now())) { LS.set('hiDay', dayKey(Date.now())); NB.send(JSON.stringify({ k: 'hi', nick: C.meName })); }
     poll(C, true);
     setInterval(() => poll(C, false), 1000);
-    // 1.47.94: fondan gaýdyp gelende ýygnanan köp «srv» wakasy her gezek ähli serwerleri okaýardy (5–10 sn doňma) — bir partiýada bir gezek
-    setInterval(() => { const evs = J(NB.take(), []); if (srvPend && Date.now() - srvAt >= 1200) evs.push({ k: 'srv' }); if (!evs.length) return; const kc = {}; for (const e of evs) kc[e.k] = (kc[e.k] || 0) + 1; window.__evs = (C.state.page || '') + ' ev' + evs.length + ' ' + Object.keys(kc).map((k) => k + kc[k]).join(',').slice(0, 60);   /* 13.12.2026: /donma — soňky waka partiýasy */ const up = {}; let sv = false; for (const e of evs) { if (e.k === 'srv' && !e.manual) { if (sv) continue; sv = true; if (!srvOk()) continue; } handle(C, e, up); } C.setState(up); }, 350);
+    setInterval(() => { const up = {}; if (!drain(C, up)) return; C.setState(up); requestAnimationFrame((ts) => { window.__evs += ' r' + Math.round(performance.now() - ts); }); }, 350);   // r — çyzylyş wagty (/donma)
   };
 
   /** Günlük sowgat: her gün bir gezek; 7-nji gün bot 2 günlük açar berýär. */
@@ -1712,6 +1732,32 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
   // soňky garaşýan täzelenme hökman görkezilýär (srvPend), el bilen täzelemek (manual) derrew. Iki ýol hem (take aralygy, poll) şu ýerden geçýär.
   let srvAt = 0, srvPend = false;
   function srvOk() { if (Date.now() - srvAt < 1200) { srvPend = true; return false; } srvAt = Date.now(); srvPend = false; return true; }
+  /** 1.49.6: Kotlin-den gelen wakalar — iki aralyk hem (350 ms, poll) şu ýerden. Fonda ýygnananlardan diňe gerekligi galýar: soňky «online», bir «srv», soňky «g» (pozulanlar birleşdirilýär).
+   *  Bir gezekde iň köp ~40 ms işlenýär, galany indiki gezege — uly partiýa ekrany saklamaýar. window.__evs — /donma üçin: sahypa, wakalaryň sany we her görnüşiň wagty (ms). */
+  let EVQ = [];
+  function drain(C, up) {
+    const got = J(NB.take(), []);
+    if (got.length) {
+      const last = {}, keep = []; EVQ = EVQ.concat(got);
+      for (let i = EVQ.length - 1; i >= 0; i--) {
+        const e = EVQ[i], k = e.k;
+        if (k === 'online' || k === 'g' || (k === 'srv' && !e.manual)) { if (last[k]) { if (k === 'g' && (e.del || []).length) last.g.del = e.del.concat(last.g.del || []); continue; } last[k] = e; }
+        keep.push(e);
+      }
+      EVQ = keep.reverse();
+    }
+    if (srvPend && Date.now() - srvAt >= 1200 && !EVQ.some((e) => e.k === 'srv')) EVQ.push({ k: 'srv' });
+    if (!EVQ.length) return false;
+    const t0 = performance.now(), n = {}, ms = {}; let cnt = 0, did = false;
+    while (EVQ.length && (!cnt || performance.now() - t0 < 40)) {
+      const e = EVQ.shift(), t1 = performance.now(); cnt++;
+      if (e.k === 'srv' && !e.manual && !srvOk()) continue;
+      did = true; try { handle(C, e, up); } catch (x) { setTimeout(() => { throw x; }, 0); }   // bir wakanyň ýalňyşy beýlekileri saklamasyn
+      n[e.k] = (n[e.k] || 0) + 1; ms[e.k] = (ms[e.k] || 0) + performance.now() - t1;
+    }
+    if (did) window.__evs = (C.state.page || '') + ' ev' + cnt + (EVQ.length ? '+' + EVQ.length : '') + ' ' + Object.keys(n).map((k) => k + n[k] + ':' + Math.round(ms[k])).join(',').slice(0, 70);
+    return did;
+  }
   let saveAt = 0, lastPick = null, lastLang = null, lastPage = null, lastDmW = null, lastAutoP = null, lastAutoB = null;
   function poll(C, first) {
     const s = C.state, now = Date.now(), up = {};
@@ -1745,8 +1791,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       }
       lastSt = st;
     }
-    const evs = J(NB.take(), []);
-    let sv1 = false; for (const e of evs) { if (e.k === 'srv' && !e.manual) { if (sv1) continue; sv1 = true; if (!srvOk()) continue; } handle(C, e, up); }
+    drain(C, up);
     const chg = Object.keys(up).some((k) => { const a = up[k], b = s[k]; return a !== b && !(Array.isArray(a) && Array.isArray(b) && !a.length && !b.length); });
     if (chg || now - (C._rAt || 0) > 5000) { C._rAt = now; C.setState(up); }
     // UI → Kotlin
@@ -1841,10 +1886,9 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
     } else if (e.k === 'phfail') {
       C.say(tx.ph_fail); sentPh = '\u0000'; phWait = Date.now() + 60000;
     } else if (e.k === 'ph') {
-      { const ok_ = /^data:image\/(jpeg|png);base64,/.test(e.d || ''), old_ = PH[e.dev];   // 1.47.45: surat gelmedi — köne suraty pozma, 30 minutdan täzeden sora
-        PH[e.dev] = ok_ ? { d: e.d, at: Date.now() } : { d: (old_ && old_.d) || '', at: Date.now() - 5.5 * 3600000 }; }
-      const ks = Object.keys(PH); if (ks.length > 80) ks.sort((a, b) => PH[a].at - PH[b].at).slice(0, ks.length - 80).forEach((k) => delete PH[k]);
-      LS.set('ph', PH); up.gTick = (s.gTick || 0) + 1;
+      if (/^data:image\/(jpeg|png);base64,/.test(e.d || '')) { const at = Date.now(); phSet(e.dev, e.d, at); if (e.d.length > PH_BIG) phShrink(e.dev, e.d, at); }
+      else phSet(e.dev, (PH[e.dev] || {}).d || '', Date.now() - 5.5 * 3600000);   // 1.47.45: surat gelmedi — köne suraty pozma, 30 minutdan täzeden sora
+      up.gTick = (s.gTick || 0) + 1;
     } else if (e.k === 'diag') {
       const r = e.r || {}; up.diag = r.fs !== undefined ? (r.fs === 200 || r.fs === 404 ? 'dg_fs' : 'dg_bad') : r.tun === 200 ? 'dg_tun' : r.direct === 200 ? 'dg_dir' : 'dg_bad';
       if (r.tm) { try { const d = new Date(r.tm * 1000), p2 = (x) => (x < 10 ? '0' : '') + x; NB.toast('🕒 ' + p2(d.getDate()) + '.' + p2(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ' · ' + (r.n || 0) + ' srv · ' + (r.src || '-') + (r.fsb ? ' · ' + String(r.fsb).replace(/^https?:\/\//, '') : '') + ' · WV ' + ((navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1] || '?') + ' · A' + ((navigator.userAgent.match(/Android ([\d.]+)/) || [])[1] || '?')); } catch (e2) {} }   // 1.47.94: S9+ derňewi; 1.47.95: WebView + Android wersiýasy
@@ -1862,7 +1906,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
     } else if (e.k === 'prof') {
       { const o = P2[e.dev] || {}, k = 'dm' in e;   // 1.49.3: ilki kiçi bölegi («part») gelýär; «dm» ýok — okap bolmady (internet), öňki baha galýar
         P2[e.dev] = { th: e.th || o.th || '', ph: e.ph || (e.part ? o.ph : '') || '', bg: e.bg || (e.part ? o.bg : '') || '', n: e.n || o.n || '', dm: k ? !!e.dm : o.dm }; }
-      if (e.th) PH[e.dev] = { d: e.th, at: Date.now() };
+      if (e.th) phSet(e.dev, e.th, Date.now());
       up.dmTick = (s.dmTick || 0) + 1;
     } else if (e.k === 'dm') {
       const x = DMS[e.peer] || (DMS[e.peer] = { msgs: [], un: 0, st: '' }), me = INFO.dev;
