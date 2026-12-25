@@ -49,14 +49,15 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
   // (JSON + localStorage): fondan gaýdyp gelende 18 surat birden — 23 sn doňma (/donma). Uly suratlar (köne wersiýalar 60 KB) kiçeldilýär (phShrink), ýat çägi — PH_MAX sany / PH_LEN harp.
   const PH = {}, PH_K = 'tv.ph.', PH_MAX = 200, PH_LEN = 1500000, PH_BIG = 24000;
   const phRm = (k) => { try { localStorage.removeItem(PH_K + k); } catch (e) {} };
-  function phTrim() { const ks = Object.keys(PH).sort((a, b) => PH[b].at - PH[a].at); let n = 0; ks.forEach((k, i) => { n += PH[k].d.length; if (i >= PH_MAX || n > PH_LEN) { delete PH[k]; phRm(k); } }); }
-  function phSet(k, d, at) { PH[k] = { d, at }; phTrim(); if (PH[k]) try { localStorage.setItem(PH_K + k, JSON.stringify(PH[k])); } catch (e) {} }
+  function phTrim() { const ks = Object.keys(PH).sort((a, b) => PH[b].at - PH[a].at); let n = 0; ks.forEach((k, i) => { const l = PH[k].d.length; n += l > PH_BIG ? 8000 : l; if (i >= PH_MAX || n > PH_LEN) { delete PH[k]; phRm(k); } }); }   // uly surat kiçeldiljek — kiçi ýaly sanalýar
+  function phPut(k, d, at) { PH[k] = { d, at }; try { localStorage.setItem(PH_K + k, JSON.stringify(PH[k])); } catch (e) {} }
+  function phSet(k, d, at) { PH[k] = { d, at }; phTrim(); if (!PH[k]) return; if (d.length > PH_BIG) phShrink(k, d, at); else phPut(k, d, at); }   // uly — diňe kiçeldilenden soň ýazylýar
   (function () {
     const okp = (v) => v && typeof v.d === 'string' && +v.at > 0;
     try {
       const old = localStorage.getItem('tv.ph');
       if (old != null) { const o = J(old, null) || {}; localStorage.removeItem('tv.ph'); Object.keys(o).forEach((k) => { if (okp(o[k])) PH[k] = o[k]; }); phTrim();   // köne ýeke ýazgy — bir gezek bölünýär (ulylary kiçeldilenden soň ýazylýar)
-        Object.keys(PH).forEach((k) => { if (PH[k].d.length > PH_BIG) phShrink(k, PH[k].d, PH[k].at); else localStorage.setItem(PH_K + k, JSON.stringify(PH[k])); }); return; }
+        Object.keys(PH).forEach((k) => { if (PH[k].d.length > PH_BIG) phShrink(k, PH[k].d, PH[k].at); else phPut(k, PH[k].d, PH[k].at); }); return; }
       const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf(PH_K) === 0) ks.push(k.slice(PH_K.length)); }
       ks.forEach((k) => { const v = J(localStorage.getItem(PH_K + k), null); if (okp(v)) PH[k] = v; else phRm(k); });
     } catch (e) {}
@@ -64,7 +65,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
   /** Uly surat (sanaw / chat üçin 128 nokat ýeterlik) — bir gezek kiçeldilýär. */
   function phShrink(k, d, at) {
     const img = new Image();
-    img.onload = () => { try { const z = 128, q = Math.max(z / img.width, z / img.height), cv = document.createElement('canvas'); cv.width = cv.height = z; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, z, z); g.drawImage(img, (z - img.width * q) / 2, (z - img.height * q) / 2, img.width * q, img.height * q); const s = cv.toDataURL('image/jpeg', 0.8); if (s.length < d.length && PH[k] && PH[k].at === at) phSet(k, s, at); } catch (e) {} };
+    img.onload = () => { try { const z = 128, q = Math.max(z / img.width, z / img.height), cv = document.createElement('canvas'); cv.width = cv.height = z; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, z, z); g.drawImage(img, (z - img.width * q) / 2, (z - img.height * q) / 2, img.width * q, img.height * q); const s = cv.toDataURL('image/jpeg', 0.8); if (PH[k] && PH[k].at === at) phPut(k, s, at); } catch (e) {} };
     img.src = d;
   }
   const phAsked = {};
@@ -1886,7 +1887,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
     } else if (e.k === 'phfail') {
       C.say(tx.ph_fail); sentPh = '\u0000'; phWait = Date.now() + 60000;
     } else if (e.k === 'ph') {
-      if (/^data:image\/(jpeg|png);base64,/.test(e.d || '')) { const at = Date.now(); phSet(e.dev, e.d, at); if (e.d.length > PH_BIG) phShrink(e.dev, e.d, at); }
+      if (/^data:image\/(jpeg|png);base64,/.test(e.d || '')) phSet(e.dev, e.d, Date.now());
       else phSet(e.dev, (PH[e.dev] || {}).d || '', Date.now() - 5.5 * 3600000);   // 1.47.45: surat gelmedi — köne suraty pozma, 30 minutdan täzeden sora
       up.gTick = (s.gTick || 0) + 1;
     } else if (e.k === 'diag') {

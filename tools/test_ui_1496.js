@@ -8,7 +8,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), ME = '0123456789ab'
   const srv = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: UI, stdio: 'ignore' }); await sleep(800);
   const b = await chromium.launch(); let errs = [];
   const cx = await b.newContext({ viewport: { width: 390, height: 844 } });
-  const open = async (seed) => { const p = await cx.newPage(); p.on('pageerror', (e) => errs.push(String(e)));
+  let ctx = cx; const open = async (seed) => { const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(String(e)));
     await p.addInitScript(([ME, seed]) => {
       window.EV = []; window.CALLS = []; window.SETS = []; window.N = { srv: 0 }; window.S = { st: 'off', ms: 0, left: 3600, kexp: -1, sel: '', selp: false, selb: false, act: '', dn: 0, up: 0, dl: -1, sess: 60, rxT: 0, txT: 0, onAt: 0 };
       const si = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { window.SETS.push([k, v.length]); return si.call(this, k, v); };
@@ -43,7 +43,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), ME = '0123456789ab'
     chk('programma täzeden açyldy — suratlar ýatda, diňe täze adamyňky soralýar', P.includes(sm[1]) && ask.join() === D(9), [P.length, ask]);
     // 4) çäk: 200 adam; iň köneleri pozulýar
     await p.ev(...Array.from({ length: 230 }, (_, i) => ({ k: 'ph', dev: D(100 + i), d: sm[i % 6], v: 1 }))); await sleep(1500); L = await p.ls(); chk('iň köp 200 surat, iň täzeleri galýar, açarlar hem pozulýar', Object.keys(L).length === 200 && ('tv.ph.' + D(329)) in L && !(('tv.ph.' + D(6)) in L), Object.keys(L).length);
+    // 4b) çäk uly suratlary kiçeldilenden soňky ululygy bilen sanaýar: köne ýatdaky 80 uly surat we ýatdaky kiçilerden artyk gelen ulylar ýitmeýär
+    await p.close(); const mid = await jpg(330, 9), o80 = {}; for (let i = 0; i < 80; i++) o80[D(400 + i)] = { d: mid, at: now - i * 1000 }; console.log('   köne ýat', Math.round(JSON.stringify(o80).length / 1024), 'KB'); const cx2 = await b.newContext({ viewport: { width: 390, height: 844 } }); ctx = cx2; p = await open({ 'tv.ph': JSON.stringify(o80) }); await sleep(2500);
+    L = await p.ls(); chk('köne 80 uly suratyň hemmesi galdy, hemmesi kiçeldi', Object.keys(L).length === 80 && Object.keys(L).every((k) => { const d = JSON.parse(L[k]).d; return d.length > 1000 && d.length < 24000; }), [Object.keys(L).length, Math.max(...Object.keys(L).map((k) => L[k].length))]);
+    await p.ev(...Array.from({ length: 70 }, (_, i) => ({ k: 'ph', dev: D(500 + i), d: sm[i % 6], v: 1 }))); await p.ev(...Array.from({ length: 20 }, (_, i) => ({ k: 'ph', dev: D(600 + i), d: big, v: 1 }))); await sleep(2500);
+    L = await p.ls(); chk('150 suratyň üstüne 20 uly surat — hiç biri pozulmady, uly görnüşi hiç wagt ýazylmaýar', Object.keys(L).length === 170 && !(await p.evaluate(() => window.SETS.some((x) => x[0].indexOf('tv.ph.') === 0 && x[1] > 24100))), Object.keys(L).length);
     // 5) fonda ýygnanan wakalar
+    await p.set({ page: 'global' });
     const gl = (n) => Array.from({ length: 5 }, (_, i) => msg(i + 1, D(200 + i), 'habar' + i + '-' + n)); await sleep(1300);
     await p.evaluate(() => { window.N.srv = 0; }); const E = []; for (let i = 0; i < 23; i++) E.push({ k: 'online', n: 100 + i, in: 200 + i }, { k: 'srv' }); for (let i = 0; i < 4; i++) E.push({ k: 'g', list: gl(i), del: i < 2 ? ['m' + (i + 1)] : [] }); E.push({ k: 'online', n: 7, in: 321 });
     await p.ev(...E); const st = await p.evaluate(() => ({ n: window.N.srv, ev: window.__evs, tx: document.querySelector('#app').innerText })); chk('23 «srv» — sanaw bir gezek okalýar', st.n === 1, st.n);
@@ -52,12 +58,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), ME = '0123456789ab'
     await p.set({ page: 'main' }); chk('soňky onlaýn sany', /321 onlaýn/.test(await p.evaluate(() => (document.querySelector('.h2-in') || {}).textContent)));
     await sleep(1300); await p.evaluate(() => { window.N.srv = 0; }); await p.ev({ k: 'srv' }, { k: 'srv', manual: true, ok: true }, { k: 'srv' }); chk('el bilen täzelemek ýitmeýär', (await p.evaluate(() => window.N.srv)) >= 2 && !(await p.evaluate(() => window.C.state.refreshing)));
     // 6) uly partiýa bölünýär, hiç waka ýitmeýär; bir ýalňyş beýlekileri saklamaýar
-    await p.evaluate(() => { window.MX = 0; let l = performance.now(); window.TK = setInterval(() => { const n = performance.now(); window.MX = Math.max(window.MX, n - l); l = n; }, 5); }); const cdp = await cx.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+    await p.evaluate(() => { window.MX = 0; let l = performance.now(); window.TK = setInterval(() => { const n = performance.now(); window.MX = Math.max(window.MX, n - l); l = n; }, 5); }); const cdp = await ctx.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
     await p.evaluate(([n, d]) => { for (let i = 0; i < n; i++) window.EV.push({ k: 'ph', dev: 'b' + String(i).padStart(11, '0'), d: d[i % 6], v: 1 }); window.EV.push({ k: 'online', n: 9, in: 555 }); }, [150, sm]); await sleep(6000); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }); await sleep(600);
     const r6 = await p.evaluate(() => { let n = 0; for (let i = 0; i < localStorage.length; i++) if (localStorage.key(i).indexOf('tv.ph.b') === 0) n++; clearInterval(window.TK); return { n, mx: Math.round(window.MX), t: (document.querySelector('.h2-in') || {}).textContent }; });
     chk('150 surat + 1 waka: hemmesi işlendi, ekran 400 ms-dan köp saklanmady (6 esse haýal prosessor)', r6.n === 150 && /555/.test(r6.t) && r6.mx < 400, r6);
     chk('ýalňyşlyk ýok', !errs.length, errs.slice(0, 3)); errs = []; await p.evaluate(() => { window.C.say = () => { throw new Error('synag ýalňyşy'); }; }); await p.ev({ k: 'dlsw' }, { k: 'online', n: 9, in: 777 });
     chk('bir waka ýalňyş berse — galanlary işlenýär, ýalňyşlyk gizlenmeýär', /777/.test(await p.evaluate(() => (document.querySelector('.h2-in') || {}).textContent)) && errs.length === 1 && /synag/.test(errs[0]), errs);
+    await p.ev(...'online srv g ph prof dm img adm spd prf dmst gmen story diag keyok refok'.split(' ').map((k) => ({ k: 'zz' + k, dev: D(1) })), { k: 'online', n: 1, in: 2 }); const lev = await p.evaluate(() => window.__evs); chk('/donma setiri telefonyň 120 harplyk çägine sygýar (« @14999ms» bilen)', lev.length + 9 <= 120 && / r\d+$/.test(lev), [lev.length, lev]);
     // 7) ýat dolsa (kwota) — programma işlemegini dowam edýär
     await p.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('x', 'QuotaExceededError'); }; }); errs = []; await p.ev({ k: 'ph', dev: D(900), d: sm[3], v: 1 }); await p.set({ page: 'global' }); await p.ev({ k: 'g', list: [msg(9, D(900), 'salam')] }); P = await pics();
     chk('ýat doly — surat şonda-da görünýär, ýalňyşlyk ýok', P.includes(sm[3]) && !errs.length, errs);
