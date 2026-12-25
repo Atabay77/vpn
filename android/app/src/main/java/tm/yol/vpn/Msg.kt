@@ -173,8 +173,13 @@ object Msg {
     // ---- 13.12.2026: VPN-siz köpriler — biri Türkmenistanda bloklansa (3 gezek jogap bermese) sanawdakylary yzly-yzyna barlap işleýänine geç ----
     private val probing = java.util.concurrent.atomic.AtomicBoolean(false)
     @Volatile private var probeAt = 0L
-    private fun bridgeProbe() {
-        if (State.now == State.ON || Sub.rels.none { it != Sub.relay }) return   // VPN açyk — köpri tunel arkaly açylýar; sanaw ýok — çalyşar ýer ýok
+    /** 25.12.2026 (eýesi: «ilk köprünün limiti dolunca diğerinden devam etsin»): jogap bazanyňky däl — köpriniň öz sahypasy (çägi doldy / ýapyldy):
+     *  3 şowsuzlyga garaşman derrew indiki köprä (VPN açyk bolsa hem). Habar nobatda galýar. */
+    private fun bridgeLimit() { subDue = true; bridgeProbe(true) }
+    /** Jogabyň başy (köp okalmaýar — relaý habary yzyna gaýtaryp berýär). */
+    private fun head(c: HttpURLConnection): String = runCatching { (if (c.responseCode in 200..299) c.inputStream else c.errorStream)?.let { s -> val b = ByteArray(24); val n = s.read(b); if (n > 0) String(b, 0, n, Charsets.UTF_8) else "" } }.getOrNull() ?: ""
+    private fun bridgeProbe(limit: Boolean = false) {
+        if ((State.now == State.ON && !limit) || Sub.rels.none { it != Sub.relay }) return   // VPN açyk — köpri tunel arkaly açylýar; sanaw ýok — çalyşar ýer ýok
         val now = System.currentTimeMillis()
         if (now - probeAt < 60_000L || !probing.compareAndSet(false, true)) return
         probeAt = now
@@ -193,8 +198,9 @@ object Msg {
             } finally { probing.set(false) }
         }.apply { isDaemon = true }.start()
     }
-    private fun bridgeOk(u: String, sid: String): Boolean = runCatching {
-        val c = URL("$u/health").openConnection() as HttpURLConnection
+    private fun bridgeOk(u: String, sid: String): Boolean = tries().any { bridgeOk(u, sid, it) }
+    private fun bridgeOk(u: String, sid: String, via: Boolean): Boolean = runCatching {
+        val c = open("$u/health", via)
         c.connectTimeout = 8000; c.readTimeout = 8000
         try { c.responseCode == 200 && Bridge.healthOk(c.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8), sid) } finally { c.disconnect() }
     }.getOrDefault(false)
@@ -238,7 +244,8 @@ object Msg {
                 c.requestMethod = "POST"; c.doOutput = true
                 c.setRequestProperty("Content-Type", "text/plain; charset=utf-8")
                 c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-                val code = c.responseCode; c.disconnect(); code in 200..299
+                val code = c.responseCode; val hd = head(c); c.disconnect()
+                if (Bridge.foreign(code, hd)) { bridgeLimit(); false } else code in 200..299
             }.getOrDefault(false)
             if (ok) { lastVia = t; relOk(); return true }
         }
@@ -251,7 +258,11 @@ object Msg {
             val r = runCatching {
                 val c = open(host() + topic + "/json?poll=1&since=" + since + (if (wait > 0) "&wait=$wait" else ""), t)
                 if (wait > 0) { c.readTimeout = (wait + 15) * 1000; live.add(c) }   // 1.40.1: VPS täze habar gelýänçä garaşýar (1.47.53: tor üýtgände kesilýär)
-                val txt = try { c.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8) } finally { live.remove(c); c.disconnect() }
+                val txt = try {
+                    if (c.responseCode !in 200..299) { if (Bridge.foreign(c.responseCode, head(c))) bridgeLimit(); return@runCatching null }
+                    c.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8)
+                } finally { live.remove(c); c.disconnect() }
+                if (Bridge.foreign(200, txt.take(24))) { bridgeLimit(); return@runCatching null }
                 txt.lineSequence().filter { it.isNotBlank() }.mapNotNull { runCatching { JSONObject(it) }.getOrNull() }
                     .filter { it.optString("event") == "message" }.toList()
             }.getOrNull()
@@ -529,7 +540,8 @@ object Msg {
                 cn.requestMethod = "POST"; cn.doOutput = true
                 cn.setRequestProperty("Content-Type", "text/plain; charset=utf-8")
                 cn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-                val code = cn.responseCode; cn.disconnect()
+                val code = cn.responseCode; val hd = head(cn); cn.disconnect()
+                if (Bridge.foreign(code, hd)) { prioErr = "köpri $code"; bridgeLimit(); return@runCatching false }   // çägi dolan köpri — habar pozulmaýar, indiki köprüden gidýär
                 if (code !in 200..299) { prioCode = code; prioErr = "http $code" }
                 code in 200..299
             }.getOrElse { prioErr = (it.javaClass.simpleName + " " + (if (t) "vpn" else "göni")).take(40); false }

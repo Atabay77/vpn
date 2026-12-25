@@ -1,0 +1,53 @@
+# 🌉 Köpriler — bot synagy: düwme bilen goşmak / öňe almak / aýyrmak, çägi dolan köpriden derrew indikä geçmek. Ulanylyşy: python3 tools/test_kopri_bot.py /tmp/w_kopri
+import os, sys, asyncio, importlib.util, shutil, urllib.error, types
+W = sys.argv[1]; shutil.rmtree(W, ignore_errors=True); os.makedirs(W)
+os.environ.update(BOT_TOKEN="x", ADMIN_IDS="111", API_KEY="KEY", AI_API_KEY="k"); os.environ.pop("RELAY_URL", None)
+spec = importlib.util.spec_from_file_location("sb", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "subbot.py")); sb = importlib.util.module_from_spec(spec); spec.loader.exec_module(sb)
+for k, v in dict(DB_FILE="subbot.json", LOCK_FILE="l", VIP_LOG="vip.log", AUDIT_LOG="audit.log", BACKUP_DIR="bk", RELAY_DATA=W).items(): setattr(sb, k, W + "/" + v if k != "RELAY_DATA" else W)
+ok = [0, 0]
+def check(n, c, x=""): ok[0 if c else 1] += 1; print(("✅ " if c else "❌ ") + n + ("" if c else f"   → {x!r}"[:400]))
+BASE, A, B, C, X = "http://1.2.3.4:8090", "https://a.srv.us", "https://b.lhr.life", "https://c.share.zrok.io", "https://basga.srv.us"
+ST = {BASE: "S1", A: "S1", B: "S1", C: "S1", X: "S9"}
+def health(u):
+    v = ST.get(u, OSError("ýok"))
+    if isinstance(v, int): raise urllib.error.HTTPError(u, v, "x", {}, None)
+    if isinstance(v, Exception): raise v
+    return (True, "1.42", True, v) if v else (False, "", False, "")
+sb.relay_health = health; syncs = []; sb.app_sync = lambda *a, **k: syncs.append(a)
+sb.mutate(lambda d: d.setdefault("app", {}).update({"relay": BASE, "fid": "f"}))
+out = []
+class Msg:
+    text = ""; photo = None; caption = None; forward_origin = None; document = None
+    async def reply_text(self, t, **k): out.append((t, k.get("reply_markup"))); return self
+class Bot:
+    async def send_message(self, uid, t, **k): out.append((t, k.get("reply_markup")))
+class Q:
+    def __init__(s, d): s.data = d; s.from_user = types.SimpleNamespace(id=111, username="o", first_name="o"); s.message = Msg()
+    async def answer(s, *a, **k): pass
+async def _edit(q, t, kb=None, **k): out.append((t, kb))
+sb.safe_edit = _edit
+def btns(kb): return [(b.text, b.callback_data) for r in kb.inline_keyboard for b in r]
+C_ = types.SimpleNamespace(bot=Bot(), args=[], user_data={}, application=None)
+async def tap(d): out.clear(); await sb.cb(types.SimpleNamespace(callback_query=Q(d), effective_user=Q(d).from_user), C_); return out[-1]
+async def write(t):
+    out.clear(); m = Msg(); m.text = t; u = types.SimpleNamespace(message=m, effective_message=m, effective_user=types.SimpleNamespace(id=111, username="o", first_name="o", language_code="tr"), effective_chat=types.SimpleNamespace(id=111, type="private"))
+    await sb.msg_handler(u, C_); return out[-1] if out else ("", None)
+cfg = lambda: sb.app_cfg(sb.load_db())
+async def main():
+    check("ana menüde «Köprüler» düğmesi", ("🌉 Köprüler", "kop") in btns(sb.home(111)[1]))
+    t, kb = await tap("kop"); check("boş liste + «Köprü ekle»", "Köprü yok" in t and ("➕ Köprü ekle", "kop_add") in btns(kb), t)
+    await tap("kop_add"); t, kb = await write("https://a.srv.us/health"); check("ilk köprü ana köprü oldu (fazla yazı temizlendi)", cfg().get("relay_pub") == A and "eklendi" in t and "şu an kullanılan" in t, t); check("telefonlara gönderildi", bool(syncs))
+    await tap("kop_add"); t, kb = await write("salam"); check("yanlış adres — tekrar soruyor", "böyle olmalı" in t and sb.STATE.get(111, {}).get("action") == "kop_add", t)
+    t, kb = await write(X); check("başka bazanın tüneli kabul edilmez", "eklenmedi" in t and X not in sb.kopri_all(), t)
+    t, kb = await write(f"{B}\n{C}"); check("iki köprü birden", sb.kopri_all() == [A, B, C], sb.kopri_all())
+    check("düğmeler: öne al + sil", [x[0] for x in btns(kb)][2:7] == ["🗑 1. sil", "⭐ 2. öne al", "🗑 2. sil", "⭐ 3. öne al", "🗑 3. sil"], btns(kb))
+    ST[A] = 429; ch = sb.kopri_check(); check("limiti dolan köprüden HEMEN sonrakine", ch and sb.app_relay_pub() == B and sb.RUN["kopri_ok"] == [B, C], sb.RUN.get("kopri_ok"))
+    t, kb = await tap("kop"); check("sebep görünüyor", "limiti dolmuş (HTTP 429)" in t and "🔴" in t, t)
+    ST[A] = "S1"; sb.kopri_check(); check("limit açılınca birinciye geri", sb.app_relay_pub() == A)
+    ST[A] = OSError("x"); r = [sb.kopri_check() for _ in range(3)]; check("cevapsız köprü 3 kontrolden sonra çıkar", r == [False, False, True] and sb.app_relay_pub() == B, r); ST[A] = "S1"; sb.kopri_check()
+    t, kb = await tap("kop_1:" + sb.kopri_id(C)); check("öne al: 3. köprü ana oldu, eskisi yedek", sb.kopri_all() == [C, A, B] and sb.app_relay_pub() == C, sb.kopri_all())
+    t, kb = await tap("kop_x:" + sb.kopri_id(C)); check("ana köprü silindi — sıradaki ana oldu", sb.kopri_all() == [A, B] and sb.app_relay_pub() == A, sb.kopri_all())
+    C_.args = ["sil", B]; await sb.cmd_kopri(types.SimpleNamespace(effective_user=types.SimpleNamespace(id=111)), C_); check("/kopri sil", sb.kopri_all() == [A]); C_.args = ["ekle", B]; await sb.cmd_kopri(types.SimpleNamespace(effective_user=types.SimpleNamespace(id=111)), C_); check("/kopri ekle", sb.kopri_all() == [A, B])
+    C_.args = ["off"]; await sb.cmd_kopri(types.SimpleNamespace(effective_user=types.SimpleNamespace(id=111)), C_); check("/kopri off — doğrudan baza", sb.app_relay_pub() == BASE and not sb.kopri_all()); C_.args = []
+    await tap("kop_add"); await write(A); await tap("kop_x:" + sb.kopri_id(A)); check("son köprü silinince baza", sb.app_relay_pub() == BASE, sb.app_relay_pub())
+asyncio.run(main()); print(f"{ok[0]} ✅ / {ok[1]} ❌"); sys.exit(1 if ok[1] else 0)

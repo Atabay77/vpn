@@ -56,4 +56,11 @@ class BridgeTest {
         Sub.meta("#tvrel: $a\n#tvdb: $a")
         assertEquals(a, Sub.relay); assertTrue(Sub.rels.isEmpty())
     }
+
+    @Test fun quotaPageIsNotOurAnswer() {   // 25.12.2026: çägi dolan / ýapylan tunel — derrew indiki köprä; relaýyň öz ýalňyşy — ýok
+        for (c in listOf(402, 403, 404, 429, 502, 503)) assertTrue(Bridge.foreign(c, "<!DOCTYPE html><html>"))
+        assertTrue(Bridge.foreign(429, "Too many requests")); assertTrue(Bridge.foreign(503, "")); assertTrue(Bridge.foreign(200, "<html>Tunnel Password"))
+        assertFalse(Bridge.foreign(429, "kop")); assertFalse(Bridge.foreign(404, "yok")); assertFalse(Bridge.foreign(400, "bad")); assertFalse(Bridge.foreign(413, "<html>413"))
+        assertFalse(Bridge.foreign(200, "")); assertFalse(Bridge.foreign(200, "{\"id\": \"r1\"")); assertFalse(Bridge.foreign(200, "\n{\"id\""))
+    }
 }

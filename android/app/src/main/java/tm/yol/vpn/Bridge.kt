@@ -15,6 +15,10 @@ object Bridge {
         return null
     }
 
+    /** 25.12.2026: jogap bazanyňky däl-de köpriniň (tuneliň) öz sahypasymy — trafik çägi doldy / ýapyldy. Relaýyň öz ýalňyşlary gysga sözler. */
+    private val OWN = setOf("kop", "yok", "bad", "json", "bot", "uly", "doly")
+    fun foreign(code: Int, head: String): Boolean = if (code in 200..299) head.isNotBlank() && !head.trimStart().startsWith("{") else code >= 400 && code != 413 && head.trim() !in OWN
+
     /** «ok 1.42 fs <kimlik>» — kimlik bazanyňky bilen deň bolmaly (başga biriniň tunelini / täzeden berlen salgyny ulanmaz ýaly). */
     fun healthOk(body: String, sid: String): Boolean {
         val p = body.trim().split(Regex("\\s+"))
