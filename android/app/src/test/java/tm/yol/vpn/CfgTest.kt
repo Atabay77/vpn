@@ -34,6 +34,14 @@ class CfgTest {
         val x = Cfg.outbound("vless://u@1.2.3.4:443?type=xhttp&security=tls&path=%2F&mode=auto&extra=%7B%22mode%22%3A%22packet-up%22%7D#n").getJSONObject("streamSettings")
         assertEquals("packet-up", x.getJSONObject("xhttpSettings").getJSONObject("extra").getString("mode"))
     }
+    /** 1.50.0: tools/hysteria_kur.sh berýän link (uly harply SHA-256 pin, köp nokatsyz) — hakyky serwer bilen synag üçin HY_LINK / HY_OUT. */
+    @Test fun hysteriaPin() {
+        val pin = "0163D314B2C4B845CDF40F5805559E87744EF640110318D93C16EF90B5C517CC"
+        val st = Cfg.outbound("hysteria2://Ab12@203.0.113.9:31001?security=tls&sni=www.google.com&pinSHA256=$pin#MyHY2").getJSONObject("streamSettings")
+        assertEquals("hysteria", st.getString("network")); assertEquals("Ab12", st.getJSONObject("hysteriaSettings").getString("auth"))
+        assertEquals(pin, st.getJSONObject("tlsSettings").getString("pinnedPeerCertSha256")); assertEquals("www.google.com", st.getJSONObject("tlsSettings").getString("serverName"))
+        System.getenv("HY_LINK")?.let { java.io.File(System.getenv("HY_OUT")!!).writeText(Cfg.full(it, true, 21500, 21501)) }
+    }
     /** 1.47.20: DNS her sorag üçin täze TCP birikmesi (uzak DoH birikmesi 1–2 minutdan sessiz kesilýärdi); DoH diňe ätiýaç. */
     @Test fun dnsTcpFirst() {
         val d = JSONObject(Cfg.full(fmLink, true)).getJSONObject("dns").getJSONArray("servers")

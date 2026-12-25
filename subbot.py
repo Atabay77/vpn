@@ -2895,12 +2895,19 @@ def xray_hy_bin(get=False):
     if not get or platform.machine() not in ("x86_64", "AMD64") or time.time() - RUN.get("xr_hy_get", 0) < 6 * 3600: return ""
     RUN["xr_hy_get"] = time.time()
     try:
-        import io, zipfile
-        with urllib.request.urlopen(urllib.request.Request(XRAY_HY[0], headers={"User-Agent": "subbot"}), timeout=180) as r_: z_ = r_.read()
-        if hashlib.sha256(z_).hexdigest() != XRAY_HY[1]: raise ValueError("sha256")
-        with zipfile.ZipFile(io.BytesIO(z_)) as zf, open(p_ + ".tmp", "wb") as f: f.write(zf.read("xray"))
+        import zipfile
+        with urllib.request.urlopen(urllib.request.Request(XRAY_HY[0], headers={"User-Agent": "subbot"}), timeout=180) as r_, open(p_ + ".zip", "wb") as f: shutil.copyfileobj(r_, f, 1 << 16)   # göni diske — bazada RAM az
+        h_ = hashlib.sha256()
+        with open(p_ + ".zip", "rb") as f:
+            for b_ in iter(lambda: f.read(1 << 16), b""): h_.update(b_)
+        if h_.hexdigest() != XRAY_HY[1]: raise ValueError("sha256")
+        with zipfile.ZipFile(p_ + ".zip") as zf, zf.open("xray") as r_, open(p_ + ".tmp", "wb") as f: shutil.copyfileobj(r_, f, 1 << 16)
         os.chmod(p_ + ".tmp", 0o755); os.replace(p_ + ".tmp", p_); log.info("xray_hy ýüklendi"); return p_ if xray_can_hy(p_) else ""
     except Exception as e: log.warning("xray_hy: %s", e); return ""
+    finally:
+        for x_ in (".zip", ".tmp"):
+            try: os.remove(p_ + x_)
+            except OSError: pass
 
 def hunt_q(link):
     q = link.split("#", 1)[0].split("?", 1)[1] if "?" in link.split("#", 1)[0] else ""
@@ -6386,7 +6393,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 • «Serwerleriň köpüsi n/a», «serwerler işlemeýär», «serwer az / sanaw boş»: «n/a — şu wagt jogap bermeýän serwer: programma ony fonda barlaýar, ms berse işleýänleriň hataryna özi goşulýar. Işlemeýän serwerler 10 minutyň içinde aýrylýar, täzeleri yzygiderli goşulýar. «Awtomatik» saýlaň — işleýän serwere özi birikýär.» Telefonda başga VPN programmasy (Happ we ş.m.) açyk bolsa: «Başga VPN açyk wagty serwerler şol VPN arkaly ölçülýär — ms dogry görünmeýär. Ony öçürip, programmany täzeden açyň.»
 • «PUBG-e girip bolmaýar», «PUBG serweri işlemeýär», «oýna girenok», «oýunda kesilýär»: 1) iň täze wersiýany gurnaň — PUBG serwerleri birikmezden öň oýnuň ýoly (UDP) bilen barlanýar, oýna goýbermeýän serwer saýlanmaýar (n/a bolýar ýa-da sanawda görkezilmeýär); 2) baş sahypadaky «PUBG» düwmesine basyň — barlagdan geçen serwere özi birikýär (mugt PUBG öçük bolsa — aşakdaky PUBG faktyna görä diňe Premium-da); 3) oýun wagtynda serwer kesilse — PUBG düwmesini öçürip täzeden açyň ýa-da başga PUBG serwer saýlaň.
 • «Global chatda habarym pozuldy», «habarym gitmedi»: «Global chatda TM-XXXXX kody bolan (ýa-da diňe kod ýazylan, mysal «R5Q4Q») habarlar özi pozulýar (kod paýlaşmak gadagan) — kodyňyzy dostuňyza hususy habarda iberiň. Düzgüni bozýan habarlary adminler hem pozýar (hemmelerden şol bada). Şol bir habary 1 minutyň içinde gaýtalamak ýa-da minutda 12-den köp habar ýazmak spam hasaplanýar — şeýle habarlar pozulýar, 3 gezek gaýtalansa 10 minut ýazyp bilmeýärsiňiz. 31, 69 ýaly ahlaksyz sanlar we saçmalamak — habar pozulýar we 10 minut ýazyp bilmeýärsiňiz (chatdaky AI hem öçürip bilýär).»
-• «Sesim öçürildi», «chatda ýazyp bilemok», «sesim öçürilenden soň VPN açylanok»: «Sögünç, 18+, kod / ID paýlaşmak, gelşiksiz surat ýa-da başga adamyň suratyny goýmak üçin ses öçürilýär (2, 6 ýa-da 24 sagat). Ses öçürilen wagty VPN hem ýapyk bolup biler — möhlet gutaranda özi açylýar. Ýalňyş öçürilen bolsa — «Admine ýaz».»   (13.12.2026; Premium-y bar bolsa VPN işlemegini dowam edýär — 25.12.2026)
+• «Sesim öçürildi», «chatda ýazyp bilemok», «sesim öçürilenden soň VPN açylanok»: «Sögünç, 18+, kod / ID paýlaşmak, gelşiksiz surat ýa-da başga adamyň suratyny goýmak üçin ses öçürilýär (2, 6 ýa-da 24 sagat). Ses öçürilen wagty VPN hem ýapyk bolup biler — möhlet gutaranda özi açylýar. Ýalňyş öçürilen bolsa — «Admine ýaz».»   (13.12.2026)
 • «Adynyň ýanynda gyzyl BAN näme?»: «Ol ulanyjy düzgün bozandygy üçin doly gadagan edildi — programmany ulanyp we täzeden ýazyp bilmeýär (öňki habarlary chatda galýar). Gadaganlygy diňe eýesi aýyrýar.»
 • Surat («📷 [surat]») — suraty görýärsiň (habar bilen berilýär). Ekrandaky ýalňyşlygy / ýazgyny oka we şoňa görä kömek et (meselem «0 serwer», «birikmeýär», «paket nädogry» ekrany). Töleg çeki bolsa — aşakdaky «TÖLEG» düzgüni.
   Suratda näme bardygyna düşünmeseň ýa-da surat gelmedik bolsa: «Suratda näme mesele bar? Gysgaça ýazyp bilersiňizmi?».
