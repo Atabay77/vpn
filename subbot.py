@@ -3055,6 +3055,10 @@ def hy_learn(codes):
         except OSError as e: log.warning("hy save: %s", e)
         return n
 
+def hy_pip_cmd():
+    """Kitaphana özi ýüklenmese — elde (pip ýok bolsa hem)."""
+    return f"({sys.executable} -m pip --version || (apt-get update && apt-get install -y python3-pip)) && {sys.executable} -m pip install --only-binary=:all: --target {os.path.join(os.path.dirname(os.path.abspath(DB_FILE)), 'hy_lib')} '{HY_PIN_PKG}'"
+
 def hy_stat():
     """Taýýar «insecure» kodlaryň hasaby — /hysteria we «Kod avı» üçin bir setir."""
     C = dict(hy_cache()); now = time.time(); pin_ = {k.split("|", 1)[0] for k, v in C.items() if v[0]}
@@ -14740,6 +14744,7 @@ def hy_view(cfg=None):
     t_ = ("🚀 <b>Hysteria sunucularım</b>\n<blockquote>" + ("\n".join(rows_) or "Henüz yok.") + "</blockquote>\n"
           "<b>1.</b> Kendi VPS'ine root ile gir, şunu yapıştır:\n<pre>" + esc(HY_CMD) + "</pre>\n<b>2.</b> Çıkan <b>ilk</b> linki «➕ Link ekle» ile bana at — programdaki listeye kendisi girer.\n\n"
           + "<blockquote>" + esc(hy_stat()) + "</blockquote>\n"
+          + (f"Kendisi düzelmezse 🖥 VPS (bu botun çalıştığı baza) üzerinde bir kez:\n<pre>{esc(hy_pip_cmd())}</pre>\n" if RUN.get("hy_pin_err") else "") +
           "<i>VLESS / SS kodları Hysteria'ya çevrilemez: Hysteria sunucunun içine kurulur, o sunucuların şifresi bizde yok. VPS'in IP'si Türkmenistan'da açık olmalı (baza ve ön VPS'in IP'leri orada kapalı).</i>")
     return t_, KB([[B("➕ Link ekle", "hy_add", "primary"), B("🔄 Yenile", "hy")]] + kb_[:15] + [[B("◀️ Ana menü", "menu")]])
 

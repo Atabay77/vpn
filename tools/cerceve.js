@@ -1,6 +1,7 @@
 // Profil çarçuwalary — kod bilen çyzylýan SVG (25.12.2026, eýesi: «çerçeveyi fotoğraf diye ekleme, kendin kod ile yaz, orijinal olarak otursun»).
 // Ähli ölçeg suratyň tegeleginden alynýar: surat r = 100, halka 98–116 (suratyň gyrasyny 2 birlik örtýär — boşluk bolup bilmeýär), çyzgy meýdany ±190.
-// Bir faýl hemme ölçegde: img/fr/f<dereje>.svg, eýesi fo.svg — profilde uly, chatda 34 px suratda hem edil şol (25.12.2026-a çenli chatda aýratyn ýönekeý s*.svg bardy, eýesi: «ayni yap»).
+// Profilde: img/fr/f<dereje>.svg, eýesi fo.svg. Chatda (34 px) edil şol çyzgynyň taýýar suraty: c<dereje>.webp — şu faýl SVG-den özi ýasaýar (gowşak telefonda SVG-ni her gezek çyzmak ~16–60 ms, taýýar surat ~0).
+// Chat üçin aýratyn / ýönekeý dizaýn etme (eýesi, 25.12.2026: «ayni yap»).
 // Ulanylyşy: node tools/cerceve.js [çykyş papkasy]
 const fs = require('fs'), path = require('path'), OUT = process.argv[2] || path.join(__dirname, '../android/app/src/main/assets/ui/img/fr');
 const M = {   // material: ýagty, açyk, orta, goýy, gyra
@@ -87,3 +88,8 @@ Object.keys(F).forEach((k) => { const t = make(F[k]); tot += t.length; fs.writeF
   [['oc1', '#FFD36B', '#FFF6D8'], ['oc2', '#4C9BFF', '#E3F1FF']].forEach((c) => { let t = ''; for (let i = 0; i < 22; i++) t += `<path d="${arc(168, -i * 5 - 5.4, -i * 5)}" stroke="${i < 4 ? c[2] : c[1]}" stroke-opacity="${f((1 - i / 22) * 10) / 10}" stroke-width="${f(6.4 - i * .24)}" fill="none"/>`;
     fs.writeFileSync(path.join(OUT, c[0] + '.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-180 -180 360 360"><circle r="168" fill="none" stroke="${c[1]}" stroke-opacity=".38" stroke-width="2"/>${t}<circle cx="168" r="11" fill="${c[1]}" fill-opacity=".45"/><circle cx="168" r="6.6" fill="#fff"/></svg>`); }); }
 console.log(Object.keys(F).length + ' faýl, ' + Math.round(tot / 1024) + ' KB');
+// ——— chat: şol SVG-ler 194 px (34 px × 1.9 × 3 dykyzlyk) WebP
+(async () => { const b = await require('playwright').chromium.launch(), p = await b.newPage(); let n = 0;
+  for (const k of Object.keys(F)) { const u = await p.evaluate(async (t) => { const im = new Image(); im.src = 'data:image/svg+xml;base64,' + t; await im.decode(); const c = document.createElement('canvas'); c.width = c.height = 194; c.getContext('2d').drawImage(im, 0, 0, 194, 194); return c.toDataURL('image/webp', .9); }, fs.readFileSync(path.join(OUT, 'f' + k + '.svg')).toString('base64'));
+    const d = Buffer.from(u.split(',')[1], 'base64'); n += d.length; fs.writeFileSync(path.join(OUT, 'c' + k + '.webp'), d); }
+  await b.close(); console.log('chat: ' + Object.keys(F).length + ' surat, ' + Math.round(n / 1024) + ' KB'); })();

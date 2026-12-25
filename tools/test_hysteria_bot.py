@@ -84,12 +84,14 @@ async def main():
     PINS["9.8.1.1:443"] = G; r = sb.hunt_test2([("9.8.1.1:443", f1), ("9.8.1.2:443", f2), ("9.8.1.3:443", vl)]); check("kod avı: listeye düzelmiş kod girer, cevapsız girmez", set(r) == {"9.8.1.1:443", "9.8.1.3:443"} and "pinSHA256=" + G in r["9.8.1.1:443"][0], r)
     check("ikinci turda eski yasak geçerli", nw() == set(), nw())
     f3 = INS("9.8.1.4:443"); sb.hunt_seen().add(["9.8.1.4:443"]); PINS["err"] = 1; sb.RUN["hy_pin_err"] = "deneme hatası"; k0 = len(sb.hy_cache()); sb.hy_learn([f3])
-    check("araç çalışmıyorsa: hiçbir şey «ölü» yazılmaz, tekrar tekrar denenmez, sebep görünür", len(sb.hy_cache()) == k0 and not sb.hunt_slim([f3], time.time()) and "deneme hatası" in (await tap("hy"))[0]); PINS.pop("err"); sb.RUN.pop("hy_pin_err")
+    check("araç çalışmıyorsa: hiçbir şey «ölü» yazılmaz, tekrar tekrar denenmez, sebep görünür", len(sb.hy_cache()) == k0 and not sb.hunt_slim([f3], time.time()) and "deneme hatası" in (await tap("hy"))[0]); t = (await tap("hy"))[0]; check("panelde elle kurma komutu", "pip install" in t and "hy_lib" in t and "🖥 VPS" in t, t[-600:]); PINS.pop("err"); sb.RUN.pop("hy_pin_err")
     chc = INS("9.8.2.1:443"); fc = sb.fetch_codes; sb.fetch_codes = lambda u: prem + [chc]; PINS["9.8.2.1:443"] = G; NF.clear(); sb.RUN["subs_now"] = True; sb.app_sync(True); g1 = [c for c in FIN["c"] if "9.8.2.1" in c]
     check("Premium aboneliğindeki insecure kod: liste yazılırken ağa çıkılmaz", not NF and len(g1) == 1 and "pinSHA256" not in g1[0] and sb.RUN["hy_todo"] == [chc], (NF, g1))
     sb.hy_learn(sb.RUN["hy_todo"]); sb.app_sync(True); g2 = [c for c in FIN["c"] if "9.8.2.1" in c]; check("sonraki yazımda düzelmiş kod gider, bir tane", len(g2) == 1 and "pinSHA256=" + G in g2[0] and "9.8.2.1:443" in sb.RUN["prem_hps"], g2); sb.fetch_codes = fc
+    chk_ = INS("9.8.3.1:443"); PINS["9.8.3.1:443"] = G; sb.app_mut(lambda x: x.setdefault("xcodes", {}).__setitem__("9.8.3.1:443", {"c": chk_, "src": "tg", "ch": "deneme", "ts": int(now)})); sb.app_sync(True); td = sb.RUN["hy_todo"]; sb.hy_learn(td); sb.app_sync(True); g3 = [c for c in FIN["c"] if "9.8.3.1" in c]
+    check("kanaldan gelen insecure kod: fonda düzelir, Free listesinde", any("9.8.3.1" in c for c in td) and len(g3) == 1 and "pinSHA256=" + G in g3[0] and "insecure" not in g3[0] and "9.8.3.1:443" not in sb.RUN["prem_hps"], (td, g3))
     S_["pool"]["9.8.1.1:443"] = {"c": r["9.8.1.1:443"][0], "g": 3, "d": ["a", "b"], "ta": int(now), "tl": int(now), "tm": 100, "ts": int(now), "ok": int(now)}
-    t, kb = await tap("hy"); check("panelde sayılar", "1 tanesi VPS'te çalışıyor → 1 tanesi telefonlarda onaylı" in t and "sunucu denendi" in t, t); check("kod avı görünümünde de var", "sunucu denendi" in sb.hunt_view()["hy"])
+    t, kb = await tap("hy"); check("hata yokken elle kurma komutu yok", "pip install" not in t); check("panelde sayılar", "1 tanesi VPS'te çalışıyor → 1 tanesi telefonlarda onaylı" in t and "sunucu denendi" in t, t); check("kod avı görünümünde de var", "sunucu denendi" in sb.hunt_view()["hy"])
 asyncio.run(main()); sb.hunt_test = real_test; sb.hy_pin_fetch = real_fetch
 if len(BIN) == 3:
     print("— hakyky birikme (senin kurulum ayarın) —"); OLD, NEW, HY = BIN
