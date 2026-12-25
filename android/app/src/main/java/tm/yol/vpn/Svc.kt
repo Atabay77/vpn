@@ -1017,7 +1017,7 @@ class Svc : VpnService() {
             // 1.47.87: nähili saýlandy (top — köp ulanylýan kod, ping, slow…), näçe wagt, barlagdaky tizlik — bota «cs» (/olcum)
             runCatching { Msg.send(this, org.json.JSONObject().put("k", "cs").put("hp", s.hp).put("w", if (sel != null) "sel" else State.how).put("t", tSel)
                 .put("kb", State.kbOf(s)).put("top", s.hp in Sub.top).put("nt", Sub.top.size).put("fr", s.hp in Sub.free)) }
-            if (s.game) { val ps = port; Thread { exitCheck(s, ps); Thread.sleep(25_000); if (g == gen && State.now == State.ON) Proof.game(this, ps, s) }.start() }   // 1.47.31: PUBG serweri hakykatdan Russiýamy (telefondan çykyş IP)
+            if (s.game) { val ps = port; Thread { exitCheck(s, ps); Thread.sleep(25_000); if (g == gen && State.now == State.ON) Proof.auto(this, ps, s) }.start() }   // 1.47.31: PUBG serweri hakykatdan Russiýamy (telefondan çykyş IP)
             runCatching { getSystemService(NotificationManager::class.java).notify(1, note(s)) }   // bildirim: «Birikdirildi · ülke»
             if (slow) Thread { if (System.currentTimeMillis() - Sub.okAt > 60_000) Sub.refresh(app) }.start()
         } catch (e: Throwable) {
@@ -1033,7 +1033,7 @@ class Svc : VpnService() {
 
     /** Tunel we Xray: s serwerine birikme (start — täze birikme, again — şol serwere täzeden). Dönüş: içki HTTP proksi porty. */
     private fun open(s: Server): Int {
-        val port = 20000 + java.security.SecureRandom().nextInt(12000)   // 4 port yzly-yzyna; 32768-den aşak — ulgamyň wagtlaýyn portlary bilen gabat gelmesin
+        val port = 20000 + java.security.SecureRandom().nextInt(12000)   // 6 port yzly-yzyna (proksi, DNS, Cfg.EU_UDP); 32768-den aşak — ulgamyň wagtlaýyn portlary bilen gabat gelmesin
         val cfg = Cfg.full(s.uri, true, port, port + 1, s.game)   // 1.47.41: PUBG serweri — UDP gözegçiligi we diňe IPv4
         dnsPort = port + 1
         Libv2ray.initCoreEnv(filesDir.absolutePath, "")

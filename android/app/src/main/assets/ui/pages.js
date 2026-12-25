@@ -8,19 +8,19 @@
       ok: 'VPN işleýär', wait: 'Birikýär…', chking: 'Saýtlar barlanýar…', bad: 'Bu serwer jogap bermeýär', badS: 'Başga serwer saýlaň — köplenç şol bada açylýar.', offT: 'VPN öçük', offS: 'Birikdiriň: haýsy saýtlaryň VPN bilen açylýandygyny öz telefonyňyzda görersiňiz.',
       by: '{n}/4 saýt VPN bilen açyldy', h1: 'Şu telefonda, häzir', c1: 'VPN-siz', c2: 'VPN bilen', y: 'açylýar', n: 'açylmaýar', again: 'Täzeden barla', run: 'Barlanýar…', at: 'Barlandy: {t}', ip: 'Saýtlar sizi şu ýurtda görýär', con: 'VPN-e birik', d1: '+1 gün', other: 'Başga serwer',
       my: 'Siziň ulanyşyňyz · soňky 7 gün', ses: 'Birikme', time: 'Wagt', net: 'Internet', sv: 'Işleýän serwer', h2: 'Şonda-da açylmasa',
-      st: ['VPN-i öçürip, täzeden birikdiriň — başga serwere birikýär.', 'Serwerlerden ms-i pes (ýaşyl) başga birini saýlaň.', 'Wi-Fi-dan mobil internete (ýa-da tersine) geçip görüň.', 'Ýene bolmasa Global chatda telefonyňyzy we operatoryňyzy ýazyň.'], pg: 'PUBG · Ýewropa', pgw: 'Oýun ýoly ölçelýär…', pgg: ['Gowy — oýnap bilersiňiz', 'Oýnap bolýar, kähalat sägiňýär', 'Haýal — oýunda sägiňer'], pgl: 'Paketleriň {n}%-i ýitýär — oýun sägiňer', pgu: 'Bu serwer oýun geçirmeýär. PUBG serwerine geçiň', pgx: 'Ölçäp bolmady — täzeden barlaň', pgB: 'PUBG serwerine geç', lvS: 'Saýtlaryň VPN bilen açylýandygyny we näçe adamyň ulanýandygyny görüň', chat: 'Chatda sora' },
+      st: ['VPN-i öçürip, täzeden birikdiriň — başga serwere birikýär.', 'Serwerlerden ms-i pes (ýaşyl) başga birini saýlaň.', 'Wi-Fi-dan mobil internete (ýa-da tersine) geçip görüň.', 'Ýene bolmasa Global chatda telefonyňyzy we operatoryňyzy ýazyň.'], pg: 'PUBG · Ýewropa', pgw: 'Oýun ýoly ölçelýär…', pgg: ['Gowy — oýnap bilersiňiz', 'Oýnap bolýar, kähalat sägiňýär', 'Haýal — oýunda sägiňer'], pgl: 'Paketleriň {n}%-i ýitýär — oýun sägiňer', pgu: 'Bu serwer oýun geçirmeýär. PUBG serwerine geçiň', pgx: 'Ölçäp bolmady — täzeden barlaň', pgn: 'Ýewropa nokady jogap bermedi. San — serweriň öz ms-i', pgp: 'Ýewropa nokady jogap bermedi. Bu PUBG serweri — oýunda synap görüň', okRu: 'Russiýa bu saýtlary özi çäklendirýär. Oýun üçin gowy, saýtlar üçin başga ýurt saýlaň.', okNo: 'Serwer jogap berýär, ýöne bu saýtlary açmaýar. Saýtlar üçin başga serwer saýlaň.', pgB: 'PUBG serwerine geç', lvS: 'Saýtlaryň VPN bilen açylýandygyny we näçe adamyň ulanýandygyny görüň', chat: 'Chatda sora' },
     ru: { live: 'Проверка VPN', now: 'человек сейчас в VPN', nowS: 'Телефоны, где VPN был включён за последние 10 минут. Число обновляется каждую минуту.', gen: 'Общие', sec: 'VPN и безопасность', look: 'Вид', none: 'Новостей пока нет', on: 'Вкл', off: 'Выкл', free: 'Бесплатно',
       nick: 'Ник (имя, которое видят все)', tg: '@метка (по ней вас находят)', rk: 'Уровень', chk: 'Коды проверяются. Рабочие (с ms) появятся здесь сами', find: 'Ник или @метка…',
       ok: 'VPN работает', wait: 'Подключение…', chking: 'Проверяем сайты…', bad: 'Этот сервер не отвечает', badS: 'Выберите другой сервер — обычно всё сразу открывается.', offT: 'VPN выключен', offS: 'Подключите: вы увидите на своём телефоне, какие сайты открываются через VPN.',
-      by: 'Через VPN открылось {n} из 4', h1: 'На этом телефоне, сейчас', c1: 'Без VPN', c2: 'С VPN', y: 'открывается', n: 'не открывается', again: 'Проверить снова', run: 'Проверяем…', at: 'Проверено: {t}', ip: 'Сайты видят вас в этой стране', con: 'Подключить VPN', d1: '+1 день', other: 'Другой сервер',
+      by: 'Через VPN открылось {n} из 4', h1: 'На этом телефоне, сейчас', c1: 'Без VPN', c2: 'С VPN', y: 'открыт', n: 'закрыт', again: 'Проверить снова', run: 'Проверяем…', at: 'Проверено: {t}', ip: 'Сайты видят вас в этой стране', con: 'Подключить VPN', d1: '+1 день', other: 'Другой сервер',
       my: 'Ваше использование · 7 дней', ses: 'Подключений', time: 'Время', net: 'Интернет', sv: 'Рабочих серверов', h2: 'Если всё равно не открывается',
-      st: ['Выключите VPN и подключите снова — подключится другой сервер.', 'Выберите на странице серверов другой, с низким ms (зелёный).', 'Переключитесь с Wi-Fi на мобильный интернет или наоборот.', 'Не помогло — напишите в Global chat ваш телефон и оператора.'], pg: 'PUBG · Европа', pgw: 'Измеряем путь игры…', pgg: ['Хорошо — можно играть', 'Играть можно, иногда лагает', 'Медленно — в игре будет лагать'], pgl: 'Теряется {n}% пакетов — игра будет лагать', pgu: 'Этот сервер не пропускает игру. Перейдите на сервер PUBG', pgx: 'Не удалось измерить — проверьте снова', pgB: 'Перейти на сервер PUBG', lvS: 'Посмотрите, что сайты открываются через VPN и сколько людей им пользуется', chat: 'Спросить в чате' },
+      st: ['Выключите VPN и подключите снова — подключится другой сервер.', 'Выберите на странице серверов другой, с низким ms (зелёный).', 'Переключитесь с Wi-Fi на мобильный интернет или наоборот.', 'Не помогло — напишите в Global chat ваш телефон и оператора.'], pg: 'PUBG · Европа', pgw: 'Измеряем путь игры…', pgg: ['Хорошо — можно играть', 'Играть можно, иногда лагает', 'Медленно — в игре будет лагать'], pgl: 'Теряется {n}% пакетов — игра будет лагать', pgu: 'Этот сервер не пропускает игру. Перейдите на сервер PUBG', pgn: 'Точка в Европе не ответила. Число — ms самого сервера', pgp: 'Точка в Европе не ответила. Это сервер PUBG — проверьте в игре', okRu: 'Россия сама ограничивает эти сайты. Для игры подходит, для сайтов выберите другую страну.', okNo: 'Сервер отвечает, но эти сайты не открывает. Для сайтов выберите другой сервер.', pgx: 'Не удалось измерить — проверьте снова', pgB: 'Перейти на сервер PUBG', lvS: 'Посмотрите, что сайты открываются через VPN и сколько людей им пользуется', chat: 'Спросить в чате' },
     tr: { live: 'VPN kontrolü', now: 'kişi şu an VPN kullanıyor', nowS: 'Son 10 dakikada VPN’i açık olan telefonlar. Sayı her dakika yenilenir.', gen: 'Genel', sec: 'VPN ve güvenlik', look: 'Görünüm', none: 'Henüz haber yok', on: 'Açık', off: 'Kapalı', free: 'Ücretsiz kod',
       nick: 'Takma ad (herkesin gördüğü isim)', tg: '@etiket (sizi bununla bulurlar)', rk: 'Seviye', chk: 'Kodlar kontrol ediliyor. Çalışanlar (ms) burada kendiliğinden görünecek', find: 'Takma ad veya @etiket…',
       ok: 'VPN çalışıyor', wait: 'Bağlanıyor…', chking: 'Siteler deneniyor…', bad: 'Bu sunucu yanıt vermiyor', badS: 'Başka sunucu seçin — çoğu zaman hemen açılır.', offT: 'VPN kapalı', offS: 'Bağlanın: hangi sitelerin VPN ile açıldığını kendi telefonunuzda görürsünüz.',
       by: 'VPN ile 4 siteden {n} tanesi açıldı', h1: 'Bu telefonda, şu an', c1: 'VPN’siz', c2: 'VPN ile', y: 'açılıyor', n: 'açılmıyor', again: 'Tekrar kontrol et', run: 'Deneniyor…', at: 'Kontrol: {t}', ip: 'Siteler sizi bu ülkede görüyor', con: 'VPN’e bağlan', d1: '+1 gün', other: 'Başka sunucu',
       my: 'Sizin kullanımınız · son 7 gün', ses: 'Bağlantı', time: 'Süre', net: 'İnternet', sv: 'Çalışan sunucu', h2: 'Yine de açılmazsa',
-      st: ['VPN’i kapatıp yeniden bağlanın — başka sunucuya bağlanır.', 'Sunucular sayfasından ms değeri düşük (yeşil) başka birini seçin.', 'Wi-Fi’dan mobil internete (ya da tersine) geçip deneyin.', 'Yine olmazsa Global chat’e telefonunuzu ve operatörünüzü yazın.'], pg: 'PUBG · Avrupa', pgw: 'Oyun yolu ölçülüyor…', pgg: ['İyi — oynayabilirsiniz', 'Oynanır, bazen takılır', 'Yavaş — oyunda takılır'], pgl: 'Paketlerin %{n}’i kayboluyor — oyun takılır', pgu: 'Bu sunucu oyunu geçirmiyor. PUBG sunucusuna geçin', pgx: 'Ölçülemedi — tekrar deneyin', pgB: 'PUBG sunucusuna geç', lvS: 'Sitelerin VPN ile açıldığını ve kaç kişinin kullandığını görün', chat: 'Sohbette sor' }
+      st: ['VPN’i kapatıp yeniden bağlanın — başka sunucuya bağlanır.', 'Sunucular sayfasından ms değeri düşük (yeşil) başka birini seçin.', 'Wi-Fi’dan mobil internete (ya da tersine) geçip deneyin.', 'Yine olmazsa Global chat’e telefonunuzu ve operatörünüzü yazın.'], pg: 'PUBG · Avrupa', pgw: 'Oyun yolu ölçülüyor…', pgg: ['İyi — oynayabilirsiniz', 'Oynanır, bazen takılır', 'Yavaş — oyunda takılır'], pgl: 'Paketlerin %{n}’i kayboluyor — oyun takılır', pgu: 'Bu sunucu oyunu geçirmiyor. PUBG sunucusuna geçin', pgx: 'Ölçülemedi — tekrar deneyin', pgn: 'Avrupa noktası yanıt vermedi. Sayı, sunucunun kendi ms’i', pgp: 'Avrupa noktası yanıt vermedi. Bu bir PUBG sunucusu — oyunda deneyin', okRu: 'Rusya bu siteleri kendisi kısıtlıyor. Oyun için iyi, siteler için başka ülke seçin.', okNo: 'Sunucu yanıt veriyor ama bu siteleri açmıyor. Siteler için başka sunucu seçin.', pgB: 'PUBG sunucusuna geç', lvS: 'Sitelerin VPN ile açıldığını ve kaç kişinin kullandığını görün', chat: 'Sohbette sor' }
   };
   // ýazgynyň başyndaky emoji (ikon şablonda çyzylýar); noE — islendik ýerindäki
   const E = '(?:[\\uD83C-\\uD83E][\\uDC00-\\uDFFF]|[\\u2300-\\u2BFF]|[\\uFE0F\\u200D])', RX0 = new RegExp('^(?:' + E + '|\\s)+'), RXA = new RegExp(E + '+ ?', 'g');
@@ -36,7 +36,7 @@
   function run(NB, force) {
     const p = C.state.prf; if (p && p.run && !force) return;
     const id = Date.now(); C.setState({ prf: { id, run: true, via: C.state.st === 'on', d: {}, v: {} } });
-    clearTimeout(TO); TO = setTimeout(() => { const q = C.state.prf; if (q && q.id === id && q.run) C.setState({ prf: Object.assign({}, q, { run: false, at: Date.now() }) }); }, 30000);
+    clearTimeout(TO); TO = setTimeout(() => { const q = C.state.prf; if (q && q.id === id && q.run) C.setState({ prf: Object.assign({}, q, { run: false, at: Date.now() }) }); }, 45000);   // Proof.run iň köp ~35 sn
     try { NB.proof(String(id)); } catch (e) {}
   }
   function ev(p, e) {
@@ -44,29 +44,30 @@
     p = Object.assign({ d: {}, v: {} }, p);
     if (e.s) { const w = e.w === 'v' ? 'v' : 'd'; p[w] = Object.assign({}, p[w]); p[w][e.s] = +e.r || -1; }
     if (e.loc) { p.loc = String(e.loc).toLowerCase(); p.ip = e.ip || ''; }
-    if (e.pg) p.pg = e.pg;
+    if (e.pg) p.pg = e.pg; if (e.al) p.al = 1;
     if (e.ph === 'done') { p.run = false; p.at = Date.now(); }
     return p;
   }
 
-  /** PUBG (Ýewropa) setiri: telefon → VPN → Frankfurt, oýun ýaly UDP bilen (Play.kt). u: 1 — UDP geçýär, -1 — geçmeýär, 0 — belli däl. */
-  function game(g, run, t) {
+  /** PUBG (Ýewropa) setiri: telefon → VPN → Frankfurt, oýun ýaly UDP bilen (Play.kt). u: 1 — UDP geçýär, -1 — geçmeýär, 0 — belli däl; g — birikdirilen serwer PUBG serweri; sm — serweriň öz ms-i. */
+  function game(g, run, t, sm) {
     if (!g) return { ms: run ? '…' : '—', c: 'mu', s: run ? t.pgw : t.pgx };
     if (g.u < 0) return { ms: '—', c: 'bad', s: t.pgu, b: 1 };
-    if (!(g.ms > 0)) return { ms: '—', c: 'mu', s: t.pgx };
+    if (!(g.ms > 0)) return { ms: sm > 0 ? sm + ' ms' : '—', c: 'mu', s: sm > 0 ? t.pgn : g.g ? t.pgp : t.pgx };
     const q = g.ms <= 130 ? 0 : g.ms <= 220 ? 1 : 2, l = +g.l || 0;
-    return { ms: g.ms + ' ms', c: q === 2 || l >= 25 ? 'bad' : q || l >= 10 ? 'mid' : 'ok', s: l >= 10 ? t.pgl.replace('{n}', String(l)) : t.pgg[q], b: q === 2 || l >= 25 };
+    return { ms: g.ms + ' ms', c: q === 2 || l >= 25 ? 'bad' : q || l >= 10 ? 'mid' : 'ok', s: l >= 10 ? t.pgl.replace('{n}', String(l)) : t.pgg[q], b: !g.g && (q === 2 || l >= 25) };
   }
 
   function live(r, s, o, t) {
     const p = s.prf || { d: {}, v: {} }, on = s.st === 'on', key = s.st + (on ? s.onAt || '' : '');
     if ((on || s.st === 'off' || s.st === 'fail') && K !== key) { K = key; setTimeout(() => { if (C.state.page === 'live') run(o.NB, true); else K = ''; }, on ? 1500 : 60); }
     const cell = (w, k) => { const v = p[w][k]; return v > 0 ? { t: t.y, c: 'ok', u: 'ok' } : v < 0 ? { t: t.n, c: 'bad', u: 'x' } : { t: p.run && (w === 'd' || p.via) ? '…' : '—', c: 'mu', u: '' }; };
-    const good = SITES.filter((q) => p.v[q[0]] > 0).length, tried = SITES.filter((q) => p.v[q[0]] !== undefined).length, fail = on && ((p.via && !p.run && tried > 0 && !good) || !!s.dead);
-    const now = Date.now(), H = (s.hist2 || []).filter((h) => h && now - h.at < 7 * 86400000), cur = r.cur || {}, g = game(p.pg, p.run, t);
+    const good = SITES.filter((q) => p.v[q[0]] > 0).length, tried = SITES.filter((q) => p.v[q[0]] !== undefined).length, g0 = p.pg || {}, alive = !!(p.al || p.loc || g0.ms > 0 || g0.u > 0),   // saýtlar açylmasa hem serwer diri bolup biler (Russiýa — oýun serweri)
+      zero = on && !!p.via && !good && tried > 0 && (tried === 4 || !p.run), fail = on && ((zero && !p.run && !alive) || !!s.dead);
+    const now = Date.now(), H = (s.hist2 || []).filter((h) => h && now - h.at < 7 * 86400000), cur = r.cur || {}, g = game(p.pg, p.run, t, s.ms), wt = zero && p.run && !alive && !fail;
     r.lv = {
-      cls: !on ? 'off' : fail ? 'bad' : 'good', u: !on ? 'power' : fail ? 'warn' : 'shieldok', t: s.st === 'wait' ? t.wait : !on ? t.offT : fail ? t.bad : t.ok,
-      s: !on ? t.offS : fail ? t.badS : p.via && good ? t.by.replace('{n}', String(good)) : p.run ? t.chking : '',
+      cls: !on || wt ? 'off' : fail ? 'bad' : 'good', u: !on ? 'power' : fail ? 'warn' : wt ? 'shield' : 'shieldok', t: s.st === 'wait' ? t.wait : !on ? t.offT : fail ? t.bad : wt ? t.run : t.ok,
+      s: !on ? t.offS : fail ? t.badS : p.via && good ? t.by.replace('{n}', String(good)) : p.run ? t.chking : zero ? (cur.fc === 'ru' ? t.okRu : t.okNo) : '',
       cur: on && !fail && !!cur.name, curN: cur.name || '', curMs: s.ms > 0 ? s.ms + ' ms' : '', hasFc: !!cur.fc, fc: cur.fc || 'xx',
       btnOn: !on && s.st !== 'wait' || fail, btn: fail ? t.other : t.con, bu: fail ? 'server' : 'power', go: () => { if (fail) C.setState({ page: 'servers' }); else o.NB.connect(); },
       h1: t.h1, c1: t.c1, c2: t.c2, rows: SITES.map((q) => ({ n: q[1], u: q[2], d: cell('d', q[0]), v: cell('v', q[0]) })),

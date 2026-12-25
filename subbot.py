@@ -2047,6 +2047,8 @@ def app_pu_state(e, now=None):
 def app_pu_report(dev, p, w="", ver=None):
     """1.47.41: telefon PUBG serweriniň UDP-sini barlady ({host:port: ms ýa-da -1}); w: chk — birikmezden öň DNS-UDP barlagy, play — oýun wagtynda."""
     if not isinstance(p, dict): return False
+    # 25.12.2026: 1.50.0–1.50.3 PUBG serwerine birigenden 25 sn soň iki nokatdan (Amazon, Cloudflare) jogap gelmese «geçmeýär» diýýärdi — çykyşynda şolar ýapyk (meselem Russiýa) gowy serwer hem 2 telefondan soň sanawdan düşýärdi
+    old_ = w == "chk" and len(p) == 1 and (1, 50, 0) <= tuple(_vk(str(ver or "0"))) <= (1, 50, 3)
     now = int(time.time()); key_ = "O" if dev in set(app_founder_devs()) else str(dev or "")[:8]; res = {}
     def f(x):
         pu = x.setdefault("pu", {})
@@ -2054,6 +2056,7 @@ def app_pu_report(dev, p, w="", ver=None):
             try: v = int(v)
             except Exception: continue
             hp = str(hp)[:80]; e = dict(pu.get(hp) or {}); was = app_pu_state(e, now)
+            if v <= 0 and w == "chk" and (old_ or now - float(e.get("pl") or 0) < APP_PU_KEEP): continue   # hakyky oýun barlagdan has ynamly
             if v > 0: e.update({"ok": now, "ms": v, "bf": {}}); e["pl"] = now if w == "play" else e.get("pl", 0)
             else: e["bf"] = dict({k_: t_ for k_, t_ in (e.get("bf") or {}).items() if now - float(t_) < APP_PU_KEEP}, **{key_: now})
             e["t"] = now; pu[hp] = e
@@ -2110,6 +2113,24 @@ def app_red_mt(dev, total_ms, now=None):
     M = RUN.setdefault("red_m", {}); L = M.setdefault(str(dev)[:12], []); L.append((now - s, now)); del L[:-6]
     if len(M) > 6000:
         for k_ in list(M)[:2000]: M.pop(k_, None)
+
+PGT_N = ("Amazon Frankfurt", "Cloudflare", "Nextcloud", "PTB saat")
+def app_pgt(dev, o, now=None):
+    """1.50.4 «pgt»: PUBG ölçegi — serweriň çykyşyndan haýsy nokat jogap berdi (q «1010»), ms, açylan saýt sany (s, -1 — barlanmady). /pubgms-de we loglarda."""
+    q = str(o.get("q") or ""); hp = str(o.get("hp") or "")[:60]
+    if not re.fullmatch(r"[01]{4}", q) or ":" not in hp or dev in app_notm_devs(): return False
+    try: ms, s = max(-1, min(int(o.get("ms") or -1), 9999)), max(-1, min(int(o.get("s") if o.get("s") is not None else -1), 4))
+    except (TypeError, ValueError): return False
+    f = str(o.get("f") or "")[:4]; f = f if re.fullmatch(r"[\U0001F1E6-\U0001F1FF]{2}", f) else "🌐"
+    L = RUN.setdefault("pgt", []); L.append([now or time.time(), str(dev or "")[:12], hp, f, 1 if o.get("g") else 0, q, ms, s]); del L[:-DIAG_CAP["pgt"]]
+    return True
+
+def pgt_txt(now=None):
+    now = now or time.time(); L = [x for x in list(RUN.get("pgt") or []) if now - x[0] < 86400]
+    if not L: return ""
+    ru = [x for x in L if x[3] == "🇷🇺"]
+    def one(nm, X): return f"{nm}: {len(X)} ölçüm, ms çıkan {sum(1 for x in X if x[6] > 0)} · " + " · ".join(f"{n} {sum(1 for x in X if x[5][i] == '1')}" for i, n in enumerate(PGT_N))
+    return "\n<b>Telefonda PUBG ölçümü (1.50.4+, 24 saat)</b> — hangi nokta kaç kez cevap verdi\n<blockquote>" + "\n".join(one(n, X) for n, X in (("🇷🇺 Rusya", ru), ("Diğer", [x for x in L if x[3] != "🇷🇺"])) if X) + "</blockquote>"
 
 def app_rv(dev, o, now=None):
     """1.50.3 «rv»: telefon asylan birikmäni ŞOL serwere täzeden birikdirdi (w: net — Wi-Fi ↔ mobil, miss — serwer jogap bermedi); ok — gaýdyp geldi. /kirmizi-de."""
@@ -2588,6 +2609,7 @@ def app_pg_view(a):
     if pr: t += "\n<b>Premium</b>\n<blockquote expandable>" + "\n".join(map(row, pr[:20])) + "</blockquote>"
     if st.get("dem"): t += f"\n<b>Premium'dan PUBG'den çıkarılan: {len(st['dem'])}</b> — adında PUBG var ama oyun trafiğini geçirmiyor; normal Premium sunucusu olarak duruyor\n<blockquote expandable>" + "\n".join(f"<code>{esc(h[:40])}</code>" for h in st["dem"][:10]) + "</blockquote>"
     if st.get("over") and not a.get("eu_raw"): t += f"\n<i>Sınırın altında yeterli sunucu olmadığı için en iyi {PG_MIN} taneye kadar biraz yavaşlar da eklendi (en çok {PG_SLOW} ms). İstemezsen <code>/pubgms {lim}</code> yaz — sınır kesin olur.</i>\n"
+    t += pgt_txt(now)
     n_h = sum(1 for v in (a.get("hp_eu") or {}).values() if v)
     t += (f"\n<i>ms = telefon → VPN → Frankfurt (PUBG Avrupa), en az {APP_EU_PHONES} telefonun ortancası; «~» = telefonun normal ms'i + sunucu→Frankfurt farkı (tahmin). Frankfurt ölçümü olan sunucu: {n_h}. Eski ekran bu sayının yarısını gösteriyordu.\n"
           "kayıp = VPS'ten yollanan oyun paketlerinden kaçı kayboldu. ⏱ = bir bağlanmada ortalama kaç dakika oyun oynandı (son 7 gün, 1.50.0+ telefonlar): uzun oynanan öne, hemen bırakılan arkaya geçer.</i>\n"
@@ -4625,7 +4647,7 @@ def pv_keep(load=False):
     except Exception as e: log.info("pviews: %s", e)
 
 # 25.12.2026: barlag depderleri (/olcum, /donma, /kirmizi, /chathiz, /loglar) diskde — bot täzeden açylanda ýitmesin. Diňe ýazgylar: kod saýlaw ýagdaýy (cm, cm_bad, blank) dikeldilmeýär.
-DIAG_CAP = {"mt": 400, "cs": 400, "stall": 200, "gp_lat": 300, "red": 3000, "red_h": 20000, "sv_ch": 500, "gai_ring": 200, "wave": 2016, "cut_l": 500, "back_l": 300, "zero": 400, "rv": 1000}
+DIAG_CAP = {"mt": 400, "cs": 400, "stall": 200, "gp_lat": 300, "red": 3000, "red_h": 20000, "sv_ch": 500, "gai_ring": 200, "wave": 2016, "cut_l": 500, "back_l": 300, "zero": 400, "rv": 1000, "pgt": 1500}
 def diag_file(): return os.path.join(os.path.dirname(DB_FILE) or ".", "diag.json")
 def diag_keep(load=False):
     try:
@@ -6851,6 +6873,8 @@ APP_V150_RULE = ("\n🆕 " + APP_V150_VER + " WE ONDAN TÄZE WERSIÝADA (ulanyjy
                  "Hysteria işlemeýän internetde programma özi başga serwere birikýär. Başga serwer isleýän — VPN-i öçürip, täzeden birigsin ýa-da Menýu → Serwerler-den özi saýlasyn. PUBG düwmesi öňki ýaly oýun üçin iň gowy serweri saýlaýar.\n"
                  "- 1.50.3-den başlap: baş ekranyň ýokarsynda «ID - adyň» durýar (ID-ä bassa göçürilýär, ada bassa profil açylýar); nyşanlaryň hatarynda sagda ýaşyl nokatly «… VPN-de» — häzir VPN-i açyk adamlar (soňky 10 minut), basylsa «VPN barlagy» açylýar. Aşakdaky Global chatyň ýanyndaky san — programmanyň içindäkiler. "
                  "Telefon Wi-Fi bilen mobil internetiň arasynda geçende ýa-da birikme asylyp galanda programma şol serwere özi täzeden birikýär (birnäçe sekunt garaşmaly); açylmasa — VPN-i öçürip, täzeden birikdirsin.\n"
+                 "- 1.50.4-den başlap «VPN barlagy»-nda PUBG ms-i saýtlardan öň, birnäçe sekuntda çykýar. Russiýa serwerinde YouTube, Instagram, TikTok, Telegram açylmasa — serwer bozuk däl: Russiýa ol saýtlary özi çäklendirýär, oýun üçin bolsa gowy; saýtlar üçin başga ýurt saýlasyn. "
+                 "«Ýewropa nokady jogap bermedi» — serwer erbet diýmek däl, diňe ölçeg nokady jogap bermedi: oýunda synap görsün.\n"
                  "- Birigensoň «Hiç zat açylmaýarmy?» kartasy çyksa: VPN-i öçürip, täzeden birikdiriň — başga ýurda birikýär.\n"
                  "- «0 serwer», «serwer ýok», «serwer sanawy gelmedi»: indi ekranda «Serwer sanawy ýüklenmedi» kartasy we kiçi harp bilen sebäp kody bar; «Gaýtala» düwmesine bassyn. Kod NET — internet gowşak ýa-da ýok (Wi-Fi / mobil interneti çalşyp görsün); WAGT ýa-da TLS — telefonyň senesi / wagty nädogry "
                  "(Sazlamalar → Sene we wagt → «Awtomatik»); SYR ýa-da LIB — programma doly gurnalmandyr: pozup, da.gd/tmvpn2-den täzeden gurnasyn; başga kod — sanaw wagtlaýyn açylmaýar, birnäçe minutdan gaýtalasyn. Kody bilmeseň — «Kartanyň aşagyndaky kody ýazyň» diý.\n"
@@ -7352,6 +7376,7 @@ async def app_on_msg(app, fid, o):
         app_red_conn(dev, o)
         return
     if k == "rv": app_rv(dev, o); return   # 1.50.3
+    if k == "pgt": app_pgt(dev, o); return   # 1.50.4
     if k == "pt": await asyncio.to_thread(app_play_report, dev, o); return   # 25.12.2026: oýun wagty
     if k == "pu": await asyncio.to_thread(app_pu_report, dev, o.get("p"), str(o.get("w") or ""), o.get("ver")); return   # 1.47.41: PUBG UDP (telefondan)
     if k == "cc": await asyncio.to_thread(app_cc_report, dev, o.get("hp"), o.get("c")); return   # 1.47.31: PUBG serweriň telefondan çykyş ýurdy
@@ -10435,7 +10460,7 @@ async def app_on_msg_safe(app, fid, o):
 # Indi 4 hatar: adm — admin paneli; user — ulanyjynyň öz haýyşlary (nik, açar, sowgat, synag…); view — sahypa görmek; tele — hasabatlar (ping, ulanyş…).
 # Her hataryň içinde tertip saklanýar (app_adm: soň gelen «get» öňki «prem»-den öňe geçse, prem taşlanardy). Köne hasabat (10 minut) taşlanýar:
 # kod kararlary üçin eýýäm könelen, täzesi gelýär.
-LANE_TELE = {"pr", "pe", "pu", "pt", "use", "mt", "cs", "cc", "stall", "reach", "fcmerr", "alog", "rv"}
+LANE_TELE = {"pr", "pe", "pu", "pt", "use", "mt", "cs", "cc", "stall", "reach", "fcmerr", "alog", "rv", "pgt"}
 LANE_VIEW = {"lvlq", "lvof", "payq", "usq", "utag", "pvq"}   # diňe görmek (dereje, baha, gözleg) — nik / açar / sowgat haýyşlaryny saklamasyn
 LANE_OLD = 600
 
@@ -13914,6 +13939,7 @@ def log_raw(now=None):
     sec("BAĞLANMALAR", led("cs", "saat [telefon, sürüm, kod, nasıl, seçim ms, KB/s, öne alınan mı, liste boyu, Free mi]"))
     sec("KIRMIZI DÜĞME", lambda: ["saat | telefon | kod | Free | sürüm | nasıl bağlandı | kaç sn sonra | neden | sonra çalıştı mı"] + [row(dt(e["t"]), e["dev"][:6], e["hp"], e["fr"], e["ver"], e["w"], e["s"], e["why"], e["use"]) for e in list(RUN.get("red") or [])[-1000:]])
     sec("BAĞLANTI YENİLEME", led("rv", "saat [telefon, kod, net = internet değişti / miss = sunucu sustu, kurtuldu mu]"))
+    sec("PUBG ÖLÇÜMÜ", led("pgt", "saat [telefon, kod, ülke, PUBG sunucusu mu, cevap veren noktalar (Amazon Frankfurt / Cloudflare / Nextcloud / PTB), ms, açılan site (-1 = denenmedi)]"))
     sec("DONMA", led("stall", "saat [telefon, sürüm, nerede, kaç ms, öne çıktıktan kaç ms sonra, [satırlar]]"))
     sec("CHAT HIZI", led("gp_lat", "saat [telefon→relay, relay→bot, bot sırası, chate koyma, telefonda bekleme, internette yol, sürüm, VPN, deneme, yol, kaynak, telefon, sahip mi, toplam, hata, sırada, Google chat]", 0))
     sec("LİSTE «HEMEN YENİLE» SAATLERİ", lambda: " ".join(dt(x, "%d.%m_%H:%M") for x in list(RUN.get("sv_ch") or [])))

@@ -58,10 +58,40 @@ class PlayTest {
         assertTrue(Play.stale(q, old, 32)); assertFalse(Play.stale(q, q, 32)); assertFalse("görnüşi näbelli jogap", Play.stale(q, ByteArray(32), 32))
     }
 
+    /** 1.50.4: yzly-yzyna 4 port (Cfg.EU_UDP ýaly): Frankfurt, Cloudflare STUN, Nextcloud STUN, NTP. null — jogapsyz. */
+    private fun four(vararg f: ((ByteArray) -> ByteArray?)?): Pair<Int, List<DatagramSocket>> {
+        for (b in 41000..60000 step 7) { val s = runCatching { (0 until 4).map { DatagramSocket(b + it) } }.getOrNull() ?: continue
+            s.forEachIndexed { i, so -> thread(isDaemon = true) { val u = ByteArray(1500); while (true) { val p = DatagramPacket(u, u.size); runCatching { so.receive(p) }.getOrNull() ?: break
+                Thread.sleep(if (i == 1) 1 else 25); f[i]?.invoke(u.copyOf(p.length))?.let { r -> runCatching { so.send(DatagramPacket(r, r.size, p.address, p.port)) } } } } }
+            return b to s }
+        error("port ýok")
+    }
+    private val echo: (ByteArray) -> ByteArray? = { it }
+    private val stun: (ByteArray) -> ByteArray? = { q -> q.copyOf(32).also { it[0] = 1; it[1] = 1 } }
+    private val ntp: (ByteArray) -> ByteArray? = { q -> if (q.size != 48 || q[0] != 0x23.toByte()) null else ByteArray(48).also { b -> b[0] = 0x24; for (i in 0 until 8) b[24 + i] = q[40 + i] } }
+    private fun eu(vararg f: ((ByteArray) -> ByteArray?)?): Play.Companion.Eu { val (p, s) = four(*f); return try { Play.eu(p, 250) } finally { s.forEach { it.close() } } }
+
+    /** Russiýa çykyşy ýaly: Amazon we Cloudflare ýapyk — ms beýleki nokatdan çykýar. */
+    @Test fun otherPointsWhenAmazonIsSilent() {
+        eu(echo, stun, stun, ntp).let { assertEquals("1111", it.hit); assertTrue(it.ok && it.ms in 20..200) }
+        eu(null, null, stun, null).let { assertEquals("0010", it.hit); assertTrue("${it.ms}", it.ok && it.ms in 20..200) }
+        eu(null, null, null, ntp).let { assertEquals("0001", it.hit); assertTrue("${it.ms}", it.ok && it.ms in 20..200) }
+        eu(null, stun, null, null).let { assertEquals("0100", it.hit); assertTrue(it.ok); assertEquals("Cloudflare iň ýakyn serwerinden jogap berýär — ms däl", -1, it.ms) }
+        eu(null, null, null, { ByteArray(48) }).let { assertEquals("başga soragyň jogaby sanalmaýar", "0000", it.hit); assertFalse(it.ok) }
+    }
+
+    /** Nokatlar jogap bermese PUBG serwerine «oýun geçirmeýär» diýilmeýär. */
+    @Test fun silenceIsNotNo() {
+        fun e(ms: Int, ok: Boolean) = Play.Companion.Eu(ms, 0, ok, "0000")
+        assertEquals(0, Proof.game(e(-1, false), 90, pubg = true).udp); assertEquals(-1, Proof.game(e(-1, false), 90, pubg = false).udp)
+        assertEquals(0, Proof.game(e(-1, false), -1, pubg = false).udp); Proof.game(e(95, true), -1, true).let { assertEquals(95, it.ms); assertEquals(1, it.udp) }
+        Proof.game(e(-1, true), 120, false).let { assertEquals(120, it.ms); assertEquals(1, it.udp) }
+    }
+
     @Test fun configHasPings() {
         val j = JSONObject(Cfg.full(srv("5.6.7.8").uri, true, 30000, 30001)); val ins = j.getJSONArray("inbounds")
         val m = (0 until ins.length()).map { ins.getJSONObject(it) }.filter { it.optString("tag").startsWith("pgck") }
-        assertEquals(listOf(30002, 30003), m.map { it.getInt("port") }); assertTrue(m.all { it.getJSONObject("settings").getString("network") == "udp" && it.getString("listen") == "127.0.0.1" })
+        assertEquals(listOf(30002, 30003, 30004, 30005), m.map { it.getInt("port") }); assertTrue(m.all { it.getJSONObject("settings").getString("network") == "udp" && it.getString("listen") == "127.0.0.1" })
         assertEquals(Cfg.EU_UDP.map { it.first }, m.map { it.getJSONObject("settings").getString("address") })
     }
 

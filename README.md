@@ -20,6 +20,16 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**184.** 25.12.2026 — **«Rusya PUBG için en iyi sunuculardan ama ms vermedi diyor» (1.50.4 / 227).** Kullanıcının ekranı: «VPN barlagy», Rusya sunucusu, dört site de «VPN bilen» ✕, PUBG satırı «ölçelýär…».
+- **Kodda bulunan nedenler (kanıtlı):** 1) PUBG ölçümü site denemelerinin bitmesini bekliyordu (14 sn'ye kadar), sonra sırayla denediği yollar 16 sn daha sürebiliyordu; ekranın sınırı 30 sn → ms yetişmiyordu. 2) Dört site de açılmayınca sayfa «Bu serwer jogap bermeýär» deyip PUBG satırını tamamen gizliyordu.
+  3) Ölçüm noktaları sadece Amazon + Cloudflare idi. 4) **En zararlısı:** nokta cevap vermeyince telefon bota «UDP geçmiyor» oyu yolluyordu — sayfa açılmasa da, PUBG sunucusuna her bağlanıştan 25 sn sonra (`Proof.game`); 2 telefon = sunucu PUBG listesinden düşüyordu, oyunda gerçekten çalışmış olsa bile.
+- **Varsayım (burada denenemez — kapta UDP yok, Rusya çıkışı yok):** Rusya'daki çıkışlar YouTube / Instagram… ile Amazon / Cloudflare'i kısıtladığı için sessiz kalıyor. Bunu gösterecek kayıt eklendi (`pgt`).
+- **Uygulama:** ölçüm artık sitelerden ÖNCE; 4 nokta aynı anda (Amazon Frankfurt, Cloudflare, Almanya'da Nextcloud STUN ve PTB saat sunucusu), yetmezse HTTP (Amazon → DENIC Frankfurt). Cloudflare en yakın yerden cevap verdiği için ms sayılmaz, sadece «UDP geçiyor» demektir.
+  Site açılmasa da sunucu canlıysa (ms / ülke / ya.ru) «VPN işleýär» + «Russiýa bu saýtlary özi çäklendirýär, oýun üçin gowy» yazar, PUBG satırı kalır; nokta susarsa sunucunun kendi ms'i. Hiçbir şey açılmadan önce «VPN işleýär» denmez («Barlanýar…»). PUBG sunucusundayken «PUBG serwerine geç» düğmesi çıkmaz. Rusça sütun yazıları üst üste biniyordu → «открыт / закрыт».
+- **Bot:** 1.50.0–1.50.3'ün tek kodluk «geçmiyor» oyu sayılmaz (`app_pu_report`); son 6 saatte oyunda çalışmış kodu kontrol oyu düşüremez, sadece oyun sırasındaki gerçek kopma (`play`) düşürür. `/pubgms` ve «🧾 Loglar»: hangi nokta Rusya'dan / diğerlerinden kaç kez cevap verdi. AI kuralı eklendi.
+- Ana ekranda 16 harfli hazır takma adlar («ShadowPanther_35») kesiliyordu → küçük harf (`h2-ml`).
+- Testler: `PlayTest` / `ProofTest` yeni 4 test, `tools/test_ui_1504.js`, `test_pubg_bot.py` 6 yeni kontrol. Gerçek telefonda henüz denenmedi.
+
 **183.** 25.12.2026 — **Ana ekranda VPN kullanan sayısı ve «ID - isim», kayan sekmeler, küçük düğmeler, kopan bağlantıyı kendisi yenileme (1.50.3/226).** Kullanıcı: «VPN'i kaç kişi çalıştırıyor sayısını ana ekrana ekle; ana ekranda ID - kullanıcı ismi gözüksün; Premium / Free / Auto geçişini Sunucular ve Premium aljaklar kısmında da yap, düğmeleri küçült; bir yolunu biliyorsan sunucular daha hızlı, daha kesintisiz çalışsın».
 
 *Ana ekran:* üstte her kullanıcıda (sahip dahil) «TM-… - isim»: ID'ye basınca kopyalanır, isme basınca profil. Rozet sırasında ID'nin eski yerinde «● 1 248 / VPN-de» = SADECE VPN'i açık telefonlar (`INFO.online`, «VPN barlagy» ile aynı sayı); basınca o sayfa açılır, 0 ise görünmez. Aşağıdaki Global chat sayısı (içeridekiler) aynı kaldı. Rozetteki @etiket kalktı (profilde var).

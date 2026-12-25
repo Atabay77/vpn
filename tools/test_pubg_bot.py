@@ -143,6 +143,20 @@ check("telefona: mugt #tvpl — şifrli böleginde, Premium-yňky diňe Premium 
 sb.app_prem_env, sb.app_y_line = pe, yl
 A(lambda x: x["plt"].__setitem__("old:1", [[int(now) - 8 * 86400, "q", 1500, "1"]])); check("7 günden köne depder — ýok", "old:1" not in sb.app_play(cfg(), now)); A(lambda x: x["pg"].__setitem__("7.7.1.2:443", [0, 100, 0, 20, int(now)]))
 
+print("— 1.50.4: ölçeg nokady jogap bermese gowy serwer düşmesin —")
+hr = "7.9.9.1:443"; ps = lambda: sb.app_pu_state((cfg().get("pu") or {}).get(hr) or {}, now)
+for d in ("aa11aa11", "bb22bb22", "cc33cc33"): sb.app_pu_report(d, {hr: -1}, "chk", "1.50.3")
+check("1.50.0–1.50.3-iň «geçmeýär» habary sanalmaýar", ps() == 0)
+for d in ("aa11aa11", "bb22bb22"): sb.app_pu_report(d, {hr: -1}, "chk", "1.49.6")
+check("öňki DNS-UDP barlagy öňki ýaly sanalýar", ps() == -1)
+sb.app_pu_report("dd44dd44", {hr: 90}, "play", "1.50.3")
+for d in ("aa11aa11", "bb22bb22", "ee55ee55"): sb.app_pu_report(d, {hr: -1}, "chk", "1.49.6")
+check("oýunda işlän serweri barlag düşürmeýär", ps() == 1)
+time.sleep(1.1)
+for d in ("aa11aa11", "bb22bb22"): sb.app_pu_report(d, {hr: -1}, "play", "1.50.4")
+check("oýun wagtynda 2 telefonda geçmese — düşýär", sb.app_pu_state(cfg()["pu"][hr], time.time()) == -1)
+T_ = lambda **k: sb.app_pgt("aa11aa11", dict({"hp": hr, "f": "🇷🇺", "g": 1, "q": "0011", "ms": 95, "s": 0}, **k), now)
+check("pgt: dogry habar alynýar, bozuk — ýok", T_() and T_(f="<b>") and not T_(q="1") and not T_(hp="x") and not T_(ms="abc") and len(sb.RUN["pgt"]) == 2 and sb.RUN["pgt"][1][3] == "🌐")
 print("— /pubgms —")
 sent = []; C = type("C", (), {}); c = C(); c.args = []; c.bot = C()
 async def sm(uid, t, **k): sent.append(t)
@@ -150,6 +164,7 @@ c.bot.send_message = sm; u = C(); u.effective_user = C(); u.effective_user.id = 
 sb.RUN["pg_run"] = {"at": now - 300, "n": 80, "ok": 40, "reach": 60, "broken": False}
 def cmd(*a): c.args = list(a); asyncio.run(sb.cmd_pubgms(u, c)); return sent[-1]
 t = cmd(); print(re.sub(r"<[^>]+>", "", t)[:1500]); check("tekst 4096-dan gysga, teg deň", len(t) < 4096 and t.count("<b>") == t.count("</b>") and t.count("<blockquote") == t.count("</blockquote>"), len(t))
+check("/pubgms: haýsy nokat jogap berdi", "🇷🇺 Rusya: 1 ölçüm, ms çıkan 1" in t and "Nextcloud 1" in t)
 check("/pubgms: oýun wagty görünýär", " dk (3 oyuncu)" in t); check("PUBG-dan çykarylan Premium kod görkezilýär", "çıkarılan: 1" in t and "7.7.1.2:443" in t); cmd("180"); check("/pubgms 180 — çäk ýazyldy", sb.app_pg_lim(sb.app_cfg(sb.load_db())) == 180)
 t = cmd("eski"); check("/pubgms eski — öňki düzgün", sb.app_cfg(sb.load_db()).get("pubg_old") and "/pubgms yeni" in t); cmd("yeni"); check("/pubgms yeni — täze düzgün", not sb.app_cfg(sb.load_db()).get("pubg_old"))
 print(f"\nJemi: {res[0]} ✅ / {res[1]} ❌"); os._exit(1 if res[1] else 0)

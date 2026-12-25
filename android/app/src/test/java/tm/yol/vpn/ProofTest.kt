@@ -40,6 +40,20 @@ class ProofTest {
         assertEquals("", Proof.trace("ip=1.2.3.4\nloc=XX\n").first); assertEquals("" to "", Proof.trace("<html>"))
     }
 
+    /** 1.50.4: hiç saýt açylmaýan (Russiýa ýaly) serwer: ýerli proksi diňe ya.ru-a jogap berýär — «al» gelýär, ms saýtlardan öň. */
+    @Test fun gameServerWithoutSites() {
+        Msg.events.clear(); val s = ServerSocket(0)
+        thread(isDaemon = true) { while (true) { val c = runCatching { s.accept() }.getOrNull() ?: break; thread(isDaemon = true) { runCatching { val r = c.getInputStream().bufferedReader(); val l = r.readLine(); while (r.readLine().orEmpty().isNotEmpty()) Unit
+            if ("ya.ru" in l) c.getOutputStream().run { write("HTTP/1.1 302 Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray()); flush() }; c.close() } } } }
+        val u = runCatching { java.net.DatagramSocket(s.localPort + 2) }.getOrNull() ?: return
+        thread(isDaemon = true) { val b = ByteArray(99); while (true) { val p = java.net.DatagramPacket(b, 99); runCatching { u.receive(p); u.send(java.net.DatagramPacket(b, p.length, p.address, p.port)) }.getOrNull() ?: break } }
+        State.now = State.ON; State.socks = s.localPort; State.active = Server("🇷🇺", "Russia", "t", "VLESS", "vless://11111111-1111-4111-8111-111111111111@9.9.9.9:443?type=tcp&security=none#x", game = true)
+        try { Proof.run("7") } finally { State.now = State.OFF; State.socks = 0; State.active = null; u.close(); s.close() }
+        val e = Msg.events.filter { it.optString("g") == "7" }; val pg = e.indexOfFirst { it.has("pg") }
+        assertTrue("ms saýtlardan öň", pg >= 0 && pg < e.indexOfFirst { it.optString("w") == "v" }); e[pg].getJSONObject("pg").let { assertTrue(it.getInt("ms") > 0); assertEquals(1, it.getInt("g")) }
+        assertEquals(4, e.count { it.optString("w") == "v" && it.getInt("r") == -1 }); assertTrue("serwer diri", e.any { it.optInt("al") == 1 }); assertEquals("done", e.last().optString("ph"))
+    }
+
     /** Täze barlag başlanda könesiniň netijesi ekrana gitmeýär. */
     @Test fun onlyLastRun() {
         Msg.events.clear(); State.now = State.OFF

@@ -106,13 +106,14 @@ object Cfg {
         return o
     }
 
-    /** Amazon GameLift Frankfurt ping nokady (docs.aws.amazon.com/gameliftservers — reference-udp-ping-beacons) we STUN. */
-    val EU_UDP = listOf("gamelift-ping.eu-central-1.api.aws" to 7770, "stun.cloudflare.com" to 3478)
+    /** Amazon GameLift Frankfurt ping nokady (docs.aws.amazon.com/gameliftservers — reference-udp-ping-beacons) we STUN.
+     *  1.50.4: käbir çykyş (meselem Russiýa) Amazon / Cloudflare-i ýapyp bilýär — Germaniýada iki garaşsyz nokat hem: STUN (Nextcloud) we takyk wagt (NTP, PTB). Tertip — Play.eu. */
+    val EU_UDP = listOf("gamelift-ping.eu-central-1.api.aws" to 7770, "stun.cloudflare.com" to 3478, "stun.nextcloud.com" to 3478, "ptbtime1.ptb.de" to 123)
     /** Tam ayar. tun=true ise VPN arayüzü (TUN) girişi eklenir; false ise yalnız ms ölçümü için.
      *  game — 1.47.41: PUBG serweri: UDP aýratyn çykyşdan («pudp», statistika bilen — oýun wagtynda UDP jogap gelýärmi barlanýar)
      *  we DNS diňe IPv4 (serwerde IPv6 ýok bolsa oýun IPv6 salgysyna birigip durmasyn).
      *  25.12.2026: UDP aýratyn çykyşy hemme serwerde (adamlar PUBG-ny adaty serwerde hem oýnaýar — oýun wagty sanalýar, Play.kt);
-     *  dnsck+1 / dnsck+2 portlary — «VPN barlagy»: Frankfurt (oýun serwerleriniň ping nokady) we STUN, ikisi hem UDP. */
+     *  dnsck+1 … dnsck+4 portlary — «VPN barlagy»: EU_UDP salgylary (hemmesi UDP). */
     fun full(uri: String, tun: Boolean, socks: Int = 0, dnsck: Int = 0, game: Boolean = false): String {
         val c = JSONObject()
         c.put("log", JSONObject().put("loglevel", "warning"))
