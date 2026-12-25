@@ -20,6 +20,12 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**176.** 25.12.2026 — **Sahte davetleri geri alma düğmesi + ban uyarısı (sadece bot; kullanıcı onayladı).**
+Kullanıcının gönderdiği `/davetler <kod>` çıktısı incelendi: 25 davet iki kısa aralıkta (7 dk'da 15, 5 dk'da 10), hepsi aynı model, <1 saat, VPN 0 gün → sahte.
+`/davetler`, `/davetler TM-kod` ve «Şüpheli davet» bildirimlerinde 🧹 düğme: önce ne gideceğini gösterir (davet, puan, dereje, gün), «Geri al ve uyar» ile uygular.
+Sahte (`app_ref_fakes`, hepsi birden): 24 saatten eski + 1 saatten az kalmış + VPN hiç açmamış + davet edenle aynı model / cihaz; en az 3 tane. `app_ref_void`: davet `ref_void`'a taşınır (o telefon kodu yeniden kullanamaz), puan −50'şer, davet açarından kullanılmamış sahte günler;
+gerçek davet günleri ve Premium'a dokunulmaz (sahte puanla alınmış eski dereje hediyesi Premium günü geri alınmaz). Uyarı kişinin dilinde özel mesajla (olmazsa destek sohbeti). Otomatik ban YOK: tekrar ederse bildirimde «🚨 DAHA ÖNCE UYARILDI». Test: `test_davet_bot.py`.
+
 **175.** 25.12.2026 — **Günlük hediye açığı: telefonun tarihini ileri alarak 7 günü 1–2 saatte doldurmak (sadece bot).**
 Bir kullanıcı bildirdi, koddan doğrulandı: 7 günlük sayaç telefonda, telefonun tarihiyle sayılıyordu; bot sadece «önceki hediyeden 6 gün geçti mi» diye bakıyordu → ilk hediye (2 günlük açar) birkaç dakikada, sonrakiler 6 günde bir her gün girmeden alınabiliyordu.
 Puan / dereje etkilenmiyor: işjeň gün (+10 bal) zaten botun tarihiyle, günde bir.

@@ -5481,6 +5481,43 @@ def app_ref_scan(a, now=None):
         out.append((round(sc), i_, n, dead, nov, mod, dup))
     return sorted(out, key=lambda z: (-(z[0] >= 50), -z[0] if z[0] >= 50 else 0, -z[2]))
 
+REF_FAKE_MIN = 3   # şundan az bolsa düwme ýok (bir-iki tötänleýin gabat gelme bolup biler)
+def app_ref_fakes(a, dev, now=None):
+    """25.12.2026: «dev»-iň ýalan çagyryşlary — DÖRT şert bilelikde: 24 sagatdan köne, 1 sagatdan az ýaşan, VPN hiç açmadyk, çagyranyň öz telefony bilen şol model / enjam."""
+    now = now or time.time(); devs = a.get("devs") or {}; me = devs.get(dev) or {}; out = []
+    for d_, i_ in (a.get("ref_devs") or {}).items():
+        u = devs.get(d_) or {}; f_ = int(u.get("f") or 0)
+        if i_ != dev or not f_ or now - f_ < 86400 or int(u.get("l") or 0) - f_ >= 3600 or u.get("vd"): continue
+        if any(u.get(k_) and u.get(k_) == me.get(k_) for k_ in ("model", "hw")): out.append(d_)
+    return out
+
+def app_ref_void(x, dev, now=None, dry=False):
+    """25.12.2026 (eýesi: «sahte davetlerin verdiği gün ve puanı geri al»): ýalan çagyryşlar sanawdan aýrylýar (ref_void — şol telefon kody gaýtadan ulanyp bilmez), bal özi azalýar
+    (her dost 50), çagyryş açaryndan bolsa ýalan günler aýrylýar — diňe entek ulanylmadyk günler; hakyky dostlaryň günleri galýar. Premium-a degilmeýär (satyn alnan bolup biler).
+    Dönüş: {n, real, xp, days, key}."""
+    now = now or time.time(); L_ = app_ref_fakes(x, dev, now); real = sum(1 for i_ in (x.get("ref_devs") or {}).values() if i_ == dev) - len(L_)
+    res = {"n": len(L_), "real": real, "xp": len(L_) * 50, "days": 0.0, "key": ""}
+    if len(L_) < REF_FAKE_MIN: res["n"] = 0; return res
+    k_ = (x.get("refkey") or {}).get(dev); v = (x.get("keys") or {}).get(k_) or {}; exp = int(v.get("exp") or 0)
+    left = exp - now - max(0, app_prem_left(x, dev, now))   # Premium wagtynda açar durýar — şol wagt hasaba alynmaýar
+    cut = int(min(len(L_) * 86400, max(0, left - real * 86400))) if exp else 0
+    if cut > 0: res.update(days=cut / 86400, key=k_)
+    if not dry:
+        for d_ in L_: x["ref_devs"].pop(d_, None); x.setdefault("ref_void", {})[d_] = dev
+        if cut > 0: v["exp"] = exp - cut
+        w_ = x.setdefault("ref_warn", {}).setdefault(dev, {"n": 0}); w_.update(n=int(w_["n"]) + 1, ts=int(now), c=len(L_))
+        if dev in (x.get("ref_al") or {}): x["ref_al"][dev] = real   # soňky artyş habary täze sandan sanalsyn
+    return res
+
+REF_WARN_T = {
+    "tk": "⚠️ Duýduryş: dost kodyňyz bilen {n} sany ýalan çagyryş tapyldy (şol bir telefondan gaýta-gaýta girilipdir). Şonuň üçin berlen {xp} bal{d} yzyna alyndy. Hakyky dostlaryňyza degilmedi.\n\nMuny ýene bir gezek gaýtalasaňyz, VPN-den doly banlanarsyňyz. Ýalňyşlyk bar diýip pikir edýän bolsaňyz — şu ýere ýazyň.",
+    "ru": "⚠️ Предупреждение: по вашему коду друга найдено ложных приглашений: {n} (с одного и того же телефона). Начисленные за них баллы ({xp}){d} сняты. Настоящих друзей это не коснулось.\n\nЕсли это повторится, вы будете полностью заблокированы в VPN. Если считаете это ошибкой — напишите сюда.",
+    "tr": "⚠️ Uyarı: dost kodunla {n} sahte davet bulundu (aynı telefondan tekrar tekrar girilmiş). Bunların verdiği {xp} puan{d} geri alındı. Gerçek arkadaşlarına dokunulmadı.\n\nBunu bir daha yaparsan VPN'den tamamen banlanacaksın. Yanlışlık olduğunu düşünüyorsan buraya yaz."}
+def ref_warn_text(u, res):
+    l_ = str(u.get("lang") or "")[:2].lower(); l_ = l_ if l_ in REF_WARN_T else "tk"; n_ = round(res["days"])
+    d_ = {"tk": f" we {n_} gün", "ru": f" и дни ({n_})", "tr": f" ve {n_} gün"}[l_] if n_ else ""
+    return REF_WARN_T[l_].format(n=res["n"], xp=res["xp"], d=d_)
+
 REF_AL_DAY = 8   # 24 sagatda şunça täze adam — «çalt artyş»
 def app_ref_alert(now=None):
     """24.12.2026 (eýesi: «şüpheli artış yapan davetleri otomatik gelsin»): täze şübheliler ýa-da 3+ adam goşan köne şübheliler. Dönüş: [(HTML, telefon ýa-da "")].
@@ -5497,7 +5534,7 @@ def app_ref_alert(now=None):
     app_mut(f)
     def nm(d_): return f"{esc((devs.get(d_) or {}).get('nick') or '?')} <code>{app_ref_code(d_)}</code>"
     def why(r):
-        w_ = [f"son 24 saatte +{day[r[1]]}" if day.get(r[1], 0) else "", f"{r[3]} kişi 1 saatten az kaldı" if r[3] else "", f"{r[4]} kişi VPN'i hiç açmadı" if r[4] else "", f"{r[5]} kişi aynı model" if r[5] > 1 else "", f"{r[6]} telefon birbirinin aynısı" if r[6] else ""]
+        w_ = [f"son 24 saatte +{day[r[1]]}" if day.get(r[1], 0) else "", f"{r[3]} kişi 1 saatten az kaldı" if r[3] else "", f"{r[4]} kişi VPN'i hiç açmadı" if r[4] else "", f"{r[5]} kişi aynı model" if r[5] > 1 else "", f"{r[6]} telefon birbirinin aynısı" if r[6] else "", "🚨 DAHA ÖNCE UYARILDI" if r[1] in (a.get("ref_warn") or {}) else ""]
         return " · ".join(x for x in w_ if x)
     if al is None or len(new) > 5:
         return [(f"🕵️ <b>Şüpheli davetler: {len(new)} kişi</b>\n<blockquote>" + "\n".join(f"{nm(r[1])} — {r[2]} davet ({why(r)})" for r in new[:6]) + "</blockquote>\n<i>Hepsi: /davetler. Kesin kanıt değil — bakıp karar ver.</i>", "")]
@@ -5751,6 +5788,8 @@ def app_migrate(old, new, who):
             if rd[d_] == old: rd[d_] = new
         rk_ = a.get("refkey") or {}
         if old in rk_: rk_[new] = rk_.pop(old)
+        rw_ = a.get("ref_warn") or {}
+        if old in rw_: rw_[new] = rw_.pop(old)
         a.setdefault("codes", {})[app_ref_code(old)] = new   # köne çagyryş kody hem täze telefona işleýär
         pw_ = []
         for x in (a.get("apw") or {}).values():
@@ -6012,7 +6051,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Premium diňe satyjydan alynýar: baş sahypa → «👑 Premium» → möhlet → satyjy → satyja hususy habar. Töleg: satyjy telefon belgisini berýär, ulanyjy 0804 arkaly telefon şotundan (balansdan) töleýär (çek şol ýerde satyja iberilýär), soň satyjy Premium-y açýar. Goldaw (bu söhbet) töleg kabul etmeýär.
 - Satyjy jogap ýazanda baş sahypadaky «👑 Premium» düwmesinde gyzyl san görünýär; oňa basylsa göni şol satyjy bilen söhbet açylýar (gözläp ýörmek gerek däl). Menýu düwmesinde hem täze hususy habarlaryň sany görünýär.
 - AÇAR satylmaýar, sowgat bolýar (dost çagyrmak, günlük sowgat, admin): Menýu → «Açar ýaz» → açary ýazyň → «Barla». Açar wagt çägini aýyrýar (Premium däl).
-- «Dostuňy çagyr»: dostuň programmany açyp siziň kodyňyzy (TM-XXXXX) ýazsa — 1 gün wagt çäksiz; her täze dost +1 gün. Diňe hakyky täze telefon hasaplanýar: şol bir telefondaky ikinji / klon programma, modlanan programma ýa-da şol telefonda täzeden açylan hasap kabul edilmeýär (haftalyk sowgat hem şeýle).
+- «Dostuňy çagyr»: dostuň programmany açyp siziň kodyňyzy (TM-XXXXX) ýazsa — 1 gün wagt çäksiz; her täze dost +1 gün. Ýalan çagyryş (şol bir telefondan gaýta-gaýta girip öz kodyňy ýazmak) tapylsa — berlen gün we bal yzyna alynýar we duýduryş gidýär; gaýtalansa VPN-den ban (karar eýesiniňki; «balym / dereje kemeldi» diýene şuny düşündir, nägile bolsa adminlere ýazsyn). Diňe hakyky täze telefon hasaplanýar: şol bir telefondaky ikinji / klon programma, modlanan programma ýa-da şol telefonda täzeden açylan hasap kabul edilmeýär (haftalyk sowgat hem şeýle).
 - 1.47.75: dost kody ýazylanda «Barlanýar…» asylyp galmaýar — 45 sekuntda jogap gelmese «Jogap gelmedi» çykýar: interneti barlap täzeden basyň (kod bir gezek kabul edilýär, gaýtadan basmak zyýansyz; dosta baýrak bir gezek).
 - «🎁 Synap gör» / satyjy beren Premium (6.12.2026): indi derrew açylýar (birnäçe sekunt). «⏳ …» uzak dursa — internet haýal: biraz garaşyň ýa-da programmany ýapyp açyň.
 - Global chatdaky admin Mergen-e hususy habar ýazyp bolýar (profili → «✉️ Ýaz»); habary admin okap jogap berýär.
@@ -6783,6 +6822,7 @@ async def app_on_msg(app, fid, o):
             await asyncio.to_thread(app_send, dev, {"k": "refbad", "why": "used"}); return
         r0_ = (a.get("ref_devs") or {}).get(dev)   # 1.47.75: şol kod gaýtadan geldi (jogap gijikdi / gaýtadan basdy) — «kabul edildi», baýrak täzeden berilmeýär
         if r0_: await asyncio.to_thread(app_send, dev, {"k": "refok", "c": c} if r0_ == inv else {"k": "refbad", "why": "used"}); return
+        if dev in (a.get("ref_void") or {}): await asyncio.to_thread(app_send, dev, {"k": "refbad", "why": "used"}); return   # 25.12.2026: eýesi ýalan çagyryş diýip yzyna aldy
         if not inv or inv == dev: await asyncio.to_thread(app_send, dev, {"k": "refbad", "why": "own" if inv == dev else "bad"}); return
         rb_ = app_reward_block(a, dev, o, inv)   # 1.47.88: çoklu hasap — mod / klon / şol telefon
         if rb_:
@@ -11444,7 +11484,7 @@ async def own_tick(app):
     now = time.time()
     if now - float(RUN.get("ref_al_at") or 0) > 1800:
         RUN["ref_al_at"] = now
-        for t_, d_ in await asyncio.to_thread(app_ref_alert): await notify_founders(app, t_, own={"d": d_} if d_ else {})
+        for t_, d_ in await asyncio.to_thread(app_ref_alert): await notify_founders(app, t_, own={"d": d_} if d_ else {}, kb=davetler_kb(app_cfg(load_db_ro()), d_))
     S_ = load_db_ro().get("ai_rv") or {}   # 24.12.2026: günde bir gysga hasabat — AI bu gün näme öwrendi
     if S_.get("n") and S_.get("told") != S_.get("day") and (S_.get("day") != tm_fmt(now)[:10] or int(tm_fmt(now)[11:13]) >= 21):
         mutate(lambda d: d.setdefault("ai_rv", {}).__setitem__("told", S_.get("day")))
@@ -12383,7 +12423,8 @@ def davetler_text(a, q=""):
             u = devs.get(d_) or {}; f_, l_ = int(u.get("f") or 0), int(u.get("l") or 0); h_ = (l_ - f_) / 3600
             rows.append(f"• {nm(d_)} · {esc(short(u.get('model') or '?', 16))}" + (" 🟰 aynı model" if u.get("model") and u.get("model") == me.get("model") else "") + (" 🧬 aynı cihaz" if u.get("hw") and u.get("hw") == me.get("hw") else "")
                         + f"\n   geldi {app_hm(f_) or '?'} · kaldı {f'{h_ / 24:.0f} gün' if h_ >= 24 else f'{h_:.0f} saat' if h_ >= 1 else '1 saatten az'} · VPN {int(u.get('vd') or 0)} gün")
-        return f"🤝 <b>{nm(dv)}</b> — çağırdığı <b>{len(L_)}</b> kişi" + (" <i>(son 25)</i>" if len(L_) > 25 else "") + ("\n<blockquote expandable>" + "\n".join(rows) + "</blockquote>" if rows else "")
+        w_ = (a.get("ref_warn") or {}).get(dv)
+        return f"🤝 <b>{nm(dv)}</b> — çağırdığı <b>{len(L_)}</b> kişi" + (" <i>(son 25)</i>" if len(L_) > 25 else "") + (f"\n🚨 Uyarıldı: {app_hm(w_['ts'])} ({w_.get('c')} sahte davet silindi)" if w_ else "") + ("\n<blockquote expandable>" + "\n".join(rows) + "</blockquote>" if rows else "")
     R_ = app_ref_scan(a, now); bad = [z for z in R_ if z[0] >= 50]; rk = a.get("refkey") or {}; ks = a.get("keys") or {}
     def row(z):
         e_ = int((ks.get(rk.get(z[1])) or {}).get("exp") or 0)
@@ -12398,8 +12439,48 @@ def davetler_text(a, q=""):
 async def cmd_davetler(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """24.12.2026: /davetler [ID|TM-kod|nik] — dost kody bilen gün ýygnaýanlar, şübheliler ýokarda."""
     if not is_fo(u.effective_user.id): return
-    t_ = await asyncio.to_thread(davetler_text, app_cfg(load_db_ro()), " ".join(c.args or []).strip())
-    await c.bot.send_message(u.effective_user.id, t_, parse_mode="HTML")
+    a = app_cfg(load_db_ro()); s_ = " ".join(c.args or []).strip()
+    t_ = await asyncio.to_thread(davetler_text, a, s_)
+    await c.bot.send_message(u.effective_user.id, t_, parse_mode="HTML", reply_markup=davetler_kb(a, (app_dev_find(a, s_) or "-") if s_ else ""))
+
+def davetler_kb(a, dv=""):
+    """25.12.2026: «🧹 Sahte davetleri geri al» düwmeleri: bir adam (dv) ýa-da ähli şübheliler."""
+    L_ = [(d_, len(app_ref_fakes(a, d_))) for d_ in ([dv] if dv else [z[1] for z in app_ref_scan(a) if z[0] >= 50][:12])]
+    nk = lambda d_: short(((a.get("devs") or {}).get(d_) or {}).get("nk") or ((a.get("devs") or {}).get(d_) or {}).get("nick") or d_[:6], 18)
+    rows = [[B(f"🧹 {'Sahte davetleri geri al' if dv else nk(d_)} ({n_})", f"rfv:{d_}", "danger")] for d_, n_ in L_ if n_ >= REF_FAKE_MIN]
+    return KB(rows) if rows else None
+
+async def refvoid_cb(q, a_):
+    """rfv:<dev> — näme aýryljagy görkezilýär; rfy:<dev> — tassyklandy: aýrylýar we adama duýduryş gidýär; rfn — ýatyrmak."""
+    async def show(t_, kb_=None):
+        try: await q.edit_message_text(t_, parse_mode="HTML", reply_markup=kb_)
+        except BadRequest: pass
+    if a_ == "rfn": await show("✖️ İptal edildi, hiçbir şey değişmedi."); return
+    act, dv = a_.split(":", 1); a = app_cfg(load_db_ro()); u = (a.get("devs") or {}).get(dv) or {}
+    who_ = f"<b>{esc(short(u.get('nk') or u.get('nick') or '?', 18))}</b> · <code>{app_ref_code(dv)}</code>"
+    g_ = lambda v: f"{v:.0f} gün" if v >= 1 else f"{v * 24:.0f} saat" if v else "0 (kalan gün yok, hepsi zaten kullanılmış)"
+    if act == "rfv":
+        r_ = app_ref_void(a, dv, dry=True)
+        if not r_["n"]: await show(f"✅ {who_} — geri alınacak sahte davet yok."); return
+        xp0 = app_xp(a, dv)[0]; xp1 = max(0, xp0 - r_["xp"])
+        await show(f"🧹 {who_}\n<blockquote>Silinecek sahte davet: <b>{r_['n']}</b>\nKalacak gerçek davet: <b>{r_['real']}</b>\nPuan: <b>{xp0} → {xp1}</b> (dereje {app_lvl(xp0)} → {app_lvl(xp1)})\n"
+                   f"Geri alınacak gün: <b>{g_(r_['days'])}</b></blockquote>\nSahte = aynı model + 1 saatten az kalmış + VPN'i hiç açmamış.\nPremium'a dokunulmaz. Kişiye «bir daha yaparsan banlanırsın» uyarısı gider.",
+                   KB([[B("✅ Geri al ve uyar", f"rfy:{dv}", "danger")], [B("✖️ İptal", "rfn")]])); return
+    r_ = await asyncio.to_thread(app_mut, lambda x: app_ref_void(x, dv))
+    if not r_["n"]: await show(f"✅ {who_} — zaten geri alınmış."); return
+    audit(q.from_user.id, f"ref void {dv[:6]} n={r_['n']} days={r_['days']:.1f}")
+    if r_["days"]:
+        await app_key_fast(); RUN["app_dirty"] = True   # täze möhlet ilki sanawda, soň telefona «sanawy täzele»
+        try: await asyncio.to_thread(app_send, dv, {"k": "keyupd", "key": r_["key"]})
+        except Exception as e: log.info("refvoid key: %s", e)
+    try: await asyncio.to_thread(app_lvl_check, dv, True)
+    except Exception as e: log.info("refvoid lvl: %s", e)
+    t_ = ref_warn_text(u, r_); s_ = await aidm_reply_core(dv, t_); how = "hususy mesaj"
+    if s_.startswith("⚠️"):   # hususy habar açary ýok (köne programma) — goldaw söhbetine
+        try: await asyncio.to_thread(app_send, dv, {"k": "tk", "who": "a", "t": t_}); how = "destek sohbeti"
+        except Exception as e: how = ""; log.info("refvoid warn: %s", e)
+    await show(f"🧹 {who_}\n<blockquote>Silinen sahte davet: <b>{r_['n']}</b>\nKalan gerçek davet: <b>{r_['real']}</b>\nYeni puan: <b>{app_xp(app_cfg(load_db_ro()), dv)[0]}</b>\nGeri alınan gün: <b>{g_(r_['days'])}</b></blockquote>\n"
+               + (f"📨 Uyarı gönderildi ({how}). Tekrar yaparsa bildirimde «🚨 DAHA ÖNCE UYARILDI» yazar." if how else "⚠️ Uyarı gönderilemedi — kendin yaz."))
 
 async def plban_cb(q, dv):
     """6.12.2026: «⛔ Engelle» — programma içinde doly gadaganlyk (Engelliler; diňe eýesi açýar)."""
@@ -12832,7 +12913,7 @@ CMD_HELP = {
     "satyjylink": "Satıcıların Telegram / imo / Link linkleri (Premium → satıcıya yaz)",
     "synag": "Herkese deneme Premium: aç / kapat / süre (dakika, saat) — /synag 20 48",
     "sowgatlar": "7 günlük sowgat açarları: kime verildi / neden verilmedi (/sowgatlar ID ile tek kişi)",
-    "davetler": "Dost kodu ile gün kazananlar, hile şüphesi olanlar ⚠️ üstte (<code>/davetler TM-kod</code> — bir kişinin çağırdıkları)",
+    "davetler": "Dost kodu ile gün kazananlar, hile şüphesi olanlar ⚠️ üstte (<code>/davetler TM-kod</code> — bir kişinin çağırdıkları); 🧹 sahte davetlerin gün / puanını geri alır ve kişiyi uyarır",
     "synaglar": "20 dk deneme Premium alanlar (7 gün) + süre bitince modla Premium kullananlar 🚨 — «⛔ Engelle»",
     "chathiz": "Bot kuyruğu (admin / Premium / isim istekleri kaç sn bekliyor) + Global chat gecikmesi",
     "yer": "Botun sunucuda tuttuğu yer: en büyük dosyalar, RAM, botun takıldığı anlar — <code>/yer temizle</code> eski artıkları siler",
@@ -14607,6 +14688,9 @@ async def cb(u: Update, c: ContextTypes.DEFAULT_TYPE):
         await q.answer("⛔ Sadece asıl kurucu.", show_alert=True); return
     if a not in ("toggle_sys", "upd_now"):
         await q.answer()
+    if a == "rfn" or a.startswith(("rfv:", "rfy:")):   # 25.12.2026: /davetler — ýalan çagyryşlary yzyna almak (diňe eýesi)
+        if is_fo(uid): await refvoid_cb(q, a)
+        return
     if a == "plv" or a.startswith("plban:"):   # 6.12.2026: /synaglar (sadece kurucu)
         if is_fo(uid):
             if a == "plv":

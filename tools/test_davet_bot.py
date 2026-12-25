@@ -74,4 +74,42 @@ async def hile():
     sb.app_mut(f); a = sb.app_cfg(sb.load_db_ro()); t = sb.davetler_text(a); print(t); s_ = t.split("En çok çağıranlar")
     check("/davetler: hile ⚠️, gowy adam däl", sb.app_ref_code(H) in s_[0] and sb.app_ref_code(G) in s_[1] and "kalan" in s_[0] and "kalan" in s_[1] and "<b>1</b></blockquote>" in s_[0] and len(t) < 4096)
     t = sb.davetler_text(a, sb.app_ref_code(H)); print(t[:400]); check("/davetler TM-kod", "<b>30</b>" in t and "aynı model" in t and len(t) < 6000 and "&lt;&amp;&gt;" in t)
-asyncio.run(main()); asyncio.run(hile()); print(ok); sys.exit(1 if ok[1] else 0)
+async def yzyna():
+    print("— 25.12.2026: ýalan çagyryşlary yzyna almak —")
+    H, G, day = "f00000000001", "f00000000002", 86400; A = lambda: sb.app_cfg(sb.load_db_ro()); Q = []; dm = []
+    class U: id = 111
+    class CQ:
+        from_user = U()
+        async def edit_message_text(self, t, parse_mode=None, reply_markup=None): Q.append((t, reply_markup))
+    async def fake_dm(dev, t): dm.append((dev, t)); return "✅"
+    sb.aidm_reply_core = fake_dm; sb.app_sync = lambda *a, **k: ev.append("sync"); ev = []; old = sb.app_send
+    sb.app_send = lambda d, o: (ev.append(o.get("k")), old(d, o))
+    def f(x):
+        x["ref_devs"].update({"300000000001": H, "300000000002": H, "300000000003": H, "300000000004": H})
+        F = lambda **k: {"nick": "r", "model": "M1", "f": now - 5 * day, "l": now - 5 * day + 300, **k}
+        x["devs"].update({"300000000001": F(model="Z9"), "300000000002": F(vd=2), "300000000003": F(l=now), "300000000004": F(f=now - 3600, l=now - 3500)})   # başga model / VPN açan / galan / şu gün gelen
+        x["keys"]["KEY-%s" % H]["exp"] = now + 20 * day; x["devs"][H].update(lang="ru", ad=10, lv=6, lgm=6); x["ref_al"] = {H: 34}
+    sb.app_mut(f); kb = lambda m: [b.callback_data for r in m.inline_keyboard for b in r] if m else []
+    check("diňe hakyky ýalanlar saýlanýar (başga model, VPN açan, galan, täze — ýok)", len(sb.app_ref_fakes(A(), H)) == 30 and not sb.app_ref_fakes(A(), G))
+    check("düwme: sanawda we adamda bar, gowy adamda ýok", kb(sb.davetler_kb(A())) == ["rfv:" + H] and kb(sb.davetler_kb(A(), H)) == ["rfv:" + H] and sb.davetler_kb(A(), G) is None and sb.davetler_kb(A(), "-") is None)
+    xg = sb.app_xp(A(), G); x0 = sb.app_xp(A(), H)[0]; await sb.refvoid_cb(CQ(), "rfv:" + H); print(Q[-1][0])
+    check("öňünden görkezilýär, hiç zat üýtgemeýär, duýduryş gitmeýär", kb(Q[-1][1]) == ["rfy:" + H, "rfn"] and sb.app_xp(A(), H)[0] == x0 and not dm and "16 gün" in Q[-1][0])
+    sent.clear(); ev.clear(); await sb.refvoid_cb(CQ(), "rfy:" + H); print(Q[-1][0]); print(dm)
+    a = A(); check("bal aýryldy, hakyky dostlar galdy", x0 - sb.app_xp(a, H)[0] == 1500 and sum(1 for v in a["ref_devs"].values() if v == H) == 4 and sb.app_xp(a, G) == xg)
+    check("ýalan günler aýryldy, hakyky 4 dostuň 4 güni galdy", abs(a["keys"]["KEY-" + H]["exp"] - now - 4 * day) < 60 and a["keys"]["KEY-" + G]["exp"] == now + 40 * day)
+    check("ilki sanaw, soň telefona habar; dereje hem", ev.index("sync") < ev.index("keyupd") and to(H, "lvl") and not to(H, "lvl")[0]["up"] and "key" not in to(H, "lvl")[0])
+    check("duýduryş 1 gezek, öz dilinde", len(dm) == 1 and dm[0][0] == H and "заблокированы" in dm[0][1] and "1500" in dm[0][1] and "(16)" in dm[0][1])
+    await sb.refvoid_cb(CQ(), "rfy:" + H); check("ikinji gezek basylsa — hiç zat", len(dm) == 1 and "zaten" in Q[-1][0] and A()["ref_warn"][H]["n"] == 1)
+    sent.clear(); fk = next(iter(A()["ref_void"])); await msg(fk, sb.app_ref_code(H)); check("aýrylan telefon kody gaýtadan ulanyp bilmeýär", [o.get("why") for o in to(fk, "refbad")] == ["used"] and fk not in A()["ref_devs"])
+    def again(x):
+        for i in range(5): d_ = f"4{i:011d}"; x["devs"][d_] = {"nick": "n", "model": "M1", "f": now - 2 * day, "l": now - 2 * day + 100}; x["ref_devs"][d_] = H
+    sb.app_mut(again); r = sb.app_ref_alert(now); check("gaýtalasa — habarda «DAHA ÖNCE UYARILDI»", any(d_ == H and "DAHA ÖNCE UYARILDI" in t_ for t_, d_ in r))
+    check("/davetler TM-kod: uyarıldı", "Uyarıldı" in sb.davetler_text(A(), sb.app_ref_code(H)))
+    # Premium wagtynda duran açar: Premium galan wagty hasaba alynmaýar, Premium-a degilmeýär; DM bolmasa — goldaw söhbeti
+    def prem(x): x["keys"]["PR"] = {"exp": now + 30 * day, "dev": H, "by": "buy", "prem": 1}; x["keys"]["KEY-" + H]["exp"] = now + 32 * day; x["ref_devs"].pop("300000000001"); x["ref_devs"].pop("300000000002"); x["ref_devs"].pop("300000000003"); x["ref_devs"].pop("300000000004"); x["devs"][H]["lang"] = "tk"
+    sb.app_mut(prem)
+    async def no_dm(dev, t): return "⚠️ Gönderilemedi"
+    sb.aidm_reply_core = no_dm; sent.clear(); await sb.refvoid_cb(CQ(), "rfy:" + H); a = A()
+    check("Premium: Premium açar üýtgemedi, duran 2 gün aýryldy", a["keys"]["PR"]["exp"] == now + 30 * day and abs(a["keys"]["KEY-" + H]["exp"] - now - 30 * day) < 60)
+    check("hususy habar gitmese — goldaw söhbetine", len(to(H, "tk")) == 1 and "banlanarsyňyz" in to(H, "tk")[0]["t"] and "destek" in Q[-1][0])
+asyncio.run(main()); asyncio.run(hile()); asyncio.run(yzyna()); print(ok); sys.exit(1 if ok[1] else 0)
