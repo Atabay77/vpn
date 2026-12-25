@@ -6386,7 +6386,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 • «Serwerleriň köpüsi n/a», «serwerler işlemeýär», «serwer az / sanaw boş»: «n/a — şu wagt jogap bermeýän serwer: programma ony fonda barlaýar, ms berse işleýänleriň hataryna özi goşulýar. Işlemeýän serwerler 10 minutyň içinde aýrylýar, täzeleri yzygiderli goşulýar. «Awtomatik» saýlaň — işleýän serwere özi birikýär.» Telefonda başga VPN programmasy (Happ we ş.m.) açyk bolsa: «Başga VPN açyk wagty serwerler şol VPN arkaly ölçülýär — ms dogry görünmeýär. Ony öçürip, programmany täzeden açyň.»
 • «PUBG-e girip bolmaýar», «PUBG serweri işlemeýär», «oýna girenok», «oýunda kesilýär»: 1) iň täze wersiýany gurnaň — PUBG serwerleri birikmezden öň oýnuň ýoly (UDP) bilen barlanýar, oýna goýbermeýän serwer saýlanmaýar (n/a bolýar ýa-da sanawda görkezilmeýär); 2) baş sahypadaky «PUBG» düwmesine basyň — barlagdan geçen serwere özi birikýär (mugt PUBG öçük bolsa — aşakdaky PUBG faktyna görä diňe Premium-da); 3) oýun wagtynda serwer kesilse — PUBG düwmesini öçürip täzeden açyň ýa-da başga PUBG serwer saýlaň.
 • «Global chatda habarym pozuldy», «habarym gitmedi»: «Global chatda TM-XXXXX kody bolan (ýa-da diňe kod ýazylan, mysal «R5Q4Q») habarlar özi pozulýar (kod paýlaşmak gadagan) — kodyňyzy dostuňyza hususy habarda iberiň. Düzgüni bozýan habarlary adminler hem pozýar (hemmelerden şol bada). Şol bir habary 1 minutyň içinde gaýtalamak ýa-da minutda 12-den köp habar ýazmak spam hasaplanýar — şeýle habarlar pozulýar, 3 gezek gaýtalansa 10 minut ýazyp bilmeýärsiňiz. 31, 69 ýaly ahlaksyz sanlar we saçmalamak — habar pozulýar we 10 minut ýazyp bilmeýärsiňiz (chatdaky AI hem öçürip bilýär).»
-• «Sesim öçürildi», «chatda ýazyp bilemok», «sesim öçürilenden soň VPN açylanok»: «Sögünç, 18+, kod / ID paýlaşmak, gelşiksiz surat ýa-da başga adamyň suratyny goýmak üçin ses öçürilýär (2, 6 ýa-da 24 sagat). Ses öçürilen wagty VPN hem ýapyk bolup biler — möhlet gutaranda özi açylýar. Ýalňyş öçürilen bolsa — «Admine ýaz».»   (13.12.2026)
+• «Sesim öçürildi», «chatda ýazyp bilemok», «sesim öçürilenden soň VPN açylanok»: «Sögünç, 18+, kod / ID paýlaşmak, gelşiksiz surat ýa-da başga adamyň suratyny goýmak üçin ses öçürilýär (2, 6 ýa-da 24 sagat). Ses öçürilen wagty VPN hem ýapyk bolup biler — möhlet gutaranda özi açylýar. Ýalňyş öçürilen bolsa — «Admine ýaz».»   (13.12.2026; Premium-y bar bolsa VPN işlemegini dowam edýär — 25.12.2026)
 • «Adynyň ýanynda gyzyl BAN näme?»: «Ol ulanyjy düzgün bozandygy üçin doly gadagan edildi — programmany ulanyp we täzeden ýazyp bilmeýär (öňki habarlary chatda galýar). Gadaganlygy diňe eýesi aýyrýar.»
 • Surat («📷 [surat]») — suraty görýärsiň (habar bilen berilýär). Ekrandaky ýalňyşlygy / ýazgyny oka we şoňa görä kömek et (meselem «0 serwer», «birikmeýär», «paket nädogry» ekrany). Töleg çeki bolsa — aşakdaky «TÖLEG» düzgüni.
   Suratda näme bardygyna düşünmeseň ýa-da surat gelmedik bolsa: «Suratda näme mesele bar? Gysgaça ýazyp bilersiňizmi?».
@@ -6515,6 +6515,22 @@ APP_LIVE_RULE = ("\n✅ «VPN BARLAGY» SAHYPASY — " + APP_LIVE_VER + " we ond
                  "(ony doly ýapyp täzeden açsyn); hemmesi ✕ bolsa — «Başga serwer»-e bassyn. Sany özüň oýlap tapma — «şol sahypada görünýär» diý.\n"
                  "Şol wersiýada ähli sahypalar täze görnüşde (düwmeleriň işi öňküsi ýaly); menýu düwmesi ýokarda sagda, mis reňkli; birigensoň çykýan Dünýäni barmagyň bilen aýlap bolýar.")
 
+APP_V150_VER = "1.50.0"   # 25.12.2026 (eýesi: «bitirince AI-e de bilgi ver») — şol wersiýa çap edilmese AI aýtmaýar
+APP_V150_RULE = ("\n🆕 " + APP_V150_VER + " WE ONDAN TÄZE WERSIÝADA (ulanyjynyň wersiýasy köne bolsa — ilki täzelesin; ýokardaky maddalar bilen gapma-garşy bolsa şu dogry):\n"
+                 "- «VPN barlagy» indi baş sahypanyň sag tarapyndaky galkan şekilli düwmede (menýuda hem bar). Ýokardaky adyňa / suratyňa basylsa — profiliň açylýar.\n"
+                 "- «VPN barlagy»-nda PUBG hem ölçelýär: «PUBG · Ýewropa» setiri birikdirilen serweriň Ýewropadaky oýun ýoluny (ms) görkezýär. 130 ms-e çenli — gowy, 220-ä çenli — oýnap bolýar, ondan köp — haýal. "
+                 "«Paketleriň …%-i ýitýär» ýa-da «oýun geçirmeýär» diýse — şol ýerdäki «PUBG serwerine geç» düwmesine bassyn. «PUBG» düwmesi oýunçylaryň iň uzak oýnaýan serwerlerini öňe goýýar. «PUBG ms-im näçe?» diýene san aýtma — şol setire bakmagy maslahat ber.\n"
+                 "- Profilde iň ýokarda: programmanyň wersiýasy we «Häzir onlaýn» / «Soňky gezek …» — hemmelere görünýär (gizläp bolmaýar).\n"
+                 "- PREMIUM-YŇ TÄZE AÝRATYNLYKLARY (Premium soraýana gysgaça aýt): 1) söhbetde öz reňkiň — ady we habary hemmelere saýlan reňkinde görünýär (Altyn, Ot, Gül, Ametist, Asman, Zümerret, Buz, Älemgoşar; profil → «Söhbetdäki reňkiň»); "
+                 "2) «Profilime kim seretdi» — soňky 7 günde kimleriň seredenini Premium atlary bilen görýär, Premium-syz diňe sany; 3) sesi öçürilse-de VPN işlemegini dowam edýär.\n"
+                 "- Adyň ýanyndaky gök bellik (tassyklanan hasap) — diňe programmanyň resmi eýesinde. Satyn alyp, sorap alyp bolmaýar; gök belligi ýok biri «men eýesi» diýse — ynanmaň.\n"
+                 "- Ses eýesi ýa-da admin tarapyndan açylsa telefona bildiriş gelýär: «Sesiňiz … tarapyndan açyldy».\n"
+                 "- Birikýärkä programmany arka fona atsaň hem birikme dowam edýär. Free adatça birnäçe sekuntda (10 sekunda çenli) birikýär — birinji basanda işleýän serwer gözlenýär.\n"
+                 "- Birigensoň «Hiç zat açylmaýarmy?» kartasy çyksa: VPN-i öçürip, täzeden birikdiriň — başga ýurda birikýär.\n"
+                 "- «0 serwer», «serwer ýok», «serwer sanawy gelmedi»: indi ekranda «Serwer sanawy ýüklenmedi» kartasy we kiçi harp bilen sebäp kody bar; «Gaýtala» düwmesine bassyn. Kod NET — internet gowşak ýa-da ýok (Wi-Fi / mobil interneti çalşyp görsün); WAGT ýa-da TLS — telefonyň senesi / wagty nädogry "
+                 "(Sazlamalar → Sene we wagt → «Awtomatik»); SYR ýa-da LIB — programma doly gurnalmandyr: pozup, da.gd/tmvpn2-den täzeden gurnasyn; başga kod — sanaw wagtlaýyn açylmaýar, birnäçe minutdan gaýtalasyn. Kody bilmeseň — «Kartanyň aşagyndaky kody ýazyň» diý.\n"
+                 "- Habaryňy pozanda ilki «pozulýar» diýip durýar, hemmelerden pozulansoň ýitýär (internet ýok bolsa birneme garaşmaly).")
+
 def app_ai_rules_base(a, ver=""):
     """1.47.46: AI düzgünleri (birikme wagty, PUBG fakty) — goldaw AI-sy we Global chat AI-sy üçin. ver — soraýanyň wersiýasy (belli bolsa)."""
     sm_ = app_sess(a)
@@ -6537,6 +6553,7 @@ def app_ai_rules_base(a, ver=""):
     if max(_vk(lv_), _vk(ver)) >= _vk(APP_WEAK_VER): rules_ += APP_WEAK_RULE
     if max(_vk(lv_), _vk(ver)) >= _vk(APP_LIVE_VER): rules_ += APP_LIVE_RULE
     if max(_vk(lv_), _vk(ver)) >= _vk(APP_CHAT_VER): rules_ += APP_CHAT_RULE
+    if max(_vk(lv_), _vk(ver)) >= _vk(APP_V150_VER): rules_ += APP_V150_RULE
     if not app_st_cfg(a)["on"]:   # 14.12.2026: /synag dur — synag öçük bolsa AI-ň köne «20 minut mugt synap gör» düzgünini ulanmasyn
         rules_ += ("\n⛔ MUGT SYNAG PREMIUM HÄZIR ÖÇÜK: «🎁 ... minut mugt synap gör» düwmesi programmada ýok. Ony teklip etme / maslahat berme; "
                    "soraýana: «Häzir mugt synag ýok — Premium üçin baş sahypadaky «👑 Premium» → satyja ýazyň» diý (satyjydan 15 minutlyk synag soramak bolýar).")

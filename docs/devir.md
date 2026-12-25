@@ -21,7 +21,7 @@ Son güncelleme: 6 Aralık 2026 (APK 1.47.90). Yeni oturumda önce `CLAUDE.md` (
   Botta `/kopri https://…` (https `relay_pub` = köprü; http ön VPS adresi yok sayılır), `/kopri off`. Köprü düşerse `relay_fo` → baza. Render paneli TM'de kapalı (VPN ile). Render kart istiyor → kartsız seçenek `relay/vercel/` (Vercel Hobby rewrite, 120 sn) — ama *.vercel.app TM'de KAPALI (13.12 testi). Geniş test: `tools/tm_host_test.sh`.
   **Çoklu köprü (1.48.0):** gerçek köprü srv.us (`tools/kopri_tunel.sh`, `tmkopri`) + localhost.run (`tools/kopri_lhr.sh`, `tmkopri-lhr`, adres `/var/lib/tvrelay/kopri_lhr.url`).
   Bot her dakika hepsini SID ile kontrol eder (`kopri_loop`), abonelikte `#tvrels: SID url…`; TM'de biri engellenirse telefon (`Msg.bridgeProbe`, `Bridge.kt`) sırayla dener, çalışana geçer.
-  Hesaplı tüneller (zrok, playit, devtunnels) `/kopri ekle https://…` ile eklenir. Açık/kapalı adres listesi: `docs/tm_acik_siteler.md` 4. test.
+  Hesaplı tüneller (zrok, playit, devtunnels) botta «🌉 Köprüler» → «Köprü ekle» (ya da `/kopri ekle https://…`) ile eklenir; limiti dolan köprüden sonrakine geçer. İkinci liste kaynağı: bot GitLab'a `seed.txt` yazar (`gl_seed`, en sık 30 dk) — Drive açılmayan telefon oradan alır. Açık/kapalı adres listesi: `docs/tm_acik_siteler.md` 4. test.
   Admin paneli 1.48.0+: köprü son 90 sn'de cevap verdiyse köprüden, yoksa Firebase.
   Admin paneli (1.47.97+): VPN kapalı / relay çalışmıyorsa istek Firebase `gq/` (k=adm), cevap `gs/a<telefon>` (bot `GC_ADM`, `app_adm_out`).
 - Relay adresi uygulamaya abonelik dosyasındaki `#tvrel:` satırıyla gelir. Bot yazar, botta ayarı: 📡 Habar serweri →
@@ -136,6 +136,7 @@ cd $S/apkwt && git rm -q *.apk && cp /home/user/vpn/android/app/build/outputs/ap
 
 ### Bot / ekran nasıl test edilir
 Örnek testler: `tools/test_davet_bot.py` (bot, 10 kontrol) ve `tools/test_davet_ui.js` (ekran, Playwright); kullanımı dosyaların başında.
+1.50.0 (günlük 180): `tools/cerceve.js` (bütün profil çerçevelerini yeniden çizer), `tools/hysteria_kur.sh` (kendi VPS'ine Hysteria), testler `test_profil_ui.js`, `test_ui_150.js`, `test_profil_bot.py`, `test_kopri_bot.py`, `test_pext_bot.py`, `test_hysteria_bot.py`. Kod: `ui/perks.js` (renkler, profile bakanlar, sahip), `Play.kt` (oyun süresi, UDP ölçümü).
 1.49.6 (günlük 179): `tools/test_ui_1496.js` (fotoğraf önbelleği, biriken olaylar), `tools/test_loglar_bot.py <klasör>` (`/loglar`), `tools/test_soz_bot.py <klasör>` (Mergen söz vermez). Teşhis defterleri baza VPS'te `/root/diag.json` (veritabanının yanında); kullanıcıdan log isterken: botta «🧾 Loglar (txt)».
 1.49.4 (günlük 174): `tools/test_owren_bot.py <klasör>` (Mergen'in kendini kontrolü, dersler, API'siz öğrenme); bildirim düğmeleri `test_owner_bot.py` + `test_ui_1493.js` içinde.
 1.49.3 (günlük 173): `tools/test_owner_bot.py <klasör>` (fotoğraf, içeridekiler, sahip bildirimleri, şüpheli davet) ve `tools/test_ui_1493.js`. Telefon → bot `k:"on"` (ekran açık, 4 dk'da bir, doğrudan habar sunucusuna);

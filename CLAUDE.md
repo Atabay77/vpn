@@ -30,7 +30,7 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
 - **1.49.0 (23.12.2026, günlük 167; kullanıcı isteği): bütün sayfalar aynı tarzda.** Ortak stil `ui/ui.css` (`.n-…`: sayfa / kart / satır / düğme / pencere), sayfa mantığı `ui/pages.js`, ikonlar `index.html`'deki SVG sprite (`#i-…`) — emoji ikon
   koyma, kutu içinde kutu yapma; bakır = ana düğme, altın = sadece Premium. Yeni sınıf adı eklemeden önce `.h2-` / `.n-` içinde ara (`h2-sp` çakıştı). Bütün ekranların görüntüsü: `tools/ekranlar.js`.
 - **Elle dönen Dünya (`ui/globe.js`):** canvas yasağının tek istisnası — WebGL sadece parmak sürünce çalışır, dururken 0 kare. Dokunduktan sonra `node tools/test_dunya.js <klasör>` 0 hata vermeli (duruş, resimle örtüşme, yerine dönüş).
-- **«VPN barlagy» sayfası** (`Proof.kt` + `pages.js`): sadece gerçek ölçüm ve gerçek sayı (son 10 dk VPN'i açık telefon) — sayıyı şişirme.
+- **«VPN barlagy» sayfası** (`Proof.kt` + `pages.js`): sadece gerçek ölçüm ve gerçek sayı (son 10 dk VPN'i açık telefon) — sayıyı şişirme. 1.50.0: ana ekranda sağdaki kalkan düğmesi (üstteki ad / foto profili açar); PUBG satırı = Frankfurt UDP ölçümü, «PUBG'nin kendi sunucusu» deme.
 
 ## Çalışma günlüğü (6 Aralık 2026 isteği)
 - Her oturumda yapılan HER ŞEY (küçük / gereksiz görünse bile: inceleme, bulgu, değişiklik, commit, açık soru) `README.md` → «Çalışma günlüğü»
@@ -120,6 +120,11 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
   1.47.78+: telefon ölçüm zaman çizelgesini bota gönderir — önce botta `/olcum` çıktısına bak (Premium / Free ayrı, Xray hataları).
   **1.48.10 `Sweep.kt` (README günlüğü 161; gerçek telefonda `/olcum` ile doğrulanacak):** önce TCP kapı bakışı (24'ü birden; kapalı kod ölçüm yeri tutmaz), herkese bir deneme, sonra cevap vermeyene 2. / 3.; eşzamanlı ölçüm hatta göre
   2–12 (`State.PAR` üst sınır aynı); bu telefonda son çalışan 20 kod önde. -1 yalnız son denemeden sonra yazılır. `SweepTest` korur.
+- **1.50.0 kuralları (25.12.2026, günlük 180; kullanıcı istekleri — geri alma):** profil çerçevesi FOTOĞRAF değil, `tools/cerceve.js` ile kodla çizilir (fotoğraf çerçeveye geri dönme; yeni rütbe = o dosyaya ekle). Mavi tik sadece sahipte. Silinen mesaj herkesten silinmeden ekrandan gitmez. Arka plana atınca bağlanma sürer.
+  Son giriş / sürüm sadece profil açılınca sorulur, liste dosyasına koyma; «Profilime kim seretdi» adları sadece Premium'a. Toplu uzatma (`app_pext`) satış sayısına yazılmaz. Dokunduktan sonra `node tools/test_profil_ui.js`, `test_profil_bot.py`, `test_pext_bot.py`.
+- **«0 sunucu» (25.12.2026, günlük 180):** teşhis botta `/sifir` (sebep kodu: NET / WAGT / TLS / SYR / LIB / HTTP / BOS). `sec.c` Context gelmeden çağrılırsa bozuk kalmaz (`ctxSet`), `Box` Keystore'suz telefonda yedek anahtar, `net.xml` + `roots.pem`, GitLab `seed.txt` — kaldırma. `dc.js`'te `async` / yeni JS yok.
+- **PUBG oyun süresi (25.12.2026, günlük 180):** sıralama kişi başı ortalama süreyle (`plt`, `app_play_k`), kalabalıkla DEĞİL. Uzun oynanan sunucu ilk sıra (`app_play_good`: ≥2 oyuncu, ≥18 dk). `test_pubg_bot.py` + `PlayTest` korur.
+- **Hysteria (25.12.2026, günlük 180):** sadece kendi VPS'imizde (`tools/hysteria_kur.sh` → `/hysteria` «Link ekle»); başkasının kodu çevrilemez. Pinsiz `insecure=1` link programda çalışmaz. Baza VPS'e kurma (IP TM'de kapalı, RAM dar). 26'dan eski Xray hy2 bilmez → `xray_hy_bin`. Test: `tools/test_hysteria_bot.py <klasör> <eski xray> <yeni xray> <hysteria>`.
 - **Bağlandıktan 3–4 dakika sonra düğme kırmızı (22.12.2026, günlük 161):** `Health.kt` — tek adresin iki kez susması YETMEZ: iki ayrı adres cevapsız + sunucudan veri gelmiyor + kendi ölçümümüz sürmüyor, iki kez üst üste.
   VPN açıkken otomatik ölçüm 10 dakikada bir (2 dakikaya geri indirme: hattı kendi ölçümümüz tıkıyordu). Sebep takibi botta `/kirmizi`. `HealthRuleTest` korur.
 
@@ -161,7 +166,7 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
   14.12.2026: sögünç / 18+ / 31-69 susturmasında o kişinin son 3 dk mesajları + Mergen'in onlara cevabı da silinir, Mergen ona cevap vermez (`app_g_purge`);
   «ejen + sik-» her yazılışta (`GM_BAD_MOM`) — `GM_BAD_L3`'ü `gm_hard`'a koyma («ejem ebemlere gitdi» yanlış tutulur).
 - **Mergen çağrısı / model** (13.12.2026 akşam): «Ai» / «bot» Mergen'i çağırmaz (`GAI_TAG`); model adı cevapta çıkarsa `GAI_LEAK` süzgeci keser — kaldırma.
-  Susturulan VPN kullanamaz: uygulama tarafı (1.48.3, `Lic.muted`); bot `until` SANİYE gönderir.
+  Susturulan VPN kullanamaz: uygulama tarafı (1.48.3, `Lic.muted`); bot `until` SANİYE gönderir. **25.12.2026: aktif Premium'u olan susturulsa da VPN çalışır** (kullanıcı isteği).
 - **Mergen kimliği** (13.12.2026, kullanıcı isteği): sabit kimlik `GAI_ID` / botta `/mergen kimlik` (`gai_id`) — kişisel soruya ondan cevap verir; «kişisel ayrıntı söyleme» kuralına geri dönme.
 - **Mergen'in yazı tarzı** fiji chatinden (`GAI_STYLE_TG`); chat dışa aktarımı depoya KONMAZ. Ad/foto botta `/mergen` (bazada `gai_nm` / `gai_ph`) — koda sabit yazma, `gai_name()/gai_logo()` kullan.
 
@@ -171,7 +176,7 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
 - **Free göni birikme + n/a gizli (14.12.2026, kullanıcı isteği):** Free (PUBG dışı) Premium gibi ilk ms veren koda bağlanır (`State.freeFirst`;
   bağlanma öncesi indirme testi YOK — güvenlik bağlandıktan ~20 sn sonra `health()` dlOk). Free'nin bilerek beklemesi 1.48.12'den beri 1–2 sn (önce 3–5; 23.12.2026 sahip: «kısalt»).
   Serwer listesinde n/a satırı gösterilmez (sadece görüntü — ölçüm / rapor / «-1 yazma» kuralları aynı; ms verince kendisi görünür).
-  Bağlanınca 15 sn kart: «Eger hiç zat açylmasa — VPN-i öçürip, täzeden birikdiriň» (Free + Premium).
+  Bağlanınca kart: «Hiç zat açylmaýarmy? VPN-i öçürip, täzeden birikdiriň» (Free + Premium; 1.50.0: büyük, 7 sn, ✕).
 - **Kod avı hunisi + telefon kontrolü (13.12.2026 akşam, README günlüğü 111):** zaman aşımı / taşma → 6 saatlik `_wait` (kalıcı `seen` DEĞİL;
   `seen` sadece VPS testinde ölen). Hiç çalışmamış kod tek telefonun raporuyla silinmez (`pm>=2` ya da 48 sa'te ≥2 telefon). `HUNT_AGG` toplayıcıları
   ölü sayılmaz. 1.48.4 Probe: TCP elek → Pinger + kontrol kodları (`pm`), ölçülemeyen kod raporlanmaz; kendi ms kalabalık ms'inin önünde.
