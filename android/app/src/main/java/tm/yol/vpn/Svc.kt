@@ -170,8 +170,9 @@ object State {
     internal fun sortFirst(l: List<Server>, own: List<String>, crowd: Map<String, Long>): List<Server> {
         val o = HashMap<String, Int>(); own.forEachIndexed { i, hp -> if (hp !in o) o[hp] = i }
         val s = l.sortedWith(compareBy({ o[it.hp] ?: Int.MAX_VALUE }, { crowd[it.hp] ?: Long.MAX_VALUE }))
-        val hy = s.filter { isHy(it) }.take(HY_FRONT)   // 1.50.2: birikme Hysteria-ny saýlaýar — iň umytly 8-si ilki ölçensin (hemmesi däl: UDP ýapyk hatda beýleki kodlary saklamasyn)
-        return if (hy.isEmpty()) s else hy + (s - hy.toSet())
+        // 1.50.2: birikme Hysteria-ny saýlaýar — şu telefonda işläni belli kodlardan soň iň umytly 8 Hysteria (hemmesi däl: UDP ýapyk hatda beýleki kodlary saklamasyn)
+        val mine = s.filter { it.hp in o }.sortedBy { !isHy(it) }; val hy = s.filter { isHy(it) && it.hp !in o }.take(HY_FRONT)
+        return if (s.none { isHy(it) }) s else (mine + hy).let { f -> f + (s - f.toSet()) }
     }
     /** 1.47.80: toparlaryň tertibi — Premium-ly telefonda ilki Premium (+PUBG), beýlekilerde ilki Free. */
     fun order(prem: Boolean): List<Int> = if (prem) listOf(0, 1) else listOf(1, 0)
@@ -434,6 +435,8 @@ object State {
     internal const val HY_GRACE = 1_500L
     private const val HY_OFF_MS = 120_000L
     private val hyOff = ConcurrentHashMap<String, Long>()
+    /** Synagda başga serwer jogap berip, hiç bir Hysteria bermedi (UDP ýapyk hat bolmagy ähtimal) — şu torda 5 minut her birikmede ýene garaşylmaýar (ölçegde ms berse — derrew saýlanýar). */
+    @Volatile private var hyNo: Pair<String, Long> = "" to 0L
     @Volatile private var hyMiss = false   // synagda hiç kim jogap bermedi — adaty saýlaw gysga garaşýar (Free jemi 5–10 sn)
     /** Ulanyjy birikenden 2 minut geçmänkä öçürdi — «hiç zat açylmady» diýmek bolup biler: şol Hysteria 10 minut saýlanmaýar (ýeke Hysteria bar bolsa hem başga serwere birikýär). */
     fun hyStop(s: Server?, t: Long = System.currentTimeMillis()) { if (s != null && isHy(s) && t - onAt < HY_OFF_MS) hyOff[s.hp] = t }
@@ -453,7 +456,8 @@ object State {
         val hs = hyCands(all); if (hs.isEmpty()) return null
         val fr = hs.filter { fresh(it) }
         if (fr.isNotEmpty()) return hyPick(avoidRecent(fr, rec).map { it to (pings[it.key] ?: 0L) })?.also { how = "hy" }
-        if (offline()) return null
+        val net = app?.let { Reach.net(it) } ?: ""; val t = System.currentTimeMillis()
+        if (offline() || hyNo.first == net && t - hyNo.second < 300_000L) return null
         val ownL = app?.let { own(it).toSet() } ?: emptySet()
         val by = compareBy<Server>({ it.hp in rec }, { chan(it) }, { it.hp !in ownL }, { shownMs(it)?.let { v -> tone(v) } ?: 3 }, { it.hp !in Sub.top })
         val h = hs.shuffled().sortedWith(by).take(HY_N)
@@ -465,6 +469,7 @@ object State {
             { at.get().let { it > 0 && System.currentTimeMillis() - it > HY_GRACE } })
         val hy = got.entries.filter { isHy(it.key) }.map { it.key to it.value }
         hyPick(hy.filter { it.first.hp !in rec }.ifEmpty { hy })?.let { how = "hy"; return it }
+        if (o.isEmpty() || got.isNotEmpty()) hyNo = net to t   // hat işleýär, Hysteria — ýok
         hyMiss = o.isNotEmpty() && got.isEmpty()
         return got.entries.minWithOrNull(compareBy({ premRank(it.key, it.value) }, { it.value }))?.let { ms = it.value; how = if (!chan(it.key)) "prem" else if (it.key.hp in Sub.top) "top" else "free"; it.key }
     }

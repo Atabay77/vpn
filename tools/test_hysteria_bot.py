@@ -55,6 +55,8 @@ async def main():
     check("Premium listesinde; Free'de değil", {"9.9.9.1:31001", "9.9.9.2:31001"} <= set(sb.RUN["prem_hps"]) and not {"9.9.9.1:31001"} & set(sb.RUN["free_hps"]), sb.RUN["free_hps"])
     check("diğer kodlar yerinde", {f"7.7.0.{i}:443" for i in range(1, 5)} <= set(h) and any(x.startswith("5.9.0.") for x in h), h)
     t, kb = await tap("hy_w:" + sb.hy_id(L2)); check("🔁 Free'ye geçti", own()[1] == ("9.9.9.2:31001", "f") and "9.9.9.2:31001" in sb.RUN["free_hps"] and "9.9.9.2:31001" not in sb.RUN["prem_hps"] and "9.9.9.2:31001" in hps(), (own(), sb.RUN["free_hps"]))
+    sb.RUN["cm"] = {"9.9.9.2:31001": {f"d{k}": (120, time.time()) for k in range(5)}}; sb.RUN.pop("weak", None); sb.app_sync(True); ok_top = "9.9.9.2:31001" in (sb.RUN.get("use_top") or []) and sb.RUN["hy_top"] == ["9.9.9.2:31001"]
+    check("telefonlarda çalışan Free Hysteria «Awtomatik»in önünde (#tvtop, gerçek app_sync)", ok_top, (sb.RUN.get("use_top"), sb.RUN.get("hp_ty"))); check("/hysteria sayıları", "Free 1" in sb.hy_stat() and "Hysteria %100" in sb.hy_stat(), sb.hy_stat()); sb.RUN.pop("cm"); sb.RUN.pop("weak", None)
     sb.app_mut(lambda x: (x["hp_ms"].update({"9.9.9.2:31001": [-1, int(now), int(now) - 9000, int(now) - 9000, ["a", "b", "c"]], "9.9.9.1:31001": [88, int(now), int(now), 0, []]}), [v.__setitem__("ts", int(now) - 7200) for v in x["own_hy"]])); await sb.hy_sync()
     check("elle eklenen kod n/a olunca da listeden silinmez", "9.9.9.2:31001" in sb.RUN["free_hps"], sb.RUN["free_hps"])
     t, kb = await tap("hy"); check("durum: telefon ms'i ve «kapalı olabilir»", "telefonlarda 88 ms" in t and "kapalı olabilir" in t, t)

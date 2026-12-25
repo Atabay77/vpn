@@ -2151,7 +2151,7 @@ def app_use_top(a, free_=None, now=None):
     red_ = app_red_bad(now); sh_ = app_weak(now)["sh"]
     no_ = {hp for hp, (ok, n) in sh_.items() if n >= 10 and ok * 2 < n}
     cut_ = app_cut(now); sc = [x for x in sc if x[2] not in red_ and x[2] not in no_ and x[2] not in cut_]
-    hy_ = app_hy_top(free_, now); n_ = APP_USE_TOP - HY_TOP_N if hy_ else APP_USE_TOP   # Hysteria bar bolsa — şolar + iň köp ulanylýan başga 2-si (UDP geçmeýän telefon üçin)
+    hy_ = app_hy_top(free_, now); n_ = max(2, APP_USE_TOP - len(hy_))   # Hysteria — şolar + iň köp ulanylýan başgalary (iň az 2 — UDP geçmeýän telefon üçin); jemi 10: az Hysteria bolanda hemmeler şolara dykylmasyn
     return sorted(hy_ + [x[2] for x in sorted([x for x in sc if x[0] >= 2] or sc, key=lambda x: (life_rank(x[2]), -x[0], -x[1], x[2])) if x[2] not in hy_][:n_])   # 25.12.2026: ilki uzak ýaşaýan kodlar (life_rank), soň köp ulanylýanlar
 
 def app_use_report(dev, hp, mb, pk=0):
@@ -4000,12 +4000,13 @@ def hunt_run(force_gh=False):
         ok = hunt_test2(cand, alts)
         # 6) netije → howuz (telefonlar bu wagtda howuzy üýtgedip bilerdi — diňe barlananlar täzelenýär)
         with HUNT_SL:
-            pool, q, seen = S["pool"], S["q"], hunt_seen(); bad = []; hy_can = bool(xray_hy_bin()); hy_any = any(is_hy2(x[0]) for x in ok.values()); vx_ = sum(1 for v in pool.values() if v.get("vx") and not v.get("g"))
+            pool, q, seen = S["pool"], S["q"], hunt_seen(); bad = []; hy_can = bool(xray_hy_bin()); hy_any = any(is_hy2(x[0]) for x in ok.values()) or now - float(S.get("hyok") or 0) < 86400; vx_ = sum(1 for v in pool.values() if v.get("vx") and not v.get("g"))
             for hp, c in test_old:
                 v = pool.get(hp)
                 if not v: continue
                 if hp in ok: v["ok"] = int(now); v["ms"] = ok[hp][1]
                 else: pool.pop(hp, None); bad.append(hp)
+            if any(is_hy2(x[0]) for x in ok.values()): S["hyok"] = int(now)   # VPS-den Hysteria açylýar (soňky 1 gün) — jogap bermedik kod hakykatdan ölen
             for hp, c, src in test_new:
                 if is_hy2(c) and hp not in ok and hp not in pool and not hy_any and not (hy_can and hy_up(c)):   # 25.12.2026: VPS-den hiç bir Hysteria açylmady (UDP ýapyk / Xray Hysteria bilenok) — «ölen» diýmek däl: telefonda synalýar (barmak yzy gerek bolmasa)
                     if not hy_need(hy_get(c)) and vx_ < HY_VX: q.pop(hp, None); vx_ += 1; pool[hp] = {"c": hy_get(c), "src": src, "ts": int(now), "ok": int(now), "ms": 0, "vx": 1}; continue

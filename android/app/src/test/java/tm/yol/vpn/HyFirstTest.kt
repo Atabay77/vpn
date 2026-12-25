@@ -21,7 +21,7 @@ class HyFirstTest {
     @Suppress("UNCHECKED_CAST") private fun got() = State::class.java.getDeclaredField("gotTs").apply { isAccessible = true }.get(State) as java.util.concurrent.ConcurrentHashMap<String, Long>
     @Suppress("UNCHECKED_CAST") private fun off() = State::class.java.getDeclaredField("hyOff").apply { isAccessible = true }.get(State) as java.util.concurrent.ConcurrentHashMap<String, Long>
     @Before @After fun clean() {
-        State.app = null; State.pings.clear(); State.pingTs.clear(); got().clear(); off().clear(); State.chk.clear(); State.bigAt.clear(); State.why.clear(); State.crowd = emptyMap(); State.crowdAt = 0L; State.onAt = 0L
+        State.app = null; State.pings.clear(); State.pingTs.clear(); got().clear(); off().clear(); State.chk.clear(); State.bigAt.clear(); State.why.clear(); State::class.java.getDeclaredField("hyNo").apply { isAccessible = true }.set(State, "" to 0L); State.crowd = emptyMap(); State.crowdAt = 0L; State.onAt = 0L
         Sub.avg = emptyMap(); Sub.top = emptyList(); Sub.both = emptySet(); Sub.free = (h + v).map { it.hp }.toSet(); Sub.list = emptyList()
     }
     private class Run(vararg val r: Pair<Server, Long>, val late: Long = 0) {
@@ -91,7 +91,15 @@ class HyFirstTest {
     @Test fun measuredFirst() {
         val many = (1..12).map { hy("6.0.0.$it") }
         val l = State.sortFirst(v + many, listOf(many[4].hp, v[1].hp), mapOf(many[9].hp to 80L, v[2].hp to 60L))
-        assertEquals(listOf(many[4], many[9]), l.take(2)); assertEquals("8 Hysteria öňde, soň öňki tertip", 8, l.takeWhile { it.proto == "Hysteria" }.size); assertEquals(v[1], l[8]); assertEquals(15, l.toSet().size)
+        assertEquals("şu telefonda işlänler ilki (Hysteria öňde), soň umytly Hysteria", listOf(many[4], v[1], many[9]), l.take(3))
+        assertEquals("iň köp 8 Hysteria, soň öňki tertip (ortaça ms)", 8, l.drop(2).takeWhile { it.proto == "Hysteria" }.size); assertEquals(v[2], l[10]); assertEquals(15, l.toSet().size)
+    }
+    @Test fun missRememberedShortly() {
+        ms(v[0] to 40); assertNull(first(v + h))
+        val r = Run(h[1] to 100L); assertNull("5 minut ýene garaşylmaýar", first(v + h, r)); assertTrue(r.l.isEmpty())
+        ms(h[2] to 300); assertEquals("ölçegde ms berdi — derrew saýlanýar", h[2], first(v + h))
+        clean(); Sub.avg = (v + h).associate { it.hp to 120L }
+        assertNull("hiç kim jogap bermedi — hat ýaramaz, Hysteria günäkär däl", first(v + h)); assertEquals(h[1], first(v + h.take(2), Run(h[1] to 100L)))
     }
     /** Tutuş ýol: Free-de best() Hysteria-ny saýlaýar; PUBG düwmesi açykka — ýok. */
     @Test fun bestUsesItButNotForPubg() {

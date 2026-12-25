@@ -108,11 +108,20 @@ check("VPS-den başga Hysteria açylýar — jogap bermedik ölen (telefonlara i
 check("insecure, serwer jogap bermedi — howuzda ýok, garaşýar", pq(C_) not in S["pool"] and pq(C_) in S["_dead"])
 CLK[0] += 13 * 3600; FILES[U] += "\n#1"; CALLS.clear(); sb.hunt_run(); al = {hp(c) for cs in CALLS for c in cs}
 check("12 sagatdan soň Hysteria ýene synalýar, VLESS — ýok (3 gün)", pq(C_) in al and "8.8.9.5:443" not in al, sorted(al)[:5])
-N0 = set(NET); NET -= {HY(A), fixD}; CLK[0] += 1000; FILES[U] += "\n" + HY("8.8.7.40") + "\n" + HY("8.8.7.41", "insecure=1&sni=q.com"); sb.hunt_run(); S = sb.hunt_st()
+N0 = set(NET); NET -= {HY(A), fixD}; CLK[0] += 1000; FILES[U] += "\n" + HY("8.8.7.39"); sb.hunt_run(); S = sb.hunt_st()
+check("bu aýlawda Hysteria açylmady, ýöne soňky 1 günde açylypdy — telefonlara iberilmeýär", pq("8.8.7.39") not in S["pool"] and pq("8.8.7.39") in S["_dead"]); CLK[0] += 26 * 3600; FILES[U] += "\n" + HY("8.8.7.40") + "\n" + HY("8.8.7.41", "insecure=1&sni=q.com"); sb.hunt_run(); S = sb.hunt_st()
 check("VPS-den hiç bir Hysteria açylmaýar (UDP ýapyk) — göni telefon synagyna (vx); barmak yzy gerek bolany — ýok", S["pool"].get(pq("8.8.7.40"), {}).get("vx") == 1 and pq("8.8.7.41") not in S["pool"], S["pool"].get(pq("8.8.7.40")))
 X = "8.8.7.50"; BINH[0] = ""; CLK[0] += 1000; FILES[U] += "\n" + HY(X, "insecure=1&sni=z.com"); sb.hunt_run(); S = sb.hunt_st()
 check("Xray Hysteria bilmeýän wagty — «ölen» däl, nobatda galýar", pq(X) in S["q"] and pq(X) not in S["_dead"] and pq(X) not in S["pool"]); BINH[0] = "x"
 CLK[0] += 1000; FILES[U] += "\n" + HY("8.8.7.60"); sb.HY_VX = sum(1 for v in S["pool"].values() if v.get("vx")); sb.hunt_run(); S = sb.hunt_st(); check("vx çägi dolan — howuza girmeýär", pq("8.8.7.60") not in S["pool"]); sb.HY_VX = 100
+# GitHub faýly: diňe Clash YAML (link ýok) — bütin aýlaw
+GF = "https://raw.githubusercontent.com/a/clash/master/sub/clash.yaml"; GV = "https://raw.githubusercontent.com/a/clash/master/v.txt"; GN = "https://raw.githubusercontent.com/a/clash/HEAD/sub/clash.yaml"; CLK[0] += 1000
+cy = lambda ip: f"  - {{name: x, type: hysteria2, server: {ip}, port: 443, password: pw, sni: a.com}}\n"; NET.add("hysteria2://pw@8.8.7.71:443?sni=a.com#x")
+S["gh"] = {GF: {"f": "a/clash", "t": int(CLK[0])}, GV: {"f": "a/clash", "t": int(CLK[0])}}; FILES[GF] = "proxies:\n" + cy("8.8.7.71"); FILES[GV] = VL("8.8.9.1"); sb.hunt_gh_discover = lambda *a, **k: ([(GN, "a/clash")], [], []); sb.hunt_run(); S = sb.hunt_st(); gh = S["gh"]
+check("Clash faýlyndan Hysteria howuza düşdi; faýl belgilendi; HEAD nusgasy goşulmady", S["pool"].get(pq("8.8.7.71"), {}).get("src", "").startswith("gh:") and gh[GF].get("hy") == 1 and GN not in gh, (S["pool"].get(pq("8.8.7.71")), gh))
+sb.hunt_gh_discover = lambda *a, **k: ([], [], [])
+for _ in range(4): CLK[0] += 1300; FILES[GF] += "#\n"; FILES[GV] += "\n#"; sb.hunt_run()
+gh = sb.hunt_st()["gh"]; check("täze kod bermese-de Hysteria faýly ýapylmaýar, adaty faýl — «no-new»", not gh[GF].get("dead") and gh[GV].get("dead") == "no-new", gh); S = sb.hunt_st()
 # 5) telefon hasabaty
 now = CLK[0]; pool = S["pool"]; mk = lambda ip, c, **k: pool.__setitem__(pq(ip), {"c": c, "src": "agg:x", "ts": int(now), "ok": int(now), "ms": 1, **k})
 mk("8.8.6.1", HY("8.8.6.1")); mk("8.8.6.2", VL("8.8.6.2")); mk("8.8.6.3", HY("8.8.6.3"), vx=1)
@@ -138,7 +147,8 @@ SH[free[5]] = [6, 40]; SH[free[6]] = [1, 40]; t = sb.app_hy_top(free, now); chec
 al = {"fuse": {h_: {f"d{k}": [int(now), 50, 0] for k in range(4)} for h_ in free}}
 try: u = sb.app_use_top(al, free, now)
 except Exception as e: u = repr(e)
-check("#tvtop: Hysteria + iň köp 2 başga, tertip durnukly", isinstance(u, list) and set(t) <= set(u) and len(u) <= len(t) + 2 and u == sorted(u), u)
+check("#tvtop: Hysteria + başgalary, jemi 10, tertip durnukly", isinstance(u, list) and set(t) <= set(u) and len(u) == len(t) + max(2, sb.APP_USE_TOP - len(t)) and u == sorted(u), u)
+sb.RUN["hp_ty"] = {h_: "hy2:443" if i == 7 else "vless-tcp-reality:443" for i, h_ in enumerate(free)}; sb.RUN.pop("hy_top", None); u = sb.app_use_top(al, free, now); check("bir Hysteria — ýanynda ýene 9 kod (hemmeler bir serwere dykylmasyn)", len(u) == 10 and free[7] in u, u)
 sb.RUN["hp_ty"] = {}; sb.RUN.pop("hy_top", None); check("Hysteria ýok — öňki düzgün", sb.app_hy_top(free, now) == [])
 x = sb.hy_stat(); print(x); check("/hysteria hasaby", all(k in x for k in ("Hysteria avı", "VPS'te çalışan", "telefonlarda onaylı", "Programdaki listede")))
 print(res); sys.exit(1 if res[1] else 0)
