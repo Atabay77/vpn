@@ -136,6 +136,8 @@ cd $S/apkwt && git rm -q *.apk && cp /home/user/vpn/android/app/build/outputs/ap
 
 ### Bot / ekran nasıl test edilir
 Örnek testler: `tools/test_davet_bot.py` (bot, 10 kontrol) ve `tools/test_davet_ui.js` (ekran, Playwright); kullanımı dosyaların başında.
+1.50.1 (günlük 181): bot, bazadaki veritabanı klasörünün yanına kendi `hy_lib/` klasörünü indirir (aioquic, ~20 MB; «insecure» Hysteria sunucularının sertifika parmak izi için) ve `…_hy.json` hafızasını tutar; ikisi de silinebilir, bot yeniden oluşturur. Durum: `/hysteria` ve «Kod avı» paneli.
+
 1.50.0 (günlük 180): `tools/cerceve.js` (bütün profil çerçevelerini yeniden çizer), `tools/hysteria_kur.sh` (kendi VPS'ine Hysteria), testler `test_profil_ui.js`, `test_ui_150.js`, `test_profil_bot.py`, `test_kopri_bot.py`, `test_pext_bot.py`, `test_hysteria_bot.py`. Kod: `ui/perks.js` (renkler, profile bakanlar, sahip), `Play.kt` (oyun süresi, UDP ölçümü).
 1.49.6 (günlük 179): `tools/test_ui_1496.js` (fotoğraf önbelleği, biriken olaylar), `tools/test_loglar_bot.py <klasör>` (`/loglar`), `tools/test_soz_bot.py <klasör>` (Mergen söz vermez). Teşhis defterleri baza VPS'te `/root/diag.json` (veritabanının yanında); kullanıcıdan log isterken: botta «🧾 Loglar (txt)».
 1.49.4 (günlük 174): `tools/test_owren_bot.py <klasör>` (Mergen'in kendini kontrolü, dersler, API'siz öğrenme); bildirim düğmeleri `test_owner_bot.py` + `test_ui_1493.js` içinde.

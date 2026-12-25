@@ -20,6 +20,20 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**181.** 25.12.2026 — **«Insecure» Hysteria kodları düzeltiliyor (bot) + chatta profildeki çerçevelerin aynısı (1.50.1).** Kullanıcı: «Evet, insecure Hysteria kodlarını düzeltip listeye ekle», «neden büyük profillerin çerçevesi ile küçüklerinki farkli ayni yap».
+
+*Hysteria — sorun:* hazır listelerdeki Hysteria kodlarının çoğu «insecure» (sertifika kendinden imzalı). 18 açık listede 297 adres vardı: 193'ü insecure, 190'ında parmak izi yok. Programdaki Xray parmak izi olmadan bağlanmıyor, bu kodlar boşa gidiyordu.
+- Xray yanlış parmak izinde sunucununkini kayda yazmıyor (debug ile bakıldı) → ayrı araç gerekti: `aioquic`. Bot bunu kendi klasörüne bir kez indirir (`hy_lib`, sisteme dokunmaz), ayrı kısa bir işlemde çalıştırır (en çok 45 MB, iş bitince boşalır).
+- `hy_learn`: sunucuya bağlanır (düz + salamander), sertifikanın SHA-256'sını alır; `hy_get`: koda `pinSHA256` ekler, `insecure`'ü çıkarır. Hafıza `…_hy.json`, adres + sni + obfs parolası başına: parmak izi / «-» (sertifika gerçek, gerek yok) / boş (cevap yok). Cevapsız 6 saat, alınmış 12 saat sonra tekrar bakılır; alınmış parmak izi hatayla silinmez.
+- Kod avı: önceden «çalışmıyor» diye yasaklanan insecure adresler bir kez daha denenir, sırada ×3 öne alınır. Kanal ve Premium abonelik kodları da: `app_sync` ağa çıkmaz, not alır; `app_ru_loop` parmak izini fonda alır, sonra liste yenilenir.
+- `/hysteria` «Link ekle»: insecure link artık kabul — parmak izini bot alır; sunucu cevap vermezse sebebi yazar. `/hysteria` ve «Kod avı»nda sayılar: denenen → düzeltilen → VPS'te çalışan → telefonlarda onaylı. `/loglar` dosyasına `/hysteria` da girdi.
+- Eski sürümler de yararlanır (`pinSHA256` ilk sürümden beri okunuyor) — bu kısım için APK gerekmez.
+
+*Test:* `test_hysteria_bot.py` 51 ✅ / 0 ❌ — gerçek Hysteria sunucusu + programın Xray'i (26.3.27): insecure kod önce bağlanmıyor, düzeltilince bağlanıyor (düz ve salamander); yanlış obfs parolası, sertifika değişmesi, kütüphanenin inmemesi de var. 200 ölü sunucu 32 sn. Gerçek `pip` indirmesi 4 sn. Bütün bot testleri geçti.
+*Ölçülemeyen:* buradan dışarı QUIC (UDP) kapalı → açık listelerdeki sunuculardan kaçının düzeleceği bilinmiyor; sayı canlıda `/hysteria`'da görünecek. Hysteria'nın TM'de ne kadar açık olduğu da ancak telefon ölçümünden belli olur.
+
+*Çerçeveler:* chat için ayrı, sade bir çizim (`s*.svg`) vardı; 34 piksel için yapılmıştı. Şimdi her yerde profildeki dosya (`f*.svg`); `s*.svg` ve `cerceve.js`'teki sade çizim silindi (21 dosya, 381 KB). 20 rütbe + sahip 34 pikselde 1× / 2× ekranda bakıldı: net, yılbaşı şapkası yerinde. 6 kat yavaşlatılmış işlemcide 13 çerçeve 0,44–0,75 sn'de geliyor (eskisi 0,29–0,39), kaydırma 60 kare aynı. Chromium 59 / 61 / 66: 0 hata.
+
 **180.** 25.12.2026 — **Kullanıcının uzun listesi: kodla çizilmiş çerçeveler, sahip profili, Premium'a yeni özellikler, köprü düğmesi, toplu Premium uzatma, «0 sunucu», PUBG ölçümü, Hysteria — bot + 1.50.0/223 (test).**
 *Susturma:* susturulan Premium kullanıcının VPN'i çalışır (süresi biten Premium'da eski kural). Sesi sahip / admin açınca kişiye bildirim gider (`until:0, by:"o"|"a"` → ekranda yazı, arka planda sistem bildirimi `Svc.notifyUnmute`).
 *Ekran:* üstten gelen bildirim artık yazı alanını ve sunucu / chat şeridini kapatmıyor. «Hiç zat açylmaýarmy?» kartı büyük, 7 sn, ✕ ile kapanır. «VPN barlagy» sağ taraftaki kalkan düğmesine taşındı; üstteki ad / fotoğraf profili açar.

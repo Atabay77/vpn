@@ -2195,6 +2195,9 @@ def app_pubg_all(a, now=None):
 async def app_ru_loop(app):
     await asyncio.sleep(90)
     while True:
+        try:   # 25.12.2026: kanal / abuna «insecure» Hysteria kodlarynyň barmak yzy
+            if RUN.get("hy_todo") and await asyncio.to_thread(hy_learn, list(RUN["hy_todo"])): RUN["app_dirty"] = True
+        except Exception as e: log.info("hy learn: %s", e)
         try: await asyncio.to_thread(app_ru_check)
         except Exception as e: log.info("ru check: %s", e)
         try: left_ = await asyncio.to_thread(app_pg_check if app_pg_on(app_cfg(load_db_ro())) else app_udp_check)   # 1.47.19; 23.12.2026: täze barlag
@@ -2913,6 +2916,153 @@ def hunt_q(link):
     q = link.split("#", 1)[0].split("?", 1)[1] if "?" in link.split("#", 1)[0] else ""
     return {urllib.parse.unquote(k): urllib.parse.unquote(v) for k, _, v in (x.partition("=") for x in q.split("&") if "=" in x)}
 
+# ---------- 25.12.2026 (eýesi: «insecure Hysteria kodlaryny düzedip sanawa goş») ----------
+# Taýýar Hysteria kodlarynyň köpüsi «insecure»: serweriň şahadatnamasy öz-özüne gol çekilen. Programmadaky Xray barmak yzy (pin) bolmasa birikmeýär — olar boşuna ýitýärdi.
+# Bot serwere özi birikýär (QUIC), şahadatnamanyň SHA-256-syny alýar we koda goşýar. Ýatda bir baha durýar (hunt_hy.json): [barmak yzy | "-" pin gerek däl | "" jogap ýok, wagt].
+HY_PIN_PKG, HY_PIN_OLD, HY_PIN_RETRY, HY_PIN_MAX, HY_PIN_KEEP = "aioquic>=1.2,<2", 12 * 3600, 6 * 3600, 600, 8000
+HY_LOCK = threading.RLock()
+HY_PIN_PY = r"""
+import sys, json, ssl, socket, time, hashlib, os
+from concurrent.futures import ThreadPoolExecutor
+sys.path.insert(0, sys.argv[1])
+from aioquic.quic.configuration import QuicConfiguration
+from aioquic.quic.connection import QuicConnection
+from cryptography.hazmat.primitives.serialization import Encoding
+try: os.nice(10)
+except Exception: pass
+def mask(pw, sl, d):   # Hysteria «salamander»: duz (8 baýt) + BLAKE2b-256 bilen XOR
+    k = hashlib.blake2b(pw + sl, digest_size=32).digest(); return bytes(b ^ k[i % 32] for i, b in enumerate(d))
+def pin(it):
+    k, h, p, sni, ob = it; s = None
+    try:
+        fam, _, _, _, ad = socket.getaddrinfo(h, int(p), type=socket.SOCK_DGRAM)[0]; s = socket.socket(fam, socket.SOCK_DGRAM); s.connect(ad); pw = ob.encode(); t0 = time.time()
+        c = QuicConnection(configuration=QuicConfiguration(is_client=True, alpn_protocols=["h3"], server_name=sni or None, verify_mode=ssl.CERT_NONE)); c.connect(ad, now=t0)
+        def snd():
+            for d, _ in c.datagrams_to_send(now=time.time()):
+                if pw: sl = os.urandom(8); d = sl + mask(pw, sl, d)
+                s.send(d)
+        snd()
+        while time.time() - t0 < 5:
+            now = time.time(); tm = c.get_timer(); s.settimeout(max(.02, min(1, (tm or now + 1) - now)))
+            try:
+                d = s.recv(4096)
+                if pw: d = mask(pw, d[:8], d[8:])
+                c.receive_datagram(d, ad, now=time.time())
+            except socket.timeout: c.handle_timer(now=time.time())
+            crt = c.tls._peer_certificate
+            if crt is not None:
+                fp = hashlib.sha256(crt.public_bytes(Encoding.DER)).hexdigest(); c.close(); snd(); return k, fp
+            if c._close_event is not None: return k, ""
+            snd()
+    except Exception: pass   # salgy ýok / bozuk jogap — diňe şu serwer
+    finally:
+        if s: s.close()
+    return k, ""
+c0 = QuicConnection(configuration=QuicConfiguration(is_client=True)); c0.connect(("127.0.0.1", 443), now=0); c0.tls._peer_certificate   # hiç zat iberilmeýär: içki atlar üýtgän bolsa derrew ýalňyşlyk (hemmesi «jogap ýok» görünmesin)
+L = json.load(sys.stdin)
+from concurrent.futures import as_completed
+with ThreadPoolExecutor(30) as ex:
+    for f in as_completed([ex.submit(pin, x) for x in L]): print(json.dumps(f.result()), flush=True)
+"""
+
+def hy_need(c):
+    """«insecure» we barmak yzy ýok — programmada birikmeýär."""
+    if not is_hy2(c): return False
+    q = hunt_q(c); return not (q.get("pinSHA256") or q.get("pcs")) and str(q.get("insecure") or q.get("allowInsecure") or "").lower() in ("1", "true")
+
+def hy_k(c):
+    hp = hunt_hp(c); q = hunt_q(c); return f"{hp}|{(q.get('sni') or '').lower()}|{q.get('obfs-password') or ''}" if hp else ""
+
+def hy_cache():
+    if "hy_pins" not in RUN:
+        try:
+            with open(hunt_fp("_hy.json"), encoding="utf-8") as f: d = json.load(f)
+            RUN["hy_pins"] = {k: v for k, v in d.items() if isinstance(v, list) and len(v) == 2}
+        except Exception: RUN["hy_pins"] = {}
+    return RUN["hy_pins"]
+
+def hy_get(c):
+    """Barmak yzy belli bolsa — düzedilen kod (insecure aýrylýar, pinSHA256 goşulýar); bolmasa öňküsi. Tora çykmaýar."""
+    if not hy_need(c): return c
+    p_ = (hy_cache().get(hy_k(c)) or [""])[0]
+    if len(p_) != 64: return c
+    b, h_, nm = str(c).strip().partition("#"); u, _, q = b.partition("?")
+    L_ = [x for x in q.split("&") if x and x.split("=", 1)[0].lower() not in ("insecure", "allowinsecure", "pinsha256", "pcs")]
+    return u + "?" + "&".join(L_ + ["pinSHA256=" + p_]) + h_ + nm
+
+def hy_first(cs):
+    """Şu salgynyň barmak yzy entek hiç soralmadyk — öň «işlemeýär» diýlip gadagan edilen bolsa hem bir gezek synalýar."""
+    return not RUN.get("hy_pin_err") and any(hy_need(c) and hy_k(c) not in hy_cache() for c in cs)
+
+def hy_pin_lib():
+    """Barmak yzyny alýan kitaphana botuň öz papkasynda (ulgama degilmeýär). Ýok bolsa bir gezek ýüklenýär."""
+    d = os.path.join(os.path.dirname(os.path.abspath(DB_FILE)), "hy_lib")
+    if os.path.isdir(os.path.join(d, "aioquic")): return d
+    if time.time() - RUN.get("hy_lib_at", 0) < 3600: return ""
+    RUN["hy_lib_at"] = time.time(); t_ = d + ".tmp"; shutil.rmtree(t_, ignore_errors=True)
+    try:
+        r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--no-cache-dir", "--only-binary=:all:", "--target", t_, HY_PIN_PKG], capture_output=True, text=True, timeout=300)
+        if not os.path.isdir(os.path.join(t_, "aioquic")): raise RuntimeError(((r.stderr or r.stdout).strip().splitlines() or ["pip"])[-1][:200])
+        os.replace(t_, d); log.info("hy_lib ýüklendi"); return d
+    except Exception as e: RUN["hy_pin_err"] = str(e)[:200]; log.warning("hy lib: %s", e); shutil.rmtree(t_, ignore_errors=True); return ""
+
+def hy_pin_fetch(T):
+    """{açar: kod} → {açar: barmak yzy ýa-da ""}. Gural işlemese None (hiç zat «jogap ýok» diýlip ýazylmaýar). Aýratyn prosesde — RAM gutaran badyna boşaýar."""
+    d = hy_pin_lib()
+    if not d: return None
+    L_ = []
+    for k, c in T.items():
+        h, p_ = code_hostport(c); q = hunt_q(c); s_ = q.get("sni") or h
+        try: ipaddress.ip_address(s_); s_ = ""   # IP — SNI iberilmeýär (Xray hem şeýle)
+        except ValueError: pass
+        L_.append([k, h, p_, s_, q.get("obfs-password") or "" if q.get("obfs") == "salamander" else ""])
+    try:
+        r = subprocess.run([sys.executable, "-I", "-c", HY_PIN_PY, d], input=json.dumps(L_), capture_output=True, text=True, timeout=60 + len(L_) // 3)
+        if r.returncode: raise RuntimeError((r.stderr.strip().splitlines() or ["?"])[-1][:200])
+        RUN.pop("hy_pin_err", None); return dict(json.loads(x) for x in r.stdout.splitlines())
+    except subprocess.TimeoutExpired as e:   # haýal DNS — ýetişenleri alynýar, galany indiki gezek
+        log.warning("hy pin: wagt gutardy"); o_ = e.stdout or b""; o_ = o_.decode("utf-8", "ignore") if isinstance(o_, bytes) else o_
+        return dict(json.loads(x) for x in o_.splitlines(True) if x.endswith("\n"))
+    except Exception as e:   # Python täzelenen bolsa kitaphana açylmaýar — pozulýar, bir sagatdan täzeden ýüklenýär
+        RUN["hy_pin_err"] = str(e)[:200]; log.warning("hy pin: %s", e); shutil.rmtree(d, ignore_errors=True); return None
+
+def hy_learn(codes):
+    """«insecure» kodlaryň barmak yzyny öwrenýär (iň köp HY_PIN_MAX). Gowy baha ýalňyşlyk bilen pozulmaýar. Dönüş: näçe salgynyň bahasy üýtgedi."""
+    if not any(hy_need(c) for c in codes): return 0
+    with HY_LOCK:
+        C, now, T = hy_cache(), int(time.time()), {}
+        for c in codes:
+            if len(T) >= HY_PIN_MAX: break
+            if not hy_need(c): continue
+            k = hy_k(c); e = C.get(k)
+            if k and k not in T and (not e or now - e[1] >= (HY_PIN_OLD if e[0] else HY_PIN_RETRY)): T[k] = c
+        if not T: return 0
+        RUN["hunt_prog"] = f"Hysteria parmak izi: {len(T)} sunucu"
+        R = hy_pin_fetch(T)
+        if R is None: return 0
+        new_ = [T[k] for k, p_ in R.items() if p_ and k in T and not (C.get(k) or [""])[0]]
+        raw = hunt_test(new_, port0=25600) if new_ else {}   # şahadatnamasy hakyky bolsa pin gerek däl (täzelenende kod ölmesin)
+        n = 0
+        for k, p_ in R.items():
+            if k not in T: continue
+            o = (C.get(k) or [""])[0]; v = o if o == "-" else "-" if T[k] in raw else p_ or o
+            n += v != o; C[k] = [v, now]
+        if len(C) > HY_PIN_KEEP:
+            for k in sorted(C, key=lambda k_: (bool(C[k_][0]), C[k_][1]))[:len(C) - HY_PIN_KEEP * 3 // 4]: C.pop(k, None)
+        try:
+            with open(hunt_fp("_hy.json") + ".tmp", "w", encoding="utf-8") as f: json.dump(C, f, separators=(",", ":"))
+            os.replace(hunt_fp("_hy.json") + ".tmp", hunt_fp("_hy.json"))
+        except OSError as e: log.warning("hy save: %s", e)
+        return n
+
+def hy_stat():
+    """Taýýar «insecure» kodlaryň hasaby — /hysteria we «Kod avı» üçin bir setir."""
+    C = dict(hy_cache()); now = time.time(); pin_ = {k.split("|", 1)[0] for k, v in C.items() if v[0]}
+    with HUNT_SL: P_ = hunt_st()["pool"]; L_ = [v for hp, v in P_.items() if hp in pin_ and is_hy2(v.get("c"))]; nl = sum(1 for v in L_ if hunt_listed(v, now))
+    er_ = RUN.get("hy_pin_err")
+    return ("🔧 Hazır «insecure» Hysteria kodları: " + (f"{len(C)} sunucu denendi → {sum(1 for v in C.values() if v[0])} tanesi cevap verdi ve düzeltildi → şu an {len(L_)} tanesi VPS'te çalışıyor → {nl} tanesi telefonlarda onaylı, programda" if C else "henüz denenmedi (ilk kod avında başlar)")
+            + (f"\n⚠️ Parmak izi aracı çalışmadı: {er_}" if er_ else ""))
+
 def hunt_keys(c, src=""):
     """Türkmenistan statistikasynyň açarlary: görnüş, IP /24 (ýa-da domen), IP /16, SNI, çeşme."""
     q = hunt_q(c); p = c.split("://", 1)[0].lower(); h = (code_host(c) or "").lower()
@@ -2982,7 +3132,7 @@ def hunt_score(S, c, src, own=()):
 def hunt_outbound(link, tag):
     """Programmanyň Cfg.kt-si ýaly: kod → Xray outbound (vless / ss / hysteria2). Bolmasa None."""
     try:
-        raw = link.split("#", 1)[0].strip(); proto, body = raw.split("://", 1); proto = proto.lower()
+        link = hy_get(link); raw = link.split("#", 1)[0].strip(); proto, body = raw.split("://", 1); proto = proto.lower()
         h, p_ = code_hostport(link)
         if not h or not p_: return None
         q = hunt_q(link); user = urllib.parse.unquote(body.split("@", 1)[0]) if "@" in body else ""
@@ -3132,8 +3282,10 @@ def hunt_test(codes, threads=40, batch=80, port0=21000, timeout=6, cc=False, udp
 def hunt_test2(first, alts=None):
     """23.12.2026: VPS synagy iki ädimde. first — [(host:port, kod)]; ilki hersine bir gezek; işlemediklere (iň köp HUNT_RETRY, öňdäkiler ilki) şol kod ýene bir
     gezek we şol salgynyň beýleki kodlary (alts). Dönüş: {host:port: (işlän kod, ms)} — bir salga bir kod (telefonlar netijäni host:port bilen aýdýar)."""
-    alts = alts or {}; ok = hunt_test([c for _, c in first]) if first else {}
-    res = {hp: (c, ok[c]) for hp, c in first if c in ok}
+    alts = alts or {}
+    hy_learn([c for _, c in first] + [c for cs in alts.values() for c in cs])   # 25.12.2026: «insecure» Hysteria — ilki barmak yzy
+    ok = hunt_test([c for _, c in first]) if first else {}
+    res = {hp: (hy_get(c), ok[c]) for hp, c in first if c in ok}
     again, n = [], 0
     for hp, c in first:
         if hp in res: continue
@@ -3143,7 +3295,7 @@ def hunt_test2(first, alts=None):
     ok2 = hunt_test([c for _, cs in again for c in cs]) if again else {}
     for hp, cs in again:
         c = next((c for c in cs if c in ok2), None)
-        if c: res[hp] = (c, ok2[c])
+        if c: res[hp] = (hy_get(c), ok2[c])
     return res
 
 def hunt_vt_codes(body):
@@ -3443,7 +3595,7 @@ class HuntHps(dict):
 def hunt_is_new(S, now, have=()):
     """Salgy täzemi: howuzda / nobatda / sanawda ýok, garaşyşda ýa gadaganda däl."""
     pool, q, cool, seen = S["pool"], S["q"], S.setdefault("cool", {}), hunt_seen(); D_, W_ = S.setdefault("_dead", {}), S.setdefault("_wait", {})   # _wait — 13.12.2026: synalmadyk taşlanan, 6 sagat garaşyş (hemişelik däl)
-    return lambda hp: hp not in pool and hp not in q and hp not in have and ((now - cool[hp][0] >= HUNT_COOL) if hp in cool else (hp not in seen and now - W_.get(hp, 0) >= HUNT_WAIT and now - D_.get(hp, 0) >= HUNT_DEAD))
+    return lambda hp, cs=(): hp not in pool and hp not in q and hp not in have and ((now - cool[hp][0] >= HUNT_COOL) if hp in cool else ((hp not in seen and now - W_.get(hp, 0) >= HUNT_WAIT and now - D_.get(hp, 0) >= HUNT_DEAD) or hy_first(cs)))
 
 def hunt_slim(codes, now, refs=False):
     """23.12.2026 (RAM): öň 60–80 faýlyň ähli kody aýlawyň ahyryna çenli RAM-da durýardy (köpüsi eýýäm tanalýan). Indi her faýldan diňe täze salgylar saklanýar."""
@@ -3452,7 +3604,7 @@ def hunt_slim(codes, now, refs=False):
     with HUNT_SL:
         new_ = hunt_is_new(hunt_st(), now)
         for hp, cs in hps.items():
-            try: ok_ = new_(hp)
+            try: ok_ = new_(hp, cs)
             except Exception: ok_ = True   # bozuk «cool» ýazgysy — hunt_run arassalaýar
             if ok_: out[hp] = cs
     return out
@@ -3611,7 +3763,7 @@ def hunt_run(force_gh=False):
             def enq(hps, src):
                 n_ = 0
                 for hp, cs in hps.items():
-                    if hp in added or not is_new(hp): continue
+                    if hp in added or not is_new(hp, cs): continue
                     c = cs[0]
                     added[hp] = 1; n_ += 1
                     if hp in cool: cool.pop(hp, None); pool[hp] = {"c": c, "src": "cool", "ts": int(now), "ok": int(now), "ms": 0}   # Türkmenistanda öň işlän — göni telefon synagyna
@@ -3698,7 +3850,7 @@ def hunt_run(force_gh=False):
             # nobat: köneleri we artykmajy taşla (hiç barlanmaýar), iň gowulary barlaga
             drop = [hp for hp, v in q.items() if now - float(v[2]) > HUNT_Q_AGE]
             for hp in drop: q.pop(hp, None)
-            sc = {hp: hunt_score(S, v[0], v[1], own) * (1.0 - 0.5 * min(1.0, (now - float(v[2])) / HUNT_Q_AGE)) for hp, v in q.items()}
+            sc = {hp: hunt_score(S, v[0], v[1], own) * (1.0 - 0.5 * min(1.0, (now - float(v[2])) / HUNT_Q_AGE)) * (3.0 if hy_need(v[0]) else 1.0) for hp, v in q.items()}
             order = sorted(q, key=lambda hp: -sc[hp])
             for hp in order[HUNT_Q_MAX:]: q.pop(hp, None); drop.append(hp)
             hunt_wait(S, drop, now)   # 13.12.2026: öň «seen» (hemişelik) — hiç synalmadyk kod gadagan bolýardy
@@ -3738,7 +3890,7 @@ def hunt_run(force_gh=False):
             st.update({"tg": len(jobs), "tg_new": len(new_), "ch_new": ch_new, "tm_ch": tm_hit, "gh_dead": gh_dead, "found": found, "uniq": len(added),
                        "tested": len(cand), "ok": len(ok), "q": len(q), "pool": len(pool), "n": nl, "dur": int(time.time() - now), "seen": len(seen),
                        "vbad": len(bad), "wait": len(wt), **n_src})
-            alt_n = sum(1 for hp, c, _ in test_new if hp in ok and ok[hp][0] != c)
+            alt_n = sum(1 for hp, c, _ in test_new if hp in ok and ok[hp][0] != hy_get(c))
             hunt_fn(S, now, found=found, uniq=len(added), vt=len(cand), vok=len(ok), va=alt_n)
             S["st"].update(st); S["_qdirty"] = True; hunt_dirty()
         if vt_:
@@ -3909,7 +4061,7 @@ def hunt_view():
                 "subs": sum(1 for e in (S.get("subs") or {}).values() if e.get("s") == "ok"),
                 "agg": len(S.get("agg") or {}), "agg_ok": sum(int(e.get("ok") or 0) for e in (S.get("agg") or {}).values()),
                 "fn1": hunt_fn_sum(S, now, 1), "fn24": hunt_fn_sum(S, now, 24), "wait": len(S.get("_wait") or {}),
-                "dead": sum(1 for t_ in (S.get("_dead") or {}).values() if now - t_ < HUNT_DEAD), "vt": {k: list(v) for k, v in (S.get("vt") or {}).items() if k != "h"}}
+                "dead": sum(1 for t_ in (S.get("_dead") or {}).values() if now - t_ < HUNT_DEAD), "vt": {k: list(v) for k, v in (S.get("vt") or {}).items() if k != "h"}, "hy": hy_stat()}
 
 def app_tk_autoclose(now=None):
     """1.47: 6 sagat hiç kim ýazmadyk açyk biletler özi ýapylýar."""
@@ -4031,6 +4183,11 @@ def app_sync(force=False, fast=False):
         for c in hy_codes(cfg, "p"):   # 25.12.2026: öz VPS-indäki Hysteria — Premium
             php.add(app_x_hp(c))
             if code_key(c) not in keys: keys.add(code_key(c)); codes.append(c)
+        RUN["hy_todo"] = [c for c in codes if hy_need(c)]   # 25.12.2026: kanal / abuna kodlary hem — barmak yzy fonda alynýar (app_ru_loop), bu ýerde diňe ýatdaky baha goýulýar
+        if RUN["hy_todo"]:
+            d_ = {}
+            for c in map(hy_get, codes): d_.setdefault(code_key(c), c)
+            codes = list(d_.values())
         pk_ = None
         if app_pg_on(cfg):   # 23.12.2026: PUBG sanawdaky ÄHLI kodlardan saýlanýar (mugt we Premium aýratyn)
             try:
@@ -13614,7 +13771,7 @@ async def log_all(uid):
         except Exception as e: return nm, f"⚠️ alınamadı: {type(e).__name__}: {str(e)[:300]}"
     T = asyncio.to_thread; pl = lambda fn: T(lambda: log_plain(fn()))
     S_ = [await one("/" + " ".join((nm, *ar)), cmd_text(fn, uid, *ar)) for nm, fn, *ar in (("natest", cmd_natest), ("zayif", cmd_zayif), ("omur", cmd_omur), ("kirmizi", cmd_kirmizi), ("olcum", cmd_olcum), ("donma", cmd_donma), ("sifir", cmd_sifir), ("yer", cmd_yer),
-          ("chathiz", cmd_chathiz), ("kanalkod", cmd_kanalkod), ("pubgms", cmd_pubgms), ("chatai", cmd_chatai), ("mergen", cmd_mergen, "ogren"), ("mergen", cmd_mergen, "ders"))]
+          ("chathiz", cmd_chathiz), ("kanalkod", cmd_kanalkod), ("pubgms", cmd_pubgms), ("hysteria", cmd_hysteria), ("chatai", cmd_chatai), ("mergen", cmd_mergen, "ogren"), ("mergen", cmd_mergen, "ders"))]
     S_ += [await one("/reach", pl(reach_report)), await one("/aikey", pl(lambda: re.sub(r"…\S{4}", "…", aikey_view())))]
     S_ += await T(log_raw)
     body = "\n\n".join(f"═══ {i}. {nm} ═══\n{t_}" for i, (nm, t_) in enumerate(S_, 1))
@@ -13715,7 +13872,7 @@ CMD_HELP = {
     "aibot": "AI'ye yazılan özel mesajlar ayrı bota: <code>/aibot TOKEN TG_ID</code> · <code>/aibot kapat</code> · <code>/aibot</code> durum",
     "indirtest": "Yayınlanmamış son APK'ya VPN'siz test linki (= <code>/indir test</code>; site / uygulamalar değişmez)",
     "indir": "VPN'siz APK indirme linki (GitLab — TM'de açık) — site düğmesi için; <code>/indir test</code> — yayınlanmamış son APK sadece sana (VPN'siz); <code>/indir gizle</code> — GitLab linkinden sahibin adını kaldır; ilk kurulum: <code>/indir gitlab &lt;token&gt; &lt;proje linki&gt;</code>",
-    "hysteria": "kendi VPS'ine Hysteria kurma komutu; çıkan linki Premium / Free listesine ekleme",
+    "hysteria": "kendi VPS'ine Hysteria kurma komutu; çıkan linki Premium / Free listesine ekleme; hazır «insecure» kodların durumu",
     "kopri": "VPN'siz köprüler: düğmeyle ekle / sil / öne al; birinin limiti dolarsa telefonlar sıradakine geçer",
     "minver": "En düşük sürüm — eski sürümler çalışmasın",
     "koruma": "Modlanmış (değiştirilmiş) uygulamalara karşı koruma",
@@ -14565,7 +14722,10 @@ def hy_check(link):
     except Exception: h_, p_, q_, ps_ = "", 0, {}, ""
     if not h_ or not p_ or not ps_: return "", "❌ Link eksik kopyalanmış — baştan sona kopyala (parola@IP:port)."
     if not (q_.get("pinSHA256") or q_.get("pcs")) and str(q_.get("insecure") or q_.get("allowInsecure") or "") in ("1", "true"):
-        return "", "⚠️ Bu «insecure» linki — programımız sertifika parmak izi olmadan bağlanmaz. VPS'te çıkan <b>ilk</b> linki at (içinde <code>pinSHA256=</code> olan)."
+        hy_cache().pop(hy_k(s_), None); hy_learn([s_]); g_ = hy_get(s_)   # 25.12.2026: parmak izini bot özi alýar
+        if g_ == s_ and (hy_cache().get(hy_k(s_)) or [""])[0] != "-":
+            return "", "⚠️ Bu «insecure» linki — programımız sertifika parmak izi olmadan bağlanmaz, sunucu da cevap vermediği için parmak izini alamadım. VPS'te çıkan <b>ilk</b> linki at (içinde <code>pinSHA256=</code> olan) ya da UDP portunun açık olduğuna bak."
+        s_ = g_
     return s_.split("#", 1)[0], ""
 
 def hy_view(cfg=None):
@@ -14579,7 +14739,8 @@ def hy_view(cfg=None):
         kb_.append([B(f"🔁 {i_ + 1}. {'Free' if v.get('w', 'p') == 'p' else 'Premium'}’a geçir", "hy_w:" + hy_id(v["c"])), B(f"🗑 {i_ + 1}. sil", "hy_x:" + hy_id(v["c"]), "danger")])
     t_ = ("🚀 <b>Hysteria sunucularım</b>\n<blockquote>" + ("\n".join(rows_) or "Henüz yok.") + "</blockquote>\n"
           "<b>1.</b> Kendi VPS'ine root ile gir, şunu yapıştır:\n<pre>" + esc(HY_CMD) + "</pre>\n<b>2.</b> Çıkan <b>ilk</b> linki «➕ Link ekle» ile bana at — programdaki listeye kendisi girer.\n\n"
-          "<i>Başkalarının hazır kodları Hysteria'ya çevrilemez: Hysteria sunucunun içine kurulur, o sunucuların şifresi bizde yok. VPS'in IP'si Türkmenistan'da açık olmalı (baza ve ön VPS'in IP'leri orada kapalı).</i>")
+          + "<blockquote>" + esc(hy_stat()) + "</blockquote>\n"
+          "<i>VLESS / SS kodları Hysteria'ya çevrilemez: Hysteria sunucunun içine kurulur, o sunucuların şifresi bizde yok. VPS'in IP'si Türkmenistan'da açık olmalı (baza ve ön VPS'in IP'leri orada kapalı).</i>")
     return t_, KB([[B("➕ Link ekle", "hy_add", "primary"), B("🔄 Yenile", "hy")]] + kb_[:15] + [[B("◀️ Ana menü", "menu")]])
 
 async def hy_sync():
@@ -14589,7 +14750,7 @@ async def hy_sync():
 
 async def hy_add(link, w="p"):
     """Barlap (VPS-den Xray bilen) goşýar. Barlagdan geçmese-de goşulýar — VPS-iň Xray-i köne bolup biler; hakyky netije telefonlardan gelýär."""
-    c_, er_ = hy_check(link)
+    c_, er_ = await asyncio.to_thread(hy_check, link)
     if er_: return False, er_
     try: ms_ = (await asyncio.to_thread(lambda: hunt_test([c_], 1, 1, 24500, 8))).get(c_) or 0
     except Exception as e: log.info("hy test: %s", e); ms_ = 0
@@ -14614,7 +14775,7 @@ async def cmd_hysteria(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """🚀 Hysteria: kendi VPS'ine kurma komutu + linki Premium / Free'ye ekleme."""
     if not is_fo(u.effective_user.id): return
     uid = u.effective_user.id; out_ = [(await hy_add(x_))[1] for x_ in list(c.args or [])[:10]]
-    t_, kb_ = hy_view(); await c.bot.send_message(uid, "\n".join(out_ + ([""] if out_ else [])) + t_, parse_mode="HTML", reply_markup=kb_, disable_web_page_preview=True)
+    t_, kb_ = await asyncio.to_thread(hy_view); await c.bot.send_message(uid, "\n".join(out_ + ([""] if out_ else [])) + t_, parse_mode="HTML", reply_markup=kb_, disable_web_page_preview=True)
 
 async def cmd_kopri(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """🌉 Köprüler (VPN'siz yol): düğmelerle ekle / sil / öne al; komutla: /kopri ekle|sil URL, /kopri off."""
@@ -15241,7 +15402,7 @@ async def msg_handler(u: Update, c: ContextTypes.DEFAULT_TYPE):
         elif act == "hy_add":   # 25.12.2026: 🚀 Hysteria linki
             res_ = [await hy_add(x_) for x_ in txt.split()[:10] if "://" in x_] or [(False, "❌ Mesajda link yok.")]
             if not any(r_[0] for r_ in res_): STATE[uid] = st
-            t_, kb_ = hy_view(); await u.message.reply_text("\n".join(r_[1] for r_ in res_) + "\n\n" + t_, parse_mode="HTML", reply_markup=kb_, disable_web_page_preview=True); return
+            t_, kb_ = await asyncio.to_thread(hy_view); await u.message.reply_text("\n".join(r_[1] for r_ in res_) + "\n\n" + t_, parse_mode="HTML", reply_markup=kb_, disable_web_page_preview=True); return
 
         elif act == "kop_add":   # 25.12.2026: 🌉 köprü ekle
             res_ = [await kopri_add(x_) for x_ in txt.split()[:10]]
@@ -15672,7 +15833,7 @@ async def cb(u: Update, c: ContextTypes.DEFAULT_TYPE):
             await safe_edit(q, *prompt("➕ <b>Hysteria linki</b>", "VPS'te çıkan <b>ilk</b> linki yapıştır (birkaç tane ise alt alta):\n<code>hysteria2://parola@IP:port?…pinSHA256=…</code>\n\nÖnce Premium'a eklenir; Free'ye sonra düğmeyle geçirebilirsin.", "hy")); return
         STATE.pop(uid, None)
         if a != "hy": await hy_do(a[3], a[5:])
-        await safe_edit(q, *hy_view())
+        await safe_edit(q, *await asyncio.to_thread(hy_view))
 
     elif a in ("kop", "kop_add") or a.startswith(("kop_1:", "kop_x:")):   # 25.12.2026: 🌉 köprüler
         if a == "kop_add":
@@ -16638,6 +16799,7 @@ async def cb(u: Update, c: ContextTypes.DEFAULT_TYPE):
                   + f"⏳ Test edilmeden bırakılan (6 saat sonra tekrar): {hv_.get('wait', 0)}\n"
                   + (f"⭐ En iyi kanallar: {', '.join(f'@{esc(n_)} ({k_})' for k_, n_ in hv_['top'])}\n" if hv_["top"] else "")
                   + f"♻️ VPS'te açılmadı, 3 gün sonra tekrar: {hv_.get('dead', 0)}\n"
+                  + esc(hv_["hy"]) + "\n"
                   + (f"🧪 Programın tanımadığı türler (sadece sayım): " + " · ".join(f"{k_} {v_[0]} denendi, <b>{v_[1]}</b> çalışıyor" for k_, v_ in hv_["vt"].items()) + "\n" if hv_.get("vt") else "")
                   + f"Bir daha test edilmeyecek: {st_.get('seen', 0)} kod</blockquote>"
                   + ("\n".join(src_[:15]) + "\n" if src_ else "")

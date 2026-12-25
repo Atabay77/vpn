@@ -23,7 +23,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), ME = '0123456789ab'
   const T = Math.floor(Date.now() / 1000) - 500, m = (i, d, t, x) => Object.assign({ id: 'm' + i, i: d, n: 'Adam' + i, t, time: T + i, lv: 5 }, x || {});
   try {
     // çarçuwa faýllary
-    const miss = []; for (let i = 1; i <= 20; i++) for (const q of ['f', 's']) if (!fs.existsSync(UI + '/img/fr/' + q + i + '.svg')) miss.push(q + i); chk('20 derejäniň çarçuwasy bar (uly + kiçi), eýesiniňki hem', !miss.length && ['fo', 'so', 'or', 'oc1', 'oc2'].every((q) => fs.existsSync(UI + '/img/fr/' + q + '.svg')), miss);
+    const miss = []; for (let i = 1; i <= 20; i++) if (!fs.existsSync(UI + '/img/fr/f' + i + '.svg')) miss.push(i); chk('20 derejäniň çarçuwasy bar, eýesiniňki hem; chat üçin aýratyn çyzgy ýok (profildäki bilen bir faýl)', !miss.length && !fs.readdirSync(UI + '/img/fr').some((q) => /^s/.test(q)) && ['fo', 'or', 'oc1', 'oc2'].every((q) => fs.existsSync(UI + '/img/fr/' + q + '.svg')), miss);
     // 1) başga adamyň profili
     let p = await open({ roles: { [D(9)]: ['o', 'Owner'] }, pdevs: [D(2), D(3)] }); await p.prof(D(1)); let q = await p.sent('lvof'); chk('profil açylanda sorag: p=1, diňe şol adam', q.filter((x) => x.p === 1).length === 1 && q.filter((x) => x.p)[0].d.join() === D(1), q);
     chk('jogap gelýänçä ýagdaý ýazylmaýar', !(await p.has('.pf-se')), await p.tx('.pf-tp'));
@@ -38,9 +38,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), ME = '0123456789ab'
     // 2) söhbet
     await p.ev({ k: 'g', list: [m(1, D(1), 'adaty adam'), m(2, D(2), 'reňkli premium'), m(3, D(9), 'eýesi ýazdy', { ow: 1 }), m(4, ME, 'öz habarym'), m(5, D(3), 'reňksiz premium')] }, { k: 'in', m: { k: 'lvs', m: { [D(1)]: 5, [D(2)]: 6, [D(9)]: 20, [D(3)]: 7, [ME]: 8 }, v: {}, a: {}, s: { [D(1)]: 4, [D(2)]: 3 } } }); await p.set({ page: 'global' });
     const row = (t) => p.evaluate((q) => { const e = [...document.querySelectorAll('.gm')].find((x) => x.textContent.includes(q)); if (!e) return null; const f = e.querySelector('.avfr'); return { gb: e.querySelector('.gb').className, av: e.querySelector('.avw').className, fr: f ? f.getAttribute('src') : '', tick: e.querySelectorAll('.vtk').length, rk: e.querySelectorAll('.rkmini').length, nm: e.querySelector('.gnm>span').className }; }, t);
-    let r = await row('eýesi ýazdy'); chk('eýesi: gök belgi, öz çarçuwasy, öz gutusy, dereje nyşany ýok', r && r.tick === 1 && /so\.svg/.test(r.fr) && /gb-ow/.test(r.gb) && !r.rk && /own-nm/.test(r.nm), r);
+    let r = await row('eýesi ýazdy'); chk('eýesi: gök belgi, öz çarçuwasy, öz gutusy, dereje nyşany ýok', r && r.tick === 1 && /fo\.svg/.test(r.fr) && /gb-ow/.test(r.gb) && !r.rk && /own-nm/.test(r.nm), r);
     r = await row('reňkli premium'); chk('Premium-yň saýlan reňki', r && /pb3/.test(r.gb) && /pn3/.test(r.nm) && /av-gp/.test(r.av) && !r.tick, r); r = await row('reňksiz premium'); chk('reňk saýlamadyk Premium — adaty guty, altyn şöhle', r && !/pb\d/.test(r.gb) && /av-gp/.test(r.av), r);
-    r = await row('adaty adam'); chk('Premium däl adama reňk berilmeýär (bot iberse-de)', r && !/pb\d/.test(r.gb) && !/pn\d/.test(r.nm) && !/av-gp/.test(r.av) && /s\d+\.svg/.test(r.fr), r);
+    r = await row('adaty adam'); chk('Premium däl adama reňk berilmeýär (bot iberse-de)', r && !/pb\d/.test(r.gb) && !/pn\d/.test(r.nm) && !/av-gp/.test(r.av) && /\/f\d+\.svg/.test(r.fr), r);
     g = await geo('.gm .av30', '.gm .avfr'); chk('söhbetde çarçuwa surata laýyk', Math.abs(g[0] - 1.9) < .03 && Math.abs(g[1]) < .6 && Math.abs(g[2]) < .6, g); chk('söhbet setirlerinde animasiýa ýok', (await p.evaluate(() => [...document.querySelectorAll('.gm *,.gm')].filter((e) => getComputedStyle(e).animationName !== 'none' && getComputedStyle(e).animationIterationCount === 'infinite').length)) === 0);
     await p.prof(D(9)); await p.ev(L(D(9), 0)); chk('eýesiniň profili: orbita, ýyldyz, «Tassyklanan hasap», dereje ýok', (await p.has('.pf .ow-o')) === 4 && (await p.has('.ow-s')) === 8 && /Tassyklanan hasap/.test(await p.tx('.ow-vf')) && !(await p.has('.pf .rkcard')), [await p.has('.ow-o'), await p.has('.ow-s')]); await p.close();
     // 3) öz profilim — mugt
