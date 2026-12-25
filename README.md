@@ -25,7 +25,7 @@ TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 *Ekran:* üstten gelen bildirim artık yazı alanını ve sunucu / chat şeridini kapatmıyor. «Hiç zat açylmaýarmy?» kartı büyük, 7 sn, ✕ ile kapanır. «VPN barlagy» sağ taraftaki kalkan düğmesine taşındı; üstteki ad / fotoğraf profili açar.
 *Bağlanma:* arka plana atınca bağlanma sürüyor (servis kendi başına bağlanıyor). Free: `FREE_WAIT` 12 → 6 sn, toplam hedef 5–10 sn (gerçek süre telefonlardan `/olcum` ile doğrulanacak).
 *Silme:* silinen mesaj, sunucudan «herkesten silindi» gelene kadar solgun «pozulýar…» diye durur; gelmezse geri gelir ve haber verilir.
-*Çerçeveler:* fotoğraf çerçeveler (webp) kaldırıldı, hepsi kodla çizilen SVG (`tools/cerceve.js` → `ui/img/fr/`): 10 rütbe × normal / küçük + sahip. Fotoğraf = çerçevenin 100/190'ı, boşluk yok. Noel şapkası çerçeveye göre oturur.
+*Çerçeveler:* fotoğraf çerçeveler (webp) kaldırıldı, hepsi kodla çizilen SVG (`tools/cerceve.js` → `ui/img/fr/`): 20 derece × normal / küçük + sahip. Fotoğraf = çerçevenin 100/190'ı, boşluk yok. Noel şapkası çerçeveye göre oturur.
 *Sahip görünümü:* rütbe yerine mavi tik («Tassyklanan hasap»), safir–altın profil, dönen halka ve ışınlar (chat satırında ve zayıf telefonda `html.lite` hareket yok), kendine ait balon ve yazı stili. OWNER / PREMIUM nişanları yenilendi.
 *Profil:* en üstte sürüm ve «Häzir onlaýn / Soňky gezek …», herkese görünür. Son giriş sadece o profil açılınca sorulur (`lvs`), liste dosyasına yazılmaz; sadece kişinin kendi yaptığı isteklerden sayılır (arka plan ölçümü sayılmaz).
 *Premium'a yeni:* chatte 8 isim / balon rengi (`pst`), «Profilime kim seretdi» (son 7 gün; adları sadece Premium görür, diğerleri sayıyı). `ui/perks.js`.
