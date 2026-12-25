@@ -1442,7 +1442,7 @@ def app_cm(now=None, prem=()):
     """1.47.81: {hp: [ms (23.12.2026: ortanja — öň ortaçady, bir telefonyň 5 000 ms-i hemmäniňkini bozýardy), ms beren telefon, n/a beren telefon]} — soňky 20 minut. Telefonlaryň azyndan ýarysy ms beren bolsa ortaça ms
     (köpüsi n/a bolsa — ýok, telefon öz ölçegini görkezýär). 1.47.82: Premium (prem) — ms beren bir telefon hem ýeterlik (Premium-ly telefon az,
     Türkmen internetinde köpüsi n/a; Premium kodlar işleýär)."""
-    now = now or time.time(); out = {}; prem = set(prem or ())
+    now = now or time.time(); out = {}; prem = set(prem or ()); cut_ = app_cut(now)
     with CM_LOCK:
         C = RUN.setdefault("cm", {})
         for hp in list(C):
@@ -1450,7 +1450,7 @@ def app_cm(now=None, prem=()):
             if not e: C.pop(hp, None); continue
             C[hp] = e
             ok = [v[0] for v in e.values() if v[0] > 0]; na = len(e) - len(ok)
-            if ok and (len(ok) >= na or hp in prem): out[hp] = [int(round(statistics.median(ok))), len(ok), na]
+            if ok and (len(ok) >= na or hp in prem) and (hp not in cut_ or hp in prem): out[hp] = [int(round(statistics.median(ok))), len(ok), na]
     return out
 
 # ---------- 23.12.2026: serwerleriň ömri (/omur) ----------
@@ -1474,16 +1474,20 @@ def life_tick(now=None, codes=None):
         S = hunt_st(); L = S.setdefault("life", {"st": int(now), "a": {}, "z": []}); A = L["a"]
         for hp, ok in alive.items():
             e = A.get(hp)
-            if e is None: e = A[hp] = [int(now), 0, 0.0, 0, 0, "?", 0]
+            if e is None:
+                e = A[hp] = [int(now), 0, 0.0, 0, 0, "?", 0]; d0_ = L.setdefault("d", {}).pop(hp, None)
+                if d0_: R_ = L.setdefault("r", []); R_.append([d0_, int(now)]); del R_[:-1000]   # 25.12.2026: ölen kod dirildi
             if e[5] == "?":
-                c = kinds.get(hp) or (S["pool"].get(hp) or {}).get("c")
+                c = kinds.get(hp) or (S["pool"].get(hp) or {}).get("c") or ((S.get("_gone") or {}).get(hp) or (0, ""))[1] or ((S.get("cool") or {}).get(hp) or (0, ""))[1]
                 if c: e[5] = life_kind(c)
+                elif (RUN.get("hp_ty") or {}).get(hp): e[5] = RUN["hp_ty"][hp].rsplit(":", 1)[0]   # Premium abunasynyň kody
             e[1] = int(now); e[3] = max(e[3], ok); e[4] = 0
         for hp, n in na.items():
             if hp in A: A[hp][4] = max(A[hp][4], n)
         for hp in [hp for hp, e in A.items() if now - max(e[1], up) >= LIFE_GAP]:
-            e = A.pop(hp); L["z"].append([e[0], e[1], round(e[2], 1), e[3], e[4], e[5], int(hp.rsplit(":", 1)[-1] or 0) if hp.rsplit(":", 1)[-1].isdigit() else 0, e[6]])
+            e = A.pop(hp); L.setdefault("d", {})[hp] = e[1]; L["z"].append([e[0], e[1], round(e[2], 1), e[3], e[4], e[5], int(hp.rsplit(":", 1)[-1] or 0) if hp.rsplit(":", 1)[-1].isdigit() else 0, e[6]])
         if len(L["z"]) > LIFE_KEEP: del L["z"][:-LIFE_KEEP]
+        for hp in [h_ for h_, t_ in (L.get("d") or {}).items() if now - t_ > 86400]: L["d"].pop(hp, None)
         hunt_dirty()
 
 def life_use(hp, mb, pk=0):
@@ -1493,6 +1497,52 @@ def life_use(hp, mb, pk=0):
         if e: e[2] += mb; e[6] = max(e[6], pk)
 
 WEAK_OK, WEAK_MIN = 5, 30   # 22.12.2026: «zaýyf telefon» — ≥30 kod ölçäp, iň köp 5 kodda ms alan
+
+# ---------- 25.12.2026: kod saýlaw düzgünleri (/omur eski — hemmesi öňküsi ýaly, /omur yeni — açmak) ----------
+def sel_new():
+    v = RUN.get("sel_old")
+    if v is None: v = RUN["sel_old"] = bool(app_cfg(load_db_ro()).get("sel_old"))
+    return not v
+
+def sel_listed():
+    """Häzir programmanyň sanawyndaky host:port-lar (Free + Premium). None — entek belli däl (bot ýaňy açyldy) ýa-da öňki düzgün."""
+    f_ = (RUN.get("fin_lists") or [()])[0]
+    return set(f_) | set(RUN.get("prem_hps") or ()) if f_ and sel_new() else None
+
+def sel_n(k, n=1):
+    """Täze düzgünleriň hasaby (/loglar): näçe gezek iş etdi."""
+    C = RUN.setdefault("sel_n", {}); C[k] = C.get(k, 0) + n
+
+LIFE_AGE = ((86400, 0), (21600, 1), (3600, 2))
+def life_rank(hp):
+    """Kod Türkmenistanda näçe wagt bäri işleýär: 0 — ≥24 sagat, 1 — ≥6, 2 — ≥1, 3 — täze / näbelli. /omur (25.12, 1 276 ölüm): birinji sagatda kodlaryň ~34%-i,
+    1–3 sagatda ~15%-i, 6 sagatdan soň sagatda diňe 2–3%-i ölýär — şonuň üçin deň kodlardan uzak ýaşaýany öňe goýulýar."""
+    if not sel_new(): return 3
+    e = ((HUNT_S.get("life") or {}).get("a") or {}).get(str(hp)[:80])   # gulpsyz: diňe okalýar (app_use_top baza gulpunyň içinde çagyrylýar)
+    return next((r_ for s_, r_ in LIFE_AGE if e[1] - e[0] >= s_), 3) if e else 3
+
+CUT_N, CUT_SEC, CUT_BACK = 4, 60, 1800
+def app_cut(now=None):
+    """25.12.2026 (eýesi: «bloklanýan sagatlary bar, ýöne takyk şol sagatda bolar diýip bolmaýar»): sagada däl, şu wagtky ýagdaýa seredilýär. Soňky ms-den soň
+    iň az CUT_N SAGDYN telefon (öz sanawynyň ýarysyndan köpüsi işleýän) yzly-yzyna n/a diýdi — kod ýaňy kesildi: «Awtomatik»iň öňe alýanlaryndan (#tvtop) we
+    ortaça ms-den derrew çykýar (öň 10–20 minut garaşylýardy). Kod sanawdan pozulmaýar: bir telefonda ms gelse — şol bada yzyna."""
+    now = now or time.time(); c_ = RUN.get("cut")
+    if c_ and abs(now - c_[0]) < 20: return c_[1]
+    out = {}; fl_ = sel_listed()
+    if fl_:
+        good = {d_ for d_, (ok, n) in app_weak(now)["dev"].items() if n >= WEAK_MIN and ok * 2 >= n}; H = RUN.setdefault("cut_h", {}); L = RUN.setdefault("cut_l", [])
+        with CM_LOCK: CM = {hp: list(((RUN.get("cm") or {}).get(hp) or {}).items()) for hp in fl_}
+        for hp, C in CM.items():
+            ok_ = max((v[1] for _, v in C if v[0] > 0), default=0)
+            n_ = sum(1 for d_, v in C if v[0] <= 0 and v[1] > ok_ and now - v[1] < APP_CM_WIN and d_ in good)
+            if n_ >= CUT_N and now - ok_ >= CUT_SEC: out[hp] = n_
+            if hp in out and hp not in H: H[hp] = now; L.append([int(now), hp, n_, int(now - ok_) if ok_ else -1, -1]); sel_n("cut"); del L[:-500]
+            elif hp in H and hp not in out and ok_ > H[hp]:   # yzyna geldi — näçe sekuntdan
+                e = next((x for x in reversed(L) if x[1] == hp), None); s_ = int(ok_ - H.pop(hp))
+                if e: e[4] = s_
+                if s_ < CUT_BACK: sel_n("cut_back")
+        for hp in [h for h, t_ in H.items() if h not in fl_ or now - t_ > 6 * 3600]: H.pop(hp, None)
+    RUN["cut"] = (now, out); return out
 def app_weak(now=None):
     """22.12.2026 (eýesi: «erbet internetde hem işleýän sunucular»): soňky 20 minutdaky ölçegler (5 minut ýatda) →
     dev {telefon: [ms, ölçän]}, sc {host:port: bal}, sh {host:port: [ms, ölçän]}, wk {host:port: [ms, ölçän]} — diňe zaýyf telefonlarda, avg — ortaça bal.
@@ -1500,21 +1550,23 @@ def app_weak(now=None):
     işleýän telefonyň «ms»-i köp. Hiç bir kod işlemedik telefon — maglumat däl. Az ölçelen kod ortaça bala çekilýär."""
     now = now or time.time(); c_ = RUN.get("weak")
     if c_ and abs(now - c_[0]) < 300: return c_[1]
-    D, SH, rows = {}, {}, []
+    D, SH, rows = {}, {}, []; fl_ = sel_listed()   # 25.12.2026: telefon diňe SANAWDAKY kodlar boýunça bahalanýar — öň diňe täze kod synan (Probe: 24 kod, köpüsi öli) telefon «0 kod» diýlip sanalýardy (/zayif: 48-den 13)
     with CM_LOCK:
         for hp, C in (RUN.get("cm") or {}).items():
+            in_ = fl_ is None or hp in fl_
             for d_, v in C.items():
                 if now - v[1] >= APP_CM_WIN: continue
-                ok = 1 if v[0] > 0 else 0; rows.append((hp, d_, ok))
-                e = D.setdefault(d_, [0, 0]); e[0] += ok; e[1] += 1
+                ok = 1 if v[0] > 0 else 0; rows.append((hp, d_, ok, in_))
+                if in_: e = D.setdefault(d_, [0, 0]); e[0] += ok; e[1] += 1
                 e = SH.setdefault(hp, [0, 0]); e[0] += ok; e[1] += 1
     bl_ = {d_ for d_, v in dict(RUN.get("blank") or {}).items() if v[1] and now - v[0] < APP_CM_WIN}   # boş telefonyň n/a-lary ýazylmandyr, ýöne işlän ýeke-täk kody — iň gymmatly maglumat
     W = {d_: 1.0 / max(WEAK_OK, ok) for d_, (ok, n) in D.items() if ok and (n >= WEAK_MIN or d_ in bl_)}
     A, WK, tw, to = {}, {}, 0.0, 0.0
-    for hp, d_, ok in rows:
+    for hp, d_, ok, in_ in rows:
         w = W.get(d_)
         if not w: continue
-        e = A.setdefault(hp, [0.0, 0.0]); e[1] += w; e[0] += w * ok; tw += w; to += w * ok
+        e = A.setdefault(hp, [0.0, 0.0]); e[1] += w; e[0] += w * ok
+        if in_: tw += w; to += w * ok
         if D[d_][0] <= WEAK_OK and D[d_][1] >= WEAK_MIN: e = WK.setdefault(hp, [0, 0]); e[0] += ok; e[1] += 1
     p_ = to / tw if tw else 0.0
     out = {"dev": D, "sc": {hp: (a_ + p_) / (b_ + 1.0) for hp, (a_, b_) in A.items()}, "sh": SH, "wk": WK, "avg": p_}
@@ -1540,21 +1592,28 @@ def app_blank(dev, pr, now=None):
     return not (len(L) >= 10 and sum(L) * 2 > len(L))
 
 CM_BAD_MIN, CM_BAD_PCT, CM_BAD_SEC = 30, 10, 2 * 3600
+CM_BAD_EXP, CM_BAD_LOW = 6, 20   # 25.12.2026: az telefon ölçän sanawdaky kod — şol telefonlaryň öz paýyna görä iň az 6 ms garaşylýardy, 20%-inden azy geldi (/natest: ms 1 / n/a 22 kod bir telefonyň ms-i bilen durýardy)
 def app_cm_bad(now=None):
     """22.12.2026: köp telefonda ölçelen, ýöne gaty az telefonda ms berýän kodlar ({host:port}). /natest: sanawdaky 152 kodyň 31-i şeýle (meselem ms 4 /
     n/a 234): «10 minut hiç ýerde işlemedi» düzgüni 2–3 telefonyň ms-i sebäpli işlemeýärdi — ölçegi haýalladyp, sanawda ýer tutýardylar.
     Soňky 20 minutda ≥ CM_BAD_MIN telefon ölçän we CM_BAD_PCT%-den azy ms beren — CM_BAD_SEC gizlenýär (soň ýene synanyşylýar). Kodlaryň
     ýarysyndan köpüsi şeýle bolsa (Türkmen interneti özi erbet) — täze kod gizlenmeýär. Kod pozulmaýar, diňe sanawda görkezilmeýär."""
     now = now or time.time(); H = RUN.setdefault("cm_bad", {}); n_, bad = 0, []
-    wk_ = app_weak(now)["wk"]   # 22.12.2026: zaýyf telefonlaryň iň az 2-sinde we 10%-inde işleýän kod gizlenmeýär — olarda başga kod ýok
+    w0_ = app_weak(now); wk_, D_, fl_ = w0_["wk"], w0_["dev"], sel_listed() or ()   # 22.12.2026: zaýyf telefonlaryň iň az 2-sinde we 10%-inde işleýän kod gizlenmeýär — olarda başga kod ýok
     with CM_LOCK:
         for hp, C in (RUN.get("cm") or {}).items():
-            e = [v[0] for v in C.values() if now - v[1] < APP_CM_WIN]
-            if len(e) < CM_BAD_MIN: continue
+            e = [v[0] for v in C.values() if now - v[1] < APP_CM_WIN]; low_ = len(e) < CM_BAD_MIN; x_ = 0.0
+            if low_:
+                if hp not in fl_: continue
+                x_ = sum(D_[d_][0] / D_[d_][1] for d_, v in C.items() if now - v[1] < APP_CM_WIN and D_.get(d_, (0, 0))[1] >= WEAK_MIN)
+                if x_ < CM_BAD_EXP: continue
             n_ += 1
             w_ = wk_.get(hp)
             if w_ and w_[0] >= 2 and w_[0] * 100 >= CM_BAD_PCT * w_[1]: H.pop(hp, None); continue
-            if sum(1 for m in e if m > 0) * 100 < CM_BAD_PCT * len(e): bad.append(hp)
+            ok_ = sum(1 for m in e if m > 0)
+            if (ok_ * 100 < CM_BAD_LOW * x_) if low_ else (ok_ * 100 < CM_BAD_PCT * len(e)):
+                bad.append(hp)
+                if low_ and hp not in H: sel_n("bad_low")
         if len(bad) * 2 <= n_:
             for hp in bad:
                 if now - H.get(hp, 0) >= CM_BAD_SEC: H[hp] = now
@@ -1605,7 +1664,7 @@ def app_ms_line(hps, top=(), hm=None, prem=False, now=None):
     «#tvms: host:port=ms,…» (1.48.12+). Canly «cm» habary gelmese-de telefon ýatdaky sanawdan görkezýär we şolara birikýär.
     Girýär: telefonlaryň azyndan ýarysynda ms berýänler (cm_last), hakykatdan ulanylýanlar (top); AVG_FILL-den az bolsa — iň az 3 telefonda ms
     berenlerden zaýyf telefonlarda iň gowulary. ms 10-a tegelenen, tertip ady boýunça — sanaw owunjak üýtgeşmede täzeden ýazylmasyn."""
-    now = now or time.time(); hps = list(dict.fromkeys(hps)); hs_ = set(hps); hm = hm or {}; out = {}
+    now = now or time.time(); cut_ = app_cut(now); hps = [h for h in dict.fromkeys(hps) if h not in cut_]; hs_ = set(hps); hm = hm or {}; out = {}   # 25.12.2026: ýaňy kesilen kod ortaça ms bilen görkezilmeýär
     cl_ = {h: v for h, v in (RUN.get("cm_last") or {}).items() if h in hs_}
     def last(h):   # soňky 3 sagatda islendik telefonda alnan ms
         v = hm.get(h) or []
@@ -2005,7 +2064,7 @@ def app_pu_report(dev, p, w="", ver=None):
     if res.get("chg"): RUN["app_dirty"] = True
     return bool(res.get("chg"))
 
-# ---- 22.12.2026: gyzyl depderi — birikenden näçe minut soň we näme sebäpli düwme gyzyl bolýar (/kirmizi). Diňe ýatda (bot täzeden açylsa arassalanýar) ----
+# ---- 22.12.2026: gyzyl depderi — birikenden näçe minut soň we näme sebäpli düwme gyzyl bolýar (/kirmizi). 25.12.2026: bot täzeden açylanda hem durýar (diag_keep) ----
 RED_WHY_TR = {"": "ping 2 kez cevapsız", "dns": "DNS 2 kez cevapsız", "dl": "100 KB inmedi", "ping": "ping cevapsız"}
 def app_red_conn(dev, o, now=None):
     """«cs» — telefon serwere birikdi."""
@@ -2079,8 +2138,8 @@ def app_use_top(a, free_=None, now=None):
         if live: sc.append((len(live), sum(float(v[1]) for v in live), hp))
     red_ = app_red_bad(now); sh_ = app_weak(now)["sh"]
     no_ = {hp for hp, (ok, n) in sh_.items() if n >= 10 and ok * 2 < n}
-    sc = [x for x in sc if x[2] not in red_ and x[2] not in no_]
-    return sorted(hp for _, _, hp in sorted([x for x in sc if x[0] >= 2] or sc, reverse=True)[:APP_USE_TOP])
+    cut_ = app_cut(now); sc = [x for x in sc if x[2] not in red_ and x[2] not in no_ and x[2] not in cut_]
+    return sorted(x[2] for x in sorted([x for x in sc if x[0] >= 2] or sc, key=lambda x: (life_rank(x[2]), -x[0], -x[1], x[2]))[:APP_USE_TOP])   # 25.12.2026: ilki uzak ýaşaýan kodlar (life_rank), soň köp ulanylýanlar
 
 def app_use_report(dev, hp, mb, pk=0):
     """1.47.78: telefon bagly mugt kodda hakykatdan internet ulandy (≥ 2 MB / 5 minut) — {hp: {telefon: [wagt, MB]}}."""
@@ -3614,6 +3673,23 @@ def hunt_listed(v, now=None, dead=True):
     return (g >= 3 or (g >= 2 and len(v.get("d") or []) >= 2)) and not v.get("sf") and int(v.get("tl") or 0) <= int(v.get("ta") or 0) \
         and now - ta < 3 * 3600 and 0 < int(v.get("tm") or 0) <= HUNT_TM_MS
 
+HUNT_BACK, HUNT_BACK_MAX = 2 * 3600, 4000
+def hunt_back(S, hp, now):
+    """25.12.2026: täze kod BIR telefonyň n/a-sy bilen howuzdan aýrylyp, hemişelik gadagan bolýar («seen»), ýöne şol wagt beýleki telefonlar şol kody entek synap dur:
+    /omur-da «bilinmiyor» 374 kod — aýrylandan soň ≥2 telefonda ms beren. Soňky 20 minutda iň az 2 telefon ms berse we ölçänleriň ≥2/3-i bolsa — howza yzyna
+    (tassyklanan hökmünde). 6 sagatlyk garaşyşdaky (cool) öň işlän kod hem şeýle: köne sanawly telefonlar onuň dirilenini görýär."""
+    if not sel_new(): return None
+    G, C = S.get("_gone") or {}, S.get("cool") or {}; g_ = G.get(hp); c_ = C.get(hp)
+    if g_ and now - g_[0] >= HUNT_BACK: g_ = None
+    code, src = (g_[1], g_[2]) if g_ else ((c_[1], "cool") if c_ and c_[1] else ("", ""))
+    if not code: return None
+    with CM_LOCK: e = {d_: v for d_, v in ((RUN.get("cm") or {}).get(hp) or {}).items() if now - v[1] < APP_CM_WIN and (g_ or v[1] > c_[0])}
+    ok = [d_ for d_, v in e.items() if v[0] > 0]
+    if len(ok) < 2 or len(ok) * 3 < 2 * len(e): return None
+    G.pop(hp, None); C.pop(hp, None); sel_n("back" if g_ else "back_cool"); RUN.setdefault("back_l", []).append([int(now), hp, len(ok), len(e) - len(ok), int(now - (g_ or c_)[0])]); del RUN["back_l"][:-300]
+    S["pool"][hp] = v = {"c": code, "src": src, "ts": int(now), "ok": int(now), "ms": 0, "g": len(ok) - 1, "d": ok[-4:]}   # şu habar g-ni ýene 1 köpeldýär
+    return v
+
 def hunt_report(dev, items, own=False, pm=0):
     """Türkmenistandaky telefonyň netijeleri ([(host:port, ms)]). Işlän — tassyk. Işlemedik: hiç işlemedik täze kod — aýrylýar (hemişelik):
     13.12.2026: täze usul (pm>=2, 1.48.4: TCP + 2 synanyşyk, barlag kody bilen) — bir telefon ýeterlik; köne usul (1 synanyşyk, ýalňyş köp) — 2 dürli telefon.
@@ -3622,12 +3698,14 @@ def hunt_report(dev, items, own=False, pm=0):
     if not items: return False
     now = int(time.time()); gone, chg = [], False; pm = int(pm or 0) if str(pm or 0).isdigit() else 0
     fn = {"pt": 0, "pok": 0, "pk": 0, "pl": 0}
+    sel_new()   # baza gulpy kod awynyň gulpundan öň
     with HUNT_SL:
         S = hunt_st(); pool = S["pool"]
         for hp, ms in items:
-            v = pool.get(hp)
+            v = pool.get(hp); bk_ = None
+            if not v and ms > 0: v = bk_ = hunt_back(S, hp, now)
             if not v: continue
-            was = hunt_listed(v, now); fn["pt"] += 1
+            was = hunt_listed(v, now) and not bk_; fn["pt"] += 1
             if ms > 0:
                 fn["pok"] += 1
                 if not v.get("g"): hunt_rate_add(S, v["c"], v.get("src") or "", 1)
@@ -3659,6 +3737,9 @@ def hunt_report(dev, items, own=False, pm=0):
                     v["tl"] = now
                     hunt_rate_add(S, v["c"], v.get("src") or "", 0)
                     pool.pop(hp, None); gone.append(hp); fn["pk"] += 1
+                    G_ = S.setdefault("_gone", {}); G_[hp] = (now, v["c"], v.get("src") or "")   # 25.12.2026: hunt_back
+                    if len(G_) > HUNT_BACK_MAX:
+                        for h_ in sorted(G_, key=lambda k_: G_[k_][0])[:HUNT_BACK_MAX // 4]: G_.pop(h_, None)
             if was != (hp in pool and hunt_listed(pool[hp], now)): chg = True
         hunt_fn(S, now, **fn)
         hunt_dirty()
@@ -3713,9 +3794,10 @@ def hunt_probe_write(cfg):
 def hunt_codes(a):
     """Programa goşulýan aw kodlary (diňe Türkmenistanda tassyklananlar): «🇩🇪 Germaniýa · aw»."""
     if not a.get("hunt_on", True): return []
-    now = time.time(); bad_ = app_cm_bad(now)   # 22.12.2026: köp telefonda n/a — ýerine indiki tassyklanan kod girýär (çäk HUNT_KEEP)
+    now = time.time(); sel_new(); bad_ = app_cm_bad(now)   # 22.12.2026: köp telefonda n/a — ýerine indiki tassyklanan kod girýär (çäk HUNT_KEEP)
     with HUNT_SL:
-        lst = [x[1:] for x in sorted((app_wk_key(hp, now), int(v.get("tm") or 9999), v["c"]) for hp, v in hunt_st()["pool"].items() if hp not in bad_ and hunt_listed(v, now))[:HUNT_KEEP]]   # 22.12.2026: ilki zaýyf internetde hem işleýänler, soň ms
+        all_ = sorted((app_wk_key(hp, now), life_rank(hp), int(v.get("tm") or 9999), v["c"]) for hp, v in hunt_st()["pool"].items() if hp not in bad_ and hunt_listed(v, now))   # 22.12.2026: ilki zaýyf internetde hem işleýänler; 25.12.2026: soň uzak ýaşaýanlar (öň — bir telefonyň soňky ms-i), soň ms
+        lst = [x[2:] for x in all_[:HUNT_KEEP]]; RUN["hunt_sel"] = [len(all_), len(lst), [sum(1 for x in all_ if x[1] == r_) for r_ in range(4)], [sum(1 for x in all_[:HUNT_KEEP] if x[1] == r_) for r_ in range(4)]]   # /loglar: tassyklanan / sanawa giren (ýaşy boýunça)
     if not lst: return []
     try: geo = geo_lookup([code_host(c) for _, c in lst if code_host(c)])
     except Exception: geo = {}
@@ -3903,10 +3985,10 @@ def app_sync(force=False, fast=False):
                 try:
                     ms_, ts_ = int(v_[0]), float(v_[1])
                     ok_ = float(v_[2]) if len(v_) > 2 else (ts_ if ms_ > 0 else 0)   # 22.12.2026: soňky IŞLÄN wagty — öň bir telefonyň n/a-sy gowy kody sanawyň iň soňuna zyňýardy
-                    if now_r - ok_ < 3 * 3600 and not app_dead10(v_, now_r): return (0, app_wk_key(app_x_hp(c), now_r), int(av_.get(app_x_hp(c)) or 0) or (ms_ if ms_ > 0 else 9999))
-                    if ms_ <= 0 and now_r - ts_ < 3600: return (2, 0, 0)
+                    if now_r - ok_ < 3 * 3600 and not app_dead10(v_, now_r): return (0, app_wk_key(app_x_hp(c), now_r), life_rank(app_x_hp(c)), int(av_.get(app_x_hp(c)) or 0) or (ms_ if ms_ > 0 else 9999))
+                    if ms_ <= 0 and now_r - ts_ < 3600: return (2, 0, 0, 0)
                 except Exception: pass
-                return (1, 0, 0)
+                return (1, 0, 0, 0)
             codes = sorted(codes, key=_rank)
         except Exception as e: log.info("rank: %s", e)
         try:
@@ -4084,6 +4166,43 @@ def app_in_keep(load=False):
     except FileNotFoundError: pass
     except Exception as e: log.info("in_app: %s", e)
 
+# 25.12.2026: barlag depderleri (/olcum, /donma, /kirmizi, /chathiz, /loglar) diskde — bot täzeden açylanda ýitmesin. Diňe ýazgylar: kod saýlaw ýagdaýy (cm, cm_bad, blank) dikeldilmeýär.
+DIAG_CAP = {"mt": 400, "cs": 400, "stall": 200, "gp_lat": 300, "red": 3000, "red_h": 20000, "sv_ch": 500, "gai_ring": 200, "wave": 2016, "cut_l": 500, "back_l": 300}
+def diag_file(): return os.path.join(os.path.dirname(DB_FILE) or ".", "diag.json")
+def diag_keep(load=False):
+    try:
+        if load:
+            RUN["diag_ok"] = True   # diňe işleýän bot ýazýar (täze faýlyň --selftest synagy boş depderi üstünden ýazmasyn)
+            with open(diag_file(), encoding="utf-8") as f: d = json.load(f)
+            for k, n in DIAG_CAP.items():
+                if isinstance(d.get(k), list): RUN[k] = (d[k] + list(RUN.get(k) or []))[-n:]
+            for k_, v in (d.get("red_m") or {}).items(): RUN.setdefault("red_m", {}).setdefault(k_, v)
+            for k in ("gai_vow", "sel_n"):
+                C = RUN.setdefault(k, {})
+                for k_, v in (d.get(k) or {}).items(): C[k_] = C.get(k_, 0) + int(v)
+        elif RUN.get("diag_ok"):
+            now = time.time(); d = {k: list(RUN.get(k) or []) for k in DIAG_CAP}
+            d.update({k: dict(RUN.get(k) or {}) for k in ("gai_vow", "sel_n")}, red_m={k_: v for k_, v in list((RUN.get("red_m") or {}).items()) if v and now - v[-1][1] < 86400})
+            with open(diag_file() + ".tmp", "w", encoding="utf-8") as f: f.write(json.dumps(d, ensure_ascii=False, separators=(",", ":")))
+            os.replace(diag_file() + ".tmp", diag_file())
+    except FileNotFoundError: pass
+    except Exception as e: log.info("diag: %s", e)
+atexit.register(lambda: diag_keep())
+
+def diag_wave(on=0, in_=0, now=None):
+    """5 minutda bir setir (7 gün): [wagt, ölçän telefon, ms, ölçeg, işleýän kod, sanawdaky kod, VPN açyk, içerde, gyzyl, birikme, ýaňy kesilen] — Türkmenistanda haçan
+    köpçülikleýin bloklanýandygy şundan görünýär (sagat takyk bolmasa-da)."""
+    now = now or time.time(); W = RUN.setdefault("wave", [])
+    if W and now - W[-1][0] < 290: return
+    fl_ = set((RUN.get("fin_lists") or [()])[0]) | set(RUN.get("prem_hps") or ()); ok = n = up = 0; ph = set()
+    with CM_LOCK:
+        for hp in fl_:
+            v_ = [(d_, v[0]) for d_, v in ((RUN.get("cm") or {}).get(hp) or {}).items() if now - v[1] < 300]; o_ = sum(1 for _, m in v_ if m > 0)
+            n += len(v_); ok += o_; up += o_ > 0; ph.update(d_ for d_, _ in v_)
+    cnt = lambda L, f: sum(1 for x in L[-3000:] if now - f(x) < 300)
+    W.append([int(now), len(ph), ok, n, up, len(fl_), int(on or 0), int(in_ or 0), cnt(list(RUN.get("red") or []), lambda e: e["t"]), cnt(list(RUN.get("red_h") or []), lambda x: x[0]), len(app_cut(now))])
+    del W[:-DIAG_CAP["wave"]]
+
 def app_in_count(vpn, now=None):
     """Içerdäkiler ∪ VPN-i açyklar (soňky 10 minut). vpn — «sid» toplumy. Köne programmanyň sid-i telefona baglanmaýar: iki gezek sanalmasyn diýip iň pes san alynýar."""
     now = now or time.time(); M_ = RUN.get("in_app") or {}
@@ -4106,7 +4225,7 @@ def app_online_now(fid, sids=False):
 
 async def app_online_loop(app):
     """1.47: onlaýn sany her minut — VPS-e («…on» mowzugy); programma açyk wagty minutda bir okaýar."""
-    app_in_keep(True); await asyncio.sleep(30); last_ = (None, 0)
+    app_in_keep(True); diag_keep(True); await asyncio.sleep(30); last_ = (None, 0)
     while True:
         try: await asyncio.to_thread(app_out_flush, True)   # 1.47: giden habarlaryň nobaty
         except Exception as e: log.info("out flush: %s", e)
@@ -4119,12 +4238,15 @@ async def app_online_loop(app):
                     await asyncio.to_thread(ntfy_pub, app_topic(fid) + "on", app_enc(fid, json.dumps({"on": n, "in": in_, "sv": sv_, "ts": int(time.time())}))); last_ = ((n, in_), time.time(), sv_)   # «on» — VPN açyk (köne programmalar hem şeýle görkezýär), «in» — programmanyň içinde
                 try: await asyncio.to_thread(life_tick, None, [v_.get("c") for v_ in (app_cfg(load_db_ro()).get("xcodes") or {}).values() if v_.get("c")])   # 23.12.2026: /omur
                 except Exception as e: log.info("life: %s", e)
+                try: await asyncio.to_thread(diag_wave, n, in_)
+                except Exception as e: log.info("wave: %s", e)
                 ph_ = RUN.get("prem_hps") or []
                 cm_ = app_cm_pack(app_cm_keep(app_cm(prem=ph_), ph_), ph_, RUN.get("free_hps") or [])   # 1.47.81: ortaça ms — her minut (üýtgän bolsa), 5 minutda hökman
                 if cm_ and (cm_ != RUN.get("cm_last") or time.time() - RUN.get("cm_at", 0) > 300):
                     await asyncio.to_thread(ntfy_pub, app_topic(fid) + "cm", app_enc(fid, json.dumps({"m": cm_, "ts": int(time.time())}, separators=(",", ":"))))
                     RUN["cm_last"] = cm_; RUN["cm_at"] = time.time()
         except Exception as e: log.info("online: %s", e)
+        if time.time() - RUN.get("diag_at", 0) > 300: RUN["diag_at"] = time.time(); await asyncio.to_thread(diag_keep)   # 25.12.2026
         try: await own_tick(app)   # 24.12.2026: eýesiniň bildirişleri (şübheli çagyryşlar 30 minutda bir)
         except Exception as e: log.info("own tick: %s", e)
         await asyncio.sleep(60)
@@ -6618,7 +6740,7 @@ async def app_on_msg(app, fid, o):
                        round(sa_ - ts_, 1) if sa_ and ts_ else None, round(rt_ - sa_, 1) if sa_ and rt_ else None, str(o.get("ver") or "")[:10], bool(o.get("vpn")), int(o.get("na") or 0), str(o.get("via") or ""),
                        o.get("_src") or ("relay" if o.get("_pk") else "baza"), dev[:6], dev in set(app_founder_devs(a)), round(t2_ - ts_, 1) if ts_ else None,
                        str(o.get("er") or "")[:40], int(o.get("qn") or 0), int(o.get("gcs") if o.get("gcs") is not None else -1)]   # 13.12.2026: Google chat ýagdaýy   # 1.47.60: telefonyň öňki şowsuzlygy we nobatdaky habar sany
-                L_ = RUN.setdefault("gp_lat", []); L_.append(row); del L_[:-60]
+                L_ = RUN.setdefault("gp_lat", []); L_.append(row); del L_[:-DIAG_CAP["gp_lat"]]
                 log.info("gp lat (%s): tel→relay %s · relay→bot %s · bot nobat %s · goýmak %s", row[11], *row[1:5])
             except Exception: pass
         return
@@ -6643,18 +6765,18 @@ async def app_on_msg(app, fid, o):
         app_red_use(dev, o.get("hp"))
         await asyncio.to_thread(app_use_report, dev, o.get("hp"), o.get("mb"), o.get("pk")); return   # 1.47.78: mugt kodda hakyky ulanyş
     if k == "mt":   # 1.47.78: telefonyň ölçeg wagt çyzgysy (/olcum)
-        L_ = RUN.setdefault("mt", []); L_.append([time.time(), str(dev or "")[:12], str(o.get("ver") or "?")[:12], bool(o.get("pr")), o.get("g"), o.get("late"), o.get("t"), o.get("e")]); del L_[:-40]
+        L_ = RUN.setdefault("mt", []); L_.append([time.time(), str(dev or "")[:12], str(o.get("ver") or "?")[:12], bool(o.get("pr")), o.get("g"), o.get("late"), o.get("t"), o.get("e")]); del L_[:-DIAG_CAP["mt"]]
         app_red_mt(dev, o.get("t"))
         if not o.get("pr"): asyncio.create_task(app_prem_resync(dev))   # 14.12.2026: telefon «Premium däl», bot «Premium bar» — açar täzeden
         return
     if k == "stall":   # 13.12.2026: programma doňdy (fondan gaýdyp gelende) — haýsy kod garaşdyrdy (/donma)
         L_ = RUN.setdefault("stall", []); L_.append([time.time(), str(dev or "")[:12], str(o.get("ver") or "?")[:12], str(o.get("w") or "")[:10],
-                                                   o.get("ms"), o.get("back"), [str(x)[:140] for x in (o.get("st") or [])[:18]]]); del L_[:-30]
+                                                   o.get("ms"), o.get("back"), [str(x)[:140] for x in (o.get("st") or [])[:18]]]); del L_[:-DIAG_CAP["stall"]]
         return
     if k == "cs" and not o.get("fr"): asyncio.create_task(app_pleak_note(app, dev, [o.get("hp")], "conn"))   # 6.12.2026
     if k == "cs":   # 1.47.87: telefon nähili serwer saýlady (top / ping / slow / sel), näçe sekuntda, barlagdaky tizlik (/olcum)
         L_ = RUN.setdefault("cs", []); L_.append([time.time(), str(dev or "")[:12], str(o.get("ver") or "?")[:12], str(o.get("hp") or "")[:60], str(o.get("w") or "")[:12],
-                                                o.get("t"), o.get("kb"), bool(o.get("top")), o.get("nt"), bool(o.get("fr"))]); del L_[:-40]
+                                                o.get("t"), o.get("kb"), bool(o.get("top")), o.get("nt"), bool(o.get("fr"))]); del L_[:-DIAG_CAP["cs"]]
         app_red_conn(dev, o)
         return
     if k == "pu": await asyncio.to_thread(app_pu_report, dev, o.get("p"), str(o.get("w") or ""), o.get("ver")); return   # 1.47.41: PUBG UDP (telefondan)
@@ -12535,7 +12657,7 @@ async def cmd_sowgatlar(u: Update, c: ContextTypes.DEFAULT_TYPE):
     t_ = (f"🎁 <b>7 günlük sowgat</b> — kayıt {len(L_)}, verilen {ok_}\n"
           "Açar aynı telefona bağlı; telefonda zaten süreli açar varsa o açar +2 gün uzatılır (aynı açar).\n\n"
           + ("\n".join(rows) if rows else "Henüz kayıt yok (12.12.2026'dan itibaren tutuluyor)."))
-    await c.bot.send_message(u.effective_user.id, t_[:4000], parse_mode="HTML")
+    await c.bot.send_message(u.effective_user.id, html_cut(t_), parse_mode="HTML")
 
 def davetler_text(a, q=""):
     """24.12.2026: /davetler — dost kody bilen gün ýygnaýanlar; hile ýaly görünýänler ⚠️ bilen ýokarda. /davetler TM-kod — bir adamyň çagyranlary."""
@@ -12682,7 +12804,7 @@ async def cmd_olcum(u: Update, c: ContextTypes.DEFAULT_TYPE):
             r_.append(f"{datetime.datetime.fromtimestamp(ts):%H:%M} <code>{esc(dev)}</code> v{esc(ver)} {'Free' if fr else 'Prem'} <code>{esc(hp)}</code> · {W_.get(w, esc(w))}"
                       f" · {float(t or 0) / 1000:.0f} sn · {kb if (kb or 0) >= 0 else '—'} KB/s · top {'✅' if top else '❌'} ({nt})")
         out.append("\n".join(r_))
-    await c.bot.send_message(u.effective_user.id, "\n\n".join(out)[:4000], parse_mode="HTML")
+    await c.bot.send_message(u.effective_user.id, html_cut("\n\n".join(out)), parse_mode="HTML")   # 25.12.2026: [:4000] tegiň ortasyndan kesýärdi — Telegram «Can't parse entities» diýip, hiç jogap gelmeýärdi
 
 def zayif_txt(now=None):
     """/zayif teksti (22.12.2026): kimde kaç kod çalışıyor, zayıf internette hangi tür / port / kod çalışıyor, liste ne kadar büyük ve ne sıklıkta «yeni» oluyor."""
@@ -12733,10 +12855,26 @@ async def cmd_zayif(u: Update, c: ContextTypes.DEFAULT_TYPE):
     if not is_fo(u.effective_user.id): return
     await c.bot.send_message(u.effective_user.id, await asyncio.to_thread(zayif_txt), parse_mode="HTML")
 
+LIFE_AB = ((0, 3600, "0–1 sa"), (3600, 10800, "1–3 sa"), (10800, 21600, "3–6 sa"), (21600, 86400, "6–24 sa"), (86400, 1e12, "24+ sa"))
+def life_risk(A, Z, st):
+    """Ölüm howpy = ölüm / diri geçen sagat. G — kodyň ýaşy boýunça (LIFE_AB), H — Türkmenistanyň sagady boýunça (24): [diri geçen sagat, ölüm]. Ýalaňaç san ýalňyş
+    görkezýärdi: gijeki sagatlar iki gezek, gündizkiler bir gezek görlen bolsa — «gije köp ölýär» bolup çykýardy."""
+    G, H = [[0.0, 0] for _ in LIFE_AB], [[0.0, 0] for _ in range(24)]
+    for e, dead in [(x, False) for x in A] + [(z, z[4] >= LIFE_NA) for z in Z]:
+        b, d = float(e[0]), float(e[1]); s_ = d - b
+        if b - st >= 1800:   # başy belli
+            for i, (lo, hi, _) in enumerate(LIFE_AB):
+                if s_ > lo or (i == 0): G[i][0] += max(0.0, min(s_, hi) - lo) / 3600
+                if dead and lo <= s_ < hi: G[i][1] += 1
+        t_ = b
+        while t_ < d: nx = min(d, (t_ // 3600 + 1) * 3600); H[int((t_ / 3600 + 5) % 24)][0] += (nx - t_) / 3600; t_ = nx
+        if dead: H[int((d / 3600 + 5) % 24)][1] += 1
+    return G, H
+
 def omur_txt(now=None):
     """/omur teksti (23.12.2026): sunucular Türkmenistan'da ne kadar yaşıyor, kaç GB'da ve saat kaçta ölüyor (engel trafiğe mi, saate mi, türe mi bağlı)."""
     now = now or time.time()
-    with HUNT_SL: L = hunt_st().get("life") or {}; st = float(L.get("st") or now); A = [list(e) for e in (L.get("a") or {}).values()]; Z = [list(z) for z in (L.get("z") or [])]
+    with HUNT_SL: L = hunt_st().get("life") or {}; st = float(L.get("st") or now); A = [list(e) for e in (L.get("a") or {}).values()]; Z = [list(z) for z in (L.get("z") or [])]; R_ = [list(x) for x in (L.get("r") or [])]
     if not A and not Z: return "⏳ Sunucu ömrü kaydı yeni başladı — telefonlar ölçüm yolladıkça dolacak, birkaç saat sonra tekrar yaz."
     sa = lambda s: f"{s / 3600:.1f} sa" if s < 48 * 3600 else f"{s / 86400:.1f} gün"
     med = lambda x: statistics.median(x) if x else 0
@@ -12759,14 +12897,24 @@ def omur_txt(now=None):
     out.append("🧩 Türe göre: " + " · ".join(f"{esc(k) if k != '?' else 'bilinmiyor'} <b>{sa(med(v))}</b> ({len(v)})" for k, v in sorted(K.items(), key=lambda kv: -len(kv[1]))[:6] if len(v) >= 5))
     P = [[z[1] - z[0] for z in blk if (z[6] == 443) is t] for t in (True, False)]
     if min(map(len, P)) >= 5: out.append(f"🚪 443 portu <b>{sa(med(P[0]))}</b> ({len(P[0])}) · diğer portlar <b>{sa(med(P[1]))}</b> ({len(P[1])})")
-    H = [0] * 8
-    for z in blk: H[int((z[1] / 3600 + 5) % 24) // 3] += 1
-    out.append("🕒 Öldüğü saat (Türkmenistan): " + " · ".join(f"{i * 3:02d}–{i * 3 + 3:02d} <b>{n}</b>" for i, n in enumerate(H)))
-    return "\n".join(out)
+    G, H = life_risk(A, Z, st); pc = lambda n, s: f"%{100 * n / s:.0f}" if s >= 5 else "—"
+    out.append("📉 Bir saat içinde ölme ihtimali, kodun yaşına göre: " + " · ".join(f"{nm} <b>{pc(n, s)}</b>" for (_, _, nm), (s, n) in zip(LIFE_AB, G)))
+    H3 = [[sum(H[i * 3 + j][k] for j in range(3)) for k in (0, 1)] for i in range(8)]
+    out.append("🕒 Bir saat içinde ölme ihtimali, saate göre (Türkmenistan): " + " · ".join(f"{i * 3:02d}–{i * 3 + 3:02d} <b>{pc(n, s)}</b>" for i, (s, n) in enumerate(H3)) + f" <i>({(now - st) / 86400:.1f} günlük kayıt)</i>")
+    if R_: out.append(f"♻️ Öldükten sonra kendisi dirilen: <b>{len(R_)}</b> · ortanca ara {sa(med([x[1] - x[0] for x in R_]))}")
+    N_ = RUN.get("sel_n") or {}; hs_ = RUN.get("hunt_sel")
+    out.append("🧭 Yeni seçim kuralı: " + ("🟢 açık" if sel_new() else "🔴 kapalı (eski kural)") + f" · yanlış atılıp geri alınan kod <b>{N_.get('back', 0) + N_.get('back_cool', 0)}</b> · az önce kesilen <b>{N_.get('cut', 0)}</b> (30 dk'da dönen {N_.get('cut_back', 0)}) · tek telefonla duran kötü kod <b>{N_.get('bad_low', 0)}</b>"
+               + (f"\n   Onaylı kod {hs_[0]} · listeye giren {hs_[1]} (24+ sa {hs_[3][0]}, 6–24 sa {hs_[3][1]}, 1–6 sa {hs_[3][2]}, yeni {hs_[3][3]})" if hs_ else "") + "\n<code>/omur eski</code> · <code>/omur yeni</code>")
+    return html_cut("\n".join(out))
 
 async def cmd_omur(u: Update, c: ContextTypes.DEFAULT_TYPE):
-    """23.12.2026: /omur — sunucular Türkmenistan'da ne kadar yaşıyor: ortanca ömür, trafiğe / türe / porta / saate göre."""
+    """23.12.2026: /omur — sunucular Türkmenistan'da ne kadar yaşıyor: ortanca ömür, trafiğe / türe / porta / saate göre. /omur eski | yeni — kod seçim kuralı (25.12.2026)."""
     if not is_fo(u.effective_user.id): return
+    a_ = ((c.args or [""])[0] or "").lower()
+    if a_ in ("eski", "yeni"):
+        app_mut(lambda x: x.__setitem__("sel_old", True) if a_ == "eski" else x.pop("sel_old", None)); RUN["sel_old"] = a_ == "eski"
+        for k_ in ("weak", "cut"): RUN.pop(k_, None)
+        RUN["app_dirty"] = True; audit(u.effective_user.id, f"omur {a_}")
     await c.bot.send_message(u.effective_user.id, await asyncio.to_thread(omur_txt), parse_mode="HTML")
 
 def kirmizi_txt(now=None):
@@ -12817,7 +12965,7 @@ async def cmd_donma(u: Update, c: ContextTypes.DEFAULT_TYPE):
     for ts, dev, ver, w, ms, back, st in reversed(L):
         out.append(f"{datetime.datetime.fromtimestamp(ts):%H:%M} <code>{esc(dev)}</code> v{esc(ver)} · {W_.get(w, esc(w))} · <b>{float(ms or 0) / 1000:.1f} sn</b> · +{float(back or 0) / 1000:.1f} sn\n"
                    f"<blockquote expandable>{esc(chr(10).join(st)) or '—'}</blockquote>")
-    await c.bot.send_message(u.effective_user.id, "\n".join(out)[:4000], parse_mode="HTML")
+    await c.bot.send_message(u.effective_user.id, html_cut("\n".join(out)), parse_mode="HTML")
 
 async def cmd_natest(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """13.12.2026: /natest — n/a kodlaryň sebäbi: Türkmen internetinde däl telefonlar (ölçegi hasaba alynmaýar), sanawdaky kodlaryň soňky
@@ -12980,6 +13128,213 @@ async def cmd_yer(u: Update, c: ContextTypes.DEFAULT_TYPE):
     await c.bot.send_message(u.effective_user.id, f"💾 <b>Sunucuda yer</b>: dolu {mb(du.used)} / {mb(du.total)}\n🧠 Bot RAM: <b>{ram} MB</b> (+ diske taşan {swp} MB) · VPS'te boş {free_} MB\n{hb_}📄 subbot.py: {mb(os.path.getsize(SELF))}\n<blockquote>{rows}</blockquote>\n"
         + (f"🧹 Silindi: {len(junk)} dosya, {mb(freed)}" if clean else f"🧹 Gereksiz artık: {len(junk)} dosya, {mb(sum(n for n, _ in junk))}" + (" — silmek için <code>/yer temizle</code>" if junk else "")), parse_mode="HTML")
 
+# ───────── 25.12.2026 (eýesi: «tek tek log almak yerine hepsini toplu txt gönderen bir buton»): /loglar — ähli peýdaly ýazgylar ýeke faýlda ─────────
+async def cmd_text(fn, uid, *args):
+    """Görkezýän buýrugyň jogabyny tekst hökmünde almak (Telegrama zat gitmeýär)."""
+    out = []
+    async def say(*a, **k):
+        out.append(k.get("text") or next((x for x in a if isinstance(x, str)), "")); return types.SimpleNamespace(edit_text=say)
+    m_ = types.SimpleNamespace(reply_text=say); id_ = types.SimpleNamespace(id=uid)
+    await fn(types.SimpleNamespace(effective_user=id_, effective_chat=id_, message=m_, effective_message=m_), types.SimpleNamespace(args=list(args), bot=types.SimpleNamespace(send_message=say)))
+    return log_plain("\n\n".join(out))
+
+def log_plain(t): return html.unescape(re.sub(r"</?[a-z][^>]*>", "", t))
+
+LOG_SEC = [(re.compile(rx), s) for rx, s in ((r"\b(vless|vmess|trojan|ssr?|hy2|hysteria2?|tuic|tg)://\S+", r"\1://***"), (r"(bot)?\d{6,}:[\w-]{30,}", "***"), (r"\b(?:sk|gsk|glpat|ghp|AIza|xai|hf|nvapi)[-_\w]{10,}", "***"),
+           (r"[\w.+-]+@[\w-]+\.[\w.-]+", "***@***"), (r"(?i)([?&](?:key|token|access_token|sig|pw|pass|auth)=)[^&\s]+", r"\1***"), (r"(?i)\b(bearer|basic)\s+[\w.=+/-]{12,}", r"\1 ***"),
+           (r"\b[A-HJ-NP-Z2-9]{4}(?:-[A-HJ-NP-Z2-9]{4}){2}\b", "****-****-****"))]
+def log_secrets():
+    """Loglara düşmeli däl hakyky bahalar: .env açarlary, bazadaky açar / token / parol / faýl kimligi we abuna salgylary."""
+    rx = re.compile(r"(?i)key|tok|secret|pass|pw|fid|sid|pin|salt|alt|sec$|proj|relay|topic|tg_url|subs|sources|url"); S_ = set(); db = load_db_ro(); a = app_cfg(db)
+    for k, v in os.environ.items():
+        if re.search(r"(?i)token|key|pass|secret|gmail|sub_|relay", k): S_.add(v)
+    def walk(x, k, dp):
+        if isinstance(x, str):
+            if rx.search(k): S_.add(x)
+        elif isinstance(x, dict) and len(x) <= 300 and dp < 4:
+            for k_, v in x.items(): walk(v, str(k_) if isinstance(v, (str, dict, list)) and rx.search(str(k_)) else k + "." + str(k_), dp + 1)
+        elif isinstance(x, (list, tuple)) and len(x) <= 300 and dp < 4:
+            for v in x: walk(v, k, dp + 1)
+    for d_ in (db, a):
+        for k, v in d_.items():
+            if k not in ("users", "app", "devs", "news", "tickets", "xcodes", "gmlog"): walk(v, str(k), 0)
+    try: S_ |= {k for k in ai_keys()} | {str(p.get("key") or "") for p in ai_provs()}
+    except Exception: pass
+    if a.get("fid"): S_.add(app_topic(a["fid"]))
+    for u_ in [s for s in S_ if s.startswith("http")]:   # salgynyň özi kesilen görnüşde hem (ýalňyşlyk ýazgylarynda diňe ýoly bolýar)
+        p_ = urllib.parse.urlparse(u_); S_ |= {x for x in (p_.path.strip("/"), p_.query) if len(x) >= 10 and not re.search(r"\.(?:apk|html?|txt|json)$", x)}
+    return sorted((s for s in S_ if len(s) >= 8 and not re.fullmatch(r"[\d.:]+|https?://[^/]+/?|[a-z]{1,12}", s)), key=len, reverse=True)
+
+def log_scrub(t, sec=None):
+    for s in sec if sec is not None else log_secrets(): t = t.replace(s, "***")
+    for rx, s in LOG_SEC: t = rx.sub(s, t)
+    return t
+
+def log_sh(*cmd, n=0, skip="", w=400):
+    """Ulgam buýrugynyň çykyşy (soňky n setir)."""
+    import subprocess
+    try: r = subprocess.run(list(cmd), capture_output=True, text=True, errors="replace", timeout=25)
+    except Exception as e: return f"⚠️ {type(e).__name__}: {str(e)[:200]}"
+    L_ = [l[:w] for l in (r.stdout or r.stderr or "").splitlines() if not (skip and skip in l)]
+    return "\n".join(L_[-n:] if n else L_)
+
+def log_raw(now=None):
+    """Çig depderler: [(bölüm ady, tekst)]. Bir bölüm ýalňyşsa — galanlary gelýär."""
+    now = now or time.time(); a = app_cfg(load_db_ro()); out = []; J = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"), default=str)
+    dt = lambda ts, f="%d.%m %H:%M:%S": datetime.datetime.fromtimestamp(float(ts), TM_TZ).strftime(f) if ts else "—"
+    row = lambda *x: " | ".join("" if v is None else str(v) for v in x); pc = lambda x, y: f"%{100 * x / y:.0f}" if y else "—"
+    f_, b_, ch_ = RUN.get("fin_lists") or ((), (), ()); F, P, CH, G = set(f_), set(RUN.get("prem_hps") or ()), set(b_) | set(ch_), set(RUN.get("pubg_hps") or ())
+    def sec(nm, fn):
+        try: t_ = fn()
+        except Exception as e: t_ = f"⚠️ alınamadı: {type(e).__name__}: {str(e)[:300]}"
+        out.append((nm, (t_ if isinstance(t_, str) else "\n".join(t_)) or "— (boş)"))
+    def led(k, hdr, dev=1):   # depder: wagt + galany; telefon — kimliginiň 6 belgisi
+        def f():
+            R = []
+            for x in list(RUN.get(k) or []):
+                x = list(x)
+                if dev and len(x) > dev: x[dev] = str(x[dev])[:6]
+                R.append(f"{dt(x[0])} {J(x[1:])}")
+            return [hdr] + R
+        return f
+    def codes():
+        w = app_weak(now); cut_, red_, bad_, top_ = app_cut(now), app_red_bad(now), RUN.get("cm_bad") or {}, set(RUN.get("use_top") or ())
+        with HUNT_SL:
+            S = hunt_st(); A = {hp: list(e) for hp, e in ((S.get("life") or {}).get("a") or {}).items()}
+            pool = {hp: f"{v.get('g')}/{v.get('tm') or 0}{'+' if hunt_listed(v, now) else ''}" for hp, v in S["pool"].items() if v.get("g")}
+        with CM_LOCK: CM = {hp: [v[0] for v in C.values() if now - v[1] < APP_CM_WIN] for hp, C in (RUN.get("cm") or {}).items()}
+        N, R = {}, {}
+        for x in list(RUN.get("red_h") or []):
+            if now - x[0] < 86400: N[x[1]] = N.get(x[1], 0) + 1
+        for e in list(RUN.get("red") or []):
+            if now - e["t"] < 86400: R[e["hp"]] = R.get(e["hp"], 0) + 1
+        ty, src, fu = RUN.get("hp_ty") or {}, RUN.get("hp_src") or {}, a.get("fuse") or {}; L_ = []
+        for hp in F | P | CH | set(A) | {h for h, v in CM.items() if any(m > 0 for m in v)}:
+            v = CM.get(hp) or []; ok = [m for m in v if m > 0]; e = A.get(hp); fl = "".join(c_ for c_, s_ in (("F", F), ("P", P), ("K", CH), ("G", G)) if hp in s_) or "-"
+            us = [x for x in (fu.get(hp) or {}).values() if now - float(x[0]) < APP_USE_WIN]
+            L_.append((fl == "-", -(len(ok) / len(v) if v else 0), row(hp, fl, ty.get(hp) or (e[5] if e else ""), src.get(hp, ""), f"{(e[1] - e[0]) / 3600:.1f}" if e else "", f"{len(ok)}/{len(v)}", int(statistics.median(ok)) if ok else "",
+                f"{w['sc'][hp]:.2f}" if hp in w["sc"] else "", e[6] if e else "", int(e[2]) if e else "", len(us), f"{R.get(hp, 0)}/{N.get(hp, 0)}", pool.get(hp, ""),
+                "".join(c_ for c_, s_ in (("T", top_), ("C", cut_), ("B", bad_), ("R", red_)) if hp in s_))))
+        return ["host:port | liste (F free, P Premium, K kanal, G PUBG, - listede yok) | tür | kaynak | yaş sa | ms veren/ölçen (20 dk) | ortanca ms | puan | KB/s | MB | kullanan tel (3 sa) | kırmızı/bağlanma (24 sa) | kod avı g/tm (+ onaylı) | T öne alınan, C az önce kesilen, B gizli, R çok kırmızı"] + [x[2] for x in sorted(L_)]
+    def phones():
+        D = app_weak(now)["dev"]; rc_, dv_, B = a.get("reach") or {}, a.get("devs") or {}, dict(RUN.get("blank") or {}); nb, nr = app_notm_scan(a, now)[0], app_notm_rows(a, now); T = {}
+        with CM_LOCK:
+            for C in (RUN.get("cm") or {}).values():
+                for d_, v in C.items():
+                    if now - v[1] < APP_CM_WIN: e = T.setdefault(d_, [0, 0, 0]); e[0] += v[0] > 0; e[1] += 1; e[2] = max(e[2], v[1])
+        return ["telefon | sürüm | operatör | sınıf | listedeki kod ms/ölçen | hepsi ms/ölçen | interneti yok sayıldı | son ölçüm"] + [
+            row(d_[:6], (dv_.get(d_) or {}).get("ver"), (rc_.get(d_) or {}).get("op"), "TM dışı" if d_ in nb else "TM" if d_ in nr else "?", "/".join(map(str, D.get(d_) or (0, 0))), f"{e[0]}/{e[1]}", "evet" if B.get(d_, (0, 0))[1] else "", dt(e[2], "%H:%M"))
+            for d_, e in sorted(T.items(), key=lambda z: -z[1][1])]
+    def wave():
+        W = [list(x) for x in RUN.get("wave") or []]; M, ds = {}, []
+        for x in W:
+            d_, h = dt(x[0], "%d.%m"), int(dt(x[0], "%H")); e = M.setdefault((d_, h), [0, 0]); e[0] += x[2]; e[1] += x[3]
+            if d_ not in ds: ds.append(d_)
+        return ["Listedeki kodların ms payı (%), gün × saat (Türkmenistan)", "       " + " ".join(f"{h:>3d}" for h in range(24))] + [
+            d_ + "  " + " ".join(f"{100 * M[(d_, h)][0] // M[(d_, h)][1]:>3d}" if M.get((d_, h), (0, 0))[1] else "  —" for h in range(24)) for d_ in ds] + [
+            "", "5 dakikada bir: saat | ölçen telefon | ms/ölçüm | çalışan kod/listedeki | VPN açık | içeride | kırmızı/bağlanma | az önce kesilen"] + [
+            row(dt(x[0], "%d.%m %H:%M"), x[1], f"{x[2]}/{x[3]}", f"{x[4]}/{x[5]}", x[6], x[7], f"{x[8]}/{x[9]}", x[10]) for x in W]
+    def life():
+        with HUNT_SL: L = hunt_st().get("life") or {}; st = float(L.get("st") or now); A = [list(e) for e in (L.get("a") or {}).values()]; Z = [list(z) for z in L.get("z") or []]; R = [list(x) for x in L.get("r") or []]
+        G_, H = life_risk(A, Z, st); K = {}
+        for z in Z: K.setdefault(z[5], []).append(z)
+        return [f"kayıt başı {dt(st)} · çalışan {len(A)} · ölen {len(Z)} · dirilen {len(R)}", "yaşa göre: diri geçen saat, ölüm, saatte ölme: " + " · ".join(f"{nm}: {s:.0f} sa, {n}, {pc(n, s)}" for (_, _, nm), (s, n) in zip(LIFE_AB, G_)),
+                "saate göre (TM): " + " · ".join(f"{h:02d}: {s:.0f} sa, {n}, {pc(n, s)}" for h, (s, n) in enumerate(H)),
+                "türe göre (ölen): " + " · ".join(f"{k} {len(v)} adet, ortanca {statistics.median(z[1] - z[0] for z in v) / 3600:.1f} sa" for k, v in sorted(K.items(), key=lambda q: -len(q[1]))),
+                "dirilme arası (sa): " + " ".join(f"{(x[1] - x[0]) / 3600:.0f}" for x in R[-200:]), "", "ölenler: doğum | ömür dk | MB | en çok telefon | n/a diyen | tür | port | KB/s"] + [
+                row(dt(z[0], "%d.%m %H:%M"), int((z[1] - z[0]) / 60), z[2], z[3], z[4], z[5], z[6], z[7] if len(z) > 7 else "") for z in Z]
+    def hunt():
+        v = hunt_view()
+        with HUNT_SL: S = hunt_st(); fn = {k: dict(e) for k, e in (S.get("fn") or {}).items()}; rate = [(k, list(r)) for k, r in S["rate"].items()]; pool = [(x.get("src") or "?", int(x.get("g") or 0), hunt_listed(x, now)) for x in S["pool"].values()]; ch = [(k, dict(e)) for k, e in S["ch"].items() if e.get("ok")]
+        ks = sorted({k for e in fn.values() for k in e}); B = {}
+        for s_, g, l_ in pool: e = B.setdefault(s_, [0, 0, 0]); e[0] += 1; e[1] += g > 0; e[2] += l_
+        return [J(v), "", "saatlik huni: saat | " + " | ".join(ks)] + [row(dt(int(k) * 3600, "%d.%m %H"), *(fn[k].get(x, 0) for x in ks)) for k in sorted(fn, key=int)] + [
+            "", "havuz, kaynağa göre: kaynak | kod | çalışmış | onaylı"] + [row(k, *e) for k, e in sorted(B.items(), key=lambda q: -q[1][0])[:60]] + [
+            "", "TM'de çalışma oranı (t tür, s kaynak, i sni, n / m ağ): anahtar | denenen | çalışan | %"] + [row(k, r[0], r[1], pc(r[1], r[0])) for k, r in sorted(rate, key=lambda q: -q[1][0]) if r[0] >= 15][:400] + [
+            "", "kanallar: " + " · ".join(f"{k} ok {e.get('ok')} tm {e.get('tm')}" for k, e in sorted(ch, key=lambda q: -int(q[1].get('ok') or 0))[:40])]
+    def sel():
+        return [f"yeni kural: {'açık' if sel_new() else 'kapalı'} · sayaçlar {J(RUN.get('sel_n') or {})} · onaylı/listeye giren, yaşına göre [24+, 6–24, 1–6, yeni]: {J(RUN.get('hunt_sel'))}",
+                f"öne alınan (Awtomatik): {J(RUN.get('use_top'))}", f"gizli (n/a çok): {J(list(RUN.get('cm_bad') or {}))}", f"n/a sayılmayan TM dışı telefon: {len(app_notm_devs())}", "", "az önce kesilenler: saat | kod | n/a diyen telefon | son ms'ten kaç sn sonra | kaç sn'de döndü (-1 dönmedi)"] + [
+                f"{dt(x[0])} {J(x[1:])}" for x in list(RUN.get("cut_l") or [])] + ["", "yanlış atılıp geri alınan: saat | kod | ms veren | n/a | kaç sn sonra"] + [f"{dt(x[0])} {J(x[1:])}" for x in list(RUN.get("back_l") or [])]
+    def lanes():
+        L_ = []
+        for ln, R in (RUN.get("lane_lat") or {}).items():
+            K = {}
+            for x in list(R): K.setdefault(x[1], []).append(x)
+            for k, v in sorted(K.items(), key=lambda q: -len(q[1])): L_.append(row(ln, k, len(v), f"{statistics.median(x[2] for x in v):.1f}", max(x[2] for x in v), f"{statistics.median(x[3] for x in v):.2f}", max(x[3] for x in v)))
+        return ["sıra | istek | sayı | bekleme ortanca sn | en çok | iş ortanca sn | en çok"] + L_
+    def errs():
+        bad = re.compile(r"(?i)key|tok|secret|pass|pw|sid|last_msg|gpin|gstyle"); L_ = []
+        for k in sorted(RUN):
+            v = RUN[k]
+            if bad.search(k): continue
+            if isinstance(v, (bool, int, float)) or (isinstance(v, str) and v): L_.append(f"{k} = {(dt(v) if isinstance(v, (int, float)) and v > 1.6e9 else str(v)[:300])}")
+            elif isinstance(v, (dict, list, set, tuple)): L_.append(f"{k}: {len(v)} adet" + (f" {J(v)[:300]}" if k in ("fcm_st", "kopri_ok", "kopri_st", "pg_st", "src_fail", "lane_drop", "quota", "ai_bad", "gai_vow", "sub_404") else ""))
+        return L_
+    def cfg():
+        L_ = []
+        for k in sorted(a):
+            v = a[k]
+            if isinstance(v, (bool, int, float)) or v is None: L_.append(f"{k} = {v}")
+            elif isinstance(v, str): L_.append(f"{k} = " + (v if re.fullmatch(r"[\d.]{1,12}|site|app", v) else f"yazı ({len(v)} harf)"))
+            else: L_.append(f"{k}: {len(v)} adet")
+        return L_
+    def head():
+        dv = a.get("devs") or {}; V = {}
+        for u_ in dv.values():
+            if now - float(u_.get("l") or 0) < 86400: V[u_.get("ver") or "?"] = V.get(u_.get("ver") or "?", 0) + 1
+        ram, swp, free_ = mem_st()
+        return [f"alındı: {dt(now)} (Türkmenistan) · bot açılalı {(now - START_TS) / 3600:.1f} sa · subbot.py {sha16(SELF)} ({os.path.getsize(SELF) // 1024} KB) · baza {os.path.getsize(DB_FILE) // 1024 if os.path.exists(DB_FILE) else 0} KB · RAM {ram} MB (swap {swp}, boş {free_})",
+                f"VPN açık {RUN.get('app_on')} · içeride {RUN.get('app_in')} · kayıtlı telefon {len(dv)} · son 24 saatte açan {sum(V.values())}", "sürümler (24 sa): " + " · ".join(f"{k} {n}" for k, n in sorted(V.items(), key=lambda q: -q[1])[:25])]
+    sec("GENEL", head); sec("KODLAR", codes); sec("TELEFONLAR (son 20 dk ölçüm)", phones); sec("DALGA (ms payı, 7 gün)", wave); sec("SUNUCU ÖMRÜ", life); sec("KOD SEÇİMİ", sel); sec("KOD AVI", hunt)
+    sec("ÖLÇÜMLER", led("mt", "saat [telefon, sürüm, Premium mu, [[sayı, ms, n/a, cevapsız, ilk ms, Pinger bitti, tekrar +ms, bitti] Premium+PUBG, Free], geç gelen, toplam ms, hatalar]"))
+    sec("BAĞLANMALAR", led("cs", "saat [telefon, sürüm, kod, nasıl, seçim ms, KB/s, öne alınan mı, liste boyu, Free mi]"))
+    sec("KIRMIZI DÜĞME", lambda: ["saat | telefon | kod | Free | sürüm | nasıl bağlandı | kaç sn sonra | neden | sonra çalıştı mı"] + [row(dt(e["t"]), e["dev"][:6], e["hp"], e["fr"], e["ver"], e["w"], e["s"], e["why"], e["use"]) for e in list(RUN.get("red") or [])[-1000:]])
+    sec("DONMA", led("stall", "saat [telefon, sürüm, nerede, kaç ms, öne çıktıktan kaç ms sonra, [satırlar]]"))
+    sec("CHAT HIZI", led("gp_lat", "saat [telefon→relay, relay→bot, bot sırası, chate koyma, telefonda bekleme, internette yol, sürüm, VPN, deneme, yol, kaynak, telefon, sahip mi, toplam, hata, sırada, Google chat]", 0))
+    sec("LİSTE «HEMEN YENİLE» SAATLERİ", lambda: " ".join(dt(x, "%d.%m_%H:%M") for x in list(RUN.get("sv_ch") or [])))
+    sec("BOT KUYRUĞU", lanes); sec("BOT TAKILMALARI", lambda: [f"toplam {HB['n']}"] + [f"{dt(e[0])} {J(list(e[1:]))}" for e in list(HB["log"])])
+    sec("MERGEN SON CEVAPLAR", lambda: [f"süzülen sözler: {J(RUN.get('gai_vow') or {})}"] + [f"{dt(x[0])} {J(x[1:])}" for x in list(RUN.get("gai_ring") or [])])
+    sec("HATALAR VE DURUMLAR", errs); sec("AYARLAR", cfg)
+    sec("SİSTEM GÜNLÜĞÜ (vip.log)", lambda: tail(VIP_LOG, 700, 200000)); sec("YÖNETİCİ İŞLERİ (audit.log)", lambda: tail(AUDIT_LOG, 120))
+    sec("SUNUCU", lambda: "\n\n".join([log_sh("systemctl", "show", "subbot", "tvrelay", "tvapk", "tmkopri", "tmkopri-lhr", "-p", "Id", "-p", "ActiveState", "-p", "NRestarts", "-p", "ExecMainStartTimestamp"), log_sh("free", "-m"), log_sh("df", "-h", "/"), log_sh("uptime"),
+                                       log_sh("ps", "-eo", "pcpu,pmem,rss,etimes,comm", "--sort=-pcpu", n=0)[:900], "açılışlar: " + " ".join(tail(STARTS_FILE, 3))[:600]]))
+    sec("RAM YETMEDİĞİ İÇİN KAPATILANLAR", lambda: "\n".join(l for l in log_sh("journalctl", "-k", "--since", "-3d", "--no-pager", "-o", "short").splitlines() if re.search(r"(?i)out of memory|oom-kill|killed process", l))[-4000:])
+    sec("BOT GÜNLÜĞÜ (journal)", lambda: log_sh("journalctl", "-u", "subbot", "-n", "4000", "--no-pager", "-o", "short", n=1500, skip=" gp lat "))
+    for s_, n in (("tvrelay", 150), ("tvapk", 30), ("tmkopri", 60), ("tmkopri-lhr", 60)): sec(f"{s_} günlüğü", lambda s_=s_, n=n: log_sh("journalctl", "-u", s_, "-n", str(n), "--no-pager", "-o", "short"))
+    return out
+
+async def log_all(uid):
+    """Ähli bölümler → bir tekst (açarlar öçürilen). Ilki buýruklaryň jogaby, soň çig depderler."""
+    async def one(nm, co):
+        try: return nm, (await asyncio.wait_for(co, 45)) or "— (boş)"
+        except Exception as e: return nm, f"⚠️ alınamadı: {type(e).__name__}: {str(e)[:300]}"
+    T = asyncio.to_thread; pl = lambda fn: T(lambda: log_plain(fn()))
+    S_ = [await one("/" + " ".join((nm, *ar)), cmd_text(fn, uid, *ar)) for nm, fn, *ar in (("natest", cmd_natest), ("zayif", cmd_zayif), ("omur", cmd_omur), ("kirmizi", cmd_kirmizi), ("olcum", cmd_olcum), ("donma", cmd_donma), ("yer", cmd_yer),
+          ("chathiz", cmd_chathiz), ("kanalkod", cmd_kanalkod), ("pubgms", cmd_pubgms), ("chatai", cmd_chatai), ("mergen", cmd_mergen, "ogren"), ("mergen", cmd_mergen, "ders"))]
+    S_ += [await one("/reach", pl(reach_report)), await one("/aikey", pl(lambda: re.sub(r"…\S{4}", "…", aikey_view())))]
+    S_ += await T(log_raw)
+    body = "\n\n".join(f"═══ {i}. {nm} ═══\n{t_}" for i, (nm, t_) in enumerate(S_, 1))
+    return await T(log_scrub, "TÜRKMEN VPN — BÜTÜN LOGLAR\n" + "\n".join(f"{i}. {nm} — {t_.count(chr(10)) + 1} satır" for i, (nm, t_) in enumerate(S_, 1)) + "\n\n" + body + "\n")
+
+async def loglar_send(bot, uid):
+    """«🧾 Loglar (txt)» düwmesi we /loglar."""
+    if RUN.get("log_run") and time.time() - RUN["log_run"] < 180: await bot.send_message(uid, "⏳ Zaten hazırlanıyor, biraz bekle…"); return
+    RUN["log_run"] = time.time(); m_ = await bot.send_message(uid, "⏳ Bütün loglar toplanıyor (10–30 saniye)…")
+    try:
+        t_ = await log_all(uid); data = t_.encode("utf-8")
+        await bot.send_document(chat_id=uid, document=io.BytesIO(data), filename=f"loglar_{datetime.datetime.now(TM_TZ):%d.%m_%H%M}.txt", write_timeout=120, read_timeout=60,
+                                caption=f"🧾 Bütün loglar tek dosyada ({len(data) // 1024} KB). Olduğu gibi Claude'a gönder — içinde anahtar, şifre ve sunucu kodu yok.")
+        try: await m_.delete()
+        except Exception: pass
+    except Exception as e:
+        log.exception("loglar"); await bot.send_message(uid, f"❌ Loglar gönderilemedi: {type(e).__name__}: {str(e)[:200]}")
+    finally: RUN.pop("log_run", None)
+
+async def cmd_loglar(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """25.12.2026: /loglar — bütün loglar tek txt dosyada (Claude'a göndermek için)."""
+    if is_fo(u.effective_user.id): await loglar_send(c.bot, u.effective_user.id)
+
 async def cmd_tazelenme(u: Update, c: ContextTypes.DEFAULT_TYPE):
     """1.47.27: /tazelenme — täze wersiýany programmalara yglan etmek (ac) ýa-da saklamak (dur); /sayt — ýükleme sahypasy (sabit da.gd/tmvpn2)."""
     if not is_fo(u.effective_user.id): return
@@ -13026,7 +13381,8 @@ CMD_HELP = {
     "kurallar": "Global chatta yasakları (kuralları) Mergen'in mesajı olarak yazıp sabitler; <code>/kurallar kaldir</code> — sabiti kaldırır, <code>/kurallar &lt;metin&gt;</code> — kendi metnin",
     "kodtest": "Termux kod testi (1.48.4 yöntemi: TCP elek + Xray 3 deneme): kodlar + betik GitLab'a, Termux komutunu verir; <code>/kodtest xray</code> — xray'i de koyar",
     "kirmizi": "Bağlandıktan sonra düğme neden kırmızı oluyor: kaçıncı dakika, sebep, sunucu, ölçüm sırasında mı, yanlış kırmızı mı",
-    "omur": "Sunucular Türkmenistan'da ne kadar yaşıyor: ortanca ömür, trafiğe / türe / porta / saate göre ölüm (birkaç günde dolar)",
+    "omur": "Sunucular Türkmenistan'da ne kadar yaşıyor: ortanca ömür, yaşa / saate / türe göre ölme ihtimali; <code>/omur eski</code> | <code>yeni</code> — kod seçim kuralı",
+    "loglar": "Bütün loglar tek txt dosyada (n/a, ölçüm, donma, kırmızı, ömür, kod avı, hız, hatalar, günlük) — olduğu gibi Claude'a gönder; içinde anahtar / şifre / kod yok",
     "zayif": "Az kod çalışan telefonlar: kaç telefonda kaç kod ms veriyor, zayıf internette hangi tür / port / kod çalışıyor, liste boyu",
     "natest": "n/a kod teşhisi: TM dışı / başka VPN'li telefonlar (ölçümü sayılmıyor), listedeki kodların son 20 dk sonucu, operatöre göre; <code>/natest kapat</code> | <code>ac</code>",
     "aiban": "Global chat'te bot / AI'nın susturdukları (sebep, mesaj) — yanlışsa «🔊 Kaldır»",
@@ -14795,7 +15151,7 @@ async def msg_handler(u: Update, c: ContextTypes.DEFAULT_TYPE):
         log.exception("msg_handler")
         await send_error(c, uid, f"mesaj:{act}", e)
 
-FOUNDER_ONLY = {"cmds", "bstat", "psale", "src_mode", "px_adm", "px_now", "ban_menu", "ban_find", "hp", "hp_set", "hp_del", "hp_new", "ref_test", "mk_admin", "mk_price", "mk_oph", "mk_ods", "mk_odr", "bal_find", "usearch", "rep_today", "rep_yday", "tickets_bug", "t_cancel", "tickets", "cp_test", "cp", "cp_set", "cp_del", "ai_adm", "ai_set", "ai_lim", "ai_plim", "ai_del", "ai_use", "ai_tsup", "ai_tmon", "ai_notes", "ai_nadd", "ai_learnv", "ai_lclr", "ai_glv", "ai_glclr", "ai_ownv", "ai_ownclr", "ai_gstv", "ai_gstre", "ai_gstclr", "ul_open", "stats", "chans", "ch_add", "pay_set", "bcast", "bcast_yes", "rollback", "rollback_yes", "auto_ann", "toggle_sys", "mk_rev", "ad_post", "ip_need", "ping_max", "admin", "sources", "s_add", "logs", "upd_now", "get_zip", "sa_menu", "sa_add", "bulk_ann", "bulk_title", "bulk_yes"}
+FOUNDER_ONLY = {"cmds", "bstat", "psale", "logtxt", "src_mode", "px_adm", "px_now", "ban_menu", "ban_find", "hp", "hp_set", "hp_del", "hp_new", "ref_test", "mk_admin", "mk_price", "mk_oph", "mk_ods", "mk_odr", "bal_find", "usearch", "rep_today", "rep_yday", "tickets_bug", "t_cancel", "tickets", "cp_test", "cp", "cp_set", "cp_del", "ai_adm", "ai_set", "ai_lim", "ai_plim", "ai_del", "ai_use", "ai_tsup", "ai_tmon", "ai_notes", "ai_nadd", "ai_learnv", "ai_lclr", "ai_glv", "ai_glclr", "ai_ownv", "ai_ownclr", "ai_gstv", "ai_gstre", "ai_gstclr", "ul_open", "stats", "chans", "ch_add", "pay_set", "bcast", "bcast_yes", "rollback", "rollback_yes", "auto_ann", "toggle_sys", "mk_rev", "ad_post", "ip_need", "ping_max", "admin", "sources", "s_add", "logs", "upd_now", "get_zip", "sa_menu", "sa_add", "bulk_ann", "bulk_title", "bulk_yes"}
 OWNED = ("kv", "kt", "kn", "ka", "kd", "kdy")   # alt admin sadece kendi kodunda
 def src_find(db, h): return next((s for s in db["sources"] if hashlib.md5(s.encode()).hexdigest()[:8] == h), None)
 
@@ -14860,6 +15216,9 @@ async def cb(u: Update, c: ContextTypes.DEFAULT_TYPE):
     elif a == "psale" or a.startswith("psale:"):   # 23.12.2026: satyjylaryň satan Premium sany («psale:<wagt>» — Yenile: «son bakıştan beri» üýtgemesin)
         t_, since_ = await asyncio.to_thread(psale_text, uid, int(a[6:]) if a[6:].isdigit() else None)
         await safe_edit(q, t_, KB([[B("🔄 Yenile", f"psale:{since_}", "primary")], [B("◀️ Ana menü", "menu")]]))
+
+    elif a == "logtxt":   # 25.12.2026
+        await loglar_send(c.bot, uid)
 
     elif a == "cmds":   # 1.47.54
         await send_cmd_list(c.bot, uid, c.application)
@@ -16920,7 +17279,7 @@ def _pub_menu_old(db, uid):
 
 def home(uid):
     """1.47.55: hemmä proksi salgylary; esaslandyryja — ýeke «📱 Türkmen VPN programy» düwmesi."""
-    return px_home_text(lang_of(load_db(), uid)), (KB([[B("📱 Türkmen VPN programy", "app_v", "primary")], [B("📣 Herkese habar", "bcast"), B("📋 Komutlar", "cmds")], [B("📊 Bot ulanyjylary", "bstat")], [B(psale_btn(uid), "psale")]]) if is_fo(uid) else None)
+    return px_home_text(lang_of(load_db(), uid)), (KB([[B("📱 Türkmen VPN programy", "app_v", "primary")], [B("📣 Herkese habar", "bcast"), B("📋 Komutlar", "cmds")], [B("📊 Bot ulanyjylary", "bstat"), B("🧾 Loglar (txt)", "logtxt")], [B(psale_btn(uid), "psale")]]) if is_fo(uid) else None)
 
 async def credit_ref(c, uid):
     """Doğrulama + kanal şartı tamamlanınca daveti sayar (bir kez)."""
@@ -20828,7 +21187,7 @@ def check_new_bot(path):
 
 def restart_self():
     """Aynı süreçte yeni dosyayla yeniden başlar (systemd için PID değişmez)."""
-    try: app_out_flush(True); app_mut_flush(); db_flush()   # 1.47: giden habarlaryň nobaty / garaşýan ýazgylar ýitmesin (1.47.35: RAM bazasy hem)
+    try: diag_keep(); app_out_flush(True); app_mut_flush(); db_flush()   # 1.47: giden habarlaryň nobaty / garaşýan ýazgylar ýitmesin (1.47.35: RAM bazasy hem)
     except Exception: pass
     os.execv(sys.executable, [sys.executable, SELF])
 
@@ -21060,6 +21419,7 @@ def main():
     app.add_handler(CommandHandler("kirmizi", cmd_kirmizi))   # 22.12.2026
     app.add_handler(CommandHandler("zayif", cmd_zayif))   # 22.12.2026
     app.add_handler(CommandHandler("omur", cmd_omur))   # 23.12.2026
+    app.add_handler(CommandHandler("loglar", cmd_loglar))   # 25.12.2026
     app.add_handler(MessageHandler(filters.COMMAND, other_cmd))
     app.add_handler(CallbackQueryHandler(cb))
     app.add_handler(InlineQueryHandler(inline_ad))

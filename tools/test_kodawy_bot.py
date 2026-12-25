@@ -68,7 +68,7 @@ CLK[0] += 3600; cmset({**{N(i): (5, 1) for i in range(20)}, **{N(i): (0, 9) for 
 CLK[0] += 3600; cmset({N(i): (1, 9) for i in range(20)}); sb.life_tick(CLK[0]); check("ömür: 3 sagat dolmanka ölen hasaplanmaýar", not [z for z in L["z"] if z[0] > T0])
 CLK[0] += 3 * 3600; cmset({}); sb.life_tick(CLK[0]); z = [z for z in L["z"] if z[0] > T0]
 check("ömür: 40 serwer öldi, ölen wagty — soňky diri wagty", len(z) == 40 and sorted({z_[1] - z_[0] for z_ in z}) == [0, 3600] and all(z_[4] >= 3 for z_ in z))
-x = sb.omur_txt(CLK[0]); print(x); check("ömür teksti: ortanja, traffik, port, sagat", all(k in x for k in ("Ortanca ömür", "Trafik", "Öldüğü saat", "Ölen: <b>41</b> (doğumunu gördüğümüz 40")))
+x = sb.omur_txt(CLK[0]); print(x); check("ömür teksti: ortanja, traffik, port, sagat", all(k in x for k in ("Ortanca ömür", "Trafik", "ölme ihtimali, saate göre", "yaşına göre", "Ölen: <b>41</b> (doğumunu gördüğümüz 40")))
 sb.RUN["life_up"] = CLK[0]; L["a"]["6.6.6.6:443"] = [int(T0), int(T0), 0.0, 3, 0, "?", 0]; sb.life_tick(CLK[0] + 60); check("ömür: bot öçük duran wagty — «öldi» däl", "6.6.6.6:443" in L["a"])
 # ms ortanja
 sb.RUN["cm"] = {"5.5.5.5:443": {f"d{i}": (v_, CLK[0]) for i, v_ in enumerate([100, 110, 120, 130, 5000])}}; check("ms — ortanja (bir telefonyň 5 000-i bozmaýar)", sb.app_cm(CLK[0])["5.5.5.5:443"][0] == 120)
