@@ -423,10 +423,10 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       r.timer = s.hasKey ? keyTxt : s.nolim ? '♾' : two(Math.floor(s.left / 3600)) + ':' + two(Math.floor(s.left % 3600 / 60)) + ':' + two(s.left % 60);
       r.showUl = on && !s.hasKey && !s.nolim;
       // 14.12.2026 (eýesi: birikenden soň Premium-da we Free-de görünsin): «hiç zat açylmasa — öçürip täzeden ýakyň» kartasy;
-      // 25.12.2026 (eýesi: «daha dikkat çekici yap»): uly mis reňkli karta, 7 sn ýa-da ✕ (öň 3 sn)
+      // 25.12.2026 (eýesi: «daha dikkat çekici yap»): mis reňkli karta, 7 sn ýa-da ✕ (öň 3 sn); 26.12.2026: kiçeldildi, ýazgy gysga
       r.tipOn = on && !s.dead && !!s.tipAt && now - s.tipAt < 7000; r.tipX = () => this.setState({ tipAt: 0 });
       r.tipH = ({ ru: 'Ничего не открывается?', tr: 'Hiçbir şey açılmıyor mu?' })[s.lang] || 'Hiç zat açylmaýarmy?';
-      r.tipS = ({ ru: 'Выключите VPN и подключитесь снова — сменится страна.', tr: 'VPN\'i kapatıp yeniden bağlanın — kendisi başka ülkeye bağlanır.' })[s.lang] || 'VPN-i öçürip, täzeden birikdiriň — özi başga ýurda birikýär.';
+      r.tipS = ({ ru: 'Выключите VPN и подключитесь снова', tr: 'VPN\'i kapatıp yeniden bağlanın' })[s.lang] || 'VPN-i öçürip, täzeden birikdiriň';
       // 25.12.2026 («0 serwer»): sanaw gelmedik bolsa sebäbi we näme etmeli — boş «Serwer ýok» ýerine
       r.noSv = !SV.length && !!INFO.why; { const w = String(INFO.why || ''), c = w.split(' ')[0], i = c === 'WAGT' || c === 'TLS' ? 1 : c === 'SYR' || c === 'LIB' ? 2 : c === 'NET' ? 0 : 3;
         r.noSvH = ({ ru: 'Список серверов не загрузился', tr: 'Sunucu listesi yüklenmedi' })[s.lang] || 'Serwer sanawy ýüklenmedi';

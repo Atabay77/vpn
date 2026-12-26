@@ -182,7 +182,7 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
 - **Free göni birikme + n/a gizli (14.12.2026, kullanıcı isteği):** Free (PUBG dışı) Premium gibi ilk ms veren koda bağlanır (`State.freeFirst`;
   bağlanma öncesi indirme testi YOK — güvenlik bağlandıktan ~20 sn sonra `health()` dlOk). Free'nin bilerek beklemesi 1.48.12'den beri 1–2 sn (önce 3–5; 23.12.2026 sahip: «kısalt»).
   Serwer listesinde n/a satırı gösterilmez (sadece görüntü — ölçüm / rapor / «-1 yazma» kuralları aynı; ms verince kendisi görünür).
-  Bağlanınca kart: «Hiç zat açylmaýarmy? VPN-i öçürip, täzeden birikdiriň» (Free + Premium; 1.50.0: büyük, 7 sn, ✕).
+  Bağlanınca kart: «Hiç zat açylmaýarmy? VPN-i öçürip, täzeden birikdiriň» (Free + Premium; 7 sn, ✕; 1.50.5: küçük, ortada — kullanıcı «küçült» dedi, büyütme).
 - **Kod avı hunisi + telefon kontrolü (13.12.2026 akşam, README günlüğü 111):** zaman aşımı / taşma → 6 saatlik `_wait` (kalıcı `seen` DEĞİL;
   `seen` sadece VPS testinde ölen). Hiç çalışmamış kod tek telefonun raporuyla silinmez (`pm>=2` ya da 48 sa'te ≥2 telefon). `HUNT_AGG` toplayıcıları
   ölü sayılmaz. 1.48.4 Probe: TCP elek → Pinger + kontrol kodları (`pm`), ölçülemeyen kod raporlanmaz; kendi ms kalabalık ms'inin önünde.

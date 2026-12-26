@@ -20,6 +20,10 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**185.** 26.12.2026 — **«Hiç zat açylmaýarmy» kartı küçüldü (1.50.5 / 228).** Kullanıcı: «Hiç zat açılmaýarmy bildirimini küçült».
+- Kart tam genişlik ~78 px yerine ortada, içeriği kadar geniş ve ~46 px; yazı kısaldı («VPN-i öçürip, täzeden birikdiriň»), ikon / ✕ küçüldü, dış parıltı kalktı. Süre (7 sn), ✕ ve her bağlanışta çıkması aynı. TM / RU / TR ekran görüntüsüyle bakıldı.
+- Bot değişmedi.
+
 **184.** 25.12.2026 — **«Rusya PUBG için en iyi sunuculardan ama ms vermedi diyor» (1.50.4 / 227).** Kullanıcının ekranı: «VPN barlagy», Rusya sunucusu, dört site de «VPN bilen» ✕, PUBG satırı «ölçelýär…».
 - **Kodda bulunan nedenler (kanıtlı):** 1) PUBG ölçümü site denemelerinin bitmesini bekliyordu (14 sn'ye kadar), sonra sırayla denediği yollar 16 sn daha sürebiliyordu; ekranın sınırı 30 sn → ms yetişmiyordu. 2) Dört site de açılmayınca sayfa «Bu serwer jogap bermeýär» deyip PUBG satırını tamamen gizliyordu.
   3) Ölçüm noktaları sadece Amazon + Cloudflare idi. 4) **En zararlısı:** nokta cevap vermeyince telefon bota «UDP geçmiyor» oyu yolluyordu — sayfa açılmasa da, PUBG sunucusuna her bağlanıştan 25 sn sonra (`Proof.game`); 2 telefon = sunucu PUBG listesinden düşüyordu, oyunda gerçekten çalışmış olsa bile.
