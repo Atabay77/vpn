@@ -17,7 +17,7 @@ const init = ([role, lang, hr, ny, DEV, DAY]) => {
   const I = Object.assign({ dev: DEV, code: 'TM-ABCDE', ver: '1.48.10', lang, news: [], prem: false, pexp: -1, pfree: true, online: 1248, ny, roles: {} }, role.I || {}); const pd = /^p(\d+)$/.exec(I.pexp); if (pd) I.pexp = Date.now() + pd[1] * DAY;
   const S = Object.assign({ st: 'off', ms: 0, left: 2846, kexp: -1, sel: '', selp: !!I.prem, selb: false, act: '', dn: 0, up: 0, dl: -1, sess: 60, rxT: 0, txT: 0, onAt: 0 }, role.S || {}); if (S.kexp === 'key') S.kexp = Date.now() / 1000 + 9 * 3600;
   window.INFO = I; window.S = S; window.S0 = JSON.stringify(S); window.CALLS = [];
-  window.SRV = { list: [['de1', '🇩🇪', 'Germany'], ['tr1', '🇹🇷', 'Turkey'], ['ae1', '🇦🇪', 'United Arab Emirates 2'], ['ru1', '🇷🇺', 'Russia']].map((q) => ({ key: q[0], flag: q[1], country: q[2], title: q[2], proto: 'VLESS', free: true, game: q[0] === 'ru1' })), pings: { de1: 82, tr1: 95, ae1: 130, ru1: 210 } };
+  window.SRV = { list: [['de1', '🇩🇪', 'Germany'], ['tr1', '🇹🇷', 'Turkey'], ['ae1', '🇦🇪', 'United Arab Emirates 2'], ['ru1', '🇷🇺', 'Russia']].map((q) => ({ key: q[0], flag: q[1], country: q[2], title: q[2], proto: { de1: 'Shadowsocks', ae1: 'Hysteria' }[q[0]] || 'VLESS', free: true, game: q[0] === 'ru1' })), pings: { de1: 82, tr1: 95, ae1: 130, ru1: 210 } };
   localStorage.clear(); for (const k in role.LS || {}) for (const q of ['tv.' + k, 'tv_' + k, k]) localStorage.setItem(q, JSON.stringify(role.LS[k]));
   const f = { state: () => JSON.stringify(window.S), info: () => JSON.stringify(window.INFO), servers: () => JSON.stringify(window.SRV), mig: () => '{}', dmList: () => '[]', take: () => '[]', img: () => '', musOn: () => false };
   window.NB = new Proxy(f, { get: (t, k) => t[k] || ((...a) => { window.CALLS.push([k, a]); return '{}'; }) });
@@ -47,6 +47,7 @@ const need = (rn, st, r) => {
   if (r.I.prem) L.push(['seg Premium', '.h2-s0'], ['seg Auto', '.h2-s1'], ['seg Free', '.h2-s2']);
   L.push(['ID', '.h2-idt'], ['VPN ulanýar', '.h2-vn']); if (/^eye|satyjy/.test(rn)) L.push(['aljaklar', '.h2-fbl']); if (r.ny) L.push(['❄️', '.h2-fbr']);
   if (st === 'on' && !r.I.prem) L.push(['wagt', '.h2-time b']); if (st === 'on' && /^free|synag/.test(rn)) L.push(['uzalt', '.h2-ext']);
+  if (st === 'on' || st === 'dead') L.push(['protokol', '.h2-prt b']);
   if (st === 'dead') L.push(['serwerler (gyzyl)', '.h2-red .h2-gld'], ['täzeden birik', '.h2-red .h2-ol']); if (st === 'hold') L.push(['KS täzeden', '.h2-red .h2-gld'], ['KS aç', '.h2-red .h2-ol']);
   return L;
 };

@@ -1394,7 +1394,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
         r.gdxX = () => this.setState({ gdx: null });
         r.gdxOne = () => { if (!X) return; act('gdel', { id: X.gk }); this.setState({ gdx: null }); pdAdd([X.gk]); };
         r.gdxAll = () => { if (!X || !X.dev) return; act('gdelall', { dev: X.dev }); this.setState({ gdx: null }); pdAdd(G.filter((m) => m.i === X.dev && !m.re && !m.dl && !m.ed).map((m) => m.id)); }; }
-      if (r.isMain) HOME.vals(r, s, { H: window.__H || 844, prem: !!INFO.prem, sess: SESS, online: Math.max(+INFO.inApp || 0, +INFO.online || 0), vpn: +INFO.online || 0, live: PAGES.liveT(s.lang), me: this.meName, co: CO });   // 1.48.10: täze baş ekran
+      if (r.isMain) HOME.vals(r, s, { H: window.__H || 844, prem: !!INFO.prem, sess: SESS, online: Math.max(+INFO.inApp || 0, +INFO.online || 0), vpn: +INFO.online || 0, live: PAGES.liveT(s.lang), me: this.meName, co: CO, prt: SV[s.si] && SV[s.si].id === s.act ? SV[s.si].p : '' });   // 1.48.10: täze baş ekran
       const ownOk = roleOf(INFO.dev) === 'o' || admMe().role === 'f';   // 1.49.3: diňe eýesi
       PERKS.vals(r, s, { C: this, NB, INFO, LS, own: isOwnShown(INFO.dev), isOwn: roleOf(INFO.dev) === 'o', ava, page: s.page, up: s.upDev });
       PAGES.vals(r, s, { C: this, NB, INFO, own: { st: OWS, api: OWA,

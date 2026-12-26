@@ -1,7 +1,7 @@
 /* 1.48.10: baş ekran «Ateşden doglan» — hasap bölegi. Görnüşi main.dc.html-de (.h2 …), ýurt nokatlary geo.js-de, asyl tasarym tools/ana_ekran (2-nji nusga). */
 (function () {
   'use strict';
-  const L = { tk: ['Açar', 'onlaýn', 'Habar ýazyň', 'VPN-de'], ru: ['Ключ', 'онлайн', 'Напишите в чат', 'в VPN'], tr: ['Anahtar', 'çevrimiçi', 'Mesaj yazın', 'VPN’de'] };
+  const L = { tk: ['Açar', 'onlaýn', 'Habar ýazyň', 'VPN-de', 'Protokol'], ru: ['Ключ', 'онлайн', 'Напишите в чат', 'в VPN', 'Протокол'], tr: ['Anahtar', 'çevrimiçi', 'Mesaj yazın', 'VPN’de', 'Protokol'] };
   const G = window.GEO || {}, TM = G.TM || [620.8, 410.5, ''], K = 0.3, f = (x) => Math.round(x * 10) / 10, RT = {};
   let TK = '', TA = false;   // soňky habar we animasiýa klasy (a / b — her täze habarda bir gezek)
   let LR = null, RN = '';   // LR — soňky ýol, RN — ekrana goýlan ýol
@@ -42,6 +42,7 @@
     const rt = LR || route(''), nw = on && rt.on && RN !== rt.fc; if (!on) RN = ''; else if (nw) { RN = rt.fc; requestAnimationFrame(() => requestAnimationFrame(() => DC.schedule())); }
     const ms = on && s.ms > 0 ? s.ms + ' ms' : '…', nm = String(cur.name || '');
     r.h2Ms = ms; r.h2MsOk = ms !== '…' && !dead; r.h2MsC = s.ms >= 800 ? 'h2-r' : s.ms >= 300 ? 'h2-y' : '';
+    r.h2Prt = on ? o.prt || '' : ''; r.h2PrtL = T[4];   // 1.50.8 (eýesi): haýsy protokol bilen birikdi (diňe hakyky bagly serweriňki)
     r.h2Rt = Object.assign({ tag: rt.on ? tag(rt, 20 + nm.length * 7.1 + (r.h2MsOk ? 6 + ms.length * 7 : 0)) : '' }, rt); r.h2Tm = TM[2] || '';
     r.h2Time = on && !dead && !o.prem && r.timer !== '♾'; r.h2Hint = !!r.hintText && !r.h2Time;
     r.h2ArcOn = r.h2Time && r.showUl && o.sess > 0; r.h2Arc = r.h2ArcOn ? f(414.7 * Math.max(0, Math.min(1, s.left / (o.sess * 60)))) : 0;

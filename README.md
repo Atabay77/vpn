@@ -20,6 +20,11 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**188.** 26.12.2026 — **Ana ekranda bağlanılan protokol (1.50.8 / 231).** Kullanıcı: «Ana ekranda VPN'e bağlandıktan sonra küçük bir yazı ile hangi protokole bağlandığını da göstersin».
+- Alttaki sunucu kutusunda ülke ve ms'in altında küçük «Protokol: Hysteria» / «VLESS» / «Shadowsocks» (RU «Протокол»). Sadece VPN açıkken ve gerçekten bağlı sunucudan (`S.act`); sunucu listede yoksa yanlış protokol yazmamak için boş kalır.
+- Rusça «Shadowsocks» kutudan taşıyordu, harf arası daraltıldı. Bot: AI kuralına bir satır.
+- Kontrol: birim 201/0, 14810 4927/0 (protokol yazısı eklendi), 1506 154/0, 1503 109/0, 1504 90/0, 14811 15/0 (derleme sürerken bir kez 1 hata verdi, boşken 3/3 temiz), AI 49/0, liste 80/0; 3 dilde ekran görüntüsüne bakıldı. Gerçek telefonda henüz denenmedi.
+
 **187.** 26.12.2026 — **Daha çok Hysteria; sarı bile olsa önce Hysteria; yeşil Hysteria Premium'da da, kilitli (1.50.7 / 230).** Kullanıcı: «Free'deki Hysteria Premium'dakilerden bile iyi çalışıyor… Hysteria diye kanallar, siteler, GitHub araştır; sarı bile olsa ping ilk Hysteria sunucularına bağlansın, kırmızı ise bağlanmayabilir (Free + Premium); yeşil ms veren Hysteria Premium'a da girsin ama kilitli olsun; aynı sunucu Free'de de olsun».
 - **Araştırma (buradan ölçüldü):** Telegram — 875 ad denendi → 479 gerçek kanal → 172'si kod paylaşıyor → sadece 16'sında Hysteria var; yani yeni kanal eklemek az kazandırıyor. **Asıl kayıp okuma şekliydi:** bot kanalın sadece son 20 yazısını görüyordu, Hysteria kodu çoğu zaman yukarıda kalıyor. Kanalın İÇİNDE arama (`t.me/s/<kanal>?q=hy2` ve `hysteria2`, son 14 gün) 103 kanalda 43 yerine 108 ayrı sunucu buldu; botun yazılan koduyla 20 kanalda tekrar ölçüldü: 40 → 105.
   Siteler — 30'dan fazla site botun kendi okuyucusuyla sayıldı, Hysteria olan sadece 3'ü (nodesradar.com 7–9, outline-keys.com 1, v2cross.com 1). GitHub — depolar buradan AÇILMADI (bu oturumun izni sadece kendi depolarımıza); internet aramasında «Hysteria listesi var» diye geçen 31 depo adı eklendi, içlerine bot kendisi bakacak (yok / boş olanı 7 gün atlar).

@@ -32,6 +32,9 @@ const init = ([lang, prem]) => {
     r = await go(on(3), 'free'); chk(T + 'başga bölümde — ýalan bellik ýok, ýokarky guty belli', !r.on && /sv-now/.test(r.card), r);
     r = await go(on(3, { dead: true }), 'prem'); chk(T + 'jogap bermese gyzyl', r.on === 1 && r.bad && r.pill !== W && /sv-bd/.test(r.card) && !r.out, r);
     r = await go(on(0, { act: '🇫🇮|9.9.9.9:443' }), 'prem'); chk(T + 'sanawda ýok serwer — başga setir bellenmeýär', !r.on && !/sv-now/.test(r.card), r);
+    const prt = async (x) => { await go(x, 'prem', true); await p.evaluate(() => window.C.setState({ page: 'main' })); await p.waitForTimeout(300); return p.evaluate(() => (document.querySelector('.h2-prt') || {}).textContent || ''); };   // 1.50.8: baş ekranda protokol
+    for (const [n, q] of [['VLESS', 'VLESS'], ['Hysteria', 'Hysteria'], ['Shadowsocks', 'Shadowsocks']]) { await p.evaluate((q) => { window.SRV.list[3].proto = q; }, q); r = await prt(on(3)); chk(T + 'baş ekran: protokol ' + n, r === (l === 'ru' ? 'Протокол: ' : 'Protokol: ') + n, r); }
+    r = await prt(on(0, { act: '🇫🇮|9.9.9.9:443' })); chk(T + 'sanawda ýok serwer — ýalňyş protokol ýazylmaýar', r === '', r); r = await prt({ st: 'off', act: '' }); chk(T + 'öçük — protokol ýok', r === '', r);
     r = await go({ st: 'wait', act: K[0] }, 'prem'); chk(T + 'birigýärkä «Bagly» diýmeýär', !r.on, r);
     r = await go({ st: 'off', act: '', dead: false }, 'prem'); chk(T + 'öçürilende bellik gidýär', !r.on && !/sv-now/.test(r.card), r);
     await cx.close(); } }));
