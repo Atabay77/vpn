@@ -1,4 +1,5 @@
 # Hysteria öňkülikli kod awy (25.12.2026, 182-nji ýazgy): görnüşleri okamak (link / Clash / sing-box / Xray / öz sazlamasy), nobat, VPS ýetip bilmedik kod, telefon düzgüni, #tvtop.
+# 26.12.2026 (187-nji ýazgy): kanal içi gözleg, täze çeşmeler, reňk düzgüni (gyzyl — #tvtop-da ýok, ýaşyl — Premium-da hem).
 # Ulanylyşy: python3 tools/test_hy_av_bot.py <boş iş papkasy>
 import os, sys, json, time, shutil, importlib.util
 W = sys.argv[1]; shutil.rmtree(W, ignore_errors=True); os.makedirs(W); os.environ.update(BOT_TOKEN="x", ADMIN_IDS="111", API_KEY="KEY")
@@ -79,15 +80,46 @@ def fapi(p):
     if p.startswith("/search"): return {"items": [{"full_name": "a/clash", "default_branch": "master"}, {"full_name": sb.HUNT_HY_REPO[0], "default_branch": "main"}]}
     return {"tree": [{"type": "blob", "path": x, "size": 5000} for x in ("sub/hysteria2", "hysteria2.txt", "clash.yaml", "a.py")]}
 gapi = sb.hunt_gh_api; sb.hunt_gh_api = fapi; st_ = {}; fl, _, dn = sb.hunt_gh_discover(st_, {"a/clash": {"a": int(time.time()), "n": 3}}, time.time())
-check("GitHub: her aýlawda Hysteria gözlegi, belli depolar, öň görlen depo täze düzgün bilen bir gezek", "hysteria2" in API[0] and len([x for x in API if "/search" in x]) == 4 and {d[0] for d in dn} == {"a/clash", *sb.HUNT_HY_REPO[:2]} and any(u.endswith("/a/clash/master/clash.yaml") for u, _ in fl) and any(u.endswith("/HEAD/hysteria2.txt") for u, _ in fl), (API, fl[:5]))
-API.clear(); sb.hunt_gh_discover(st_, {d[0]: {"a": int(time.time()), "n": 1, "v": 2} for d in dn}, time.time()); check("ikinji aýlaw: indiki iki depo", [x.split("/repos/")[1].split("/git")[0] for x in API if "/repos/" in x] == sb.HUNT_HY_REPO[2:4], API); sb.hunt_gh_api = gapi
+check("GitHub: her aýlawda Hysteria gözlegi, belli depolar, öň görlen depo täze düzgün bilen bir gezek", "hysteria2" in API[0] and len([x for x in API if "/search" in x]) == 4 and {d[0] for d in dn} == {"a/clash", *sb.HUNT_HY_REPO[:4]} and any(u.endswith("/a/clash/master/clash.yaml") for u, _ in fl) and any(u.endswith("/HEAD/hysteria2.txt") for u, _ in fl), (API, fl[:5]))
+rd_ = {d[0]: {"a": int(time.time()), "n": 1, "v": 2} for d in dn}; al_ = {d[0] for d in dn}; mx_ = 0
+for i in range(30):   # her aýlawda diňe okalmadyklar — hemmesi az aýlawda okalýar, okalany 7 günläp gaýtalanmaýar
+    API.clear(); _, _, d2 = sb.hunt_gh_discover(st_, rd_, time.time()); got = [x.split("/repos/")[1].split("/git")[0] for x in API if "/repos/" in x]; mx_ = max(mx_, len(got))
+    if not got: break
+    if set(got) & al_: al_ = {"GAÝTALANDY"}; break
+    al_ |= set(got); rd_.update({d[0]: {"a": int(time.time()), "n": 1, "v": 2} for d in d2})
+check("belli depolaryň hemmesi yzygider okalýar, gaýtalanman, aýlawda iň köp 4", al_ >= set(sb.HUNT_HY_REPO) and mx_ == 4 and i <= len(sb.HUNT_HY_REPO) // 4 + 1, (i, mx_, len(al_), len(sb.HUNT_HY_REPO)))
+rd_[sb.HUNT_HY_REPO[5]]["a"] -= 8 * 86400; API.clear(); sb.hunt_gh_discover(st_, rd_, time.time()); check("7 günden soň ýene okalýar", [x.split("/repos/")[1].split("/git")[0] for x in API if "/repos/" in x] == [sb.HUNT_HY_REPO[5]], API); sb.hunt_gh_api = gapi
+check("belli depolaryň atlary dogry, gaýtalanmaýar", len({x.lower() for x in sb.HUNT_HY_REPO}) == len(sb.HUNT_HY_REPO) and all(sb.re.fullmatch(r"[\w.-]+/[\w.-]+", x) for x in sb.HUNT_HY_REPO))
+g = [x[0] for x in sb.hunt_gh_pick([(x, 5000) for x in ("README.md", "daily_hysteria2.md", "sub/hy2.md", "nodes.md", "all.txt")])]; check("«…hysteria2.md» — kod sanawy hökmünde okalýar, adaty .md — ýok", {"daily_hysteria2.md", "sub/hy2.md"} <= set(g) and not {"README.md", "nodes.md"} & set(g), g)
+# 3b) kanal içi gözleg (?q=hy2 / hysteria2) — ýasama sahypa
+nw = time.time(); iso = lambda d: time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(nw - d * 86400))
+MSG = lambda txt, d, tm=True: f'<div class="tgme_widget_message_wrap js-widget_message_wrap"><div class="tgme_widget_message_text js-message_text" dir="auto">{txt}</div><a class="tgme_widget_message_date" href="#">' + (f'<time datetime="{iso(d)}" class="time">10:00</time>' if tm else "") + '</a></div>'
+MK = lambda w: f'<mark class="highlight">{w}</mark>'
+PG = {"hy2": "<html>" + MSG(f"<code>{MK('hy2')}://pw1@9.8.1.1:443?sni=a.com&amp;insecure=1#x</code><br/><code>{MK('hy2')}://pw2@9.8.1.2:8443?sni=b.com#y</code>", 3) + MSG(f"<pre>{MK('hy2')}://old@9.8.1.3:443?sni=a.com#z</pre>", 20) + MSG(f"{MK('hy2')}://nt@9.8.1.4:443?sni=a.com#z", 1, tm=False) + MSG(f"vless://u@9.8.1.5:443?type=tcp#{MK('hy2')}", 1) + MSG(f"{MK('hy2')}://cut@9.8.1.9:443?sni=a…", 1) + "</html>",
+      "hysteria2": "<html>" + MSG(f"{MK('hysteria2')}://pw6@9.8.1.6:443/?sni=c.com#q", 1) + MSG(f"<code>{MK('hysteria2')}://pw1@9.8.1.1:443?sni=a.com&amp;insecure=1#x</code>", 0.1) + "</html>"}
+UR = []
+class RS:
+    def __init__(s, b): s.b = b.encode()
+    def read(s, *a): return s.b
+    def __enter__(s): return s
+    def __exit__(s, *a): return False
+def uo(req, timeout=0): UR.append(req.full_url); return RS(PG[req.full_url.split("?q=")[1]])
+uo0 = sb.urllib.request.urlopen; sb.urllib.request.urlopen = uo; hs_ = sb.hunt_tg_hy("kanal_a", nw); sb.urllib.request.urlopen = uo0
+check("kanal içi gözleg: iki söz, şol kanal", UR == ["https://t.me/s/kanal_a?q=hy2", "https://t.me/s/kanal_a?q=hysteria2"], UR)
+check("… tapylan söz bellikli (<mark>) kod bitewi okalýar; 14 günden köne, senesiz, kesik we beýleki görnüş alynmaýar", {hp(c) for c in hs_} == {"9.8.1.1:443", "9.8.1.2:8443", "9.8.1.6:443"} and all(sb.is_hy2(c) and "<" not in c for c in hs_) and any("sni=a.com&insecure=1" in c for c in hs_), hs_)
+check("… täzesi öňde", [hp(c) for c in hs_[:2]] == ["9.8.1.1:443", "9.8.1.6:443"] and hp(hs_[-1]) in ("9.8.1.2:8443", "9.8.1.1:443"), hs_)
+D_ = lambda **k: sb.hunt_hys_due({**{n: {"s": "ok", "hq": int(nw)} for n in sb.HY_CH}, **k}, nw)
+check("nobat: kod paýlaşýan kanal gözlenýär; boş, ýapyk, ýok kanal — ýok", set(D_(a_kod={"s": "ok", "c": 3}, b_ok={"s": "ok", "ok": 1}, c_bos={"s": "ok", "c": 0}, d_dead={"s": "dead", "n": 9}, e_none={"s": "none", "n": 9}, f_taze={"p": .5})) == {"a_kod", "b_ok"})
+check("nobat: Hysteria tapylan 2 sagatda, beýleki 12 sagatda bir", D_(a_1={"s": "ok", "c": 1, "hq": nw - 7300, "hqn": 4}, a_2={"s": "ok", "c": 1, "hq": nw - 7000, "hqn": 4}, a_3={"s": "ok", "c": 1, "hq": nw - 40000, "hqn": 0}, a_4={"s": "ok", "c": 1, "hq": nw - 44000, "hqn": 0}) == ["a_1", "a_4"])
+o_ = sb.hunt_hys_due({f"k_{i:03d}": {"s": "ok", "c": 1} for i in range(90)}, nw); check("nobat: bir aýlawda iň köp 40, belli Hysteria kanallary hem", len(o_) == 40 == len(set(o_)) and set(o_) <= {*sb.HY_CH, *(f"k_{i:03d}" for i in range(90))}, len(o_))
+check("Hysteria kanallarynyň atlary dogry", len(set(sb.HY_CH)) == len(sb.HY_CH) and all(sb.hunt_ch_ok(n) and n == n.lower() for n in sb.HY_CH))
 hn = sb.hy_names(); check("Hysteria kanal atlary: gaýtalanmaýar, hemmesi ýaraýar", len(hn) == len(set(hn)) > 200 and all(sb.hunt_ch_ok(n) for n in hn) and "hysteria2" in hn, len(hn))
 # 4) aýlaw: nobat, VPS ýetip bilmedik kod, _dead
 VL = lambda ip, n=1: f"vless://u{n}@{ip}:443?type=tcp&security=reality&sni=a.com&pbk=K&sid=1#x"; HY = lambda ip, x="sni=a.com": f"hy2://pw@{ip}:443?{x}#x"
 sb.xray_bin = lambda: "x"; BINH = ["x"]; sb.xray_hy_bin = lambda get=False: BINH[0]; FILES, NET, CALLS, PINS = {}, set(), [], {}
 def ftest(codes, **k): CALLS.append(list(codes)); return {c: 100 for c in codes if c in NET and (BINH[0] or not sb.is_hy2(c))}
 sb.hunt_test = ftest; sb.hy_pin_fetch = lambda T_: {k: PINS.get(k.split("|")[0], "") for k in T_}
-sb.hunt_tg = lambda *a, **k: {"ok": False}; sb.hunt_gh_discover = lambda *a, **k: ([], [], []); sb.hunt_names = lambda: []; sb.hy_names = lambda: []
+sb.hunt_tg = lambda *a, **k: {"ok": False}; sb.hunt_gh_discover = lambda *a, **k: ([], [], []); sb.hunt_names = lambda: []; sb.hy_names = lambda: []; tghy0 = sb.hunt_tg_hy; sb.hunt_tg_hy = lambda *a, **k: []
 def ffetch(url, etag="", ua=""):
     if url not in FILES: raise OSError("ýok")
     return 200, FILES[url], ""
@@ -122,6 +154,28 @@ check("Clash faýlyndan Hysteria howuza düşdi; faýl belgilendi; HEAD nusgasy 
 sb.hunt_gh_discover = lambda *a, **k: ([], [], [])
 for _ in range(4): CLK[0] += 1300; FILES[GF] += "#\n"; FILES[GV] += "\n#"; sb.hunt_run()
 gh = sb.hunt_st()["gh"]; check("täze kod bermese-de Hysteria faýly ýapylmaýar, adaty faýl — «no-new»", not gh[GF].get("dead") and gh[GV].get("dead") == "no-new", gh); S = sb.hunt_st()
+# 4b) 26.12.2026: kanal içi gözleg aýlawyň içinde — kanalyň adaty hasabyna garyşmaýar
+class E429(sb.urllib.error.HTTPError):
+    def __init__(s): super().__init__("u", 429, "x", {}, None)
+CLK[0] += 1300; ch = sb.hunt_st()["ch"]; n0 = {n for n in sb.HY_CH if ch.get(n, {}).get("s") == "none"}; check("belli Hysteria kanallary birinji aýlawda okaldy", len(n0) == len(sb.HY_CH), len(n0))
+ch.clear(); ch.update({"kod_a": {"s": "ok", "f": "ref", "a": int(CLK[0]), "c": 2, "n": 5, "z": 4, "lp": int(CLK[0]), "tm": 0.0, "hy": 0, "y": 0}, "bos_b": {"s": "ok", "f": "ref", "a": int(CLK[0]) - 9 * 86400, "c": 0, "n": 1, "z": 5, "lp": int(CLK[0]), "tm": 0.0}, "yok_c": {"s": "none", "a": int(CLK[0]), "n": 3}, "dead_d": {"s": "dead", "a": int(CLK[0]), "n": 3}, **{n: {"s": "none", "a": int(CLK[0])} for n in sb.HY_CH}})
+SR, GOT = {"kod_a": [HY("8.8.2.1"), HY("8.8.2.2"), HY(A)], "bos_b": [HY("8.8.2.3")]}, []; NET |= {HY("8.8.2.1"), HY("8.8.2.3")}; NET.add(HY(A))
+def ths(n, now=None): GOT.append(n); return list(SR.get(n) or [])
+sb.hunt_tg_hy = ths; sb.hunt_tg = lambda n, *a, **k: {"ok": True, "codes": [], "tm": 0.0, "lp": int(CLK[0]), "sub": 1, "refs": []} if n == "bos_b" else {"ok": False}
+b4 = {k: v for k, v in ch["kod_a"].items()}; q0 = {h_ for h_ in S["pool"]}; sb.hunt_run(); S = sb.hunt_st(); ch = S["ch"]
+check("diňe kod paýlaşýan kanallar gözlendi (ýapyk / ýok kanal — ýok)", set(GOT) == {"kod_a", "bos_b"}, GOT)
+check("kanalyň adaty hasaby üýtgemedi (c, n, z, lp, y, a), diňe hq / hqn goşuldy", {k: ch["kod_a"].get(k) for k in b4} == b4 and ch["kod_a"]["hqn"] == 3 and ch["kod_a"]["hq"] == int(CLK[0]), ch["kod_a"])
+check("tapylan serwerler barlagdan geçip howuza düşdi, öň bar bolany gaýtalanmady", S["pool"].get(pq("8.8.2.1"), {}).get("src") == "tg:kod_a" and pq("8.8.2.3") in S["pool"] and pq("8.8.2.2") not in S["pool"] and set(S["hyq"]) == {pq("8.8.2.1"), pq("8.8.2.2"), pq("8.8.2.3")} and S["hys"][-1][1:] == [2, 2, 3], (S["hyq"], S["hys"][-1:]))
+check("gözlegde Hysteria tapylan kanal «kod paýlaşmaýar» diýlip ýapylmaýar (indiki okalyşda)", ch["bos_b"]["hqn"] == 1)
+CLK[0] += 40 * 86400; SR.clear(); ch["bos_b"]["hq"] = int(CLK[0]); GOT.clear(); sb.hunt_run(); ch = sb.hunt_st()["ch"]; check("… 40 günden soň adaty okalyş: boş, ýöne açyk galdy", ch["bos_b"]["a"] == int(CLK[0]) and ch["bos_b"]["s"] == "ok" and not sb.hunt_st()["hyq"], ch["bos_b"])
+def t429(n, now=None): GOT.append(n); raise E429()
+CLK[0] += 13 * 3600; GOT.clear(); sb.hunt_tg_hy = t429; hq_ = ch["bos_b"]["hq"]; sb.hunt_run(); ch = sb.hunt_st()["ch"]; check("Telegram 429 — gözleg durýar, kanal hasaplanmaýar, indiki aýlawda ýene", ch["bos_b"]["hq"] == hq_ and GOT == ["bos_b"], (GOT, ch["bos_b"]))
+def terr(n, now=None): raise OSError("wagt doldy")
+CLK[0] += 1300; sb.hunt_tg_hy = terr; sb.hunt_run(); ch = sb.hunt_st()["ch"]; at_ = CLK[0]; GOT.clear(); sb.hunt_tg_hy = ths; CLK[0] += 1500; sb.hunt_run(); g1 = list(GOT); CLK[0] += 2300; sb.hunt_run()
+check("açylmadyk gözleg bir sagatdan gaýtalanýar (her aýlawda däl)", g1 == [] and GOT == ["bos_b"], (g1, GOT))
+CG = [u for u in sb.hunt_st()["gh"] if u in sb.HY_CG]; check("umumy sazlama salgylary (ChromeGo) GitHub hasabynda; okalmasa özi ýapylýar", len(CG) == len(sb.HY_CG) == 11 and all(sb.hunt_st()["gh"][u].get("dead") == "err" for u in CG), [sb.hunt_st()["gh"][u] for u in CG][:2])
+st_ = sb.hunt_st().setdefault("agg", {}); check("saýtlar hem okalýar", all(u in st_ and st_[u].get("a") for u in sb.HY_SITE))
+sb.hunt_tg_hy = lambda *a, **k: []; sb.hunt_tg = lambda *a, **k: {"ok": False}; S = sb.hunt_st()
 # 5) telefon hasabaty
 now = CLK[0]; pool = S["pool"]; mk = lambda ip, c, **k: pool.__setitem__(pq(ip), {"c": c, "src": "agg:x", "ts": int(now), "ok": int(now), "ms": 1, **k})
 mk("8.8.6.1", HY("8.8.6.1")); mk("8.8.6.2", VL("8.8.6.2")); mk("8.8.6.3", HY("8.8.6.3"), vx=1)
@@ -150,5 +204,20 @@ except Exception as e: u = repr(e)
 check("#tvtop: Hysteria + başgalary, jemi 10, tertip durnukly", isinstance(u, list) and set(t) <= set(u) and len(u) == len(t) + max(2, sb.APP_USE_TOP - len(t)) and u == sorted(u), u)
 sb.RUN["hp_ty"] = {h_: "hy2:443" if i == 7 else "vless-tcp-reality:443" for i, h_ in enumerate(free)}; sb.RUN.pop("hy_top", None); u = sb.app_use_top(al, free, now); check("bir Hysteria — ýanynda ýene 9 kod (hemmeler bir serwere dykylmasyn)", len(u) == 10 and free[7] in u, u)
 sb.RUN["hp_ty"] = {}; sb.RUN.pop("hy_top", None); check("Hysteria ýok — öňki düzgün", sb.app_hy_top(free, now) == [])
-x = sb.hy_stat(); print(x); check("/hysteria hasaby", all(k in x for k in ("Hysteria avı", "VPS'te çalışan", "telefonlarda onaylı", "Programdaki listede")))
+x = sb.hy_stat(); print(x); check("/hysteria hasaby", all(k in x for k in ("Hysteria avı", "VPS'te çalışan", "telefonlarda onaylı", "Programdaki listede", "Kanal içi arama", "Premium'u olmayana kilitli")))
+# 8) 26.12.2026: reňk — gyzyl Hysteria «Awtomatik»iň öňünde ýok, ýaşyl Hysteria Premium-da hem
+H = [f"8.8.1.{i}:443" for i in range(1, 12)]; Cd = [HY(h_.split(":")[0]).replace("#x", "#🇩🇪 x") for h_ in H]; VLc = VL("8.8.1.50"); fr = H + ["8.8.1.50:443"]; sb.RUN["hp_ty"] = {h_: "hy2:443" for h_ in H}
+SH = {h_: [30, 40] for h_ in H}; sb.app_red_bad = lambda n=None: {H[7]}; sb.app_cut = lambda n=None: {H[8]: 1}
+def cm(**ms): sb.RUN["cm"] = {H[int(k[1:])]: {f"d{j}": (m_, now - ago) for j, (m_, ago) in enumerate(v)} for k, v in ms.items()}
+R3 = lambda m_, ago=60: [(m_, ago)] * 3
+cm(h0=R3(150), h1=R3(700), h2=R3(900), h3=[(150, 60)], h4=R3(150, 1500), h5=[(-1, 60)] * 5 + R3(120), h6=[(100, 60), (290, 60), (2000, 60)], h7=R3(150), h8=R3(150), h9=R3(350), h10=R3(310))
+sb.RUN.pop("hy_top", None); t = sb.app_hy_top(fr, now); check("#tvtop: ýaşyl we sary Hysteria bar, gyzyl (≥ 800) ýok", {H[0], H[1]} <= set(t) and not {H[2], H[7], H[8]} & set(t), t)
+sb.RUN["hy_top"] = [H[1]]; cm(h1=R3(850)); check("öňden bar bolan 900-e çenli galýar", H[1] in sb.app_hy_top(fr, now)); cm(h1=R3(950)); check("… 900-den soň — ýok", H[1] not in sb.app_hy_top(fr, now))
+hm = {h_: [150, int(now), int(now), 0, []] for h_ in H}; sb.RUN.pop("hy_prem", None)
+cm(h0=R3(150), h1=R3(700), h2=R3(900), h3=[(150, 60)], h4=R3(150, 1500), h5=[(-1, 60)] * 5 + R3(120), h6=[(100, 60), (290, 60), (2000, 60)], h7=R3(150), h8=R3(150), h9=R3(350), h10=R3(310)); sb.RUN["cm"]["8.8.1.50:443"] = {f"d{j}": (90, now) for j in range(5)}
+Cd[10] = HY("8.8.1.11").replace("#x", "#🇷🇺 x"); p_ = sb.app_hy_prem(fr, Cd + [VLc], hm, now)
+check("Premium-a girýän: ≥2 telefonda ýaşyl Hysteria; sary, gyzyl, ýeke telefon, köne ölçeg, kesilen, köp gyzyl, VLESS — ýok", p_ == [H[0], H[5], H[6]] == sb.RUN["hy_prem"], p_)
+cm(h0=R3(350), h5=R3(450), h6=[]); check("giren kod 400 ms-e çenli galýar; häzir ölçän ýok — soňky 3 sagatda işlän bolsa galýar", sb.app_hy_prem(fr, Cd, hm, now) == [H[0], H[6]], sb.RUN["hy_prem"])
+hm[H[6]] = [-1, int(now), int(now) - 4 * 3600, 5, ["a", "b"]]; check("3 sagat işlemedik — çykýar", sb.app_hy_prem(fr, Cd, hm, now) == [H[0]]); check("Free-de ýok kod Premium-a goşulmaýar", sb.app_hy_prem(fr[1:], Cd, hm, now) == [])
+cm(h0=R3(150)); Cd[0] = HY("8.8.1.1").replace("#x", "#🇷🇺 PUBG"); check("Russiýa serweri goşulmaýar", sb.app_hy_prem(fr, Cd, hm, now) == [])
 print(res); sys.exit(1 if res[1] else 0)

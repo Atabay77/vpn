@@ -2163,15 +2163,34 @@ def app_red_bad(now=None):
 APP_USE_WIN = 3 * 3600   # 1.47.78: «köp ulanylýan mugt kod» — soňky 3 sagat
 APP_USE_TOP = 10         # «Awtomatik» şu kodlaryň arasyndan tötänleýin saýlaýar (hemmeler bir koda dykylmasyn); 22.12.2026: 3 → 10 — hemme telefon 3 serwere dykylýardy
 
+def app_hy_ms(hp, now=None):
+    """Soňky 20 minutda ms beren telefonlar: (ortanja ms, sany). Hiç kim ýok — (0, 0)."""
+    now = now or time.time()
+    with CM_LOCK: ok = [v[0] for v in ((RUN.get("cm") or {}).get(str(hp)[:80]) or {}).values() if v[0] > 0 and now - v[1] < APP_CM_WIN]
+    return (int(statistics.median(ok)), len(ok)) if ok else (0, 0)
+
+HY_GREEN, HY_GREEN_OUT, HY_RED = 300, 400, 800   # programmadaky reňkler: < 300 ýaşyl, < 800 sary, galany gyzyl; HY_GREEN_OUT — Premium-a giren kod şuňa çenli galýar (sanaw titremesin)
+def app_hy_prem(free_, codes, hm=None, now=None):
+    """26.12.2026 (eýesi: «ýaşyl ms berýän Hysteria Premium-a hem girsin, ýöne gulply — Premium-y ýoga açyk görünmesin; şol serwer Free-de hem bolsun»):
+    Free-däki Hysteria kodlaryndan soňky 20 minutda ≥2 telefonda ýaşyl (ortanja ms < 300) bolanlary — #tvboth bilen Premium-da hem görünýär.
+    Giren kod ortanjasy 400 ms-e ýetýänçä galýar; häzir ölçän telefon ýok bolsa — soňky 3 sagatda işlän bolsa galýar. Russiýa, köp gyzyl bolýan, ýaňy kesilen — ýok."""
+    now = now or time.time(); fs_, was = set(free_ or ()), set(RUN.get("hy_prem") or ()); no_ = set(app_red_bad(now)) | set(app_cut(now)); out = []
+    for c in codes:
+        hp = app_x_hp(c)
+        if hp not in fs_ or hp in no_ or hp in out or not is_hy2(c) or orig_name(c).startswith("🇷🇺"): continue
+        ms, n = app_hy_ms(hp, now)
+        if (app_ch_ms_ok(hm, hp, now) and ms < HY_GREEN_OUT) if hp in was else (n >= 2 and ms < HY_GREEN): out.append(hp)
+    RUN["hy_prem"] = out; return out
+
 HY_TOP_IN, HY_TOP_OUT, HY_TOP_N = 25, 12, 8
 def app_hy_top(free_, now=None):
     """25.12.2026 (eýesi: «işleýän Hysteria bar bolsa ms-e seretmän şoňa birikdir»): soňky 20 minutda telefonlarda işleýän mugt Hysteria kodlary (iň köp HY_TOP_N).
     «Awtomatik»iň öňe alýanlary (#tvtop) — köne wersiýalar hem APK garaşman şolara birikýär. Girmek — iň az 3 telefon we ≥HY_TOP_IN%, galmak — ≥HY_TOP_OUT%
-    (sanaw her minut üýtgemesin). Köp gyzyl bolýan / ýaňy kesilen kod ýok."""
+    (sanaw her minut üýtgemesin). Köp gyzyl bolýan / ýaňy kesilen kod ýok. 26.12.2026 (eýesi: «sary bolsa-da Hysteria, gyzyl bolsa birikmese-de bolýar»): ortanja ms-i gyzyl (≥ 800) kod hem ýok."""
     now = now or time.time(); ty_, sh_ = RUN.get("hp_ty") or {}, app_weak(now)["sh"]; no_ = set(app_red_bad(now)) | set(app_cut(now)); was = set(RUN.get("hy_top") or ()); out = []
     for hp in free_ or ():
         ok, n = sh_.get(str(hp)[:80], (0, 0))
-        if ty_.get(hp, "").startswith("hy2") and hp not in no_ and ok >= (1 if hp in was else 3) and ok * 100 >= n * (HY_TOP_OUT if hp in was else HY_TOP_IN): out.append(hp)
+        if ty_.get(hp, "").startswith("hy2") and hp not in no_ and ok >= (1 if hp in was else 3) and ok * 100 >= n * (HY_TOP_OUT if hp in was else HY_TOP_IN) and app_hy_ms(hp, now)[0] < HY_RED + (100 if hp in was else 0): out.append(hp)
     RUN["hy_top"] = sorted(sorted(out, key=lambda hp: (hp not in was, app_wk_key(hp, now), hp))[:HY_TOP_N]); return RUN["hy_top"]
 
 def app_use_top(a, free_=None, now=None):
@@ -2750,6 +2769,8 @@ HUNT_AGG = ["https://raw.githubusercontent.com/barry-far/V2ray-Config/main/All_C
             "https://raw.githubusercontent.com/V2RayRoot/V2RayConfig/main/Config/vless.txt",
             "https://raw.githubusercontent.com/Leon406/SubCrawler/main/sub/share/vless",
             "https://raw.githubusercontent.com/Surfboardv2ray/TGParse/main/python/hysteria2"]   # 25.12.2026: diňe Hysteria (kiçi faýl, her gün täzelenýär)
+# 26.12.2026 (eýesi: «hysteria kanallaryny, saýtlary, GitHub-y gözle»): Hysteria kody bar bolan saýtlar (30-dan gowrak saýt ölçeldi — beýlekilerinde ýok), sagatda bir okalýar
+HY_SITE = ("https://nodesradar.com/", "https://outline-keys.com/category/hysteria/", "https://v2cross.com/en/free-v2ray-nodes/")
 HUNT_THIN = {"https://raw.githubusercontent.com/Leon406/SubCrawler/main/sub/share/vless"}   # bir hasap ýüzlerçe CDN IP-de gaýtalanýar — hersinden iň köp 3
 HUNT_ALT = 3               # 23.12.2026: bir salgyda (host:port) näçe dürli kod synalýar (öň diňe birinjisi — 1 010 salgyda 1 596 kod hiç synalmaýardy)
 HUNT_RETRY = 2000          # VPS synagynda işlemediklere ikinji synanyşyk — bir aýlawda iň köp şunça kod (~5 minut)
@@ -3136,13 +3157,16 @@ def hy_stat():
     # 25.12.2026: tutuş ýol — görlen → VPS-de işleýän → telefonda tassyklanan → sanawda; telefonlaryň jogaby beýleki görnüşler bilen deňeşdirme
     with HUNT_SL:
         S_ = hunt_st(); hk_ = len(S_.get("hyk") or {}); hp_ = [v for v in S_["pool"].values() if is_hy2(v.get("c"))]; vx_ = sum(1 for v in hp_ if v.get("vx") and not v.get("g")); hl_ = sum(1 for v in hp_ if hunt_listed(v, now))
-        nf_ = sum(1 for e in [*S_["gh"].values(), *(S_.get("agg") or {}).values(), *(S_.get("subs") or {}).values()] if e.get("hy") and not e.get("dead")); nc_ = sum(1 for e in S_["ch"].values() if e.get("hy"))
+        nf_ = sum(1 for e in [*S_["gh"].values(), *(S_.get("agg") or {}).values(), *(S_.get("subs") or {}).values()] if e.get("hy") and not e.get("dead")); nc_ = sum(1 for e in S_["ch"].values() if e.get("hy") or e.get("hqn"))
+        hs_ = [x for x in S_.get("hys") or [] if now - x[0] < 86400]; hq_ = set(S_.get("hyq") or ()); hv_ = [v for hp, v in S_["pool"].items() if hp in hq_ and not (v.get("vx") and not v.get("g"))]; hg_ = sum(1 for v in hv_ if hunt_listed(v, now))
     ty_ = RUN.get("hp_ty") or {}; hy_l = {hp for hp, t_ in ty_.items() if t_.startswith("hy2")}; r_ = [[0, 0], [0, 0]]
     for hp, (o_, n_) in app_weak(now)["sh"].items():
         if hp in ty_: x_ = r_[hp not in hy_l]; x_[0] += o_; x_[1] += n_
     pc_ = lambda x: f"%{round(100 * x[0] / x[1])}" if x[1] else "—"
     top_ = f"🚀 Hysteria avı: son 3 günde {hk_} ayrı sunucu görüldü ({nf_} dosya, {nc_} kanal) → VPS'te çalışan {len(hp_) - vx_} → telefonlarda onaylı {hl_}" + (f" · VPS'in ulaşamadığı {vx_} tanesi telefonlarda deneniyor" if vx_ else "") + (
+        f"\n🔎 Kanal içi arama (24 saat): {sum(x[1] for x in hs_)} kanal arandı · son 3 günde sadece aramayla bulunan {len(hq_)} yeni sunucu → VPS'te çalışan {len(hv_)} → telefonlarda onaylı {hg_}"
         f"\n📋 Programdaki listede: Free {len(hy_l & set(RUN.get('free_hps') or ()))} · Premium {len(hy_l & set(RUN.get('prem_hps') or ()))} · «Awtomatik»te önde {len(RUN.get('hy_top') or ())}"
+        + ("\n👑 Yeşil Free Hysteria Premium'a KONMUYOR: programdaki admin panelinde «Premium: diňe abuna / sadece abonelik» açık" if app_cfg(load_db_ro()).get("prem_own") else f"\n👑 Yeşil (300 ms altı) olduğu için Premium'da da görünen Free Hysteria: {len(RUN.get('hy_prem') or ())} — Premium'u olmayana kilitli") +
         f"\n📱 Telefonlarda ms verme oranı (son 20 dk): Hysteria {pc_(r_[0])}, diğer kodlar {pc_(r_[1])}\n")
     return top_ + ("🔧 Hazır «insecure» Hysteria kodları: " + (f"{len(C)} sunucu denendi → {sum(1 for v in C.values() if v[0])} tanesi cevap verdi ve düzeltildi → şu an {len(L_)} tanesi VPS'te çalışıyor → {nl} tanesi telefonlarda onaylı, programda" if C else "henüz denenmedi (ilk kod avında başlar)")
             + (f"\n⚠️ Parmak izi aracı çalışmadı: {er_}" if er_ else ""))
@@ -3429,6 +3453,46 @@ def hunt_refs(txt):
     out |= {x.lower() for x in re.findall(r"(?<![\w/@.])@([A-Za-z][A-Za-z0-9_]{4,31})\b", txt)}
     return {x for x in out if hunt_ch_ok(x)}
 
+def hunt_page_codes(page):
+    """Telegram web sahypasyndaky kodlar (<br> eýýäm täze setir edilen)."""
+    out = []
+    for m in HUNT_CODE_RE.finditer(page):
+        c = html.unescape(re.sub(r"<[^>]+>", "", m.group(0))).strip().rstrip(".,;)")
+        if "…" not in c and "..." not in c: out.append(c)
+    return out
+
+# 26.12.2026: Hysteria paýlaşýandygy ölçelen kanallar (875 at synaldy, 172-si kod paýlaşýar, Hysteria — şular)
+HY_CH = ("vpn_vless_free", "ffreecoffee", "configyab_free2", "oneclickvpnkeys", "v2ray_collector", "configshub", "outlinereleasedkey", "exclavevpn", "meliproxyy", "persianvpnhub",
+         "vpnjey", "wxdy666", "v2rayng_matsuri", "bored_vpn", "vmesskhodam", "shh_proxy", "dns68", "outline_vpn_free_keys", "sinavm", "prrofile_purple")
+HUNT_HYS_N, HUNT_HYS_DAYS = 40, 14   # bir aýlawda içinde gözlenýän kanal (hersine 2 sorag) · şundan köne ýazgydaky kod alynmaýar
+
+def hunt_hys_iv(e): return 7200 if e.get("hqn") else 43200   # kanal içi gözleg näçe sekuntda bir
+
+def hunt_hys_due(ch, now):
+    """Kanal içi gözlege nobat: kod paýlaşýan kanallar — Hysteria tapylany 2 sagatda, beýlekiler 12 sagatda bir. Entek gözlenmedikler öňde."""
+    L = []
+    for n in dict.fromkeys([*HY_CH, *ch]):
+        e = ch.get(n) or {}; at = float(e.get("hq") or 0)
+        if e.get("s") == "none" or n not in HY_CH and not (e.get("s") == "ok" and any(e.get(k) for k in ("c", "n", "ok", "hy", "hqn"))): continue
+        if now - at >= hunt_hys_iv(e): L.append((bool(at), -int(e.get("hqn") or 0), at, n))
+    return [x[3] for x in sorted(L)][:HUNT_HYS_N]
+
+def hunt_tg_hy(ch, now=None):
+    """26.12.2026: kanalyň içinde «hy2» we «hysteria2» gözlegi (t.me/s/<kanal>?q=…) — soňky HUNT_HYS_DAYS günüň Hysteria kodlary (täzesi öňde).
+    hunt_tg diňe soňky 20 ýazgyny görýär, Hysteria kody köplenç ondan ýokarda galýar: 103 kanalda ölçelen — 43 salgy däl-de, 108."""
+    now = now or time.time(); out = {}
+    for q in ("hy2", "hysteria2"):
+        req = urllib.request.Request(f"https://t.me/s/{urllib.parse.quote(ch)}?q={q}", headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "en"})
+        with urllib.request.urlopen(req, timeout=12) as r: pg = r.read().decode("utf-8", "ignore")
+        pg = re.sub(r"</?mark[^>]*>", "", re.sub(r"<br\s*/?>", "\n", pg))   # tapylan söz <mark> bilen bölünýär: «<mark>hy2</mark>://…»
+        for b in re.split(r'(?=<div class="tgme_widget_message_wrap)', pg)[1:]:
+            try: ts = datetime.datetime.fromisoformat(re.findall(r'<time datetime="([^"]+)"', b)[-1]).timestamp()
+            except Exception: continue
+            if now - ts > HUNT_HYS_DAYS * 86400: continue
+            for c in hunt_page_codes(b):
+                if is_hy2(c): out[c] = max(ts, out.get(c, 0))
+    return sorted(out, key=out.get, reverse=True)   # şol bir salgynyň iň köp 3 kody saklanýar — täze paroly öňde bolsun
+
 def hunt_tg(ch, pages=1):
     """Açyk kanalyň web sahypasy (iň köp `pages` sahypa). Dönüş: {"ok": kanalmy, "codes": kodlar (täzeleri soňda), "refs": beýleki kanallar,
     "tm": türkmençe derejesi, "lp": soňky ýazgynyň wagty, "sub": agza sany}."""
@@ -3442,10 +3506,7 @@ def hunt_tg(ch, pages=1):
         if not ids or min(ids) <= 1: break
         before = str(min(ids))
     page = re.sub(r"<br\s*/?>", "\n", page)
-    codes = []
-    for m in HUNT_CODE_RE.finditer(page):
-        c = html.unescape(re.sub(r"<[^>]+>", "", m.group(0))).strip().rstrip(".,;)")
-        if "…" not in c and "..." not in c: codes.append(c)
+    codes = hunt_page_codes(page)
     txt = html.unescape(re.sub(r"<[^>]+>", " ", " ".join(re.findall(r'<div class="tgme_(?:widget_message_text|channel_info_description)[^"]*"[^>]*>(.*?)</div>', page, re.S))))
     refs = (hunt_refs(page) | hunt_refs(txt)) - {ch.lower()}
     lp = 0
@@ -3531,11 +3592,19 @@ HUNT_GH_Q = ["v2ray config", "vless sub", "vless reality", "hysteria2 sub", "fre
              "v2ray collector", "telegram configs collector", "free nodes", "vpn configs", "xray config", "free vpn sub", "vless configs", "reality configs",
              "hysteria2 free", "v2ray mix", "ss sub", "proxy list v2ray"]
 
-# 25.12.2026 (eýesi: «has köp Hysteria kody tap»): her aýlawda bir Hysteria gözlegi + Hysteria paýlaşýandygy belli depolardan ikisi (HEAD — esasy şaha). Depo ýok / boş bolsa zyýany ýok.
+# 25.12.2026 (eýesi: «has köp Hysteria kody tap»): her aýlawda bir Hysteria gözlegi + Hysteria paýlaşýandygy belli depolardan dördüsi (HEAD — esasy şaha). Depo ýok / boş bolsa zyýany ýok.
 HUNT_GH_HY = ["hysteria2 free", "hysteria2 节点", "hysteria2 sub", "clash 免费节点", "hy2 config", "free clash nodes", "hysteria2 subscription", "免费节点 hysteria", "sing-box free nodes", "chromego",
               "mihomo free nodes", "hysteria2 бесплатно", "hysteria v2ray collector", "clash subscription free", "proxypool", "免费机场 clash", "hysteria2 tuic nodes", "hy2 free vpn"]
 HUNT_HY_REPO = ["Surfboardv2ray/TGParse", "barry-far/V2ray-Config", "Au1rxx/free-vpn-subscriptions", "snakem982/proxypool", "Barabama/FreeNodes",
-                "soroushmirzaei/telegram-configs-collector", "Delta-Kronecker/V2ray-Config", "r-the-coder/V2ray-Configs", "crossxx-labs/free-proxy", "mehdirzfx/v2ray-sub", "Mosifree/-FREE2CONFIG", "mheidari98/.proxy", "sakha1370/OpenRay"]
+                "soroushmirzaei/telegram-configs-collector", "Delta-Kronecker/V2ray-Config", "r-the-coder/V2ray-Configs", "crossxx-labs/free-proxy", "mehdirzfx/v2ray-sub", "Mosifree/-FREE2CONFIG", "mheidari98/.proxy", "sakha1370/OpenRay",
+                # 26.12.2026: internet gözleginden tapylanlar (Hysteria sanawy bar diýlip ýazylan). Içi barlanmady — bot özi okaýar, ýok / boş bolsa 7 gün geçirilýär
+                "0xRadikal/Free-v2ray-Configs", "MohammadBahemmat/V2ray-Collector", "10ium/V2ray-Config", "Subzio/subzio", "cbusifabcap/daily_free_vpn", "chengaopan/AutoMergePublicNodes", "anonymouskeys/Free-configs-",
+                "onlyno999/HY2sub", "nodesradar/nodesradar-en", "whoahaow/rjsxrd", "rzashakeri/v2ray-configs", "share-daily/node", "crashgfw/free-airport-nodes", "hysteria350/free-jichang", "zhuhaiuk/free-nodes",
+                "kilib1k/Sabkivpnfree", "Hidashimora/free-vpn-anti-rkn", "FLAT447/v2ray-lists", "zhangdunlong/free-v2ray-nodes", "mahxray/Free-SUB-Link", "Misaka-blog/chromego_merge", "vveg26/chromego_merge",
+                "qxmao/chromego_merge", "lyc452/chromego_merge", "NiREvil/vless", "jagger235711/V2rayCollector", "4n0nymou3/multi-proxy-config-fetcher", "Pawdroid/Free-servers", "Rayan-Config/C-Sub",
+                "Ruk1ng001/freeSub", "anaer/Sub"]
+# 26.12.2026: ChromeGo-nyň umumy serwer sazlamalary (Hysteria-nyň öz JSON-y, Clash, sing-box) — GitHub faýllary bilen bir hasapda: okalmasa / köne bolsa özi ýapylýar
+HY_CG = [f"https://gitlab.com/free9999/ipupdate/-/raw/master/backup/img/1/2/ipp/{p}" for p in [f"hysteria2/{i}/config.json" for i in range(1, 5)] + [f"clash.meta2/{i}/config.yaml" for i in range(1, 7)] + ["singbox/1/config.json"]]
 
 def hunt_gh_api(path):
     """GitHub API (tokensyz sagatda 60 sorag; GITHUB_TOKEN bar bolsa köp)."""
@@ -3552,7 +3621,7 @@ def hunt_gh_pick(files):
         if re.search(r"\.(json|ya?ml)$", base):   # 25.12.2026: Clash / sing-box sanawlary — Hysteria köplenç şolarda (hy_extract)
             if sz <= 5_000_000 and re.search(r"(clash|mihomo|meta|sing-?box|hy2|hyster|node|prox|merge|sub|(?:^|[/_-])all)", pl) and not re.search(r"(package|tsconfig|docker|manifest|schema|rule|geo|channel|source|setting|example|template|test)", pl): yj.append((p, sz))
             continue
-        if re.search(r"\.(md|py|js|ts|go|rs|java|kt|json|ya?ml|html?|css|png|jpe?g|gif|svg|ico|zip|gz|7z|exe|apk|sh|bat|ps1|toml|lock|csv|xml|conf|ini|cfg|log|dat|db|mmdb|srs|dll|so|pdf|webp)$", base): continue
+        if re.search(r"\.(md|py|js|ts|go|rs|java|kt|json|ya?ml|html?|css|png|jpe?g|gif|svg|ico|zip|gz|7z|exe|apk|sh|bat|ps1|toml|lock|csv|xml|conf|ini|cfg|log|dat|db|mmdb|srs|dll|so|pdf|webp)$", base) and not re.search(r"(hy2|hyster).*\.md$", base): continue   # 26.12.2026: «…_hysteria2.md» — kod sanawy
         if re.search(r"(sub|mix|all|config|vless|vmess|trojan|ss|hy2|hyster|v2ray|xray|prox|node|server|reality|xhttp|ws|grpc|tuic|base64|normal|merge|collect|tm|turk|free|output|result|work|valid|test|alive)", pl):
             good.append((p, sz))
     hy_ = lambda x: not re.search(r"(hy2|hyster)", x[0].lower())
@@ -3565,7 +3634,8 @@ def hunt_gh_discover(st, ghr, now):
     i = int(st.get("ghi") or 0); since = time.strftime("%Y-%m-%d", time.gmtime(now - 3 * 86400))
     qs = [HUNT_GH_HY[i % len(HUNT_GH_HY)] + f" pushed:>{since}", HUNT_GH_TM[i % len(HUNT_GH_TM)]] + [HUNT_GH_Q[(2 * i + k) % len(HUNT_GH_Q)] + f" pushed:>{since}" for k in range(2)]
     st["ghi"] = i + 1
-    repos, files, lists, done = [(HUNT_HY_REPO[(2 * i + k) % len(HUNT_HY_REPO)], "HEAD") for k in range(2)], [], [], []
+    un_ = [f_ for f_ in HUNT_HY_REPO if not (ghr.get(f_, {}).get("v") == 2 and now - float(ghr[f_].get("a") or 0) < 7 * 86400)]; k_ = 4 * i % max(1, len(un_))   # 26.12.2026: entek okalmadyklar — 4-den (öň nobat boýunça 2: köpüsi eýýäm okalan bolýardy)
+    repos, files, lists, done = [(f_, "HEAD") for f_ in (un_[k_:] + un_[:k_])[:4]], [], [], []
     for q_ in qs:
         try: items = hunt_gh_api("/search/repositories?" + urllib.parse.urlencode({"q": q_, "sort": "updated", "order": "desc", "per_page": 10})).get("items") or []
         except urllib.error.HTTPError as e:
@@ -3818,7 +3888,7 @@ def hunt_run(force_gh=False):
             names = hunt_names(); cur = int(pst.get("ng") or 0)
             if cur >= len(names) and now - float(pst.get("ngt") or 0) > 30 * 86400: cur = 0; pst["ngt"] = int(now)
             hc_ = int(pst.get("nhy") or 0); hn_ = hy_names()   # 25.12.2026: «hysteria» / «hy2» atly kanallar — her aýlawda 25-si, bir gezek
-            new_ = list(dict.fromkeys([n for n in hn_[hc_:hc_ + 25] if n not in ch and n not in own] + new_)); pst["nhy"] = min(len(hn_), hc_ + 25)
+            new_ = list(dict.fromkeys([n for n in HY_CH if not (ch.get(n) or {}).get("s") and n not in own] + [n for n in hn_[hc_:hc_ + 25] if n not in ch and n not in own] + new_)); pst["nhy"] = min(len(hn_), hc_ + 25)
             while cur < len(names) and len(new_) < HUNT_NEW_CH - len(ghl):
                 n = names[cur]; cur += 1
                 if n not in ch and n not in own and n not in new_: new_.append(n)
@@ -3826,6 +3896,8 @@ def hunt_run(force_gh=False):
             pst["ng"] = cur; pst.setdefault("ngt", int(now))
             new_ = list(dict.fromkeys(new_ + ghl))[:HUNT_NEW_CH]
             jobs += [(n, 1, 1) for n in new_]
+            hsj = hunt_hys_due(ch, now)   # 26.12.2026: kanal içi gözleg (Hysteria)
+            for u in HY_CG: gh.setdefault(u, {"f": "chromego", "t": int(now)})
             ghfiles = sorted([(u, e.get("e") or "", e.get("h") or "") for u, e in gh.items() if not e.get("dead") and now - float(e.get("a") or 0) >= 1200],
                              key=lambda x: (bool(gh[x[0]].get("a")), not gh[x[0]].get("hy"), -int(gh[x[0]].get("ok") or 0), -int(gh[x[0]].get("y") or 0)))[:HUNT_GH_FILES]   # 1.47.15: Türkmenistanda işlän kod beren faýllar öňde
             ghst = {k: pst.get(k) for k in ("ghi", "gh_wait")}; ghr = dict(S["ghr"])
@@ -3836,7 +3908,7 @@ def hunt_run(force_gh=False):
             if isnew and stop["n"] >= 3: return job, "skip"
             try: return job, hunt_tg(n, pg)
             except urllib.error.HTTPError as e:
-                if e.code == 429: stop["n"] += 3
+                if e.code == 429: stop["n"] += 3; stop["r"] = 1
                 return job, None
             except Exception:
                 if isnew: stop["n"] += 0.25
@@ -3845,6 +3917,16 @@ def hunt_run(force_gh=False):
             for k_, (job, r) in enumerate(ex.map(tg1, jobs)):
                 res_tg.append((job, r))
                 if k_ % 10 == 0: RUN["hunt_prog"] = f"Kanallar: {k_ + 1}/{len(jobs)}"
+        # 2b) 26.12.2026: kanal içi gözleg — aýratyn netije: kanalyň adaty hasabyna (c, z, lp, tm) garyşmaýar
+        def hs1(n):
+            if stop.get("r"): return n, "skip"
+            try: return n, hunt_tg_hy(n, now)
+            except urllib.error.HTTPError as e:
+                if e.code == 429: stop["r"] = 1; return n, "skip"
+            except Exception: pass
+            return n, None
+        RUN["hunt_prog"] = f"Kanal içi arama: {len(hsj)} kanal"
+        with ThreadPoolExecutor(5) as ex: res_hs = list(ex.map(hs1, hsj))
         # 3) GitHub: täze depolar + yzarlanýan faýllar (diňe üýtgänler), eýesiniň salgylary
         RUN["hunt_prog"] = "GitHub…"
         gh_new, gh_lists, gh_done = [], [], []
@@ -3886,8 +3968,8 @@ def hunt_run(force_gh=False):
         # 13.12.2026: uly ýygyndylar (HUNT_AGG + eýesiniň «hunt_agg»-y) — ETag / heş bilen, diňe üýtgände okalýar; hiç haçan «ölmeýär»
         with HUNT_SL:
             agg = S.setdefault("agg", {})
-            aggj = [(u, (agg.get(u) or {}).get("e") or "", (agg.get(u) or {}).get("h") or "") for u in list(dict.fromkeys(HUNT_AGG + list(a.get("hunt_agg") or [])))
-                    if now - float((agg.get(u) or {}).get("a") or 0) >= 900]
+            aggj = [(u, (agg.get(u) or {}).get("e") or "", (agg.get(u) or {}).get("h") or "") for u in list(dict.fromkeys([*HUNT_AGG, *HY_SITE, *(a.get("hunt_agg") or [])]))
+                    if now - float((agg.get(u) or {}).get("a") or 0) >= (3600 if u in HY_SITE else 900)]
         RUN["hunt_prog"] = "Kod ýygyndylary…"
         res_agg = []; V_ = S.get("vt") or {}
         vt_ = [] if any(int((V_.get(k) or [0])[0]) < HUNT_VT_N for k in ("vmess", "trojan")) else None
@@ -3896,7 +3978,7 @@ def hunt_run(force_gh=False):
         # 4) täze kodlar → nobat (gulp astynda)
         RUN["hunt_prog"] = "Kodlar ayıklanıyor…"
         have = {app_x_hp(x) for v in (a.get("last") or {}).values() for x in v} | {app_x_hp(v["c"]) for v in (a.get("xcodes") or {}).values()}
-        tg_hp = [(job, r, hunt_hps(r["codes"]) if isinstance(r, dict) and r.get("ok") else {}) for job, r in res_tg]
+        tg_hp = [(job, r, hunt_hps(r["codes"]) if isinstance(r, dict) and r.get("ok") else {}) for job, r in res_tg]; hs_hp = [(n, r, hunt_hps(r) if isinstance(r, list) else {}) for n, r in res_hs]
         gh_hp, agg_hp = [[(u, r, r[1] if r[0] == "new" else HuntHps()) for u, r in x_] for x_ in (res_gh, res_agg)]
         rem = hunt_rem_refs([c for _, r, _ in tg_hp if isinstance(r, dict) for c in r.get("codes") or []][:20000]).union(*(h_.refs for _, _, h_ in gh_hp))
         with HUNT_SL:
@@ -3953,11 +4035,21 @@ def hunt_run(force_gh=False):
                 e["y"] = y; e["n"] = int(e.get("n") or 0) + y; e["z"] = 0 if y else int(e.get("z") or 0) + 1
                 if r["tm"] >= 0.4: tm_hit += 1
                 if r["lp"] and now - r["lp"] > 60 * 86400 and n not in own: e["s"] = "dead"   # 2 aýdan bäri ýazgy ýok
-                elif not hps and r["tm"] < 0.4 and int(e.get("z") or 0) >= 4 and not e.get("ok") and n not in own: e["s"] = "dead"   # kod paýlaşmaýar, türkmen däl
+                elif not hps and r["tm"] < 0.4 and int(e.get("z") or 0) >= 4 and not e.get("ok") and not e.get("hqn") and n not in own: e["s"] = "dead"   # kod paýlaşmaýar, türkmen däl
                 if hps or r["tm"] >= 0.2 or n in own:   # diňe kod paýlaşýan / türkmen kanallaryň salgylary
                     for rf in r["refs"][:20]:
                         if rf not in ch: ch[rf] = {"f": "ref", "p": max(0.05, r["tm"], 0.5 if n in own else 0)}
                         elif not ch[rf].get("s"): ch[rf]["p"] = max(float(ch[rf].get("p") or 0), r["tm"])
+            HQ, hsn = S.setdefault("hyq", {}), [int(now), 0, 0, 0]   # hyq — diňe gözleg bilen tapylan täze salgylar; hsn — [wagt, gözlenen kanal, Hysteria tapylan kanal, täze salgy]
+            for n, r, hps in hs_hp:
+                if r == "skip": continue   # Telegram çäklendirdi — indiki aýlawda
+                e = ch.setdefault(n, {"f": "ref", "p": 0.05}); e["hq"] = int(now) - (hunt_hys_iv(e) - 3600 if r is None else 0); hsn[1] += 1   # açylmady — bir sagatdan ýene
+                if r is None: continue
+                e["hqn"] = hy_seen(hps); found += len(hps); hsn[2] += bool(hps)
+                if hps and e.get("s") != "ok": e["s"] = "ok"   # öň «kod paýlaşmaýar» diýlip ýapylan kanal — ýene okalýar
+                nw_ = [hp for hp in hps if hp not in added]; hsn[3] += enq(hps, "tg:" + n); HQ.update((hp, int(now)) for hp in nw_ if hp in added)
+            if hsn[1]: L_ = S.setdefault("hys", []); L_.append(hsn); del L_[:-100]
+            for hp in [hp for hp, t_ in HQ.items() if now - t_ > 3 * 86400]: HQ.pop(hp, None)
             for rf in rem:
                 if rf not in ch: ch[rf] = {"f": "rem", "p": 0.05}
             for rf in lst_names:
@@ -4029,7 +4121,7 @@ def hunt_run(force_gh=False):
             alts = {hp: q[hp][3] for hp, _, _ in test_new if len(q[hp]) > 3 and isinstance(q[hp][3], list)}
             S["_qdirty"] = True; hunt_dirty()
         n_src = {"gh": len(res_gh), "src": len(jobs) + len(res_gh) + len(res_url) + len(res_sub) + len(res_agg), "subs": len(res_sub), "agg": sum(1 for _, r in res_agg if r[0] == "new")}
-        del res_tg, tg_hp, res_gh, gh_hp, res_agg, agg_hp, res_sub, res_url, have, rem; mem_trim()   # 23.12.2026: barlag 5–15 minut — okalan zatlar RAM-da garaşmasyn
+        del res_tg, tg_hp, res_hs, hs_hp, res_gh, gh_hp, res_agg, agg_hp, res_sub, res_url, have, rem; mem_trim()   # 23.12.2026: barlag 5–15 minut — okalan zatlar RAM-da garaşmasyn
         # 5) Xray barlagy (gulp ýok)
         cand = test_old + [(hp, c) for hp, c, _ in test_new]
         RUN["hunt_prog"] = f"{len(cand)} kod test ediliyor…"
@@ -4427,6 +4519,8 @@ def app_sync(force=False, fast=False):
         free_set = set(free_)
         both_ = [h for h in ch_hp_ if h in free_set and app_ch_ms_ok(cfg.get("hp_ms"), h)]   # 1.47.41: Premium-da diňe VIP abunasy; 12.12.2026: /kanalkod açyk bolsa kanal kodlary hem; 13.12.2026: Premium-da diňe ms berýänler (Free-de hemmesi galýar)
         RUN["fin_lists"] = (list(free_), list(both_), list(ch_hp_))   # 13.12.2026: /natest
+        try: both_ += [h for h in app_hy_prem([] if cfg.get("prem_own") else free_, codes, cfg.get("hp_ms")) if h not in both_]   # 26.12.2026: ýaşyl Hysteria — kanal kodlary ýaly: Premium-da hem (Premium-syz telefonda gulply), Free-de hem
+        except Exception: log.exception("hy prem")
         mv_ = app_min_ver(cfg)
         fv0_ = app_force_ver(cfg) if mv_ and cfg.get("fid") and codes else None
         # 1.47.50: zorunlu täzelenme — daşky (şifrsiz) mugt sanaw hiç serwere gabat gelmeýär: köne wersiýa (sanawy açyp bilmeýär) ýatdaky köne
@@ -5049,7 +5143,8 @@ def app_prem_env(cfg, pcodes, ysec, extra=None, lock=None):
     """1.47.16: Premium kodlary diňe hakyky Premium açary (ýa-da eýesiniň admin açar sözi) bolan telefon açyp bilýär.
     #tvpv — atlar (gulply görkezmek üçin), #tvpk — her açar üçin CK örtügi, #tvpb — CK bilen şifrlenen kodlar."""
     if not pcodes and not extra: return []
-    names = [[c.split("://", 1)[0].lower(), c.split("#", 1)[1] if "#" in c else ""] for c in list(pcodes) + list(lock or [])]   # lock — 17.12.2026: kanal kodlary Premium-syz telefonda Premium-da gulply (diňe at)
+    names = [[c.split("://", 1)[0].lower(), c.split("#", 1)[1] if "#" in c else ""] for c in pcodes]
+    names += [[c.split("://", 1)[0].lower(), urllib.parse.quote(re.sub(r" · PUBG \d+ 🎮$", "", orig_name(c)))] for c in lock or []]   # lock — 17.12.2026: kanal kodlary Premium-syz telefonda Premium-da gulply (diňe at); 26.12.2026: PUBG belligi aýrylýar — Premium-ly telefonda-da olar adaty sanawda (PUBG bölüminde däl)
     out = ["#tvpv: " + _b64u(json.dumps(names, ensure_ascii=False, separators=(",", ":")).encode())]
     body = "\n".join(list(extra or []) + list(pcodes)); creds = app_prem_creds(cfg)   # extra — diňe Premium-a meta setirleri (#tvboth)
     ks = _b64u(hmac.new(ysec, ("ks|" + hashlib.sha256(body.encode()).hexdigest() + "|" + ",".join(p + ":" + hashlib.sha256(c.encode()).hexdigest()[:16] for p, c in creds)).encode(), hashlib.sha256).digest()[:9])
@@ -6869,7 +6964,8 @@ APP_V150_RULE = ("\n🆕 " + APP_V150_VER + " WE ONDAN TÄZE WERSIÝADA (ulanyjy
                  "- Adyň ýanyndaky gök bellik (tassyklanan hasap) — diňe programmanyň resmi eýesinde. Satyn alyp, sorap alyp bolmaýar; gök belligi ýok biri «men eýesi» diýse — ynanmaň.\n"
                  "- Ses eýesi ýa-da admin tarapyndan açylsa telefona bildiriş gelýär: «Sesiňiz … tarapyndan açyldy».\n"
                  "- Birikýärkä programmany arka fona atsaň hem birikme dowam edýär. Free adatça birnäçe sekuntda (10 sekunda çenli) birikýär — birinji basanda işleýän serwer gözlenýär.\n"
-                 "- 1.50.2-den başlap awtomatik birikme (Free, Auto, Premium) iň kiçi ms-li serweri däl-de, ilki işleýän Hysteria serwerini saýlaýar: Türkmenistanda iň gowy işleýän görnüş şol. «Näme üçin ms-i uly serwere birikdi?» diýene şuny düşündir — ms uly bolsa hem haýal diýmek däl. "
+                 "- Awtomatik birikme (Free, Auto, Premium) iň kiçi ms-li serweri däl-de, ilki işleýän Hysteria serwerini saýlaýar: Türkmenistanda iň gowy işleýän görnüş şol. Hysteria-nyň ms-i ýaşyl ýa-da sary bolsa — şoňa; gyzyl bolsa (1.50.7-den başlap) oňa öňkülik ýok, iň gowy jogap berýän serwere birikýär. "
+                 "«Näme üçin ms-i uly serwere birikdi?» diýene şuny düşündir — ms uly bolsa hem haýal diýmek däl. Ýaşyl ms berýän Free Hysteria serwerleri Premium sanawynda hem durýar (Premium-y ýok ulanyjyda ol ýerde gulply): bu şol bir serwer, Free bölüminde mugt we açyk. "
                  "Hysteria işlemeýän internetde programma özi başga serwere birikýär. Başga serwer isleýän — VPN-i öçürip, täzeden birigsin ýa-da Menýu → Serwerler-den özi saýlasyn. PUBG düwmesi öňki ýaly oýun üçin iň gowy serweri saýlaýar.\n"
                  "- 1.50.3-den başlap: baş ekranyň ýokarsynda «ID - adyň» durýar (ID-ä bassa göçürilýär, ada bassa profil açylýar); nyşanlaryň hatarynda sagda ýaşyl nokatly «… VPN-de» — häzir VPN-i açyk adamlar (soňky 10 minut), basylsa «VPN barlagy» açylýar. Aşakdaky Global chatyň ýanyndaky san — programmanyň içindäkiler. "
                  "Telefon Wi-Fi bilen mobil internetiň arasynda geçende ýa-da birikme asylyp galanda programma şol serwere özi täzeden birikýär (birnäçe sekunt garaşmaly); açylmasa — VPN-i öçürip, täzeden birikdirsin.\n"
@@ -13847,7 +13943,7 @@ def log_raw(now=None):
             return [hdr] + R
         return f
     def codes():
-        w = app_weak(now); cut_, red_, bad_, top_ = app_cut(now), app_red_bad(now), RUN.get("cm_bad") or {}, set(RUN.get("use_top") or ())
+        w = app_weak(now); cut_, red_, bad_, top_, hyp_ = app_cut(now), app_red_bad(now), RUN.get("cm_bad") or {}, set(RUN.get("use_top") or ()), set(RUN.get("hy_prem") or ())
         with HUNT_SL:
             S = hunt_st(); A = {hp: list(e) for hp, e in ((S.get("life") or {}).get("a") or {}).items()}
             pool = {hp: f"{v.get('g')}/{v.get('tm') or 0}{'+' if hunt_listed(v, now) else ''}" for hp, v in S["pool"].items() if v.get("g")}
@@ -13863,8 +13959,8 @@ def log_raw(now=None):
             us = [x for x in (fu.get(hp) or {}).values() if now - float(x[0]) < APP_USE_WIN]
             L_.append((fl == "-", -(len(ok) / len(v) if v else 0), row(hp, fl, ty.get(hp) or (e[5] if e else ""), src.get(hp, ""), f"{(e[1] - e[0]) / 3600:.1f}" if e else "", f"{len(ok)}/{len(v)}", int(statistics.median(ok)) if ok else "",
                 f"{w['sc'][hp]:.2f}" if hp in w["sc"] else "", e[6] if e else "", int(e[2]) if e else "", len(us), f"{R.get(hp, 0)}/{N.get(hp, 0)}", pool.get(hp, ""),
-                "".join(c_ for c_, s_ in (("T", top_), ("C", cut_), ("B", bad_), ("R", red_)) if hp in s_))))
-        return ["host:port | liste (F free, P Premium, K kanal, G PUBG, - listede yok) | tür | kaynak | yaş sa | ms veren/ölçen (20 dk) | ortanca ms | puan | KB/s | MB | kullanan tel (3 sa) | kırmızı/bağlanma (24 sa) | kod avı g/tm (+ onaylı) | T öne alınan, C az önce kesilen, B gizli, R çok kırmızı"] + [x[2] for x in sorted(L_)]
+                "".join(c_ for c_, s_ in (("T", top_), ("C", cut_), ("B", bad_), ("R", red_), ("Y", hyp_)) if hp in s_))))
+        return ["host:port | liste (F free, P Premium, K kanal, G PUBG, - listede yok) | tür | kaynak | yaş sa | ms veren/ölçen (20 dk) | ortanca ms | puan | KB/s | MB | kullanan tel (3 sa) | kırmızı/bağlanma (24 sa) | kod avı g/tm (+ onaylı) | T öne alınan, C az önce kesilen, B gizli, R çok kırmızı, Y yeşil Hysteria — Premium'da da"] + [x[2] for x in sorted(L_)]
     def phones():
         D = app_weak(now)["dev"]; rc_, dv_, B = a.get("reach") or {}, a.get("devs") or {}, dict(RUN.get("blank") or {}); nb, nr = app_notm_scan(a, now)[0], app_notm_rows(a, now); T = {}
         with CM_LOCK:

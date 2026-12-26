@@ -19,7 +19,7 @@ check("hunt_thin: CDN hasaby 3 salgy, Reality serwerleri hemmesi", sum("104.16" 
 sb.xray_bin = lambda: "x"; FILES, NET, CALLS = {}, set(), []
 def ftest(codes, **k): CALLS.append(list(codes)); return {c: 100 for c in codes if c in NET}
 _ht = sb.hunt_test; sb.hunt_test = ftest
-sb.hunt_tg = lambda *a, **k: {"ok": False}; sb.hunt_gh_discover = lambda *a, **k: ([], [], []); sb.hunt_names = lambda: []
+sb.hunt_tg = lambda *a, **k: {"ok": False}; sb.hunt_gh_discover = lambda *a, **k: ([], [], []); sb.hunt_names = lambda: []; sb.hunt_tg_hy = lambda *a, **k: []
 def ffetch(url, etag="", ua=""):
     b = FILES.get(url)
     if b is None: raise OSError("ýok")

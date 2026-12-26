@@ -413,7 +413,7 @@ object State {
         val all = cands()
         if (all.isEmpty()) return null
         hyMiss = false
-        if (!pubg(ctx)) hyFirst(all, recent(ctx))?.let { return it }   // 1.50.2 (eýesi): işleýän Hysteria bar bolsa — ms-e seretmän şoňa
+        if (!pubg(ctx)) hyFirst(all, recent(ctx))?.let { return it }   // 1.50.2 (eýesi): işleýän Hysteria bar bolsa — ilki şoňa; 1.50.7: ýaşyl ýa-da sary bolsa
         if (premAuto(ctx)) premFirst(all, true, recent(ctx))?.let { how = "prem"; return it }   // 1.48.12: soňky 3 serwer — şol reňkiň içinde yzda (premKnown)
         val c = avoidRecent(all, recent(ctx))
         if (c.size < all.size) {
@@ -426,6 +426,8 @@ object State {
 
     /** 1.50.2 (25.12.2026, eýesi: «işleýän Hysteria kody bar bolsa iň pes ms-lini goýup, Hysteria-a birikdir — Türkmenistanda iň gowy işleýänler şolar»):
      *  Premium / Auto / Free awtomatik birikmesinde ilki Hysteria. PUBG düwmesi we elle saýlanan serwer — öňki ýaly.
+     *  1.50.7 (26.12.2026, eýesi: «sary bolsa-da ilki Hysteria-a birikdir, gyzyl bolsa birikmese-de bolýar»): öňkülik diňe ýaşyl we sary (ms < 800) Hysteria-da;
+     *  gyzyl Hysteria — adaty serwer: beýlekiler bilen reňki we ms-i boýunça deňeşdirilýär, şondan başga jogap beren ýok bolsa — şoňa.
      *  «Işleýän» — DIŇE şu telefonyň öz ölçegi (soňky 2 minut ýa-da şu wagtky synag). Ortaça ms ýeterlik däl: käbir hatda UDP ýapyk — ulanyjy ölü serwere birigip galardy. */
     internal fun isHy(s: Server) = s.proto == "Hysteria"
     private const val HY_FRONT = 8
@@ -447,30 +449,37 @@ object State {
         if (h.isEmpty() || m.size >= minOf(5, h.size) && m.none { (pings[it.key] ?: -1L) > 0 }) return emptyList()
         return h.filter { !((pings[it.key] ?: 0L) < 0 && t - (gotTs[it.key] ?: 0L) < FRESH_MS) }
     }
+    /** Gyzyl (≥ 800 ms) Hysteria — öňkülik ýok. Reňk diňe şu telefonyň öz ölçeginden alynýar (ortaça ms-den däl). */
+    private fun hyRed(s: Server) = isHy(s) && tone(pings[s.key] ?: 0L) == 2
     /** Iň gowy toparyň (reňk, öz abunasy) iň çalt 3-sinden tötänleýin — hemmeler bir serwere dykylmasyn. */
     private fun hyPick(l: List<Pair<Server, Long>>): Server? {
         val r = l.minOfOrNull { premRank(it.first, it.second) } ?: return null
         return l.filter { premRank(it.first, it.second) == r }.sortedBy { it.second }.take(3).random().let { ms = it.second; it.first }
     }
     internal fun hyFirst(all: List<Server>, rec: List<String>, run: (List<Server>, Long, (Server, Long) -> Boolean, () -> Boolean) -> Unit = ::raceMs): Server? {
-        val hs = hyCands(all); if (hs.isEmpty()) return null
-        val fr = hs.filter { fresh(it) }
+        val hc = hyCands(all); if (hc.isEmpty()) return null
+        val (red, fr) = hc.filter { fresh(it) }.partition { hyRed(it) }
         if (fr.isNotEmpty()) return hyPick(avoidRecent(fr, rec).map { it to (pings[it.key] ?: 0L) })?.also { how = "hy" }
         val net = app?.let { Reach.net(it) } ?: ""; val t = System.currentTimeMillis()
         if (offline() || hyNo.first == net && t - hyNo.second < 300_000L) return null
         val ownL = app?.let { own(it).toSet() } ?: emptySet()
         val by = compareBy<Server>({ it.hp in rec }, { chan(it) }, { it.hp !in ownL }, { shownMs(it)?.let { v -> tone(v) } ?: 3 }, { it.hp !in Sub.top })
-        val h = hs.shuffled().sortedWith(by).take(HY_N)
+        val h = (hc - red.toSet()).shuffled().sortedWith(by).take(HY_N)
         // ýaňy ms beren başga serwer bar bolsa — diňe Hysteria synalýar (RACE_MS); ýogsa adaty dalaşgärler hem bile (wagt iki gezek ýitmesin)
         val rest = all.filter { !isHy(it) && !bad(it) && !ruOf(it) }
-        val o = if (rest.any { fresh(it) }) emptyList() else rest.filter { shownMs(it) != null }.shuffled().sortedWith(by).take(4)
+        val ready = rest.any { fresh(it) }
+        val o = if (ready) emptyList() else rest.filter { shownMs(it) != null }.shuffled().sortedWith(by).take(4)
+        if (h.isEmpty() && o.isEmpty()) return null
         val got = ConcurrentHashMap<Server, Long>(); val at = java.util.concurrent.atomic.AtomicLong(0)
-        run(h + o, if (o.isEmpty()) RACE_MS else HY_MS, { s, v -> if (v > 0) { got[s] = v; at.compareAndSet(0, System.currentTimeMillis()) }; v > 0 && isHy(s) && s.hp !in rec },
+        red.forEach { s -> if (s.hp !in rec) got[s] = pings[s.key] ?: 0L }   // ýaňy gyzyl ölçenen — synalmaýar, başga jogap beren bolmasa şoňa
+        // gyzyl jogap garaşmagy gysgaltmaýar (at) — ýaşyl / sary biri jogap berip biler
+        run(h + o, if (o.isEmpty()) RACE_MS else HY_MS, { s, v -> val g = v > 0 && tone(v) < 2; if (v > 0) got[s] = v; if (g) at.compareAndSet(0, System.currentTimeMillis()); g && isHy(s) && s.hp !in rec },
             { at.get().let { it > 0 && System.currentTimeMillis() - it > HY_GRACE } })
-        val hy = got.entries.filter { isHy(it.key) }.map { it.key to it.value }
-        hyPick(hy.filter { it.first.hp !in rec }.ifEmpty { hy })?.let { how = "hy"; return it }
-        if (o.isEmpty() || got.isNotEmpty()) hyNo = net to t   // hat işleýär, Hysteria — ýok
+        val hy = got.entries.filter { isHy(it.key) }.map { it.key to it.value }; val good = hy.filter { tone(it.second) < 2 }
+        hyPick(good.filter { it.first.hp !in rec }.ifEmpty { good })?.let { how = "hy"; return it }
+        if (hy.isEmpty() && (o.isEmpty() || got.isNotEmpty())) hyNo = net to t   // hat işleýär, Hysteria — ýok (gyzyl jogap — UDP açyk, bu ýere degişli däl)
         hyMiss = o.isNotEmpty() && got.isEmpty()
+        if (ready) return null   // gyzyl Hysteria ýaňy ölçenen beýleki serwerler bilen adaty saýlawda deňeşdirilýär
         return got.entries.minWithOrNull(compareBy({ premRank(it.key, it.value) }, { it.value }))?.let { ms = it.value; how = if (!chan(it.key)) "prem" else if (it.key.hp in Sub.top) "top" else "free"; it.key }
     }
 
@@ -540,7 +549,7 @@ object State {
         if (fc.isEmpty()) return null
         val tp = topPick(fc)
         val now = System.currentTimeMillis()
-        (tp.firstOrNull { fresh(it, now) } ?: fc.filter { fresh(it, now) }.minByOrNull { pings[it.key] ?: Long.MAX_VALUE })?.let { ms = pings[it.key] ?: 0L; return it }
+        (tp.firstOrNull { fresh(it, now) && !hyRed(it) } ?: fc.filter { fresh(it, now) }.minByOrNull { pings[it.key] ?: Long.MAX_VALUE })?.let { ms = pings[it.key] ?: 0L; return it }   // 1.50.7: #tvtop-daky gyzyl Hysteria — öňde däl
         // 1.48.10: şu telefonda soňky işlän kodlar hem öňde (gowşak internetde az kod işleýär — tötänleýin tertipde 8 sn-da tapylmaýardy); TCP elegi; tapylýança iň köp 22 sn (öň 8 sn + köne usul 14 sn)
         val ownL = app?.let { own(it).toSet() } ?: emptySet(); val mine = fc.filter { it.hp in ownL && it !in tp }.shuffled().take(PAR / 2)
         // 1.48.12: ortaça ms-i belli serwer bar — diňe şolar (iň köp 2 × PAR) synanylýar, iň köp FREE_WAIT; hiç biri jogap bermese popular() (cacheOr). Ýok bolsa — öňki ýaly hemmesi, 22 sn

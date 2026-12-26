@@ -187,6 +187,29 @@ sb.RUN["cm"] = {}; sb.RUN["cm_last"] = None; sb.RUN.pop("weak", None)
 check("bot ýaňy açyldy — soňky 3 sagatdaky ms-ler", msof("\n".join(sb.app_ms_line(fr_, [], {fr_[4]: [60, int(tn), int(tn), 0, []], fr_[5]: [60, int(tn) - 5 * 3600, int(tn) - 5 * 3600, 0, []]}))) == {fr_[4]: 60})
 check("maglumat ýok — setir ýok", sb.app_ms_line(fr_, [], {}) == [])
 
+print("— ýaşyl Hysteria Premium-da hem, gulply (26.12.2026) —")
+import json
+hh = lambda i: f"5.8.0.{i}:443"; hc = lambda i: f"hy2://pw{i}@{hh(i)}?sni=a.com#x"; tn = int(time.time())
+S["pool"].update({hh(i): {"c": hc(i), "g": 3, "d": ["a", "b"], "ta": tn, "tl": tn, "tm": 150, "ts": tn, "ok": tn} for i in (1, 2, 3)}); A(lambda a: a.setdefault("hp_ms", {}).update({hh(i): [150, tn, tn, 0, []] for i in (1, 2, 3)}))
+def hcm(*ms): sb.RUN["cm"] = {hh(i + 1): {f"d{k}": (m_, time.time()) for k in range(3)} for i, m_ in enumerate(ms)}; [sb.RUN.pop(k_, None) for k_ in ("weak", "cm_bad", "red_bad")]
+def seen_by():   # (Premium-syz telefonyň gören zatlary, Premium-ly telefonyň #tvboth-y)
+    tx, y, pr = yopen(); pv = next(l for l in y.splitlines() if l.startswith("#tvpv:")).split(" ", 1)[1]; nm = json.loads(base64.urlsafe_b64decode(pv + "=" * (-len(pv) % 4)))
+    bl = [l.split(" ", 1)[1].split(",") for l in pr.splitlines() if l.startswith("#tvboth:")]; return tx, y, pr, nm, (bl[0] if bl else [])
+free_l = lambda y: next(l for l in y.splitlines() if l.startswith("#tvfree:")).split(" ", 1)[1].split(",")
+hcm(150, 600, 1200); sync(); tx, y, pr, nm, bl = seen_by(); hyc = [l for l in y.splitlines() if l.startswith("hy2://")]
+check("üç Hysteria hem Free-de açyk", {sb.app_x_hp(c) for c in hyc} == {hh(1), hh(2), hh(3)} and {hh(1), hh(2), hh(3)} <= set(free_l(y)), len(hyc))
+check("Premium açary bar telefon: Premium-da hem diňe ýaşyly görünýär", bl == [hh(1)], bl)
+check("Premium-syz telefon: Premium-da diňe ady (gulply), salgysy / «hem Premium-da» belligi hiç ýerde ýok", sum(n[0] == "hy2" for n in nm) == 1 and not any("5.8.0." in json.dumps(n) for n in nm) and "#tvboth" not in y and "#tvboth" not in tx, [n for n in nm if n[0] == "hy2"])
+gm = [c for c in hyc if "%F0%9F%8E%AE" in c]; check("gulply at: baýdak bar, PUBG belligi ýok (Premium-ly telefonda-da adaty sanawda), Free-däki öz ady üýtgemedi", bool(gm) and all("%F0%9F%8E%AE" not in n[1] and "PUBG" not in n[1] and re.match("[\U0001F1E6-\U0001F1FF]{2} ", sb.urllib.parse.unquote(n[1])) for n in nm if n[0] == "hy2"), (len(gm), [sb.urllib.parse.unquote(n[1]) for n in nm if n[0] == "hy2"]))
+check("Premium-yň öz kodlary Free-de ýok (öňki ýaly)", not {sb.app_x_hp(c) for c in pr.splitlines() if "://" in c} & set(free_l(y)))
+check("kanal hasaby (/natest) üýtgemedi: üçlük, Hysteria goşulmady", len(sb.RUN["fin_lists"]) == 3 and hh(1) not in sb.RUN["fin_lists"][1] and sb.RUN["hy_prem"] == [hh(1)])
+sv = sb.RUN["sub_dig"]; hcm(600, 600, 1200); sync(); check("ýaşyllygy gitdi — Premium-dan çykýar, Free-de galýar, telefonlara «täzele» diýilmeýär", seen_by()[4] == [] and hh(1) in free_l(seen_by()[1]) and sb.RUN["sub_dig"] == sv, sb.RUN.get("hy_prem"))
+hcm(150, 150, 1200); sync(); check("ikisi ýaşyl — ikisi hem", set(seen_by()[4]) == {hh(1), hh(2)} and sb.RUN["sub_dig"] == sv)
+sb.RUN.pop("hy_prem", None); sb.RUN["cm"] = {}; sb.RUN.pop("weak", None); sync(); a1 = seen_by(); hcm(150, 150, 1200); sync(); check("bot täzeden açyldy: ölçeg gelýänçä diňe Free-de, soň ýene ikisinde", a1[4] == [] and hh(1) in free_l(a1[1]) and set(seen_by()[4]) == {hh(1), hh(2)})
+A(lambda a: a.__setitem__("prem_own", True)); sync(); a2 = seen_by(); x = sb.hy_stat(); check("«Premium: diňe abuna» açyk — goşulmaýar, /hysteria sebäbini aýdýar", a2[4] == [] and not any(n[0] == "hy2" for n in a2[3]) and sb.RUN["hy_prem"] == [] and "KONMUYOR" in x)
+A(lambda a: a.pop("prem_own", None)); sync(); check("öçürilende ýene goşulýar", set(seen_by()[4]) == {hh(1), hh(2)} and "Hysteria: 2 " in sb.hy_stat(), sb.hy_stat())
+[S["pool"].pop(hh(i), None) for i in (1, 2, 3)]; [sb.RUN.pop(k_, None) for k_ in ("cm", "weak", "hy_prem")]; sync()
+
 print("— buýruklar —")
 class B:
     def __init__(s): s.o = []

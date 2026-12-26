@@ -11,7 +11,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 
-/** 1.50.2 (25.12.2026, eýesi): işleýän Hysteria kody bar bolsa — iň pes ms-li däl-de, şoňa birikilýär (Premium / Auto / Free). */
+/** 1.50.2 (25.12.2026, eýesi): işleýän Hysteria kody bar bolsa — iň pes ms-li däl-de, şoňa birikilýär (Premium / Auto / Free).
+ *  1.50.7 (26.12.2026, eýesi: «sary bolsa-da ilki Hysteria, gyzyl bolsa birikmese-de bolýar»): öňkülik diňe ýaşyl / sary (ms < 800). */
 @RunWith(RobolectricTestRunner::class)
 class HyFirstTest {
     private fun srv(ip: String) = Server("🇩🇪", "X", "t", "VLESS", "vless://11111111-1111-4111-8111-111111111111@$ip:443?type=tcp&security=none#x")
@@ -35,6 +36,47 @@ class HyFirstTest {
         ms(v[0] to 40, v[1] to 60, h[0] to 380)
         assertEquals("ýaňy ölçenen Hysteria — garaşmazdan, ms-e seretmän", h[0], first(v + h.take(1)))
         assertEquals(380L, State.ms); assertEquals("hy", State.how)
+    }
+    /** Sary (300–799) — öňde; gyzyl (≥ 800) — adaty serwer. */
+    @Test fun yellowFirstRedIsOrdinary() {
+        ms(v[0] to 40, h[0] to 799); assertEquals("sary hem öňde", h[0], first(v + h[0]))
+        ms(h[0] to 800); var r = Run()
+        assertNull("gyzyl, ýaňy ölçenen başga serwer bar — adaty saýlaw", first(v + h[0], r)); assertTrue("synag ýok, wagt ýitmedi", r.l.isEmpty())
+        r = Run(h[1] to 500L); assertEquals("biri gyzyl, beýlekisi entek ölçenmedik — diňe şol synalýar", h[1], first(v + h.take(2), r)); assertEquals(listOf(h[1]), r.l)
+        ms(h[1] to 310, h[2] to 250); assertEquals("ýaşyl sarydan öň", h[2], first(v + h.take(3)))
+        ms(h[2] to 900); assertEquals("ýaşyl gyzyla öwrüldi — sary", h[1], first(v + h.take(3)))
+    }
+    @Test fun redAnswerDoesNotWinOrStopTheRace() {
+        Sub.avg = (v + h).associate { it.hp to 120L }
+        var r = Run(h[0] to 1200L, v[0] to 150L, h[1] to 640L, v[1] to 30L)
+        assertEquals("gyzyl jogap synagy togtatmaýar, soňky sary Hysteria saýlanýar", h[1], first(v + h.take(2), r)); assertEquals(3, r.n)
+        r = Run(h[0] to 1200L, v[0] to 700L); assertEquals("Hysteria diňe gyzyl — sary başga serwer", v[0], first(v + h.take(2), r)); assertEquals("free", State.how)
+        r = Run(h[0] to 1200L, v[0] to 1900L); assertEquals("hemmesi gyzyl — iň çaltysy", h[0], first(v + h.take(2), r))
+        r = Run(h[0] to 1200L); assertEquals("başga jogap beren ýok — birikmesiz galmasyn", h[0], first(v + h.take(2), r)); assertEquals(1200L, State.ms)
+        r = Run(h[0] to 1200L, v[0] to 90L, late = 1600); assertEquals("gyzyl jogap 1,5 sn-lik garaşmany başlatmaýar", v[0], first(v + h.take(2), r))
+        r = Run(h[1] to 300L); assertEquals("gyzyl jogapdan soň «UDP ýapyk» diýilmeýär — indiki birikmede ýene synalýar", h[1], first(v + h.take(2), r))
+    }
+    /** Ýaňy gyzyl ölçenen Hysteria, beýlekiler entek ölçenmedik (programma ýaňy açyldy): ilki beýlekiler synalýar, jogap ýok bolsa — gyzyla. */
+    @Test fun freshRedWaitsForOthers() {
+        Sub.avg = v.associate { it.hp to 120L }; ms(h[0] to 950)
+        var r = Run(v[1] to 200L); assertEquals(v[1], first(v + h[0], r)); assertEquals("gyzylyň özi täzeden synalmaýar", v.toSet(), r.l.toSet())
+        r = Run(); assertEquals("hiç kim jogap bermedi", h[0], first(v + h[0], r)); assertEquals(950L, State.ms)
+        assertNull("ýaňy öçürilen serwer — oňa gaýdyp birikdirilmeýär", first(v + h[0], Run(), listOf(h[0].hp)))
+    }
+    /** Tutuş ýol: köp ulanylýanlaryň (#tvtop) içindäki gyzyl Hysteria ýaşyl serwerden öňe geçmeýär — Free-de hem, Premium-da hem. */
+    @Test fun bestSkipsRedEvenIfInTop() {
+        val ctx = RuntimeEnvironment.getApplication(); State.app = ctx; Sub.list = v + h; Sub.top = h.map { it.hp } + v[2].hp
+        ms(v[0] to 90, v[1] to 200, *h.map { it to 1500L }.toTypedArray())
+        repeat(10) { assertEquals("Free", v[0], State.best(ctx)) }
+        ms(h[4] to 640); repeat(5) { assertEquals("sary bolan badyna — Hysteria", h[4], State.best(ctx)) }
+    }
+    @Test fun premiumRuleIsTheSame() {
+        Sub.free = (v + h).map { it.hp }.toSet() - v[0].hp - h[0].hp; Sub.both = setOf(h[1].hp)   // v0, h0 — öz abunasy; h1 — mugt, ýaşyl (#tvboth)
+        val p = listOf(v[0], h[0], h[1]); ms(v[0] to 60, h[0] to 1100, h[1] to 280)
+        assertEquals("öz Hysteria-sy gyzyl, Free-den goşulan ýaşyl — şoňa", h[1], first(p))
+        ms(h[0] to 700); assertEquals("ýaşyl (Free-den) sary (öz) Hysteria-dan öň", h[1], first(p))
+        ms(h[1] to 900); assertEquals("sary öz Hysteria-sy ýaşyl VLESS-den öň", h[0], first(p))
+        ms(h[0] to 900); assertNull(first(p)); assertEquals("ikisi hem gyzyl — ýaşyl VLESS", v[0], State.premFirst(p, true))
     }
     @Test fun crowdMsIsNotEnough() {
         Sub.avg = mapOf(h[0].hp to 90L); ms(v[0] to 40)
