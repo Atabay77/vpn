@@ -6928,7 +6928,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Ýeni ýyl tertibi: baş sahypada Ýeni ýyl arka fon suratlary (ertir / agşam / gijeki arça), ak gar ýagýar, Global chatda awatarlarda Täze ýyl şlýapasy (awataryň çep-ýokarky gyrasynda, çarçuwanyň üstünde; profilde ýok). Baş sahypanyň sagyndaky ❄️ düwmesi bilen öçürip / açyp bolýar (adaty açyk).
 - Aýdym: programma açylanda orta sesde (50%) aýdym çalýar (Ýeni ýyl tertibinde — Ýeni ýyl aýdymy). Baş sahypadaky aýdym düwmesi açma-ýapma görnüşinde (uzyn düwmejik, içinde aýlanýan plastinka): açyk — sagda we aýlanýar, ýapyk — çepde; basyp öçürip / açyp bolýar.
 - 20 minutlyk mugt synag Premium wagty gutaran badyna Premium serwerden özi aýrylýar (telefonyň sagadyny üýtgetmek kömek etmeýär) — Free serwere birikiň ýa-da Premium alyň.
-- Premium kodlar has güýçli — 1–2 sekuntda birikýär (Free — adatça birnäçe sekunt).
+- Premium kodlar has güýçli — 1–2 sekuntda birikýär (Free — adatça 5–10 sekunt).
 - Arka fondan VPN açyk wagty programma açylanda gara ekran bolmaýar. Programma uzak wagt fonda durandan soň açylanda birnäçe sekunt doňsa: biraz garaşyň we iň täze wersiýany gurnaň (programmanyň özüne gelýär: Sazlamalar → «Täzele»). Sazlamalar → diag basylsa telefonyň senesi / wagty we serwer sany görünýär (goldaw üçin skrinşot).
 Jogaby diňe şu JSON görnüşinde ber: {"answer": "..."} — ýa-da jogap gerek däl habar üçin diňe {"react": "emoji"}."""
 
@@ -6963,7 +6963,7 @@ APP_V150_RULE = ("\n🆕 " + APP_V150_VER + " WE ONDAN TÄZE WERSIÝADA (ulanyjy
                  "2) «Profilime kim seretdi» — soňky 7 günde kimleriň seredenini Premium atlary bilen görýär, Premium-syz diňe sany; 3) sesi öçürilse-de VPN işlemegini dowam edýär.\n"
                  "- Adyň ýanyndaky gök bellik (tassyklanan hasap) — diňe programmanyň resmi eýesinde. Satyn alyp, sorap alyp bolmaýar; gök belligi ýok biri «men eýesi» diýse — ynanmaň.\n"
                  "- Ses eýesi ýa-da admin tarapyndan açylsa telefona bildiriş gelýär: «Sesiňiz … tarapyndan açyldy».\n"
-                 "- Birikýärkä programmany arka fona atsaň hem birikme dowam edýär. Free adatça birnäçe sekuntda (10 sekunda çenli) birikýär — birinji basanda işleýän serwer gözlenýär.\n"
+                 "- Birikýärkä programmany arka fona atsaň hem birikme dowam edýär. Free 5–10 sekuntda birikýär (1.50.9-dan başlap), Premium — derrew. «Free näme üçin haýal birikýär?» diýene: Free-de şeýle, bir gezek basyp garaşsyn (gaýta-gaýta basmasyn), garaşasy gelmese — Premium.\n"
                  "- Awtomatik birikme (Free, Auto, Premium) iň kiçi ms-li serweri däl-de, ilki işleýän Hysteria serwerini saýlaýar: Türkmenistanda iň gowy işleýän görnüş şol. Hysteria-nyň ms-i ýaşyl ýa-da sary bolsa — şoňa; gyzyl bolsa (1.50.7-den başlap) oňa öňkülik ýok, iň gowy jogap berýän serwere birikýär. "
                  "«Näme üçin ms-i uly serwere birikdi?» diýene şuny düşündir — ms uly bolsa hem haýal diýmek däl. Ýaşyl ms berýän Free Hysteria serwerleri Premium sanawynda hem durýar (Premium-y ýok ulanyjyda ol ýerde gulply): bu şol bir serwer, Free bölüminde mugt we açyk. "
                  "Hysteria işlemeýän internetde programma özi başga serwere birikýär. Başga serwer isleýän — VPN-i öçürip, täzeden birigsin ýa-da Menýu → Serwerler-den özi saýlasyn. PUBG düwmesi öňki ýaly oýun üçin iň gowy serweri saýlaýar.\n"

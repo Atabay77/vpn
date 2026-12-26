@@ -184,7 +184,7 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
   yalnız TM telefonlarının ölçümüne dayanır; yurt dışı (ya da başka VPN açık) telefonların raporu sayılmaz (`nt` 1.48.4+, `app_notm_devs`).
   Yurt dışı kullanıcılar için ayrı iş / özellik yapma.
 - **Free göni birikme + n/a gizli (14.12.2026, kullanıcı isteği):** Free (PUBG dışı) Premium gibi ilk ms veren koda bağlanır (`State.freeFirst`;
-  bağlanma öncesi indirme testi YOK — güvenlik bağlandıktan ~20 sn sonra `health()` dlOk). Free'nin bilerek beklemesi 1.48.12'den beri 1–2 sn (önce 3–5; 23.12.2026 sahip: «kısalt»).
+  bağlanma öncesi indirme testi YOK — güvenlik bağlandıktan ~20 sn sonra `health()` dlOk). Free'nin bilerek beklemesi: toplam 5–10 sn (`State.freeHold`, 1.50.9; kullanıcı 25 ve 26.12.2026: «5–10 saniyede bağlansın», «2 saniyede bağlanıyor, bekletmiyor») — kısaltma; Premium, sunucu değiştirme ve kopan bağlantı beklemez.
   Serwer listesinde n/a satırı gösterilmez (sadece görüntü — ölçüm / rapor / «-1 yazma» kuralları aynı; ms verince kendisi görünür).
   Bağlanınca kart: «Hiç zat açylmaýarmy? VPN-i öçürip, täzeden birikdiriň» (Free + Premium; 7 sn, ✕; 1.50.5: küçük, ortada — kullanıcı «küçült» dedi, büyütme).
 - **Kod avı hunisi + telefon kontrolü (13.12.2026 akşam, README günlüğü 111):** zaman aşımı / taşma → 6 saatlik `_wait` (kalıcı `seen` DEĞİL;

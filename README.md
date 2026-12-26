@@ -20,6 +20,10 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**190.** 26.12.2026 — **Free yine bekliyor: 5–10 sn (1.50.9 / 232).** Kullanıcı: «Free sunuculara bağlanırken bekletmiyor, 2 saniyede bağlanıyor».
+- Sebep: 25.12'deki «Free'yi 5–10 saniyede bağlanmasını sağla» isteğinde sadece üst sınır yapılmıştı (`FREE_WAIT` 6 sn); en az bekleme 1.48.12'den kalma 1–2 sn'ydi. Varsayım: bu mesaj şikâyet, övgü değil (25.12 isteğiyle uyumlu).
+- Düzeltme: `State.freeHold` — basıldıktan sonra en az 5–9 sn (rastgele) + tünelin açılması. Arama zaten uzun sürdüyse ek bekleme yok. Premium, sunucu değiştirme ve kopan bağlantının dikeltilmesi (`wasOn`) beklemez; beklerken basınca iptal olur. Test: `FreeFirstTest.freeHoldFiveToTen`. AI kuralı güncellendi.
+
 **189.** 26.12.2026 — **AI «näme täzelik bar?» sorusuna eski cevabı veriyordu (sadece bot; APK aynı: 1.50.8).** Kullanıcı: «AI'yı bilgilendirdin mi yeni sürümdekiler hakkında?»
 - İnceleme: 1.50.0–1.50.8'in kullanıcıya görünen özellikleri AI kurallarında tek tek vardı; ama «Nähili täzelikler bar» maddesi ve API'siz Mergen'in `upd` cevapları 14.12'den kalmaydı («uly üýtgeşik ýok»).
 - Düzeltme: `APP_NEWS_NEW` / `APP_NEWS_OLD` + `GAI_R_ANS["upd_new"]`; yeni cevap sadece yayınlanan (ya da soranın telefonundaki) sürüm ≥ `APP_NEWS_VER` (1.50.8) ise. Bütün bot testleri 0 hata (Mergen 139/0, +7 kontrol).

@@ -58,6 +58,10 @@ class FreeFirstTest {
         assertEquals(listOf(s[3], s[1], s[0], s[4], s[2]), l)
     }
 
+    @Test fun freeHoldFiveToTen() {   // eýesi (25 we 26.12.2026): Free 5–10 sekuntda birikmeli, 2 sekuntda däl
+        assertEquals(5_000L, State.freeHold(0)); assertEquals(9_000L, State.freeHold(4_000)); assertEquals(9_000L, State.freeHold(99_999)); assertEquals(5_000L, State.freeHold(-5))
+    }
+
     @Test fun pingTimestamp() {
         val a = srv("1.0.0.9"); val t0 = System.currentTimeMillis()
         State.pings[a.key] = 120; State.pingTs[a.key] = t0

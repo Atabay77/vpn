@@ -544,6 +544,8 @@ object State {
      *  Iň soňky öz netijesi n/a bolan kod (ähli telefonlaryň ortaça ms-i bolsa hem) bu ýerde saýlanmaýar; erbet bellenen / Russiýa — ýok.
      *  Birikenden ~20 sn soň 100 KB barlag (health): geçmese erbet bellenýär — öçürip täzeden birikende başga kod saýlanýar. */
     const val FREE_WAIT = 6_000L   // 25.12.2026: 12 → 6 sn (Free jemi 5–10 sn) — jogap gelmese popular(): şu telefonda soňky işlän / köp adamda işleýän serwer
+    /** Free birikmäniň iň az wagty (basylandan): 5–9 sn + tuneliň açylmagy = jemi 5–10 sn. Gözleg şondan uzak dowam etse — goşmaça garaşma ýok. */
+    internal fun freeHold(r: Int): Long = 5_000L + r.coerceIn(0, 4_000)
     internal fun freeFirst(c: List<Server>, wait: Long = FREE_WAIT): Server? {
         val fc = c.filter { !bad(it) && !ruOf(it) }
         if (fc.isEmpty()) return null
@@ -1003,8 +1005,8 @@ class Svc : VpnService() {
                 sel ?: State.bestFb(this) ?: if (keep) return else throw IllegalStateException("ping yok")
             } finally { Pinger.urgentOff() }
             val tSel = System.currentTimeMillis() - t0s
-            // 1.47.94: Free birikme biraz garaşýar (Premium derrew) — eýesiniň islegi; 1.48.12: 3–5 sn → 1–2 sn
-            if (!keep && !Lic.prem(this)) { val until = tStart + 1000 + java.security.SecureRandom().nextInt(1001)
+            // Free birikme garaşýar (Premium derrew) — eýesiniň islegi: 25–26.12.2026 jemi 5–10 sn (1.48.12–1.50.8: 1–2 sn). Serwer çalşylanda / üzülen birikme dikeldilende — garaşma ýok
+            if (!keep && !wasOn && !Lic.prem(this)) { val until = tStart + State.freeHold(java.security.SecureRandom().nextInt(4001))
                 while (System.currentTimeMillis() < until) { if (!want || g != gen) return; Thread.sleep(100) } }
             if (keep) stopLoop()
             State.noPing = false; State.noNet = false; State.ms = 0; State.dead = false; State.hl.reset()
