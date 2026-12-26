@@ -20,6 +20,11 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**189.** 26.12.2026 — **AI «näme täzelik bar?» sorusuna eski cevabı veriyordu (sadece bot; APK aynı: 1.50.8).** Kullanıcı: «AI'yı bilgilendirdin mi yeni sürümdekiler hakkında?»
+- İnceleme: 1.50.0–1.50.8'in kullanıcıya görünen özellikleri AI kurallarında tek tek vardı; ama «Nähili täzelikler bar» maddesi ve API'siz Mergen'in `upd` cevapları 14.12'den kalmaydı («uly üýtgeşik ýok»).
+- Düzeltme: `APP_NEWS_NEW` / `APP_NEWS_OLD` + `GAI_R_ANS["upd_new"]`; yeni cevap sadece yayınlanan (ya da soranın telefonundaki) sürüm ≥ `APP_NEWS_VER` (1.50.8) ise. Bütün bot testleri 0 hata (Mergen 139/0, +7 kontrol).
+- Aynı gün bakıldı: `da.gd/tmvpn2` → site → GitLab `TurkmenVPN.apk` = 1.50.8, SHA teslim edilen APK ile aynı. `/gonder` en yeni test APK'sını değil yayınlanan sürümü yollar (kullanıcı 1.49.0 gidince şaşırdı) — `CMD_HELP` açıklaması düzeltildi.
+
 **188.** 26.12.2026 — **Ana ekranda bağlanılan protokol (1.50.8 / 231).** Kullanıcı: «Ana ekranda VPN'e bağlandıktan sonra küçük bir yazı ile hangi protokole bağlandığını da göstersin».
 - Alttaki sunucu kutusunda ülke ve ms'in altında küçük «Protokol: Hysteria» / «VLESS» / «Shadowsocks» (RU «Протокол»). Sadece VPN açıkken ve gerçekten bağlı sunucudan (`S.act`); sunucu listede yoksa yanlış protokol yazmamak için boş kalır.
 - Rusça «Shadowsocks» kutudan taşıyordu, harf arası daraltıldı. Bot: AI kuralına bir satır.

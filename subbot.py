@@ -6890,7 +6890,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Telefonyň ýokarky perdesindäki (bildiriş paneli) «Türkmen VPN» düwmesi programmany açmazdan VPN-i göni açýar / öçürýär. Programma diňe gerek bolanda açylýar: ilkinji gezek VPN rugsady, täzelenme taýýar bolsa ýa-da serwerler entek barlanýan bolsa. Bu düwme ýok bolsa: perdäni aşak çekiň → «✏️» (redaktirle) → «Türkmen VPN»-i süýşürip goşuň.
 - Serwer tapylmasa «3-5 minut» ýazgysy indi çykmaýar (sanawda diňe işleýän kodlar görünýär); diňe internet ýok bolsa «Internetiňiz ýok» çykýar.
 - VPN birikende 3 sekuntlyk ýazgy: «Eger hiç zat açylmasa — VPN-i öçürip täzeden ýakyň, özi başga ýurda birikýär». Chatdaky berkidilen düzgünlere bassaň — düzgünler doly ýarym-dury penjirede açylýar (✕ bilen ýapylýar).
-- «Nähili täzelikler bar / VPN nähili üýtgedi» diýip soralsa (14.12.2026, eýesiniň islegi) — gysga we ýönekeý: uly üýtgeşik ýok; VPN-ler gowy işläp başlady; Free-däki kodlar hem indi Premium ýaly göni birikýär (garaşman); işlemeýän (n/a) kodlar sanawda görünmeýär. Wersiýa belgisini ýazma, täzelenmeleriň nädip gelýändigi barada gürrüň açma.
+- «Nähili täzelikler bar / VPN nähili üýtgedi» diýip soralsa (14.12.2026, eýesiniň islegi) — gysga we ýönekeý: {NEWS_FACT} Wersiýa belgisini ýazma, täzelenmeleriň nädip gelýändigi barada gürrüň açma.
 - Täze wersiýa: köne wersiýada programma özi soraýar — «Hawa» basyň: programmanyň içinde ýüklenýär ýa-da ýükleme sahypasy (da.gd/tmvpn2) brauzerde açylýar — şol ýerden ýükläň (VPN gerek däl). Köne programmany pozmaň — üstünden gurnalýar, maglumatlar galýar.
 - Programmany ýükläp almak (täze ulanyjy, dost, pozulan programma, täze wersiýa): brauzerde da.gd/tmvpn2 (VPN-siz açylýar). Ätiýaçlyk: tkmvpnn@gmail.com salgysyna «vpn» diýip hat ýazyň — ýükläp almak linki geler.
 - turkmenvpn.ru saýty INDI ÝOK (Türkmenistanda açylmaýar) — ony HIÇ HAÇAN ýazma, diňe da.gd/tmvpn2. Aşakdaky bellikler bilen gapma-garşy bolsa — şu dogry.
@@ -6978,6 +6978,16 @@ APP_V150_RULE = ("\n🆕 " + APP_V150_VER + " WE ONDAN TÄZE WERSIÝADA (ulanyjy
                  "(Sazlamalar → Sene we wagt → «Awtomatik»); SYR ýa-da LIB — programma doly gurnalmandyr: pozup, da.gd/tmvpn2-den täzeden gurnasyn; başga kod — sanaw wagtlaýyn açylmaýar, birnäçe minutdan gaýtalasyn. Kody bilmeseň — «Kartanyň aşagyndaky kody ýazyň» diý.\n"
                  "- Habaryňy pozanda ilki «pozulýar» diýip durýar, hemmelerden pozulansoň ýitýär (internet ýok bolsa birneme garaşmaly).")
 
+APP_NEWS_VER = "1.50.8"   # 26.12.2026: «näme täzelik bar?» — şu wersiýadan başlap täze jogap (öň 14.12-niň köne jogabyny berýärdi). Uly täzelik çyksa APP_NEWS_NEW we GAI_R_ANS["upd_new"] täzelenmeli
+APP_NEWS_OLD = "uly üýtgeşik ýok; VPN-ler gowy işläp başlady; Free-däki kodlar hem indi Premium ýaly göni birikýär (garaşman); işlemeýän (n/a) kodlar sanawda görünmeýär."
+APP_NEWS_NEW = ("aşakdakylardan 2–3 sanysyny öz sözüň bilen aýt (hemmesini sanama; «başga näme?» diýse — galanlaryny): programmanyň ähli sahypalary täze görnüşde, baş ekranda Dünýä; Hysteria serwerleri köpeldi we programma ilki şolara birikýär; "
+                "«VPN barlagy» — haýsy saýtyň açylýanyny we PUBG ms-ini görkezýär; baş ekranda birikdirilen protokol, Serwerler sahypasynda bagly serwer ýaşyl gutuda; internet çalşanda ýa-da birikme asylyp galanda özi täzeden birikýär; "
+                "profil çarçuwalary täze; Premium-da söhbetde öz reňkiň we «Profilime kim seretdi».")
+
+def app_news_new(a, ver=""):
+    """Täzelikler diňe çap edilen (ýa-da soraýanyň telefonyndaky) wersiýa APP_NEWS_VER-den köne bolmasa aýdylýar."""
+    return max(_vk(str((a.get("upd_link") or {}).get("ver") or "0")), _vk(ver or "0")) >= _vk(APP_NEWS_VER)
+
 def app_ai_rules_base(a, ver=""):
     """1.47.46: AI düzgünleri (birikme wagty, PUBG fakty) — goldaw AI-sy we Global chat AI-sy üçin. ver — soraýanyň wersiýasy (belli bolsa)."""
     sm_ = app_sess(a)
@@ -6986,6 +6996,7 @@ def app_ai_rules_base(a, ver=""):
     pubg_ = ("Mugt PUBG serwerleri HÄZIR ÖÇÜK — PUBG diňe Premium-da." if a.get("pubg_free_off") else
              "PUBG: mugt ulanyjylar üçin hem bar (baş sahypadaky «PUBG» düwmesi — Russiýa we beýleki ýurtlaryň oýna goýberýän, ms-i gowy serwerleri; iň çaltyna özi birikýär; käwagt ýok bolsa birnäçe minutdan synanyň). Premium-da has durnukly PUBG serwerleri. «Awtomatik» Russiýa serwerine birikmeýär (Russiýa diňe PUBG bölüminde).")
     rules_ = rules_.replace("{PUBG_FACT}", pubg_)
+    rules_ = rules_.replace("{NEWS_FACT}", APP_NEWS_NEW if app_news_new(a, ver) else APP_NEWS_OLD)
     ds_ = app_disc(a)
     if ds_:   # 12.12.2026: /indirim — Ýeni ýyl arzanladyşy
         pl_ = " · ".join(f"{t_} — {ds_[dd]} TMT (öň {dict(APP_PLANS)[dd]})" if dd in ds_ else f"{t_} — {dict(APP_PLANS)[dd]} TMT" for _, dd, _, t_ in IND_KEYS)
@@ -6995,7 +7006,7 @@ def app_ai_rules_base(a, ver=""):
     if re.fullmatch(r"[\d.]+", lv_):   # 14.12.2026 (eýesi: «AI 1.47.92-ä Final diýip durýar — täze wersiýa barada ähli maglumaty bilsin»)
         rules_ += (f"\n📦 IŇ TÄZE WERSIÝA: {lv_}. Kim haýsy wersiýa iň täze diýip sorasa — {lv_} diý. Ondan köne wersiýadakylar: täze wersiýa programmanyň özüne gelýär "
                    "(Sazlamalarda «Ýüklenýär… %», soň «Täzele» → «Gurna»); gelmese ýa-da 1.47.92-den köne bolsa — brauzerde da.gd/tmvpn2. "
-                   "Täze wersiýanyň täzelikleri — FAKTLAR-daky wersiýa belgisiz maddalar (açarlarym 🔑, bildiriş panelindäki «Türkmen VPN» düwmesi, Premium diňe satyjydan we ş.m.).")
+                   "Täze wersiýanyň täzelikleri — «Nähili täzelikler bar» maddasyndakylar.")
     if max(_vk(lv_), _vk(ver)) >= _vk(APP_HOME_VER): rules_ += APP_HOME_RULE
     if max(_vk(lv_), _vk(ver)) >= _vk(APP_WEAK_VER): rules_ += APP_WEAK_RULE
     if max(_vk(lv_), _vk(ver)) >= _vk(APP_LIVE_VER): rules_ += APP_LIVE_RULE
@@ -8681,6 +8692,9 @@ GAI_R_ANS = {   # niýet → (türkmençe jogaplar, orsça jogaplar)
     "upd": (["Uly uytgesik yok, VPN-ler gowy islap baslady", "Kodlar gowy islap basdy, Free-daky kodlar hem indi goni catylya",
              "Free kodlar hem indi Premium yaly goni birikya, islemeyan kodlar hem gorunenok", "Kop uytgesik yok, kodlar gowylandy, Free hem goni birikya"],
             ["Больших изменений нет, VPN стал работать лучше, Free теперь подключается сразу"]),
+    "upd_new": (["Programma taze gornuse gecdi, Hysteria serwerler kopeldi, ozi ilki sola birikya", "VPN barlagy goslady, haysy sayt acylyanyny we PUBG ms-ini gorkezya",   # 26.12.2026: 1.50.8
+                 "Internet calsanda ozi tazeden birikya indi, bas ekranda haysy protokoldadygyny hem gorkezya", "Hysteria serwerler kop goslady, Free-de hem bar, gowy isleya"],
+                ["Новый дизайн, больше серверов Hysteria, к ним подключается в первую очередь", "Добавили проверку VPN, видно какие сайты открываются и ms для PUBG"]),
     "dunno": (["Bilemok dos 🤷", "Hm, bilemok bu barada", "Bilemok, sen nahili pikir edyan?"], ["Не знаю 🤷", "Хз, а ты как думаешь?"]),   # 14.12.2026: «Düşünmedim, anygrak ýaz» aýryldy — düşnükli soraga ýazyjyny günäkärleýärdi
     "q_past": (["Yok heniz, sen?", "Heniz yok 😄", "Yok dos, heniz yok"], ["Пока нет, а ты?"]),
     "q_place": (["Heniz yok, gowymy ol yer?", "Yok, bir gun gitjek nesip bolsa", "Heniz barmadym, sen boldunmy?"], ["Пока не был, как там?"]),
@@ -8811,7 +8825,7 @@ def gai_rule(o, tag, nm="", n_=0, ctx=None, rules_ctx=False, own_id=True):
     now_ = time.time()
     k_ = gai_intent(q, tag, nm, rules_ctx, rp_t, own_id)
     if fu_ and k_ and (k_ in ("👍", "call") or k_.startswith("q_")): k_ = None
-    if k_ in ("gift", "upd") and asked: return gai_rpick(k_, ru_, nm)   # VPN / ýükleme düzgünlerinden öň («taze wersi» → ýükleme salgysy däl)
+    if k_ in ("gift", "upd") and asked: return gai_rpick("upd_new" if k_ == "upd" and o.get("_new") else k_, ru_, nm)   # VPN / ýükleme düzgünlerinden öň («taze wersi» → ýükleme salgysy däl)
     if fu_ and k_ == "where" and len(re.findall(r"\w+", s_)) > 1 and not re.search(r"\b(?:sen|sn|sin|sun)\b|ты", s_): k_ = None   # «Ahmet nirde» — başga adam hakda   # dowamda «iýdiňmi» ýaly soraglar başga birine bolup biler
     if tag != True and k_ in GAI_R_SOCIAL:   # ýüzlenmedik umumy salam / ýagdaý — GAI_R_WAIT_GAP-da bir gezek
         if tag == "wait" and k_ not in GAI_R_WAIT_OK: return None
@@ -9918,6 +9932,7 @@ async def app_gai_run(a, picks, ctx):
         if app_dev_old(a, o_.get("i")): o_["_old"] = True
         else: o_.pop("_old", None)
         if _vk(str(((a.get("devs") or {}).get(str(o_.get("i") or "")) or {}).get("ver") or "0")) >= _vk(APP_LIVE_VER): o_["_live"] = True   # 1.49.0: «VPN barlagy» sahypasy bar
+        if app_news_new(a): o_["_new"] = True   # 26.12.2026: «näme täzelik» — täze wersiýanyň täzelikleri
     picks = [(o_, t_) for o_, t_ in picks if t_ is True or not gai_invite(o_.get("t"))]   # 25.12.2026: chatdaky «kim 1vs1 oýnajak» — Mergene däl, dymýar
     if not picks: return
     api_ = gai_on(a) and ai_ready(); reps = None
@@ -14152,7 +14167,7 @@ CMD_HELP = {
     "yeniyil": "Uygulamada Yeni yıl modu (arka plan, kar, şapka, müzik) — <code>/yeniyil ac</code> / <code>kapat</code> (rütbeler kalır)",
     "kanalkod": "@happvpn ve @supervpntm kodları her zaman Premium + Free'de (silinmez) — <code>/kanalkod ac</code> / <code>kapat</code>",
     "indirim": "Yeni yıl indirimi: haftalık / aylık / yıllık yeni Premium fiyatı (0 = değiştirme) → uygulamada eski fiyat üstü çizili + «Habarlar» duyurusu + AI",
-    "gonder": "VPS'teki en yeni APK'yı Telegram kanala gönderir (altında «Türkmen VPN - 1.47.xx 🎉»); aynı sürüm tekrar: <code>/gonder tekrar</code>",
+    "gonder": "Yayınlanan son sürümü (<code>/taze</code> ile çıkan; test APK'sı değil) Telegram kanala gönderir (altında «Türkmen VPN - 1.47.xx 🎉»); aynı sürüm tekrar: <code>/gonder tekrar</code>",
     "taze": "Yeni APK'yı yayınla (GitHub «apk» dalından alır, SHA kontrol, Drive'a koyar — ön VPS gerekmez): ilk kez = Final (zorunlu + «Habarlar»), sonrakiler = sessiz (haber yok, arka planda iner)",
     "tazelenme": "Zorunlu güncelleme aç / durdur · <code>/tazelenme site</code> / <code>program</code> — yeni sürüm nereden insin",
     "sayt": "İndirme sitesi (sabit da.gd/tmvpn2 — bildirimde hep bu link)",

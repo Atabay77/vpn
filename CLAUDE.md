@@ -64,6 +64,7 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
 ## AI goldaw (programmanyň «Admine ýaz» AI-sy) — kullanıcının kalıcı isteği
 - Programda / botda / kampaniýada (sowgat, töleg tertibi, ýükleme salgysy, täze düwme…) her üýtgeşmede `subbot.py`-daky `APP_AI_RULES`-y
   hem şol bada täzele (ÝYGY SORAGLAR + FAKTLAR) we `subbot.py`-ny gönder — kullanıcı her gezek skrinşot bilen aýtmaly bolmasyn.
+- Uly täzelik çykanda «näme täzelik bar?» jogaby hem täzelenmeli: `APP_NEWS_NEW` + `GAI_R_ANS["upd_new"]` (26.12.2026, günlük 189 — 12 gün köne jogap berdi).
 - Ýükleme salgysy: da.gd/tmvpn2 (turkmenvpn.ru ýapyldy — AI-da ýazylmaly däl). Goldawda töleg kabul edilmeýär (diňe Premium → satyjy).
 - **14.12.2026 — «Final» kuralı KALDIRILDI (kullanıcı: «AI ısrarla 1.47.92 final diyor»):** AI artık 1.47.92 için «Final / son sürüm» demez; «1.47.92'den sonra elle yüklemek gerekmez — yeni sürüm programa kendisi gelir, Sazlamalar'da iner, «Täzele» → «Gurna» bas» der; en yeni sürüm numarasını `upd_link.ver`'den söyler (`app_ai_rules_base`). Aşağıdaki eski Final / TÄZELENME GIZLIN notu geçersiz. Yayın: GitHub `apk` dalına APK + SHA256.txt → botta `/taze` (13.12.2026: ön VPS gerekmez — kullanıcı isteği; docs/devir.md §3).
 - ~~**Final (7 Aralık isteği, düzeltilmiş):** AI sadece 1.47.92'ye «Final wersiýa» der. Sonraki sürümler hakkında AI eskisi gibi normal konuşur

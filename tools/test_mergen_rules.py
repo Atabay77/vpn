@@ -140,6 +140,10 @@ check("«Gowy işleýâmi diyyan» (Premium gürrüňinde) → işleýär", r in
 r = ans("Nahili täzelikker girizildi", True, ME); check("täzelikler → üýtgeşik jogaby", r in S.GAI_R_ANS["upd"][0], r)
 r = ans("Vpn nahili uýtgedi", True, ME); check("VPN nähili üýtgedi → täzelik", r in S.GAI_R_ANS["upd"][0], r)
 r = ans("Taze wersida nahili tazelikker girizildi", "q"); check("chatdaky täzelik soragy", r in S.GAI_R_ANS["upd"][0], r)
+for q_, l_ in (("Taze wersida nahili tazelikker girizildi", 0), ("Vpn nahili uýtgedi", 0), ("Что нового в приложении?", 1)):   # 26.12.2026: 1.50.8 çap edilenden soň täze jogap
+    r = S.gai_rule({"t": q_, "_new": True}, True, "Mergen"); check("1.50.8: «%s» → täze täzelikler" % q_, r in S.GAI_R_ANS["upd_new"][l_], r)
+for v_, u_, n_ in (("1.50.8", "", True), ("1.49.0", "", False), ("1.49.0", "1.50.8", True), ("", "", False)):
+    x_ = S.app_ai_rules_base({"upd_link": {"ver": v_}}, u_); check("AI düzgüni: çap %s / telefon %s" % (v_ or "—", u_ or "—"), "{NEWS_FACT}" not in x_ and (S.APP_NEWS_NEW in x_) == n_ and (S.APP_NEWS_OLD in x_) == (not n_))
 r = ans("7 gün girdim bermedi 2 günlük acary", "q"); check("sowgat açary → nireden görmeli", r in S.GAI_R_ANS["gift"][0], r)
 r = ans("Taze wersiya nireden yuklemeli", "q"); check("ýükleme soragy — salgy", "da.gd/tmvpn2" in str(r), r)
 r = ans("Name tazelik", "q"); check("näme täzelik (hal) — täzelik jogaby däl", r not in S.GAI_R_ANS["upd"][0], r)
