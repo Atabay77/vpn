@@ -258,10 +258,10 @@ html.ny .c-bg,html.ny .c-day{background-position:left 50% bottom calc(0px - var(
 
   <sc-if value="{{isServers}}" hint-placeholder-val="{{false}}">
     <div class="n-pg">
-      <div class="n-c">
+      <div class="n-c {{svConCls}}">
         <div class="n-now">
           <span class="n-flg"><sc-if value="{{sCur.hasFc}}" hint-placeholder-val="{{false}}"><img src="img/flags/{{sCur.fc}}.svg" alt=""></sc-if><sc-if value="{{sCur.noFc}}" hint-placeholder-val="{{true}}"><span class="n-ic sv-z"><svg class="ic ifl" aria-hidden="true"><use href="#i-zap"></use></svg></span></sc-if></span>
-          <span class="n-t"><small class="ok" style="margin:0;font-weight:700">{{tx.sv_cur}}</small><b class="n-el" style="font-size:16.5px;font-weight:800">{{sCur.name}}</b><small class="n-el">{{sCur.sub}}</small></span>
+          <span class="n-t"><small class="ok" style="margin:0;font-weight:700">{{svConL}}</small><b class="n-el" style="font-size:16.5px;font-weight:800">{{sCur.name}}</b><small class="n-el">{{sCur.sub}}</small></span>
         </div>
         <div class="n-br">
           <button onClick="{{test}}" class="n-b n-sm" style="height:42px"><svg class="ic i18" aria-hidden="true"><use href="#i-gauge"></use></svg>{{testLbl}}</button>
@@ -284,7 +284,7 @@ html.ny .c-bg,html.ny .c-day{background-position:left 50% bottom calc(0px - var(
           <button onClick="{{sr.pick}}">
             <span class="n-flg"><sc-if value="{{sr.hasFc}}" hint-placeholder-val="{{false}}"><img src="img/flags/{{sr.fc}}.svg" alt=""></sc-if><sc-if value="{{sr.noFc}}" hint-placeholder-val="{{true}}">{{sr.f}}</sc-if></span>
             <span class="n-t">
-              <span class="sv-nm"><b>{{sr.name}}</b><sc-if value="{{sr.best}}" hint-placeholder-val="{{false}}"><span class="pill pill-g">{{tx.sv_best}}</span></sc-if><sc-if value="{{sr.game}}" hint-placeholder-val="{{false}}"><span class="pill pill-y">{{tx.sv_game}}</span></sc-if></span>
+              <span class="sv-nm"><b>{{sr.name}}</b><sc-if value="{{sr.con}}" hint-placeholder-val="{{false}}"><span class="pill sv-cp"><i aria-hidden="true"></i>{{sr.conT}}</span></sc-if><sc-if value="{{sr.best}}" hint-placeholder-val="{{false}}"><span class="pill pill-g">{{tx.sv_best}}</span></sc-if><sc-if value="{{sr.game}}" hint-placeholder-val="{{false}}"><span class="pill pill-y">{{tx.sv_game}}</span></sc-if></span>
               <small class="n-el">{{sr.sub}}</small>
             </span>
             <span class="sv-ms">
@@ -306,7 +306,7 @@ html.ny .c-bg,html.ny .c-day{background-position:left 50% bottom calc(0px - var(
           <button onClick="{{sr.pick}}">
             <span class="n-flg"><sc-if value="{{sr.hasFc}}" hint-placeholder-val="{{false}}"><img src="img/flags/{{sr.fc}}.svg" alt=""></sc-if><sc-if value="{{sr.noFc}}" hint-placeholder-val="{{true}}">{{sr.f}}</sc-if></span>
             <span class="n-t">
-              <span class="sv-nm"><b>{{sr.name}}</b><sc-if value="{{sr.best}}" hint-placeholder-val="{{false}}"><span class="pill pill-g">{{tx.sv_best}}</span></sc-if><sc-if value="{{sr.game}}" hint-placeholder-val="{{false}}"><span class="pill pill-y">{{tx.sv_game}}</span></sc-if></span>
+              <span class="sv-nm"><b>{{sr.name}}</b><sc-if value="{{sr.con}}" hint-placeholder-val="{{false}}"><span class="pill sv-cp"><i aria-hidden="true"></i>{{sr.conT}}</span></sc-if><sc-if value="{{sr.best}}" hint-placeholder-val="{{false}}"><span class="pill pill-g">{{tx.sv_best}}</span></sc-if><sc-if value="{{sr.game}}" hint-placeholder-val="{{false}}"><span class="pill pill-y">{{tx.sv_game}}</span></sc-if></span>
               <small class="n-el">{{sr.sub}}</small>
             </span>
             <span class="sv-ms">

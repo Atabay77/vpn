@@ -20,6 +20,12 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**186.** 26.12.2026 — **«Serwerler» sayfasında bağlı sunucunun kutusu belirgin (1.50.6 / 229).** Kullanıcı: «Vpnde bağlandığı sunucunun kutusu belirgin olsun, hangi sunucuya bağlandığını görmek için».
+- **Neden:** listede sadece ELLE seçilen satır işaretleniyordu; «Awtomatik» ile bağlanınca bağlı sunucu hiç belli değildi.
+- Bağlı sunucu listenin en başında, yeşil çerçeveli kutuda, «Bagly» / «Вкл» / «Bağlı» yazısıyla; üstteki kart da yeşil çerçeve + «Birikdirilen serwer». Sunucu cevap vermezse ikisi de kırmızı («Jogap ýok»). Bağlanırken / kapalıyken / listede yoksa işaret yok (`S.act`, başka satır yanlış işaretlenmez).
+- Bu satırda «Iň çalt» / «PUBG» rozeti yazılmaz (ülke adı kesiliyordu). Yeni test `tools/test_ui_1506.js` (3 dil × 390 / 360 / 320), `ekranlar.js` durumları `serw_bagly*`. Bot: AI kuralına bir satır.
+- Kontrol: 1506 109/0, 14810 4927/0, 1503 109/0, 1504 90/0, 150 21/0, 1496 15/0, 14811 23/0, birim testleri 196/0. Gerçek telefonda henüz denenmedi.
+
 **185.** 26.12.2026 — **«Hiç zat açylmaýarmy» kartı küçüldü (1.50.5 / 228).** Kullanıcı: «Hiç zat açılmaýarmy bildirimini küçült».
 - Kart tam genişlik ~78 px yerine ortada, içeriği kadar geniş ve ~46 px; yazı kısaldı («VPN-i öçürip, täzeden birikdiriň»), ikon / ✕ küçüldü, dış parıltı kalktı. Süre (7 sn), ✕ ve her bağlanışta çıkması aynı. TM / RU / TR ekran görüntüsüyle bakıldı.
 - Bot değişmedi.

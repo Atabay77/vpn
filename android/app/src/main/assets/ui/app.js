@@ -1056,6 +1056,12 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
           const n0 = ((tab === 'pubg' ? r.gList : r.srvList) || []).length;   // süzgüçden öň
           if (Array.isArray(r.srvList)) r.srvList = r.srvList.filter(vis);
           if (Array.isArray(r.gList)) r.gList = r.gList.filter(vis);
+          // 26.12.2026 (eýesi: «haýsy serwere birikdi — gutusy görnüp dursun»): bagly serwer sanawyň başynda, ýaşyl gutuda «Bagly» belligi bilen (jogap bermese — gyzyl)
+          const onId = s.st === 'on' ? s.act || '' : '', LC = ({ ru: ['Вкл', 'Нет ответа', 'Вы подключены', 'Сервер не отвечает'], tr: ['Bağlı', 'Yanıt yok', 'Bağlı olduğunuz sunucu', 'Sunucu yanıt vermiyor'] })[s.lang] || ['Bagly', 'Jogap ýok', 'Birikdirilen serwer', 'Serwer jogap bermeýär'];
+          r.svCon = !!onId && !!SV[s.si] && SV[s.si].id === onId; r.svConL = r.svCon ? LC[s.dead ? 3 : 2] : tx.sv_cur; r.svConCls = r.svCon ? (s.dead ? 'sv-now sv-bd' : 'sv-now') : '';
+          const top = (l) => { l.forEach((o) => { o.con = !!onId && o.sid === onId; if (o.con) { o.conT = LC[s.dead ? 1 : 0]; o.best = false; o.game = false; o.selCls = s.dead ? 'sv-on sv-bd' : 'sv-on'; } }); return l.filter((o) => o.con).concat(l.filter((o) => !o.con)); };
+          if (Array.isArray(r.srvList)) r.srvList = top(r.srvList);
+          if (Array.isArray(r.gList)) r.gList = top(r.gList);
           r.gKeepH = tab === 'pubg';   // PUBG bölüminde sözbaşy (täzele düwmesi, «jogap bermeýär» belligi) galýar
           const nl = (tab === 'pubg' ? r.gList : r.srvList) || [];
           if (n0 > 0 && !nl.length && !(tab === 'pubg' && r.gAllNa)) {   // diňe süzgüç hemme setiri gizlände (kod asla ýok bolsa — öňki ýazgy)
@@ -1800,7 +1806,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       const st = n.st === 'fail' ? 'off' : n.st;
       if (first) { const p = loadServers(); up.pings = p; }
       const idx = (k) => (k ? SV.findIndex((v) => v.id === k) : -1);
-      up.st = st; up.ms = n.ms > 0 ? n.ms : 0; up.testing = n.testing; up.ks = !!n.ks; up.dead = !!n.dead; up.pubg = !!n.pubg;
+      up.st = st; up.ms = n.ms > 0 ? n.ms : 0; up.testing = n.testing; up.ks = !!n.ks; up.dead = !!n.dead; up.pubg = !!n.pubg; up.act = n.act || '';
       up.si = Math.max(0, idx(n.act) >= 0 ? idx(n.act) : (idx(n.sel) >= 0 ? idx(n.sel) : 0));
       if (lastPick === null || (lastPick === s.pick && lastAutoP === !!s.autoP && lastAutoB === !!s.autoB)) { up.pick = idx(n.sel); lastPick = up.pick; up.autoP = !!n.selp; lastAutoP = up.autoP; up.autoB = !!n.selb; lastAutoB = up.autoB; }
       up.hasKey = n.left < 0 && !n.nolim; up.nolim = !!n.nolim; if (n.sess != null && n.sess !== SESS) { SESS = +n.sess; up.sessTick = (s.sessTick || 0) + 1; } up.left = n.left >= 0 ? n.left : 0; up.kexp = n.kexp; up.upd = n.upd; up.dl = n.dl;

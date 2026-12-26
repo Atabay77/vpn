@@ -131,6 +131,7 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
 - **PUBG ölçümü (25.12.2026, günlük 184; kullanıcı: «Rusya en iyi sunuculardan ama ms vermedi diyor»):** ölçüm noktasının susması «oyun geçirmiyor» DEĞİLDİR — `Proof` bota sadece iyi haber (`pu` > 0) yollar, kötü haber sadece oyun sırasındaki `udpWatch`'tan; oyunda çalışmış kodu `chk` oyu düşürmez.
   Ölçüm sitelerden önce, `Cfg.EU_UDP` 4 bağımsız nokta (tek firmaya indirme). Dört site ✕ = sunucu ölü değil (Rusya). `PlayTest`, `ProofTest`, `node tools/test_ui_1504.js`, `test_pubg_bot.py` korur; teşhis `/pubgms`.
 - **Ana ekran sayıları ve ID (25.12.2026, günlük 183):** rozet sırasındaki «… VPN-de» = sadece `INFO.online` (VPN açık); üstte «ID - isim» herkeste. Sekmeler Serwerler / Premium aljaklar'da kayar (`.n-sg.sl`) — düz sekmeye dönme. `node tools/test_ui_1503.js` 0 hata.
+- **Bağlı sunucunun kutusu (26.12.2026, günlük 186; kullanıcı isteği):** «Serwerler»de bağlı satır hep en üstte, yeşil kutuda «Bagly»; cevap yoksa kırmızı. İşaret `s.act` ile konur, `s.si` ile DEĞİL (listede yoksa 0'a düşer, yanlış satırı gösterir). `node tools/test_ui_1506.js` 0 hata.
 - **Bağlandıktan 3–4 dakika sonra düğme kırmızı (22.12.2026, günlük 161):** `Health.kt` — tek adresin iki kez susması YETMEZ: iki ayrı adres cevapsız + sunucudan veri gelmiyor + kendi ölçümümüz sürmüyor, iki kez üst üste.
   VPN açıkken otomatik ölçüm 10 dakikada bir (2 dakikaya geri indirme: hattı kendi ölçümümüz tıkıyordu). Sebep takibi botta `/kirmizi`. `HealthRuleTest` korur.
 

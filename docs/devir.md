@@ -136,6 +136,7 @@ cd $S/apkwt && git rm -q *.apk && cp /home/user/vpn/android/app/build/outputs/ap
 
 ### Bot / ekran nasıl test edilir
 Örnek testler: `tools/test_davet_bot.py` (bot, 10 kontrol) ve `tools/test_davet_ui.js` (ekran, Playwright); kullanımı dosyaların başında.
+1.50.6 (günlük 186): `node tools/test_ui_1506.js` («Serwerler»de bağlı sunucunun kutusu).
 1.50.4 (günlük 184): `node tools/test_ui_1504.js` («VPN barlagy», PUBG ms; ölçüm `Proof.kt` / `Play.eu`, noktalar `Cfg.EU_UDP`; botta `/pubgms`).
 1.50.3 (günlük 183): `node tools/test_ui_1503.js` (VPN sayısı, «ID - isim», kayan sekmeler), `KeepRuleTest`; aynı sunucuya kendisi yeniden bağlanma `Health.kt` → `Keep`, `Svc.kt` → `again` / `netWatch`. Durum: `/kirmizi`.
 1.50.2 (günlük 182): `tools/test_hy_av_bot.py <klasör>` (Hysteria öncelikli kod avı: Clash / sing-box okuma, sıra, telefon kuralı, `#tvtop`); uygulamada `State.hyFirst` (`Svc.kt`) + `HyFirstTest`. Durum: `/hysteria`.
