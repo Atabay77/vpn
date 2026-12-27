@@ -20,6 +20,18 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**191.** 27.12.2026 — **Bütün loglar okundu (26.12 22:48); sebepleri düzeltildi (1.50.10 / 233 + bot).** Kullanıcı: «Once bunu da kontrol et» (yayından önce).
+- *En büyük sorun — bağlandıktan 1–2 dakika sonra kırmızı:* 24 saatte 19.396 bağlanma, 2.559 kırmızı (%13; akşam %25–30). Sebep belli birkaç IP bloğu (çoğu Shadowsocks, port 19999): pinge en hızlı cevabı veriyor, sonra kopuyor.
+  Aynı 13 dakikada, aynı seçim yolunda («free») kötü bloklar %29, diğerleri %8 kırmızı. Bir sunucuda bağlanma az olduğu için eski kural (`app_red_bad`: tek sunucu ≥%40) görmüyordu.
+  Yeni: `app_red_grp` /24 blok + port olarak hesaplar (12 saat, ≥60 bağlanma, ≥10 telefon, ≥%20 ve diğerlerinin ≥2 katı; çıkış %14). O kodlar listede KALIR, sadece geri plana düşer. Log verisiyle deneme: 142 Free kodun 33'ü geride, 109'u önde.
+  Kırmızıların en büyük payı telefonun kendi «en hızlı ping» seçiminden geliyordu → liste içinde `#tvred`, uygulamada `Sub.shaky`: başka çalışan (kırmızı olmayan) sunucu varsa ona bağlanır. `APP_USE_TOP` 10 → 15. `/kirmizi` blokları gösterir.
+- *Köprü (srv.us) iki kez düştü, ssh «connect_to localhost: unknown host» ile doluydu:* burada aynı yazı açık dosya sınırı dolunca tekrarlandı; logdaki hata numarası farklı («Invalid argument»), yani sebep MUHTEMEL, kesin değil.
+  Bot artık sınırı çalışırken 65536'ya çıkarır (`srv_fds`, her dakika; yeniden başlatma gerekmez), «şimdi / en çok / sınır» loglarda SUNUCU bölümünde — sonraki logda doğrulanacak. Kurulum betikleri de düzeltildi (`LimitNOFILE`, `127.0.0.1`, `restart`). Yedek köprü (`tmkopri-lhr`) kapalı duruyor.
+- *Küçükler:* AI kotası doluyken chat kontrolü boşuna 3 modele soruyordu (`gmod_ai`); `/yer` toplu logda zaman aşımına uğruyordu (artık `du`).
+- *Bakıldı, dokunulmadı:* aynı sunucuya yeniden bağlanma kopanların sadece %5'ini kurtarıyor (49/964) — başka sunucuya geçmek sahibin kararı; Hysteria: 3 günde 4.548 adresten VPS testini 3'ü geçti; bot takılmaları (127, en uzun 8,5 sn) kod avı testi sırasında (2 GB RAM dar);
+  Firestore «Listen queries» hataları zaten yedek yolla karşılanıyor; «bad base-64» tek telefonda, tek ölçümde.
+- Testler: bot 18 dosya 0 hata; uygulama TopTest'e `shakyOnlyWhenNothingElse`. Birim testleri 203/0/0. APK 1.50.10 `apk` dalında (test; yayın kararı kullanıcının).
+
 **190.** 26.12.2026 — **Free yine bekliyor: 5–10 sn (1.50.9 / 232).** Kullanıcı: «Free sunuculara bağlanırken bekletmiyor, 2 saniyede bağlanıyor».
 - Sebep: 25.12'deki «Free'yi 5–10 saniyede bağlanmasını sağla» isteğinde sadece üst sınır yapılmıştı (`FREE_WAIT` 6 sn); en az bekleme 1.48.12'den kalma 1–2 sn'ydi. Varsayım: bu mesaj şikâyet, övgü değil (25.12 isteğiyle uyumlu).
 - Düzeltme: `State.freeHold` — basıldıktan sonra en az 5–9 sn (rastgele) + tünelin açılması. Arama zaten uzun sürdüyse ek bekleme yok. Premium, sunucu değiştirme ve kopan bağlantının dikeltilmesi (`wasOn`) beklemez; beklerken basınca iptal olur. Test: `FreeFirstTest.freeHoldFiveToTen`. AI kuralı güncellendi.

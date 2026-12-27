@@ -201,8 +201,8 @@ SH[free[5]] = [6, 40]; SH[free[6]] = [1, 40]; t = sb.app_hy_top(free, now); chec
 al = {"fuse": {h_: {f"d{k}": [int(now), 50, 0] for k in range(4)} for h_ in free}}
 try: u = sb.app_use_top(al, free, now)
 except Exception as e: u = repr(e)
-check("#tvtop: Hysteria + başgalary, jemi 10, tertip durnukly", isinstance(u, list) and set(t) <= set(u) and len(u) == len(t) + max(2, sb.APP_USE_TOP - len(t)) and u == sorted(u), u)
-sb.RUN["hp_ty"] = {h_: "hy2:443" if i == 7 else "vless-tcp-reality:443" for i, h_ in enumerate(free)}; sb.RUN.pop("hy_top", None); u = sb.app_use_top(al, free, now); check("bir Hysteria — ýanynda ýene 9 kod (hemmeler bir serwere dykylmasyn)", len(u) == 10 and free[7] in u, u)
+check("#tvtop: Hysteria + başgalary, jemi APP_USE_TOP, tertip durnukly", isinstance(u, list) and set(t) <= set(u) and len(u) == len(t) + max(2, sb.APP_USE_TOP - len(t)) and u == sorted(u), u)
+sb.RUN["hp_ty"] = {h_: "hy2:443" if i == 7 else "vless-tcp-reality:443" for i, h_ in enumerate(free)}; sb.RUN.pop("hy_top", None); u = sb.app_use_top(al, free, now); check("bir Hysteria — ýanynda ýene 14 kod (hemmeler bir serwere dykylmasyn)", len(u) == sb.APP_USE_TOP and free[7] in u, u)
 sb.RUN["hp_ty"] = {}; sb.RUN.pop("hy_top", None); check("Hysteria ýok — öňki düzgün", sb.app_hy_top(free, now) == [])
 x = sb.hy_stat(); print(x); check("/hysteria hasaby", all(k in x for k in ("Hysteria avı", "VPS'te çalışan", "telefonlarda onaylı", "Programdaki listede", "Kanal içi arama", "Premium'u olmayana kilitli")))
 # 8) 26.12.2026: reňk — gyzyl Hysteria «Awtomatik»iň öňünde ýok, ýaşyl Hysteria Premium-da hem

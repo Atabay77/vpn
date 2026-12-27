@@ -11,7 +11,7 @@ cat > /usr/local/bin/tmkopri-lhr <<'EOF'
 #!/bin/bash
 F=/var/lib/tvrelay/kopri_lhr.url   # köne salgy täzesi gelýänçä galýar (bot SID bilen barlaýar, öleni 3 minutda çykarýar)
 ssh -T -i /root/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
-    -o ExitOnForwardFailure=yes -R 80:localhost:8090 localhost.run < <(sleep infinity) 2>&1 |
+    -o ExitOnForwardFailure=yes -R 80:127.0.0.1:8090 localhost.run < <(sleep infinity) 2>&1 |
 while IFS= read -r l; do
   echo "$l"
   u=$(printf '%s' "$l" | grep -o 'https://[a-z0-9.-]*\.lhr\.life' | head -1)
@@ -28,13 +28,15 @@ Wants=network-online.target
 [Service]
 ExecStart=/usr/local/bin/tmkopri-lhr
 Restart=always
+LimitNOFILE=65536
 RestartSec=15
 
 [Install]
 WantedBy=multi-user.target
 EOF
 systemctl daemon-reload
-systemctl enable --now tmkopri-lhr
+systemctl enable tmkopri-lhr
+systemctl restart tmkopri-lhr
 sleep 20
 echo "== salgy:"; cat /var/lib/tvrelay/kopri_lhr.url
 U=$(cat /var/lib/tvrelay/kopri_lhr.url)

@@ -155,6 +155,10 @@ reset(); ST["silent"] = True; p = chat("ok", "wait"); check("model özi dymmagy 
 reset(); m, t = run(sb.cmd_apikapat); check("elde ýapylan: AI-a sorag ýok", not A().get("gai_api") and (chat("Mergen salam") or True) and not ST["log"])
 m, t = run(sb.cmd_apikapat, "ac"); check("elde açylan", A().get("gai_api") is True and sb.gai_on(A()))
 
+reset(); _c, _p, _k = [], sb.ai_provs, sb.app_ai_call; sb.ai_provs = lambda: []; sb.app_ai_call = lambda *a_: _c.append(a_[4]) or '{"bad": []}'
+sb.RUN["ai_main_off"] = time.time() + 300; sb.gmod_ai([(1, "salam")]); n1 = len(_c); sb.RUN.pop("ai_main_off"); sb.gmod_ai([(1, "salam")]); sb.ai_provs, sb.app_ai_call = _p, _k
+check("chat barlagy: baş saýtyň kwotasy dolan — boş ýere sorag ýok; açylanda ýene barlaýar", n1 == 0 and len(_c) == 1, _c)
+
 print("— surat —")
 reset(); ST.update(main_paid=429, main_free=429)
 IMG = [{"role": "user", "content": [{"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": sb.PROV_T_PNG}}, {"type": "text", "text": "[g900] näme bu?"}]}]

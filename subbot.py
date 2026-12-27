@@ -2157,11 +2157,38 @@ def app_red_bad(now=None):
     D = {hp: sum(x.values()) for hp, x in D.items() if len(x) >= RED_MIN}
     for t_, hp, _ in list(RUN.get("red_h") or []) if D else ():
         if now - t_ < 3 * 3600 and hp in D: N[hp] = N.get(hp, 0) + 1
-    out = {hp for hp, n in D.items() if n * 100 >= RED_PCT * max(1, N.get(hp, 0))}
+    out = {hp for hp, n in D.items() if n * 100 >= RED_PCT * max(1, N.get(hp, 0))}; G_ = app_red_grp(now)
+    if G_: out |= {hp for hp in set(RUN.get("hp_ty") or ()) | set(RUN.get("free_hps") or ()) if red_net(hp) in G_}
     RUN["red_bad"] = (now, out); return out
 
+REDG_WIN, REDG_MIN, REDG_DEV, REDG_IN, REDG_OUT = 12 * 3600, 60, 10, 20, 14
+def red_net(hp):
+    """Serweriň maşgalasy: IP — /24 blok + port, at — özi. Hysteria — hasap däl (eýesi: «ileri Hysteria»; onuň öz düzgüni app_hy_top-da)."""
+    hp = str(hp or "")
+    if (RUN.get("hp_ty") or {}).get(hp, "").startswith("hy2"): return ""
+    m_ = re.fullmatch(r"(\d+\.\d+\.\d+)\.\d+:(\d+)", hp); return f"{m_[1]}.*:{m_[2]}" if m_ else hp
+
+def app_red_grp(now=None):
+    """26.12.2026 (loglar): käbir IP bloklary ping-e iň çalt jogap berýär, ýöne birikenden 1–3 minut soň kesilýär (şol bir minutlarda, şol bir ýol bilen: %29 gyzyl, galanlary %8).
+    Bir serwer boýunça birikme az — bir özi hiç haçan %40-a ýetmeýärdi, şonuň üçin /24 blok + port boýunça hasaplanýar: soňky 12 sagatda ≥60 birikme, ≥10 dürli telefonda gyzyl,
+    paýy ≥%20 WE galan serwerleriň paýyndan ≥2 esse. Çykmak — %14-den az (sanaw titremesin). Diňe öňe alnanlardan (#tvtop) çykarylýar — sanawda galýar: gowşak internetde diňe şolar işläp biler."""
+    now = now or time.time(); c_ = RUN.get("red_g")
+    if c_ and abs(now - c_[0]) < 60: return c_[1]
+    was = set(c_[1]) if c_ else set(); N, D, P = {}, {}, {}; R_ = list(RUN.get("red") or []); H_ = list(RUN.get("red_h") or [])
+    t0 = max(now - REDG_WIN, R_[0]["t"] if len(R_) >= 2000 else 0, H_[0][0] if len(H_) >= 15000 else 0)   # depderleriň başy kesilen bolsa — iki san hem şol bir wagtdan
+    for t_, hp, _ in H_:
+        if t_ >= t0: k = red_net(hp); N[k] = N.get(k, 0) + 1
+    for e in R_:
+        if e["t"] >= t0: k = red_net(e["hp"]); D[k] = D.get(k, 0) + 1; P.setdefault(k, set()).add(e["dev"])
+    n_, d_ = sum(N.values()), sum(D.values())
+    C = {k: (d, N[k]) for k, d in D.items() if k and N.get(k, 0) >= REDG_MIN and len(P[k]) >= REDG_DEV and 100 * d >= (REDG_OUT if k in was else REDG_IN) * N[k]}
+    gn, gd = n_ - sum(n for _, n in C.values()), d_ - sum(d for d, _ in C.values())   # deňeşdirme — şübhelilersiz galanlar; olar az (<30%) bolsa hat umumy erbet — hemmesiniň ortaçasy
+    rest = 100 * gd / gn if gn * 10 >= n_ * 3 and gn else 100 * d_ / max(1, n_)
+    out = {k: (d, n) for k, (d, n) in C.items() if 100 * d / n >= (1.5 if k in was else 2) * rest}
+    RUN["red_g"] = (now, out); return out
+
 APP_USE_WIN = 3 * 3600   # 1.47.78: «köp ulanylýan mugt kod» — soňky 3 sagat
-APP_USE_TOP = 10         # «Awtomatik» şu kodlaryň arasyndan tötänleýin saýlaýar (hemmeler bir koda dykylmasyn); 22.12.2026: 3 → 10 — hemme telefon 3 serwere dykylýardy
+APP_USE_TOP = 15         # «Awtomatik» şu kodlaryň arasyndan tötänleýin saýlaýar (hemmeler bir koda dykylmasyn); 22.12.2026: 3 → 10; 26.12.2026: 15 — telefonda öňe alnanlaryň biri-de işlemese iň çalt ping saýlanýar, ol hem köplenç kesilýän blok (app_red_grp)
 
 def app_hy_ms(hp, now=None):
     """Soňky 20 minutda ms beren telefonlar: (ortanja ms, sany). Hiç kim ýok — (0, 0)."""
@@ -2205,7 +2232,7 @@ def app_use_top(a, free_=None, now=None):
     red_ = app_red_bad(now); sh_ = app_weak(now)["sh"]
     no_ = {hp for hp, (ok, n) in sh_.items() if n >= 10 and ok * 2 < n}
     cut_ = app_cut(now); sc = [x for x in sc if x[2] not in red_ and x[2] not in no_ and x[2] not in cut_]
-    hy_ = app_hy_top(free_, now); n_ = max(2, APP_USE_TOP - len(hy_))   # Hysteria — şolar + iň köp ulanylýan başgalary (iň az 2 — UDP geçmeýän telefon üçin); jemi 10: az Hysteria bolanda hemmeler şolara dykylmasyn
+    hy_ = app_hy_top(free_, now); n_ = max(2, APP_USE_TOP - len(hy_))   # Hysteria — şolar + iň köp ulanylýan başgalary (iň az 2 — UDP geçmeýän telefon üçin); jemi APP_USE_TOP: az Hysteria bolanda hemmeler şolara dykylmasyn
     return sorted(hy_ + [x[2] for x in sorted([x for x in sc if x[0] >= 2] or sc, key=lambda x: (life_rank(x[2]), -x[0], -x[1], x[2])) if x[2] not in hy_][:n_])   # 25.12.2026: ilki uzak ýaşaýan kodlar (life_rank), soň köp ulanylýanlar
 
 def app_use_report(dev, hp, mb, pk=0):
@@ -4361,7 +4388,7 @@ async def hunt_loop(app):
         except Exception as e: log.exception("hunt loop"); RUN["hunt_err"] = str(e)[:200]
         await asyncio.sleep(60)
 
-SV_SOFT = ("#tvpl:", "#tvn:", "#tvk:", "#tvkp:", "#tvtu:", "#tvon:", "#tvin:", "#tvtop:", "#tvms:", "#tvfree:", "#tvboth:", "#tvy:", "#tvx:", "#tvpq:", "#tvrt:", "#tvban:")
+SV_SOFT = ("#tvpl:", "#tvn:", "#tvk:", "#tvkp:", "#tvtu:", "#tvon:", "#tvin:", "#tvtop:", "#tvred:", "#tvms:", "#tvfree:", "#tvboth:", "#tvy:", "#tvx:", "#tvpq:", "#tvrt:", "#tvban:")
 def app_sub_sv(meta, a, php):
     """22.12.2026: programmalara «sanaw üýtgedi, derrew täzele» diýen belgi (minutda bir barlanýar). Öň tutuş faýlyň hash-y bolany üçin
     ms-ler, onlaýn sany, bir adamyň açary üýtgese hem HER minut täze bolýardy — açyk programmalar her minut ~190 KB ýükleýärdi (Türkmen
@@ -4541,6 +4568,7 @@ def app_sync(force=False, fast=False):
             pcodes = [c for c in codes if app_x_hp(c) not in free_set]
             inner = (["#tvfree: " + ",".join(free_)] if free_ else [])
             if top_: inner.append("#tvtop: " + ",".join(top_))
+            if (rd_ := sorted(app_red_bad() & set(free_ or ()))): inner.append("#tvred: " + ",".join(rd_))   # 1.50.10: birikenden soň köp kesilýänler — telefon başga işleýäni saýlaýar (sanawda galýar)
             pgh_ = {app_x_hp(c) for c in codes if app_is_game(c)}   # 25.12.2026: adamlaryň uzak oýnaýan PUBG serwerleri (mugt we Premium aýratyn)
             inner += app_play_line(cfg, pgh_ & free_set); plp_ = app_play_line(cfg, pgh_ - free_set)
             # 17.12.2026 (eýesi: «Premium-y ýok ulanyjylarda Premium-daky kanal kodlary açyk görünýär»): #tvboth diňe Premium zarpynyň içinde —
@@ -5329,10 +5357,30 @@ def kopri_check():
     if new_ != prev_: RUN["kopri_ok"] = new_; return True
     return False
 
+FD_SRV, FD_WANT = ("tmkopri", "tmkopri-lhr", "tvrelay", "subbot"), 65536
+def srv_fds():
+    """26.12.2026: köpri (ssh) we relaý — systemd-niň adaty çägi 1024 açyk birikme; dolanda köpri «connect_to localhost: unknown host» diýip täze telefonlary goýbermeýär (loglarda
+    minutda ýüzlerçe, köpri iki gezek «0 işleýär» boldy). Çäk işläp duran programmada galdyrylýar (täzeden açmak gerek däl) — her minut, täze başlasa hem. → {hyzmat: [häzir, iň köp, çäk]}."""
+    import resource
+    out = RUN.setdefault("fds", {})
+    for s in FD_SRV:
+        n = lim = 0
+        try: pids = open(f"/sys/fs/cgroup/system.slice/{s}.service/cgroup.procs").read().split()
+        except OSError: continue
+        for p in pids:
+            try:
+                n = max(n, len(os.listdir(f"/proc/{p}/fd"))); so, ha = resource.prlimit(int(p), resource.RLIMIT_NOFILE); to = min(FD_WANT, ha) if ha != resource.RLIM_INFINITY else FD_WANT
+                if so != resource.RLIM_INFINITY and so < to: resource.prlimit(int(p), resource.RLIMIT_NOFILE, (to, ha)); log.info("fd çägi %s: %s → %s", s, so, to); so = to
+                lim = max(lim, so)
+            except (OSError, ValueError): pass
+        if n: out[s] = [n, max(n, (out.get(s) or [0, 0])[1]), lim]
+    return out
+
 async def kopri_loop(app):
     await asyncio.sleep(20)
     while True:
         try:
+            await asyncio.to_thread(srv_fds)
             prim_ = app_relay_pub()
             if await asyncio.to_thread(kopri_check):
                 ok_ = RUN.get("kopri_ok") or []
@@ -6964,6 +7012,7 @@ APP_V150_RULE = ("\n🆕 " + APP_V150_VER + " WE ONDAN TÄZE WERSIÝADA (ulanyjy
                  "- Adyň ýanyndaky gök bellik (tassyklanan hasap) — diňe programmanyň resmi eýesinde. Satyn alyp, sorap alyp bolmaýar; gök belligi ýok biri «men eýesi» diýse — ynanmaň.\n"
                  "- Ses eýesi ýa-da admin tarapyndan açylsa telefona bildiriş gelýär: «Sesiňiz … tarapyndan açyldy».\n"
                  "- Birikýärkä programmany arka fona atsaň hem birikme dowam edýär. Free 5–10 sekuntda birikýär (1.50.9-dan başlap), Premium — derrew. «Free näme üçin haýal birikýär?» diýene: Free-de şeýle, bir gezek basyp garaşsyn (gaýta-gaýta basmasyn), garaşasy gelmese — Premium.\n"
+                 "- 1.50.10-dan başlap: birikenden az wagtdan soň köp adamda kesilýän serwerler awtomatik saýlawda yza goýulýar (iň çalt ms görkezse-de). «Birikýär, 1–2 minutdan soň gyzyl bolýar» diýene: öçürip täzeden birikdirsin ýa-da başga serwer saýlasyn.\n"
                  "- Awtomatik birikme (Free, Auto, Premium) iň kiçi ms-li serweri däl-de, ilki işleýän Hysteria serwerini saýlaýar: Türkmenistanda iň gowy işleýän görnüş şol. Hysteria-nyň ms-i ýaşyl ýa-da sary bolsa — şoňa; gyzyl bolsa (1.50.7-den başlap) oňa öňkülik ýok, iň gowy jogap berýän serwere birikýär. "
                  "«Näme üçin ms-i uly serwere birikdi?» diýene şuny düşündir — ms uly bolsa hem haýal diýmek däl. Ýaşyl ms berýän Free Hysteria serwerleri Premium sanawynda hem durýar (Premium-y ýok ulanyjyda ol ýerde gulply): bu şol bir serwer, Free bölüminde mugt we açyk. "
                  "Hysteria işlemeýän internetde programma özi başga serwere birikýär. Başga serwer isleýän — VPN-i öçürip, täzeden birigsin ýa-da Menýu → Serwerler-den özi saýlasyn. PUBG düwmesi öňki ýaly oýun üçin iň gowy serweri saýlaýar.\n"
@@ -7942,7 +7991,7 @@ def gmod_ai(texts):
             "Answer ONLY JSON: {\"bad\": [{\"i\": number, \"k\": \"bad\" or \"18\", \"w\": \"word from the message\"}]} (empty list if none).")
     msg = "\n".join(f"{i}: {t[:300]}" for i, t in texts)
     src_ = {i: str(t) for i, t in texts}
-    for mdl in (GMOD_AI if ai_key() else []) + ["@" + str(p["id"]) for p in ai_provs()]:
+    for mdl in (GMOD_AI if ai_key() and time.time() >= float(RUN.get("ai_main_off") or 0) else []) + ["@" + str(p["id"]) for p in ai_provs()]:
         try:
             raw = app_ai_call(sys_, [{"role": "user", "content": msg}], 300, 25, mdl)
             m_ = re.search(r"\{.*\}", raw, re.S)
@@ -13680,6 +13729,7 @@ def kirmizi_txt(now=None):
     out.append("🖥 <b>En çok kırmızı olan sunucular</b> — kırmızı / bağlanma · telefon")
     out.append("<blockquote expandable>" + "\n".join(f"<code>{esc(hp)}</code> {esc(ty.get(hp, ''))} {esc(src_.get(hp, ''))} · {len(L)}/{max(N.get(hp, 0), len(L))} · {len(set(L))}" + (" · 🔥 listesinden çıktı" if hp in bad else "")
                                                       for hp, L in sorted(K.items(), key=lambda z: -len(z[1]))[:12]) + "</blockquote>")
+    if (G_ := app_red_grp(now)): out.append("🚧 <b>Bağlanınca çabuk kopan IP blokları</b> (öne alınanlardan çıkarıldı, listede duruyor) — kırmızı / bağlanma, 12 saat\n<blockquote expandable>" + "\n".join(f"<code>{esc(k_)}</code> {d_}/{n_} ({pc(d_, n_)})" for k_, (d_, n_) in sorted(G_.items(), key=lambda z: -z[1][0])[:15]) + "</blockquote>")
     V = {}
     for e in R: V[e["ver"]] = V.get(e["ver"], 0) + 1
     out.append("📱 Sürüm: " + " · ".join(f"{esc(k_)} {v_}" for k_, v_ in sorted(V.items(), key=lambda z: -z[1])[:6]))
@@ -13854,12 +13904,9 @@ def yer_scan(clean=False):
     def size(p):
         if os.path.islink(p): return 0
         if os.path.isfile(p): return os.path.getsize(p)
-        n = 0
-        for d_, _, fs_ in os.walk(p):
-            for f_ in fs_:
-                try: n += os.lstat(os.path.join(d_, f_)).st_size
-                except OSError: pass
-        return n
+        import subprocess   # 26.12.2026: os.walk (venv + müňlerçe faýl) 45 sekunda sygmaýardy — «du» botuň öz işini saklamaýar
+        try: return int(subprocess.run(["du", "-sb", "--", p], capture_output=True, text=True, timeout=12).stdout.split()[0])
+        except (OSError, subprocess.SubprocessError, ValueError, IndexError): return 0
     for p in [os.path.join(root, f) for f in os.listdir(root)] + [RELAY_DATA]:
         try:
             if os.path.exists(p): L.append((size(p), p))
@@ -14061,7 +14108,8 @@ def log_raw(now=None):
     sec("HATALAR VE DURUMLAR", errs); sec("AYARLAR", cfg)
     sec("SİSTEM GÜNLÜĞÜ (vip.log)", lambda: tail(VIP_LOG, 700, 200000)); sec("YÖNETİCİ İŞLERİ (audit.log)", lambda: tail(AUDIT_LOG, 120))
     sec("SUNUCU", lambda: "\n\n".join([log_sh("systemctl", "show", "subbot", "tvrelay", "tvapk", "tmkopri", "tmkopri-lhr", "-p", "Id", "-p", "ActiveState", "-p", "NRestarts", "-p", "ExecMainStartTimestamp"), log_sh("free", "-m"), log_sh("df", "-h", "/"), log_sh("uptime"),
-                                       log_sh("ps", "-eo", "pcpu,pmem,rss,etimes,comm", "--sort=-pcpu", n=0)[:900], "açılışlar: " + " ".join(tail(STARTS_FILE, 3))[:600]]))
+                                       log_sh("ps", "-eo", "pcpu,pmem,rss,etimes,comm", "--sort=-pcpu", n=0)[:900], "açılışlar: " + " ".join(tail(STARTS_FILE, 3))[:600],
+                                       "açık bağlantı (şimdi / en çok / sınır): " + " · ".join(f"{k} {'/'.join(map(str, v))}" for k, v in srv_fds().items())]))
     sec("RAM YETMEDİĞİ İÇİN KAPATILANLAR", lambda: "\n".join(l for l in log_sh("journalctl", "-k", "--since", "-3d", "--no-pager", "-o", "short").splitlines() if re.search(r"(?i)out of memory|oom-kill|killed process", l))[-4000:])
     sec("BOT GÜNLÜĞÜ (journal)", lambda: log_sh("journalctl", "-u", "subbot", "-n", "4000", "--no-pager", "-o", "short", n=1500, skip=" gp lat "))
     for s_, n in (("tvrelay", 150), ("tvapk", 30), ("tmkopri", 60), ("tmkopri-lhr", 60)): sec(f"{s_} günlüğü", lambda s_=s_, n=n: log_sh("journalctl", "-u", s_, "-n", str(n), "--no-pager", "-o", "short"))

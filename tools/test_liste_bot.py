@@ -135,7 +135,7 @@ check("az kodly hasabat (birikip durka 1 kod) — düzgün degmeýär", sb.app_b
 print("— #tvtop —")
 [sb.RUN.pop(k_, None) for k_ in ("cm", "weak", "red", "red_h", "red_c", "red_bad", "blank")]
 fu = {hp(i): {f"u{i}_{k}": [int(time.time()), 10] for k in range(3 + i)} for i in range(14)}; fu[hp(50)] = {"ýeke": [int(time.time()), 900]}
-A(lambda a: a.__setitem__("fuse", fu)); a_ = sb.app_cfg(sb.load_db()); T = sb.app_use_top(a_)
+A(lambda a: a.__setitem__("fuse", fu)); a_ = sb.app_cfg(sb.load_db()); sb.APP_USE_TOP = 10; T = sb.app_use_top(a_)
 check("10 kod, ýeke telefonyň kody ýok, tertip durnukly", len(T) == 10 and hp(50) not in T and T == sorted(T), len(T))
 sb.RUN["cm"] = {hp(13): {f"d{k}": (-1 if k < 9 else 80, time.time()) for k in range(12)}}; sb.RUN.pop("weak", None)
 check("telefonlaryň ýarysyndan azynda ms berýän kod — ýok", hp(13) not in sb.app_use_top(a_))
@@ -162,6 +162,24 @@ sb.app_red_mt("r1", 60000, t + 210); sb.app_red_mt("r2", 60000, t + 900)
 check("5 minutdan irki «use» hasap däl, soňkusy — ýalňyş gyzyl", sb.app_red_use("r3", hp(12), t + 300) is False and sb.app_red_use("r3", hp(12), t + 203 + 400) is True)
 sb.RUN.pop("red_bad", None); check("köp gyzyl bolýan serwer #tvtop-dan çykýar", hp(12) in sb.app_red_bad(t + 1500) and hp(12) not in sb.app_use_top(sb.app_cfg(sb.load_db()), None, t + 1500))
 sb.RUN.pop("red_bad", None); check("3 sagatdan soň ýene synanyşylýar", hp(12) not in sb.app_red_bad(t + 5 * 3600)); sb.RUN.pop("red_bad", None)
+# 26.12.2026: IP bloky (/24 + port) boýunça — bir serwerde birikme az, bilelikde görünýär
+_sv = {k_: sb.RUN.get(k_) for k_ in ("red", "red_h", "hp_ty", "free_hps")}; [sb.RUN.pop(k_, None) for k_ in ("red_g", "red_bad")]
+def grp(*g_, now=t + 2000):
+    """(IP başy, port, birikme, gyzyl, telefon)."""
+    sb.RUN["red_h"] = [(now - 600, f"{p_}.{i % 9 + 1}:{q_}", True) for p_, q_, n_, r_, d_ in g_ for i in range(n_)]
+    sb.RUN["red"] = [{"t": now - 500, "hp": f"{p_}.{i % 9 + 1}:{q_}", "dev": f"g{i % d_}", "fr": True, "ver": "1", "w": "free", "s": 80, "why": "", "use": 0} for p_, q_, n_, r_, d_ in g_ for i in range(r_)]
+    sb.RUN.pop("red_bad", None); e_ = sb.RUN.get("red_g"); sb.RUN["red_g"] = (0, e_[1]) if e_ else None; return sb.app_red_grp(now)
+sb.RUN["hp_ty"] = {f"192.0.2.{i}:19999": "ss:19999" for i in range(1, 30)}
+ok_ = ("198.51.100", 443, 1000, 80, 50); g_ = grp(("192.0.2", 19999, 300, 90, 40), ok_)
+check("köp kesilýän blok tapyldy, sagdyny — ýok", g_ == {"192.0.2.*:19999": (90, 300)}, g_)
+check("blokdaky hemme kod #tvtop-a girmeýär (öz birikmesi bolmasa hem)", {f"192.0.2.{i}:19999" for i in range(1, 30)} == sb.app_red_bad(t + 2000))
+check("/kirmizi blogy görkezýär", "192.0.2.*:19999" in sb.kirmizi_txt(t + 2000) and "🚧" in sb.kirmizi_txt(t + 2000))
+check("%14–20 — öňden bellikli bolsa galýar", "192.0.2.*:19999" in grp(("192.0.2", 19999, 300, 50, 40), ok_)); check("%14-den az — çykdy", not grp(("192.0.2", 19999, 300, 36, 40), ok_))
+check("%14–20 — täze girmeýär", not grp(("192.0.2", 19999, 300, 50, 40), ok_)); check("az birikme / az telefon — netije ýok", not grp(("192.0.2", 19999, 50, 30, 30), ok_) and not grp(("192.0.2", 19999, 300, 90, 5), ok_))
+check("hat umumy erbet (hemmesi %30) — hiç kim günäli däl", not grp(("192.0.2", 19999, 300, 90, 40), ("198.51.100", 443, 1000, 300, 50)))
+check("birnäçe erbet blok biri-birini gizlemeýär", len(grp(*[(f"192.0.{k_}", 19999, 300, 84, 40) for k_ in range(2, 7)], ok_)) == 5)
+sb.RUN["hp_ty"] = {f"192.0.2.{i}:19999": "hy2:19999" for i in range(1, 30)}; sb.RUN.pop("red_g", None); check("Hysteria — bu düzgüniň daşynda", not grp(("192.0.2", 19999, 300, 90, 40), ok_))
+[sb.RUN.__setitem__(k_, v_) if v_ is not None else sb.RUN.pop(k_, None) for k_, v_ in _sv.items()]; [sb.RUN.pop(k_, None) for k_ in ("red_g", "red_bad")]
 sb.RUN["notm"] = (time.time(), {"das1"}); conn("das1", hp(1), time.time()); check("Türkmen internetinde däl telefon — hasap däl", "das1" not in sb.RUN["red_c"])
 
 print("— ortaça ms sanawyň içinde (#tvms, 1.48.12) —")
@@ -173,6 +191,9 @@ def yopen():
 msof = lambda x: {kv.rsplit("=", 1)[0]: int(kv.rsplit("=", 1)[1]) for l in x.splitlines() if l.startswith("#tvms:") for kv in l.split()[1].split(",")}
 sb.fs_write = fsw; sb.RUN.pop("weak", None); sb.RUN["cm"] = {}; sb.RUN["cm_last"] = {hp(i): 100 + i for i in range(20, 60)}; prhp = sb.app_x_hp(sb.fetch_codes("x")[2]); sb.RUN["cm_last"][prhp] = 234
 A(lambda a: a.__setitem__("psubs", ["http://prem.example/x"])); sync(); tx, y, pr = yopen(); fm, pm = msof(y), msof(pr)
+_rb, _f = sb.app_red_bad, next(l for l in y.splitlines() if l.startswith("#tvfree:")).split(" ", 1)[1].split(","); _s1 = sb.RUN.get("sub_dig"); sb.app_red_bad = lambda n=None: {_f[0], "192.0.2.77:1"}
+sync(); tx_, y_, pr_ = yopen(); sb.app_red_bad = _rb
+check("#tvred — diňe şifrli bölekde, diňe Free kodlar; sanaw işareti (sv) üýtgemeýär", f"#tvred: {_f[0]}" in y_.splitlines() and "#tvred" not in tx_ and f"#tvred: {_f[0]}" not in y.splitlines() and "#tvred:" in sb.SV_SOFT and sb.RUN.get("sub_dig") == _s1, (sb.RUN.get("sub_dig"), _s1)); sync()
 inl = set(l.split(" ", 1)[1] for l in y.splitlines() if l.startswith("#tvfree:")).pop().split(",")
 check("mugt serwerleriň ortaça ms-i #tvy içinde, diňe sanawdakylar", 12 <= len(fm) <= 40 and set(fm) <= set(inl), len(fm))
 check("Premium ms-i diňe Premium zarpynda", prhp in pm and pm[prhp] == 230 and prhp not in y and prhp not in tx, pm.get(prhp))

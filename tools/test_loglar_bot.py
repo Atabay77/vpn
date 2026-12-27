@@ -69,7 +69,7 @@ fresh(ok=lambda d, c: d >= 30 or c < 2, t=now - 300); [sb.RUN["cm"][H(101)].__se
 # 4) uzak ýaşaýan kod öňde
 S["life"] = {"st": int(now - 9e5), "a": {H(101): [now - 90000, now, 0, 5, 0, "x", 0], H(102): [now - 30000, now, 0, 5, 0, "x", 0], H(103): [now - 5000, now, 0, 5, 0, "x", 0], H(104): [now - 100, now, 0, 5, 0, "x", 0]}, "z": []}
 check("life_rank: 24+ sag / 6+ / 1+ / täze / näbelli", [sb.life_rank(H(100 + i)) for i in (1, 2, 3, 4, 9)] == [0, 1, 2, 3, 3])
-fresh(); a_ = {"fuse": {**{H(110 + i): {D(j): [now, 100] for j in range(9)} for i in range(12)}, H(101): {D(1): [now, 3], D(2): [now, 3]}, H(103): {D(1): [now, 3], D(2): [now, 3]}, H(104): {D(1): [now, 3]}}}; top = sb.app_use_top(a_, None, now)
+sb.APP_USE_TOP = 10; fresh(); a_ = {"fuse": {**{H(110 + i): {D(j): [now, 100] for j in range(9)} for i in range(12)}, H(101): {D(1): [now, 3], D(2): [now, 3]}, H(103): {D(1): [now, 3], D(2): [now, 3]}, H(104): {D(1): [now, 3]}}}; top = sb.app_use_top(a_, None, now)
 check("#tvtop: uzak ýaşaýan (az ulanylsa-da ≥2 telefon) girýär, 10-dan köp däl, ady boýunça tertipli", {H(101), H(103)} <= set(top) and H(104) not in top and len(top) == 10 and top == sorted(top), top)
 S["pool"].clear(); sb.geo_lookup = lambda ips: {}; [put(H(100 + i), g=3, d=[D(1), D(2)], ta=int(now), tl=int(now), tm=tm_) for i, tm_ in ((1, 900), (2, 500), (4, 50), (9, 40))]
 sb.HUNT_KEEP = 2; r = sb.hunt_codes({"hunt_on": True}); check("150-lik çäk: iň uzak ýaşaýanlar girýär (bir telefonyň soňky ms-i däl)", len(r) == 2 and all(any(H(100 + i) in c for c in r) for i in (1, 2)) and sb.RUN["hunt_sel"] == [4, 2, [1, 1, 0, 2], [1, 1, 0, 0]], (r, sb.RUN.get("hunt_sel")))

@@ -31,4 +31,21 @@ class TopTest {
             assertEquals("ilki hemişe şol bir kod bolmasyn", setOf(a, b), firsts)
         } finally { Sub.top = emptyList() }
     }
+
+    /** 1.50.10: ping-i iň çalt, ýöne birikenden soň köp kesilýän serwer (#tvred) — diňe başga işleýän ýok bolsa. */
+    @Test fun shakyOnlyWhenNothingElse() {
+        val a = srv("1.0.0.1"); val b = srv("1.0.0.2"); val c = srv("1.0.0.3"); val l = listOf(a, b, c); val n = System.currentTimeMillis()
+        fun ms(s: Server, v: Long) { State.pings[s.key] = v; if (v > 0) State.pingTs[s.key] = n else State.pingTs.remove(s.key) }
+        try {
+            State.pings.clear(); State.pingTs.clear(); State.why.clear(); State.app = null
+            Sub.meta("#tvfree: ${a.hp},${b.hp},${c.hp}\n#tvred: ${a.hp},ýalňyş"); assertEquals(setOf(a.hp), Sub.shaky)
+            ms(a, 60); ms(b, 240); assertEquals("çalt ping ýeterlik däl", b, State.freeFirst(l))
+            ms(b, 1500); assertEquals("başgasy diňe gyzyl — kesilýän hem bolsa işleýäni", a, State.freeFirst(l))
+            ms(b, -1); assertEquals("başga ýok — sanawda galýar, saýlanýar", a, State.freeFirst(l))
+            State.pings.clear(); State.pingTs.clear(); Sub.avg = mapOf(a.hp to 50L, b.hp to 300L, c.hp to 400L)
+            repeat(30) { assertTrue("ölçeg ýok, ortaça ms bilen — hem", State.popular(l) in setOf(b, c)) }
+            assertEquals(a, State.popular(listOf(a)))
+            Sub.meta("#tvfree: ${a.hp}"); assertTrue("bot aýyrsa — arassa", Sub.shaky.isEmpty())
+        } finally { State.pings.clear(); State.pingTs.clear(); Sub.avg = emptyMap(); Sub.shaky = emptySet(); Sub.free = emptySet() }
+    }
 }

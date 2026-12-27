@@ -71,4 +71,16 @@ def seed():
     sb.RUN["zero"] = []; check("/sifir boş", "gelmedi" in sb.sifir_txt(now))
     sb.RUN["zero"] = [[int(now) - 50, "ab" * 6, "1.50.0", "24/32", "LG <K10>", "NET", 95, "drive"], [int(now) - 40, "cd" * 6, "1.50.0", "29", "Tecno", "SYR 128", 22, "vps"]]
     t_ = sb.sifir_txt(now); check("/sifir: sebäp, Android, garaşma", "internet yok / zayıf <b>1</b>" in t_ and "liste geldi ama açılmadı <b>1</b>" in t_ and "Android 7.0 32-bit" in t_ and "LG &lt;K10&gt;" in t_ and "en uzun 95 sn" in t_, t_)
-asyncio.run(main()); seed(); print(f"{ok[0]} ✅ / {ok[1]} ❌"); sys.exit(1 if ok[1] else 0)
+async def fds():
+    # 26.12.2026: açyk birikme çägi — hyzmatyň cgroup-yndan tapylan programmada işläp durka galdyrylýar
+    import subprocess, resource, builtins
+    p = subprocess.Popen([sys.executable, "-c", "import resource,time;h=resource.getrlimit(resource.RLIMIT_NOFILE)[1];resource.setrlimit(resource.RLIMIT_NOFILE,(1024,h));print(1,flush=True);time.sleep(60)"], stdout=subprocess.PIPE)
+    try:
+        p.stdout.readline(); op = builtins.open; real = lambda f, *a, **k: (__import__("io").StringIO(f"{p.pid}\n999999999\n") if str(f).endswith("/tmkopri.service/cgroup.procs") else op(f, *a, **k))
+        sb.RUN.pop("fds", None); sb.open = real
+        try: r = sb.srv_fds()
+        finally: del sb.open
+        so, ha = resource.prlimit(p.pid, resource.RLIMIT_NOFILE); want = min(sb.FD_WANT, ha) if ha != resource.RLIM_INFINITY else sb.FD_WANT
+        check("açyk birikme çägi 1024 → galdyryldy, ýok hyzmat / ölen pid — sessiz", so == want > 1024 and r["tmkopri"][0] > 0 and r["tmkopri"][2] == want and "tvrelay" not in r, (so, ha, r))
+    finally: p.kill(); p.wait()
+asyncio.run(main()); asyncio.run(fds()); seed(); print(f"{ok[0]} ✅ / {ok[1]} ❌"); sys.exit(1 if ok[1] else 0)

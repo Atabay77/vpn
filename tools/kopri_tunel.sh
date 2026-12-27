@@ -10,14 +10,16 @@ Description=TM kopri tuneli (srv.us -> relay 8090)
 After=network-online.target
 Wants=network-online.target
 [Service]
-ExecStart=/bin/bash -c 'ssh -T -i /root/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -o ExitOnForwardFailure=yes srv.us -R 1:localhost:8090 < <(sleep infinity)'
+ExecStart=/bin/bash -c 'ssh -T -i /root/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -o ExitOnForwardFailure=yes srv.us -R 1:127.0.0.1:8090 < <(sleep infinity)'
 Restart=always
+LimitNOFILE=65536
 RestartSec=10
 [Install]
 WantedBy=multi-user.target
 U
 systemctl daemon-reload
-systemctl enable --now tmkopri
+systemctl enable tmkopri
+systemctl restart tmkopri   # işläp duran köne sazlama hem täzelensin
 sleep 8
 systemctl --no-pager -l status tmkopri | head -5
 echo "--- salgy:"
