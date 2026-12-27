@@ -5047,6 +5047,7 @@ def app_view(db):
     if len(subs) < APP_MAX_SUBS: rows.append([B("➕ Abonelik ekle", "app_add", "primary")])
     if subs: rows.append([B("🔄 Şimdi güncelle", "app_now"), B("📋 Abonelik linkleri", "app_subs")])
     rows += [[B(f"❌ 👑 {i + 1}. {short(src_label(u), 22)}", f"app_prm:{hashlib.md5(u.encode()).hexdigest()[:8]}")] for i, u in enumerate(psubs)]   # 1.46.5
+    if psubs: rows.append([B("🔗 Premium aboneliğini göster", "psub", "primary")])   # 27.12.2026 (eýesi: «buton nerde» — bu sahypada gözledi)
     if len(psubs) < APP_MAX_SUBS: rows.append([B("👑 Premium aboneliği ekle", "app_padd", "primary")])
     rows.append([B("🔑 Key oluştur", "app_kn"), B(f"🗝 Keyler ({len(app_keys_live(cfg))})", "app_kl")])
     rows.append([B("📦 Yeni sürüm yayınla (link)", "app_up")])

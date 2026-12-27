@@ -24,7 +24,8 @@ TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 - Varsayım: «abonelik» = Premium sunucularının alındığı abonelik linki (`psubs`); satın alan kişiler değil (o «👑 Satılan Premium»). Bilgi önceden sadece «📱 Türkmen VPN programy» sayfasının içinde, linksiz duruyordu.
 - `psub_text()`: tam link, kod sayısı, son 3 saatte telefonda ms veren kod sayısı, protokol / ülke dağılımı, kota ve bitiş tarihi (paneller bildiriyorsa, o an sorulur), son okuma hatası. Alt düğmeler: Yenile, Ekle / sil (eski sayfa), Ana menü. Sadece kurucu görür (`FOUNDER_ONLY`).
 - Bulgu (değiştirilmedi): otomatik kota uyarısı (`app_quota_check`) Premium aboneliğini kontrol etmiyor, sadece normal abonelikleri.
-- `test_admin_bot.py` 35/0 (8 yeni kontrol); bot 18 test 0 hata. APK değişmedi (1.50.11).
+- Kullanıcı düğmeyi «📱 Türkmen VPN programy» sayfasında aradı («buton nerde») → oraya da kondu («🔗 Premium aboneliğini göster»). Premium aboneliği bir Drive dosyası: kota / bitiş bilgisi yok, kota uyarısı eklemek işe yaramaz.
+- `test_admin_bot.py` 36/0 (9 yeni kontrol); bot 18 test 0 hata. APK değişmedi (1.50.11).
 
 **192.** 27.12.2026 — **Ana ekranda sürüm, yeni Premium düğmesi, yıldızlı baha kalktı (1.50.11 / 234 + bot); yeni kanal afişi.** Kullanıcı isteği.
 - **Sürüm:** ana ekranda «Türkmen VPN» adının yanında (`.h2-ver`; önce sadece menünün altındaydı).

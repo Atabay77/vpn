@@ -73,6 +73,7 @@ check("ana menýuda düwme bar, başgalara ýapyk", any(b.callback_data == "psub
 sb.app_mut(lambda x: x.update({"psubs": []})); check("abuna ýok — düşnükli ýazgy", "Ekli abonelik yok" in sb.psub_text())
 sb.app_mut(lambda x: x.update({"psubs": [U1, U2], "plast": {hx(U1): C_}, "errs": ["👑 bos.example: HTTP 500"], "ts": now - 120,
     "hp_ms": {sb.app_x_hp(C_[0]): [150, now - 60, now - 60], sb.app_x_hp(C_[5]): [210, now - 60, now - 60], sb.app_x_hp(C_[1]): [-1, now, now - 60], sb.app_x_hp(C_[2]): [90, now - 9 * 3600, now - 9 * 3600]}}))
+check("«Türkmen VPN programy» sahypasynda hem düwme bar", any(b.callback_data == "psub" for r in sb.app_view(sb.load_db())[1].inline_keyboard for b in r))
 sb.sub_limits = lambda u: {"total": 100 * 1024 ** 3, "download": 90 * 1024 ** 3, "upload": 0, "expire": now + 5 * D + 60} if u == U1 else {}
 p_ = sb.psub_text(); print(p_)
 check("salgy doly we HTML howpsuz", "sub/AAA?k=1&amp;z=&lt;2&gt;" in p_)
