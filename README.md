@@ -20,6 +20,15 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**192.** 27.12.2026 — **Ana ekranda sürüm, yeni Premium düğmesi, yıldızlı baha kalktı (1.50.11 / 234 + bot); yeni kanal afişi.** Kullanıcı isteği.
+- **Sürüm:** ana ekranda «Türkmen VPN» adının yanında (`.h2-ver`; önce sadece menünün altındaydı).
+- **Premium düğmesi** (`.h2-pr`, `home.js` `h2PrS / h2PrD`): daha büyük, taç madalyonlu, iki satır. Premium yoksa tam altın + alt satırda «20 min mugt» (deneme hakkı varsa) ya da «35 TMT-dan −30%» (fiyat / indirim bottan);
+  Premium varsa koyu zemin, altın çizgi, kalan gün. Parıltı sadece açılınca 3 kez — eski sürekli «kalp atışı» animasyonu kaldırıldı. Yanına sığmayan uzun rütbe adı (ru «Грандмастер») Premium'suzda sadece rozet + sayı.
+- **Yıldızlı baha + yorumlar** Premium sayfasından kaldırıldı; bot `#tvrt` göndermiyor → eski sürümlerde de kaybolur. Menüdeki «Baha ber» ve sahibe gelen bildirim duruyor.
+- **Soru: «Free hâlâ direkt bağlanıyor, Premium olduğum için mi?»** Evet: `Svc.kt` beklemesi `!Lic.prem` şartlı — Premium'u açık telefon Free seçse de beklemez. Değiştirilmedi (kural: Premium beklemez). Premium'suz + 1.50.9+ telefonda 5–10 sn.
+- Afiş: gerçek arayüzün ekran görüntüsünden (yapay veri; kişi sayısı ve sürüm yazmıyor, eskimesin). Resim depoda değil.
+- Testler: `test_ui_14810` 4927/0, 1503 109/0, 1504, 1506, 14811, profil 0 hata; bot 18 dosya 0 hata; birim 203/0. `test_ui_1485 / 1486` açılmıyor (1485 önceki kodda da aynı hata; eski tasarım için yazılmış). APK `apk` dalında (test; yayın kararı kullanıcının).
+
 **191.** 27.12.2026 — **Bütün loglar okundu (26.12 22:48); sebepleri düzeltildi (1.50.10 / 233 + bot).** Kullanıcı: «Once bunu da kontrol et» (yayından önce).
 - *En büyük sorun — bağlandıktan 1–2 dakika sonra kırmızı:* 24 saatte 19.396 bağlanma, 2.559 kırmızı (%13; akşam %25–30). Sebep belli birkaç IP bloğu (çoğu Shadowsocks, port 19999): pinge en hızlı cevabı veriyor, sonra kopuyor.
   Aynı 13 dakikada, aynı seçim yolunda («free») kötü bloklar %29, diğerleri %8 kırmızı. Bir sunucuda bağlanma az olduğu için eski kural (`app_red_bad`: tek sunucu ≥%40) görmüyordu.

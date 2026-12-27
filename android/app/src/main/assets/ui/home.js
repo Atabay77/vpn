@@ -50,8 +50,10 @@
     const cd = [r.deadOn && 111, r.ksHold && 95, r.tipOn && 80, r.noSv && 112, r.showUpd && 61, r.showNewsBan && 61, r.showWarn && 61].concat((r.qAlerts || []).map(() => 61)).filter(Boolean);
     const lo = o.H < 760 && !r.h2Time, top = o.H - 284 - Math.min(o.H - (lo ? 434 : 474), cd.reduce((a, h) => a + h + 8, -8)), card = cd.length && rt.on && top < g.Y - 150 + parseFloat((/top:([\d.]+)/.exec(r.h2Rt.tag) || [0, 0])[1]) + 29;
     r.h2Cls = 'h2 h2-' + (on ? 'on' : s.st === 'wait' ? 'con' : 'off') + (o.H < 760 ? ' h2-sm' : '') + (lo ? ' h2-lo' : '') + (dead ? ' h2-dead' : '') + (card ? ' h2-cd' : '') + (rt.on && !nw ? '' : ' h2-nort'); r.h2V = g.v;
-    r.h2PrC = o.prem ? 'h2-hl' : 'h2-vip' + (r.premPillCls === 'ppill-hb' ? ' h2-hb' : '');
-    r.h2Rkl = String(r.rkName || '').length > 10 ? 'h2-rkl' : '';
+    // 1.50.11 (eýesi): Premium düwmesi — aşaky setir: galan gün / mugt synag / iň arzan baha (hemmesi botdan)
+    { const p0 = (r.pPlans || [])[0] || {}, li = s.lang === 'ru' ? 0 : s.lang === 'tr' ? 1 : 2, tr = !o.prem && r.trCan; r.h2PrC = o.prem ? 'h2-prh' : 'h2-vip'; r.h2PrD = !o.prem && !tr && p0.save || '';
+      r.h2PrS = o.prem ? (r.premPillS === '♾' ? ['Бессрочно', 'Süresiz', 'Möhletsiz'][li] : r.premPillS) : tr ? r.trM + [' мин бесплатно', ' dk ücretsiz', ' min mugt'][li] : p0.price ? [ 'от ' + p0.price + ' TMT', p0.price + ' TMT’den', p0.price + ' TMT-dan'][li] : ''; }
+    r.h2Rkl = (!o.prem && /\S{9}/.test(r.rkName || '') ? 'h2-rk0 ' : '') + (String(r.rkName || '').length > 10 ? 'h2-rkl' : '');   // h2-rk0: Premium düwmesiniň ýanynda sygmaýan uzyn söz — diňe nyşan we san
     r.h2M0 = r.pmCls ? 'h2-son' : ''; r.h2M1 = r.bhCls ? 'h2-son' : ''; r.h2M2 = r.frCls ? 'h2-son' : ''; r.h2Sg = r.pmCls ? 'h2-g0' : r.bhCls ? 'h2-g1' : r.frCls ? 'h2-g2' : 'h2-gx';
     r.h2Pon = s.pubg ? 'h2-pon' : ''; r.h2PgA = s.pubg ? 'true' : 'false'; r.h2PgS = String(r.pgSub || '').replace('● ', '');
     r.h2Dg = r.dgCls ? 'h2-act' : ''; r.h2Mu = r.muCls === 'mu-on' ? 'h2-act' : ''; r.h2Key = T[0];

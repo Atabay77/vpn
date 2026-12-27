@@ -1049,9 +1049,7 @@ def app_meta(cfg):
     out.append(f"#tvsite: {app_site(cfg)}")
     if cfg.get("upd_mode") == "site": out.append("#tvupm: site")
     if cfg.get("asw_on"): out.append("#tvasw: 1")   # 1.47.47: birikip durka işlemese başga serwere özi geçmek (/otogecis; adaty öçük)   # 1.47.43: täze wersiýa — programmanyň içinde däl, saýt brauzerde açylýar (/tazelenme site)
-    try:   # 1.47.31: programmanyň bahasy (ortaça ýyldyz) we saýlanan gowy teswirler; Premium alanlar (profilleri); Telegram kanaly
-        rs_ = app_rate_sum(cfg)
-        if rs_: out.append("#tvrt: " + base64.urlsafe_b64encode(json.dumps(rs_, ensure_ascii=False).encode()).decode().rstrip("="))
+    try:   # 1.47.31: Premium alanlar (profilleri); Telegram kanaly. 27.12.2026 (eýesi): ýyldyzly baha Premium sahypasyndan aýryldy — #tvrt iberilmeýär (köne wersiýalarda hem ýitýär)
         pb_ = app_prem_buyers(cfg)
         if pb_: out.append("#tvpq: " + base64.urlsafe_b64encode(json.dumps(pb_, ensure_ascii=False).encode()).decode().rstrip("="))   # 1.47.41: «#tvpb» däl — Premium zarpy hem «#tvpb» (programma soňkusyny okap sanawy boş görýärdi)
     except Exception as e: log.info("meta rt/pb: %s", e)
@@ -1067,23 +1065,8 @@ def app_meta(cfg):
 
 APP_TG_URL = "https://t.me/TurkmenVPN_Channel"   # 1.47.31: baş sahypadaky Telegram nyşany (eýesi admin panelinden çalşyp bilýär)
 APP_TG_RE = re.compile(r"^https://(t\.me|telegram\.me)/[A-Za-z0-9_+/\-]{3,64}$")
-def app_rate_sum(cfg):
-    """1.47.31: ähli ulanyjylar üçin baha: ortaça ýyldyz, sany we saýlanan gowy teswirler (≥4 ýyldyz, sögünçsiz, salgysyz, iň köp 8)."""
-    last = {}
-    for r in cfg.get("rates") or []:
-        if isinstance(r, dict) and r.get("dev"): last[r["dev"]] = r
-    vals = [r for r in last.values() if 1 <= int(r.get("n") or 0) <= 5]
-    if not vals: return None
-    devs = cfg.get("devs") or {}; bans = set(cfg.get("ubans") or []) | set(cfg.get("gbans") or [])
-    good = [r for r in vals if int(r["n"]) >= 4 and r.get("dev") not in bans and 6 <= len(str(r.get("c") or "").strip()) <= 300
-            and not GCHAT_BAD.search(str(r["c"])) and not GCHAT_BAD2.search(str(r["c"])) and not GCHAT_LINK.search(str(r["c"])) and not re.search(r"\d{6,}", str(r["c"]))]
-    good = sorted(good, key=lambda r: (-int(r["n"]), -int(r.get("ts") or 0)))[:8]
-    nk = lambda d_: str((devs.get(d_) or {}).get("nk") or (devs.get(d_) or {}).get("nick") or "")[:32]
-    return {"a": round(sum(int(r["n"]) for r in vals) / len(vals), 1), "c": len(vals),
-            "s": [sum(1 for r in vals if int(r["n"]) == i) for i in range(5, 0, -1)],
-            "l": [{"d": r["dev"], "n": nk(r["dev"]), "r": int(r["n"]), "t": str(r["c"]).strip()[:300], "ts": int(r.get("ts") or 0)} for r in good]}
-
 APP_PBUY_MINVER = "1.47.92"   # 12.12.2026: «Premium alanlar» — diňe 1.47.92+ ulanýanlar
+
 
 def app_prem_buyers(cfg, n=300):
     """1.47.31: Premium alanlaryň profilleri — häzir Premium-y açyk (synag däl, sowgat açar däl); iň täzeleri.
@@ -7013,6 +6996,7 @@ APP_V150_RULE = ("\n🆕 " + APP_V150_VER + " WE ONDAN TÄZE WERSIÝADA (ulanyjy
                  "- Ses eýesi ýa-da admin tarapyndan açylsa telefona bildiriş gelýär: «Sesiňiz … tarapyndan açyldy».\n"
                  "- Birikýärkä programmany arka fona atsaň hem birikme dowam edýär. Free 5–10 sekuntda birikýär (1.50.9-dan başlap), Premium — derrew. «Free näme üçin haýal birikýär?» diýene: Free-de şeýle, bir gezek basyp garaşsyn (gaýta-gaýta basmasyn), garaşasy gelmese — Premium.\n"
                  "- 1.50.10-dan başlap: birikenden az wagtdan soň köp adamda kesilýän serwerler awtomatik saýlawda yza goýulýar (iň çalt ms görkezse-de). «Birikýär, 1–2 minutdan soň gyzyl bolýar» diýene: öçürip täzeden birikdirsin ýa-da başga serwer saýlasyn.\n"
+                 "- 1.50.11-den başlap: programmanyň wersiýasy baş ekranyň ýokarsynda, «Türkmen VPN» adynyň gapdalynda ýazylýar. «Wersiýam näçe?» diýene şol ýere bakmagy aýt. Altyn «Premium» düwmesi şol ýerde, çepde: aşagynda mugt synag, baha ýa-da galan gün ýazylýar.\n"
                  "- Awtomatik birikme (Free, Auto, Premium) iň kiçi ms-li serweri däl-de, ilki işleýän Hysteria serwerini saýlaýar: Türkmenistanda iň gowy işleýän görnüş şol. Hysteria-nyň ms-i ýaşyl ýa-da sary bolsa — şoňa; gyzyl bolsa (1.50.7-den başlap) oňa öňkülik ýok, iň gowy jogap berýän serwere birikýär. "
                  "«Näme üçin ms-i uly serwere birikdi?» diýene şuny düşündir — ms uly bolsa hem haýal diýmek däl. Ýaşyl ms berýän Free Hysteria serwerleri Premium sanawynda hem durýar (Premium-y ýok ulanyjyda ol ýerde gulply): bu şol bir serwer, Free bölüminde mugt we açyk. "
                  "Hysteria işlemeýän internetde programma özi başga serwere birikýär. Başga serwer isleýän — VPN-i öçürip, täzeden birigsin ýa-da Menýu → Serwerler-den özi saýlasyn. PUBG düwmesi öňki ýaly oýun üçin iň gowy serweri saýlaýar.\n"

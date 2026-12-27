@@ -1088,7 +1088,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
         r.premUn = selUnN > 0; r.premUnT = selUnN > 9 ? '9+' : String(selUnN);
         // 1.47.57: herkes üçin synag Premium — hak bar bolsa 👑 düwmesi ýürek ýaly urýar, Premium sahypasynda «🎁 Synap gör»
         { const TR = INFO.tr || null, trLeft = TR && TR.at ? Math.max(0, TR.at + (TR.h || 48) * 3600000 - Date.now()) : 0, L3 = ({ ru: 0, tr: 1 })[s.lang];
-          r.trOn = !!(TR && TR.on) && !PR && !INFO.clone; r.trCan = r.trOn && trLeft <= 0; r.trBusy = !!s.trBusy;
+          r.trOn = !!(TR && TR.on) && !PR && !INFO.clone; r.trCan = r.trOn && trLeft <= 0; r.trBusy = !!s.trBusy; r.trM = TR ? TR.m || 20 : 0;
           const tm_ = Math.max(1, Math.ceil(trLeft / 60000)), hh = Math.floor(tm_ / 60), mm = tm_ % 60, lt = hh > 0 ? hh + (L3 === 0 ? ' ч ' : L3 === 1 ? ' sa ' : ' sag ') + mm + (L3 === 0 ? ' мин' : ' dk') : mm + (L3 === 0 ? ' мин' : L3 === 1 ? ' dk' : ' min');
           r.trBtnT = s.trBusy ? '⏳ …' : r.trCan ? '🎁 ' + (L3 === 0 ? (TR.m || 20) + ' мин Premium бесплатно' : L3 === 1 ? (TR.m || 20) + ' dakika ücretsiz Premium dene' : (TR.m || 20) + ' minut mugt Premium synap gör')
             : '⏳ ' + (L3 === 0 ? 'Следующая проба через ' + lt : L3 === 1 ? 'Sonraki deneme: ' + lt + ' sonra' : 'Indiki synag: ' + lt + ' soň');
@@ -1101,12 +1101,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
         r.premPillT = PR ? (pexp <= 0 ? 'Premium ♾' : 'Premium · ' + dlT) : tx.pr_buy; r.premPillS = PR ? (pexp <= 0 ? '♾' : dlT) : '';   // 1.46.6: möhletsiz (eýesi) — ♾, «0 gün» däl   // 1.44: «satyn al» ýazgysy aýryldy
         // Premium sahypasy
         const plan = s.pplan || 'y';
-        { const RT = INFO.rt || null, st5 = (v) => '★★★★★'.slice(0, Math.round(v)) + '☆☆☆☆☆'.slice(0, 5 - Math.round(v));   // 1.47.31: baha we saýlanan teswirler
-          r.rtOn = !!(RT && RT.c > 0); r.rtAvg = RT ? String(RT.a) : ''; r.rtStars = RT ? st5(RT.a) : ''; r.rtCnt = RT ? tx.rt_cnt.replace('{n}', String(RT.c)) : '';
-          const mx = RT ? Math.max(1, ...(RT.s || [0])) : 1;
-          r.rtBars = RT ? (RT.s || []).map((v, i) => ({ n: 5 - i, w: Math.round(100 * v / mx) })) : [];
-          r.rtList = RT ? (RT.l || []).map((q) => ({ name: q.n || nameOf(q.d) || '?', st: '★'.repeat(q.r || 5), t: q.t || '', open: () => { this.setState({ psh: false }); this.openProf(q.d); } })) : []; r.rtHasL = r.rtList.length > 0;
-          r.pbList = (INFO.pbuy || []).filter((q) => q && q.d && q.d !== me1).slice(0, 300).map((q) => { const a2 = ava(q.d), nm3 = (a2.name && a2.name !== '?') ? a2.name : (q.n || '?'); return { ini: (a2.ini && a2.ini !== '?') ? a2.ini : String(nm3).replace(/[^A-Za-zÀ-ž0-9]/g, '').slice(0, 2).toUpperCase() || '?', name: nm3,
+        { r.pbList = (INFO.pbuy || []).filter((q) => q && q.d && q.d !== me1).slice(0, 300).map((q) => { const a2 = ava(q.d), nm3 = (a2.name && a2.name !== '?') ? a2.name : (q.n || '?'); return { ini: (a2.ini && a2.ini !== '?') ? a2.ini : String(nm3).replace(/[^A-Za-zÀ-ž0-9]/g, '').slice(0, 2).toUpperCase() || '?', name: nm3,
             avSt: a2.photo ? 'background-image:url(' + a2.photo + ')' : 'background:' + a2.bg, open: () => { this.setState({ psh: false }); this.openProf(q.d); } }; });
           r.pbList.forEach((x) => { if (x.avSt.indexOf('url(') >= 0) x.ini = ''; }); r.pbOn = r.pbList.length > 0;
           { const mq_ = r.pbList.length >= 5;   // 1.47.46: profiller ýuwaşdan, soňsuz çepden saga süýşýär (basyp saklasaň durýar)
