@@ -20,6 +20,12 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**193.** 27.12.2026 — **Bot ana menüsüne «🔗 Premium aboneliği» düğmesi.** Kullanıcı: «Premium'daki aboneliği gösteren buton ekle bota».
+- Varsayım: «abonelik» = Premium sunucularının alındığı abonelik linki (`psubs`); satın alan kişiler değil (o «👑 Satılan Premium»). Bilgi önceden sadece «📱 Türkmen VPN programy» sayfasının içinde, linksiz duruyordu.
+- `psub_text()`: tam link, kod sayısı, son 3 saatte telefonda ms veren kod sayısı, protokol / ülke dağılımı, kota ve bitiş tarihi (paneller bildiriyorsa, o an sorulur), son okuma hatası. Alt düğmeler: Yenile, Ekle / sil (eski sayfa), Ana menü. Sadece kurucu görür (`FOUNDER_ONLY`).
+- Bulgu (değiştirilmedi): otomatik kota uyarısı (`app_quota_check`) Premium aboneliğini kontrol etmiyor, sadece normal abonelikleri.
+- `test_admin_bot.py` 35/0 (8 yeni kontrol); bot 18 test 0 hata. APK değişmedi (1.50.11).
+
 **192.** 27.12.2026 — **Ana ekranda sürüm, yeni Premium düğmesi, yıldızlı baha kalktı (1.50.11 / 234 + bot); yeni kanal afişi.** Kullanıcı isteği.
 - **Sürüm:** ana ekranda «Türkmen VPN» adının yanında (`.h2-ver`; önce sadece menünün altındaydı).
 - **Premium düğmesi** (`.h2-pr`, `home.js` `h2PrS / h2PrD`): daha büyük, taç madalyonlu, iki satır. Premium yoksa tam altın + alt satırda «20 min mugt» (deneme hakkı varsa) ya da «35 TMT-dan −30%» (fiyat / indirim bottan);

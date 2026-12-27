@@ -16087,7 +16087,7 @@ async def msg_handler(u: Update, c: ContextTypes.DEFAULT_TYPE):
         log.exception("msg_handler")
         await send_error(c, uid, f"mesaj:{act}", e)
 
-FOUNDER_ONLY = {"pxt", "hy", "hy_add", "kop", "kop_add", "cmds", "bstat", "psale", "logtxt", "src_mode", "px_adm", "px_now", "ban_menu", "ban_find", "hp", "hp_set", "hp_del", "hp_new", "ref_test", "mk_admin", "mk_price", "mk_oph", "mk_ods", "mk_odr", "bal_find", "usearch", "rep_today", "rep_yday", "tickets_bug", "t_cancel", "tickets", "cp_test", "cp", "cp_set", "cp_del", "ai_adm", "ai_set", "ai_lim", "ai_plim", "ai_del", "ai_use", "ai_tsup", "ai_tmon", "ai_notes", "ai_nadd", "ai_learnv", "ai_lclr", "ai_glv", "ai_glclr", "ai_ownv", "ai_ownclr", "ai_gstv", "ai_gstre", "ai_gstclr", "ul_open", "stats", "chans", "ch_add", "pay_set", "bcast", "bcast_yes", "rollback", "rollback_yes", "auto_ann", "toggle_sys", "mk_rev", "ad_post", "ip_need", "ping_max", "admin", "sources", "s_add", "logs", "upd_now", "get_zip", "sa_menu", "sa_add", "bulk_ann", "bulk_title", "bulk_yes"}
+FOUNDER_ONLY = {"pxt", "psub", "hy", "hy_add", "kop", "kop_add", "cmds", "bstat", "psale", "logtxt", "src_mode", "px_adm", "px_now", "ban_menu", "ban_find", "hp", "hp_set", "hp_del", "hp_new", "ref_test", "mk_admin", "mk_price", "mk_oph", "mk_ods", "mk_odr", "bal_find", "usearch", "rep_today", "rep_yday", "tickets_bug", "t_cancel", "tickets", "cp_test", "cp", "cp_set", "cp_del", "ai_adm", "ai_set", "ai_lim", "ai_plim", "ai_del", "ai_use", "ai_tsup", "ai_tmon", "ai_notes", "ai_nadd", "ai_learnv", "ai_lclr", "ai_glv", "ai_glclr", "ai_ownv", "ai_ownclr", "ai_gstv", "ai_gstre", "ai_gstclr", "ul_open", "stats", "chans", "ch_add", "pay_set", "bcast", "bcast_yes", "rollback", "rollback_yes", "auto_ann", "toggle_sys", "mk_rev", "ad_post", "ip_need", "ping_max", "admin", "sources", "s_add", "logs", "upd_now", "get_zip", "sa_menu", "sa_add", "bulk_ann", "bulk_title", "bulk_yes"}
 OWNED = ("kv", "kt", "kn", "ka", "kd", "kdy")   # alt admin sadece kendi kodunda
 def src_find(db, h): return next((s for s in db["sources"] if hashlib.md5(s.encode()).hexdigest()[:8] == h), None)
 
@@ -16152,6 +16152,11 @@ async def cb(u: Update, c: ContextTypes.DEFAULT_TYPE):
     elif a == "psale" or a.startswith("psale:"):   # 23.12.2026: satyjylaryň satan Premium sany («psale:<wagt>» — Yenile: «son bakıştan beri» üýtgemesin)
         t_, since_ = await asyncio.to_thread(psale_text, uid, int(a[6:]) if a[6:].isdigit() else None)
         await safe_edit(q, t_, KB([[B("🔄 Yenile", f"psale:{since_}", "primary")], [B("◀️ Ana menü", "menu")]]))
+
+    elif a == "psub":   # 27.12.2026 (eýesi): Premium-daky abuna
+        await safe_edit(q, "⏳ Abonelik okunuyor…", None)
+        t_ = await asyncio.to_thread(psub_text)
+        await safe_edit(q, t_, KB([[B("🔄 Yenile", "psub", "primary"), B("✏️ Ekle / sil", "app_v")], [B("◀️ Ana menü", "menu")]]))
 
     elif a == "pxt" or a.startswith(("pxt:", "pxy:")):   # 25.12.2026: ⏫ toplu Premium uzatma
         STATE.pop(uid, None); p_ = a.split(":"); g_ = p_[1] if len(p_) > 1 else ""
@@ -18247,7 +18252,7 @@ def _pub_menu_old(db, uid):
 
 def home(uid):
     """1.47.55: hemmä proksi salgylary; esaslandyryja — ýeke «📱 Türkmen VPN programy» düwmesi."""
-    return px_home_text(lang_of(load_db(), uid)), (KB([[B("📱 Türkmen VPN programy", "app_v", "primary")], [B("📣 Herkese habar", "bcast"), B("📋 Komutlar", "cmds")], [B("📊 Bot ulanyjylary", "bstat"), B("🧾 Loglar (txt)", "logtxt")], [B(psale_btn(uid), "psale"), B("⏫ Premium uzat", "pxt")], [B("🌉 Köprüler", "kop"), B("🚀 Hysteria", "hy")]]) if is_fo(uid) else None)
+    return px_home_text(lang_of(load_db(), uid)), (KB([[B("📱 Türkmen VPN programy", "app_v", "primary")], [B("📣 Herkese habar", "bcast"), B("📋 Komutlar", "cmds")], [B("📊 Bot ulanyjylary", "bstat"), B("🧾 Loglar (txt)", "logtxt")], [B(psale_btn(uid), "psale"), B("⏫ Premium uzat", "pxt")], [B("🔗 Premium aboneliği", "psub")], [B("🌉 Köprüler", "kop"), B("🚀 Hysteria", "hy")]]) if is_fo(uid) else None)
 
 async def credit_ref(c, uid):
     """Doğrulama + kanal şartı tamamlanınca daveti sayar (bir kez)."""
@@ -19319,6 +19324,33 @@ def psale_new(a, uid, since=None):
     """Şu eýesi soňky gezek bakaly bäri (since) satylanlar; hiç bakmadyk bolsa — hemmesi."""
     t0 = since if since is not None else int((a.get("psale_seen") or {}).get(str(uid)) or 0)
     return [q for q in app_psale(a) if q[0] > t0]
+def psub_text():
+    """27.12.2026 (eýesi: «Premium'daki aboneliği gösteren buton»): Premium serwerleriniň alynýan abunasy — salgysy, kod sany, telefonlarda işleýäni, kotasy, möhleti."""
+    a = app_cfg(load_db_ro()); us = [u for u in a.get("psubs") or [] if isinstance(u, str)]; now = time.time(); hm = a.get("hp_ms") or {}; er = a.get("errs") or []; L = []
+    def ok_(c):   # soňky 3 sagatda bir telefonda ms berdi
+        v = hm.get(app_x_hp(c)) or []
+        try: return int(v[0]) > 0 and now - float(v[2] if len(v) > 2 else v[1]) < 3 * 3600
+        except Exception: return False
+    with ThreadPoolExecutor(5) as ex: lims = list(ex.map(sub_limits, us))
+    for i, (u, lim) in enumerate(zip(us, lims)):
+        h = hashlib.md5(u.encode()).hexdigest()[:8]; cs = [c for c in (a.get("plast") or {}).get(h, []) if not app_is_info(c)]
+        pr, fl = {}, {}
+        for c in cs:
+            pr[proto_of(c)] = pr.get(proto_of(c), 0) + 1; m = re.search(r"[\U0001F1E6-\U0001F1FF]{2}", orig_name(c))
+            if m: fl[m[0]] = fl.get(m[0], 0) + 1
+        top_ = lambda d, n: sorted(d.items(), key=lambda q: -q[1])[:n]
+        b = [f"<code>{esc(u) if len(u) <= 500 else esc(src_label(u))}</code>", f"📡 Kod: <b>{len(cs)}</b> · son 3 saatte telefonda çalışan: <b>{sum(map(ok_, cs))}</b>"]
+        if pr: b.append("🔌 " + " · ".join(f"{esc(k)}: {n}" for k, n in top_(pr, 6)))
+        if fl: b.append("🌍 " + " · ".join(f"{k} {n}" for k, n in top_(fl, 12)) + (" …" if len(fl) > 12 else ""))
+        used, tot, ex_ = int(lim.get("upload") or 0) + int(lim.get("download") or 0), int(lim.get("total") or 0), int(lim.get("expire") or 0)
+        if tot > 0: b.append("📊 " + ("🔴 " if used >= tot * APP_QUOTA_WARN else "") + app_quota_txt({"label": "Kota", "pct": used / tot, "used": used, "total": tot}))
+        if ex_ > 0: b.append(f"⏳ Bitiş: <b>{tm_fmt(ex_)[:10]}</b>" + (" — 🔴 bitti" if ex_ <= now else f" ({int((ex_ - now) // 86400)} gün kaldı)"))
+        if not tot and not ex_: b.append("📊 Kota / bitiş: panel bildirmiyor")
+        if (e_ := next((x for x in er if x.startswith(f"👑 {src_label(u)}:")), "")): b.append("⚠️ Son okuma: " + esc(e_.split(":", 1)[1].strip()[:80]))
+        L.append(f"<b>{i + 1}. {esc(src_label(u))}</b>\n<blockquote>" + "\n".join(b) + "</blockquote>")
+    return ("🔗 <b>Premium aboneliği</b>\n<i>Programdaki Premium sunucuları buradan gelir.</i>\n\n" + ("\n".join(L) or "<blockquote>Ekli abonelik yok — Premium'da bütün kodlar var.</blockquote>")
+            + f"\n\n🕒 Program listesi {ago(a.get('ts'))} yazıldı\n<i>Bu linki kimseyle paylaşma.</i>")
+
 def psale_btn(uid):
     try: n = len(psale_new(app_cfg(load_db_ro()), uid))
     except Exception as e: log.info("psale: %s", e); n = 0

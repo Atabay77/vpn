@@ -64,4 +64,21 @@ sb.app_mut(lambda x: (x["devs"].update({f"b{i:011d}": {"nick": "Uzyn_nik_ady_<&>
     x.__setitem__("psale", [[now - i * 900, f"b{i:011d}", (7, 30, 365)[i % 3], "Uzyn satyjy ady %d" % (i % 30)] for i in range(900)][::-1])))
 t4, _ = sb.psale_text(F0, 1); vis = len(re.sub(r"<[^>]+>", "", t4).encode("utf-16-le")) // 2; check(f"900 satuw, uzyn atlar — Telegram çägine sygýar ({vis})", vis < 4096 and len(t4) < 9000)
 check("başgalara ýapyk (FOUNDER_ONLY)", "psale" in sb.FOUNDER_ONLY)
+
+print("— 27.12.2026: «🔗 Premium aboneliği» düwmesi —")
+import hashlib
+U1, U2 = "https://panel.example/sub/AAA?k=1&z=<2>", "https://bos.example/sub"; hx = lambda u: hashlib.md5(u.encode()).hexdigest()[:8]
+C_ = ["vless://u@1.1.1.%d:443?security=tls#%s Srv %d" % (i, "🇩🇪" if i < 4 else "🇳🇱", i) for i in range(1, 6)] + ["hy2://p@2.2.2.2:443?sni=x#🇫🇮 Hy"]
+check("ana menýuda düwme bar, başgalara ýapyk", any(b.callback_data == "psub" for r in sb.home(F0)[1].inline_keyboard for b in r) and "psub" in sb.FOUNDER_ONLY)
+sb.app_mut(lambda x: x.update({"psubs": []})); check("abuna ýok — düşnükli ýazgy", "Ekli abonelik yok" in sb.psub_text())
+sb.app_mut(lambda x: x.update({"psubs": [U1, U2], "plast": {hx(U1): C_}, "errs": ["👑 bos.example: HTTP 500"], "ts": now - 120,
+    "hp_ms": {sb.app_x_hp(C_[0]): [150, now - 60, now - 60], sb.app_x_hp(C_[5]): [210, now - 60, now - 60], sb.app_x_hp(C_[1]): [-1, now, now - 60], sb.app_x_hp(C_[2]): [90, now - 9 * 3600, now - 9 * 3600]}}))
+sb.sub_limits = lambda u: {"total": 100 * 1024 ** 3, "download": 90 * 1024 ** 3, "upload": 0, "expire": now + 5 * D + 60} if u == U1 else {}
+p_ = sb.psub_text(); print(p_)
+check("salgy doly we HTML howpsuz", "sub/AAA?k=1&amp;z=&lt;2&gt;" in p_)
+check("kod sany we işleýäni", "Kod: <b>6</b>" in p_ and "çalışan: <b>2</b>" in p_)
+check("ýurt we protokol", "🇩🇪 3 · 🇳🇱 2 · 🇫🇮 1" in p_ and "vless: 5 · hysteria: 1" in p_)
+check("kota we möhlet", "🔴 Kota: 90%" in p_ and "5 gün kaldı" in p_)
+check("ikinji abuna: boş, ýalňyşy we paneli bildirmeýär", "Kod: <b>0</b>" in p_ and "HTTP 500" in p_ and "panel bildirmiyor" in p_)
+sb.app_mut(lambda x: x.update({"psubs": ["https://p%d.example/" % i + "a" * 480 for i in range(5)]})); check("5 uzyn salgy — Telegram çägine sygýar", len(sb.psub_text()) < 4096)
 print("Jemi:", ok[0], "/", ok[1]); sys.exit(1 if ok[1] else 0)
