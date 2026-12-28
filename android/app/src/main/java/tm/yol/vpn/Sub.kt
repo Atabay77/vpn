@@ -25,9 +25,10 @@ object N {
 data class Server(val flag: String, val country: String, val title: String, val proto: String, val uri: String,
                   val game: Boolean = false, val ru: Boolean = false) {
     /** Seçimi hatırlamak için: abonelik karışsa da aynı sunucu aynı kalır. */
-    val key get() = flag + "|" + runCatching { Cfg.link(uri).let { "${it.host}:${it.port}" } }.getOrDefault(title)
+    /** 28.12.2026: bir gezek hasaplanýar — öň her soralanda salgy täzeden çözülýärdi (sanaw ekrana berlende serwer × ms gezek), sanaw gelende ekran doňýardy (/donma «srv»). */
+    val key: String by lazy(LazyThreadSafetyMode.PUBLICATION) { flag + "|" + hp.ifEmpty { title } }
     /** 1.43: «host:port» — mugt serwerleriň sanawy (#tvfree) bilen deňeşdirilýär. */
-    val hp get() = runCatching { Cfg.link(uri).let { "${it.host}:${it.port}" } }.getOrDefault("")
+    val hp: String by lazy(LazyThreadSafetyMode.PUBLICATION) { runCatching { Cfg.link(uri).let { "${it.host}:${it.port}" } }.getOrDefault("") }
 }
 
 object Sub {

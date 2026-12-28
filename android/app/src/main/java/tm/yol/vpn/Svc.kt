@@ -90,7 +90,7 @@ object State {
     private fun weak() = pings.values.count { it > 0 } < 3
     fun crowdOf(s: Server, now: Long = System.currentTimeMillis()): Long? = if (now - crowdAt < 12 * 60_000L) crowd[s.hp]?.takeIf { it > 0 } else null
     /** 1.43: Premium bolmasa diňe mugt serwerler (#tvfree); sanaw ýok bolsa (köne bot) — hemmesi. */
-    fun allowed(ctx: Context?, s: Server): Boolean = ctx == null || (Sub.free.isEmpty() && Sub.pkeys == null) || Lic.prem(ctx) || s.hp in Sub.free   // 1.47: täze bot (#tvkp bar) — mugt sanaw boş bolsa hem Premium serwerler açylmaýar
+    fun allowed(ctx: Context?, s: Server, prem: Boolean? = null): Boolean = ctx == null || (Sub.free.isEmpty() && Sub.pkeys == null) || s.hp in Sub.free || (prem ?: Lic.prem(ctx))   // 1.47: täze bot (#tvkp bar) — mugt sanaw boş bolsa hem Premium serwerler açylmaýar
     private fun cands(): List<Server> {
         val c = app
         if (c != null && pubg(c)) return Sub.list.filter { it.game && allowed(c, it) && !bad(it) && !noUdp(it) }.let { g -> if (Lic.prem(c) && Sub.free.isNotEmpty()) g.filter { it.hp !in Sub.free }.ifEmpty { g } else g }   // 12.12.2026: Premium-ly telefonda PUBG — diňe Premium abunasynyň kodlary (kanal kodlary däl; ýok bolsa öňküsi ýaly)   // 1.47: PUBG düwmesi; 1.47.32: barlagdan geçmedik / Russiýa däl — ýok

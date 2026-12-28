@@ -1790,7 +1790,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       did = true; try { handle(C, e, up); } catch (x) { setTimeout(() => { throw x; }, 0); }   // bir wakanyň ýalňyşy beýlekileri saklamasyn
       n[e.k] = (n[e.k] || 0) + 1; ms[e.k] = (ms[e.k] || 0) + performance.now() - t1;
     }
-    if (did) window.__evs = (C.state.page || '') + ' ev' + cnt + (EVQ.length ? '+' + EVQ.length : '') + ' ' + Object.keys(n).map((k) => k + n[k] + ':' + Math.round(ms[k])).join(',').slice(0, 70);
+    if (did) window.__evs = (C.state.page || '') + ' ev' + cnt + (EVQ.length ? '+' + EVQ.length : '') + ' ' + Object.keys(n).map((k) => k + n[k] + ':' + Math.round(ms[k]) + (k === 'srv' ? window.__srvT || '' : '')).join(',').slice(0, 70);
     return did;
   }
   let saveAt = 0, lastPick = null, lastLang = null, lastPage = null, lastDmW = null, lastAutoP = null, lastAutoB = null;
@@ -1903,7 +1903,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
   function handle(C, e, up) {
     const s = C.state, tx = C.T()[s.lang], t = Date.now();
     if (e.k === 'srv') {
-      up.pings = loadServers(); news(C, up);
+      const p0 = performance.now(); up.pings = loadServers(); const p1 = performance.now(); news(C, up); window.__srvT = '[' + Math.round(p1 - p0) + '+' + Math.round(performance.now() - p1) + ']';   // sanaw + habarlar (/donma)
       if (e.manual) { up.refreshing = false; C.say((e.ok ? '✅ ' : '⚠️ ') + (e.ok ? tx.t_ref : tx.s_refS)); if (s.gRetest) { up.gRetest = false; setTimeout(() => C.runTest(), 300); } }
     } else if (e.k === 'key') {
       up.keyMsg = e.r; up.keyOk = e.r === 'ok';

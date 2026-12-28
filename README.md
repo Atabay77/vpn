@@ -20,6 +20,17 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**195.** 28.12.2026 — **Bütün loglar okundu (28.12 13:07): liste gelince donma ve kod avı tıkanması (1.50.13 / 236 + bot).** Kullanıcı `/loglar` dosyasını gönderdi.
+- **Donma (uygulama):** 109 JS donmasının süresinin neredeyse tamamı sunucu listesi geldiği andan (`srv`, 56 kez, ortalama ~1,3 sn, en çok 4 sn). Bulunan sebep: `Server.key` / `hp` her sorulduğunda adres baştan çözülüyordu; liste ekrana verilirken her ms için bütün liste aranıyor
+  (160 × 160 çözme). Ölçüldü (bu bilgisayarda, telefon çok daha yavaş): 23 ms → 0,55 ms. Şimdi bir kez hesaplanıyor (`by lazy`). Premium kontrolü de liste başına bir kez (`State.allowed(…, prem)`; önce sunucu bazında SHA-256). Sıradan sunucuda Premium hiç sorulmuyor (sonuç aynı).
+  **Gerçek telefonda doğrulanmadı:** `/donma` satırında artık `srv1:850[800+50]` = liste + haberler ayrı görünür; 1.50.13'te bu sayı düşmeli.
+- **Kod avı (bot):** bir turda 9 533 yeni kod birden geldi, 3 000'i denendi, 0'ı çalıştı, tur ~40 dakika sürdü; 27.12 akşamı da aynısı (15 000 denemede 86 çalışan). Şimdi bir turda en çok 1 000 kod (`HUNT_MAX_TEST`), VPS'te daha önce ölenler yenilerden sonra ve en çok 300 (`HUNT_RETEST`; «öldü» kaydı 6 gün durur,
+  yasak yine 3 gün). Hysteria sırası değişmedi. Selin hangi kaynaktan geldiği bu loglardan belli değil → kayıt satırına «uly nobat: … kod, … sanysy «çeşme», öň ölen …» eklendi; bir sonraki logda görünecek.
+- **Bulgular (değişiklik yok):** kırmızı düğme 24 saatte 17 487 bağlantıda 2 973 (%17); aynı 26 dakikada 1.50.11 %8 (21/262), 1.50.8 %20 (8/41) — örnek küçük ama 1.50.10'daki «çabuk kopan blok» kuralı doğru yönde. Kırmızıların %43'ü tek Shadowsocks grubundan. Bir Hysteria sunucusu %27 kırmızı (155/578),
+  yine de öne alınıyor (sahibin kararı: Hysteria kuralın dışında) → soruldu. Aynı sunucuya yeniden bağlanma %25 kurtarıyor (önce %5). Köprü sınırı düzeltmesi işe yaradı: açık bağlantı 1 042'ye çıktı (eski sınır 1 024). AI'nin aylık ücretsiz hakkı dolu (19.01'de yenilenir), Mergen API'siz cevap veriyor.
+  Bot 9 saatte 42 kez takıldı (çoğu kod avı testi sırasında).
+- Test: yeni `SrvKeyTest`, `test_kodawy_bot.py` 38/0 (6 yeni); 18 bot testi 0 hata; birim testleri 205/0; gar 45/0, 14810 4927/0, 14811 15/0, 1493 49/0, 1496 23/0, 1503 109/0, 1504 90/0, 1506 154/0, Dünya 22/0, profil 34/0. APK `apk` dalında (yayınlanmadı), indirilip SHA-256 karşılaştırıldı.
+
 **194.** 28.12.2026 — **Yılbaşı modunda düğmelerin üstünde kar birikiyor (1.50.12 / 235).** Kullanıcı, Claude uygulamasındaki kar yığınının ekran görüntüsüyle: «bu tarz butonlara kar toplanmasını sağlayan kod yazabilir misin».
 - **`ui/snow.js`:** ana ekranda menü, Premium / rütbe / «VPN-de», Premium-Auto-Free, PUBG, bağlanma düğmesi ve alt kutunun üstünde kar yavaş yavaş birikir (~20 sn'de dolar). Dokunulan / parmakla silinen yerin karı taneler hâlinde dökülür, sonra yeniden birikir.
   Düğmenin köşe eğrisine oturur, kırmızı sayı rozetinin olduğu yerde birikmez, yazıya değmez; başka sayfaya gidip gelince kaybolmaz; ❄ kapatılınca gider. Dokunmayı engellemez (`pointer-events:none`).

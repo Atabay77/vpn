@@ -55,6 +55,19 @@ sb.hunt_report("a00000000001", [(hp(D), -1)], pm=2); check("telefonda işlemedik
 v = sb.hunt_view(); check("panel maglumatlary", v["dead"] >= 1 and v["vt"]["vmess"] == [1, 1])
 # köp kod: ikinji synanyşyk çäkli
 CALLS.clear(); r = sb.hunt_test2([(f"h{i}", f"c{i}") for i in range(4000)]); check("ikinji synanyşyk iň köp HUNT_RETRY", len(CALLS[0]) == 4000 and len(CALLS[1]) == sb.HUNT_RETRY and r == {})
+# 28.12.2026: köp kod birden gelende (sil) — bir aýlaw iň köp HUNT_MAX_TEST, öň ölenler täzelerden soň we iň köp HUNT_RETEST
+VL = []; sb.vlog = VL.append; mx, sb.HUNT_MAX_TEST, sb.HUNT_RETEST = (sb.HUNT_MAX_TEST, sb.HUNT_RETEST), 60, 20
+S = sb.hunt_st(); od = [f"20.1.{i // 200}.{i % 200 + 1}" for i in range(300)]; nw = [f"20.2.0.{i + 1}" for i in range(30)]; HY = "hysteria2://pw@20.3.0.1:443?sni=a.com#h"
+CLK[0] += 4 * 86400; S["_dead"].update({hp(x): int(CLK[0] - 4 * 86400) for x in od + ["20.3.0.1"]}); FILES[U] = "\n".join([vl(x) for x in od + nw] + [HY]); CALLS.clear(); P0 = {v['c'] for v in S['pool'].values()}; sb.hunt_run(); c1 = [c for c in CALLS[0] if c not in P0]; S = sb.hunt_st()   # P0 — howuzdaky kodlaryň gaýtadan barlagy (hasaba girmeýär)
+ip = lambda c: c.split("@")[1].split(":")[0]; vs = [ip(c) for c in c1 if c.startswith("vless")]
+check("sil: täze 30 kodyň hemmesi, öň ölenlerden diňe HUNT_RETEST, täzeler öňde", set(vs[:30]) == set(nw) and len([x for x in vs if x in od]) == 20 and len(vs) == 50)
+check("sil: ölen Hysteria yzda goýulmaýar (iň öňde)", ip(c1[0]) == "20.3.0.1")
+check("sil: galanlary nobatda garaşýar, gadagan edilmeýär", sum(hp(x) in S["q"] for x in od) == 280)
+check("sil: loglarda nobaty dolduran çeşme görünýär", "uly nobat: " in VL[-1] and "agg:" in VL[-1] and "öň ölen 300" in VL[-1])
+nw2 = [f"20.4.{i // 200}.{i % 200 + 1}" for i in range(200)]; FILES[U] = "\n".join(vl(x) for x in nw2); CALLS.clear(); NET.add(vl(nw2[0])); CLK[0] += 43200; P0 = {v['c'] for v in S['pool'].values()}; sb.hunt_run(); vs = [ip(c) for c in CALLS[0] if c not in P0]
+check("sil: hemmesi täze bolsa-da bir aýlaw HUNT_MAX_TEST-den köp däl", len(vs) == 60 and set(vs) <= set(nw2))
+D0 = sb.hunt_st()["_dead"]; D0[hp(od[0])] = int(CLK[0] - 7 * 86400); S["_ddirty"] = True; sb.hunt_save(True); check("öň ölen ýazgysy 6 günden soň ýatdan çykarylýar", hp(od[0]) not in sb.hunt_st()["_dead"])
+sb.HUNT_MAX_TEST, sb.HUNT_RETEST = mx; NET.discard(vl(nw2[0])); FILES[U] = ""; S["q"].clear()
 # ömür (/omur)
 sb.time = FT(); T0 = CLK[0]; sb.HUNT_S.pop("life", None); sb.RUN["life_up"] = T0; N = lambda i: f"7.7.{i // 200}.{i % 200 + 1}:443"
 def cmset(rows): sb.RUN["cm"] = {hp_: {f"d{k}": ((100 if k < a_ else -1), CLK[0]) for k in range(a_ + b_)} for hp_, (a_, b_) in rows.items()}

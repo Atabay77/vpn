@@ -2748,7 +2748,8 @@ def app_news_fs(a=None):
 import subprocess, tempfile, array, bisect, heapq, ipaddress
 
 HUNT_EVERY = 1200          # 20 minutda bir
-HUNT_MAX_TEST = 3000       # bir aýlawda bot iň köp şunça kod barlaýar
+HUNT_MAX_TEST = 1000       # bir aýlawda bot iň köp şunça kod barlaýar (28.12.2026: öň 3000 — bir aýlaw 40 minut dowam edýärdi, täze kodlar garaşýardy, bot saklanýardy)
+HUNT_RETEST = 300          # şolardan iň köp şunçasy — öň VPS-de ölen, 3 günlük gadagany gutaran salgylar; täze kodlardan soň (28.12.2026)
 HUNT_KEEP = 150            # programda iň köp (Premium)
 HUNT_FREE = 5              # mugt bölüme iň köp
 HUNT_POOL = 2000           # bot barlagyndan geçen, telefonda synalmaga garaşýan kodlar
@@ -2910,7 +2911,7 @@ def hunt_save(force=False, full=False):
             os.replace(hunt_fp("_q.json") + ".tmp", hunt_fp("_q.json"))
         if HUNT_S.pop("_ddirty", None):   # 3 günlük gadagan (aýlawyň ahyrynda bir gezek)
             D_ = HUNT_S.get("_dead") or {}
-            for k in [k for k, t_ in D_.items() if now - t_ >= HUNT_DEAD]: D_.pop(k, None)
+            for k in [k for k, t_ in D_.items() if now - t_ >= 2 * HUNT_DEAD]: D_.pop(k, None)   # 28.12.2026: gadagan 3 gün, ýazgy ýene 3 gün durýar — «öň ölüpdi» diýlip iň soňa goýulýar
             with open(hunt_fp("_dead.json") + ".tmp", "w", encoding="utf-8") as f: json.dump(D_, f, separators=(",", ":"))
             os.replace(hunt_fp("_dead.json") + ".tmp", hunt_fp("_dead.json"))
         if force: hunt_seen_save(full)
@@ -4122,11 +4123,17 @@ def hunt_run(force_gh=False):
             drop = [hp for hp, v in q.items() if now - float(v[2]) > HUNT_Q_AGE]
             for hp in drop: q.pop(hp, None)
             sc = {hp: hunt_score(S, v[0], v[1], own) * (1.0 - 0.5 * min(1.0, (now - float(v[2])) / HUNT_Q_AGE)) for hp, v in q.items()}
-            order = sorted(q, key=lambda hp: (not is_hy2(q[hp][0]), -sc[hp]))   # 25.12.2026 (eýesi: «öňkülik Hysteria-da»): öwrenilen bal köpeldijisi ony basyp geçýärdi — indi aýratyn basgançak
+            D_ = S.setdefault("_dead", {})
+            old_ = {hp for hp, v in q.items() if hp in D_ and not is_hy2(v[0])}   # 28.12.2026: öň VPS-de ölen — täze kodlardan soň
+            order = sorted(q, key=lambda hp: (0 if is_hy2(q[hp][0]) else 2 if hp in old_ else 1, -sc[hp]))   # 25.12.2026 (eýesi: «öňkülik Hysteria-da»): öwrenilen bal köpeldijisi ony basyp geçýärdi — indi aýratyn basgançak
             for hp in [hp for hp, t_ in HK.items() if now - t_ > 3 * 86400]: HK.pop(hp, None)
             for hp in order[HUNT_Q_MAX:]: q.pop(hp, None); drop.append(hp)
             hunt_wait(S, drop, now)   # 13.12.2026: öň «seen» (hemişelik) — hiç synalmadyk kod gadagan bolýardy
-            test_new = [(hp, q[hp][0], q[hp][1]) for hp in order[:HUNT_MAX_TEST] if hp in q]
+            order = [hp for hp in order if hp in q]; order = [hp for hp in order if hp not in old_] + [hp for hp in order if hp in old_][:HUNT_RETEST]
+            test_new = [(hp, q[hp][0], q[hp][1]) for hp in order[:HUNT_MAX_TEST]]
+            fl_ = {}
+            for hp, v in q.items(): fl_[v[1]] = fl_.get(v[1], 0) + 1
+            fl_ = max(fl_.items(), key=lambda x: x[1], default=("", 0)); fl_ = f" · uly nobat: {len(q)} kod, {fl_[1]} sanysy «{fl_[0]}», öň ölen {len(old_)}" if len(q) > HUNT_MAX_TEST else ""   # 28.12.2026: nobaty dolduran çeşme (/loglar)
             test_old = [(hp, v["c"]) for hp, v in pool.items() if not v.get("g") and now - float(v.get("ok") or 0) > 8 * 3600]   # 1.47.15: Türkmenistanda işlän kod VPS-de (Russiýa) gaýtadan barlanmaýar — ol barada diňe telefonlar karar berýär
             alts = {hp: q[hp][3] for hp, _, _ in test_new if len(q[hp]) > 3 and isinstance(q[hp][3], list)}
             S["_qdirty"] = True; hunt_dirty()
@@ -4150,6 +4157,7 @@ def hunt_run(force_gh=False):
                     if not hy_need(hy_get(c)) and vx_ < HY_VX: q.pop(hp, None); vx_ += 1; pool[hp] = {"c": hy_get(c), "src": src, "ts": int(now), "ok": int(now), "ms": 0, "vx": 1}; continue
                     if not hy_can: continue   # nobatda galýar
                 q.pop(hp, None)
+                if hp in ok: D_.pop(hp, None)
                 if hp in ok and hp not in pool: pool[hp] = {"c": ok[hp][0], "src": src, "ts": int(now), "ok": int(now), "ms": ok[hp][1]}
                 elif hp not in ok: bad.append(hp)
             # howuz: telefonda 24 sagat synalmadyk / 12 sagat tassyklanmadyk — taşlanýar; artykmajy (iň pes ähtimallyk) — taşlanýar
@@ -4175,7 +4183,7 @@ def hunt_run(force_gh=False):
             except Exception as e: log.info("hunt vt: %s", e)
         hunt_save(True, True)
         RUN["hunt_list"] = True
-        vlog(f"🔎 Kod awy: {st['tg']} kanal ({st['ch_new']} täze), {st['gh']} GitHub faýly · {st['uniq']} täze kod · {st['tested']} barlandy, {st['ok']} işleýär → howuzda {st['pool']}, programda {nl}")
+        vlog(f"🔎 Kod awy: {st['tg']} kanal ({st['ch_new']} täze), {st['gh']} GitHub faýly · {st['uniq']} täze kod · {st['tested']} barlandy, {st['ok']} işleýär → howuzda {st['pool']}, programda {nl}{fl_}")
         return st
     finally: HUNT_LOCK.release(); RUN.pop("hunt_prog", None); mem_trim()
 
@@ -6999,6 +7007,7 @@ APP_V150_RULE = ("\n🆕 " + APP_V150_VER + " WE ONDAN TÄZE WERSIÝADA (ulanyjy
                  "- 1.50.10-dan başlap: birikenden az wagtdan soň köp adamda kesilýän serwerler awtomatik saýlawda yza goýulýar (iň çalt ms görkezse-de). «Birikýär, 1–2 minutdan soň gyzyl bolýar» diýene: öçürip täzeden birikdirsin ýa-da başga serwer saýlasyn.\n"
                  "- 1.50.11-den başlap: programmanyň wersiýasy baş ekranyň ýokarsynda, «Türkmen VPN» adynyň gapdalynda ýazylýar. «Wersiýam näçe?» diýene şol ýere bakmagy aýt. Altyn «Premium» düwmesi şol ýerde, çepde: aşagynda mugt synag, baha ýa-da galan gün ýazylýar.\n"
                  "- 1.50.12-den başlap: Ýeni ýyl tertibinde baş ekranyň düwmeleriniň üstüne gar üýşýär; barmagyň bilen syrsaň ýa-da düwmä bassaň dökülýär, soň täzeden üýşýär. Bu diňe bezeg. Islemeýän — baş ekranyň sag ýokarsyndaky ❄ düwmesine basyp Ýeni ýyl tertibini öçürip bilýär.\n"
+                 "- 1.50.13-den başlap: serwer sanawy täzelenende ekranyň doňmagyny azaltmak üçin düzediş bar. «Programma doňýar / kasýar» diýene ilki wersiýasyny barlat, köne bolsa täzelemegi maslahat ber.\n"
                  "- Awtomatik birikme (Free, Auto, Premium) iň kiçi ms-li serweri däl-de, ilki işleýän Hysteria serwerini saýlaýar: Türkmenistanda iň gowy işleýän görnüş şol. Hysteria-nyň ms-i ýaşyl ýa-da sary bolsa — şoňa; gyzyl bolsa (1.50.7-den başlap) oňa öňkülik ýok, iň gowy jogap berýän serwere birikýär. "
                  "«Näme üçin ms-i uly serwere birikdi?» diýene şuny düşündir — ms uly bolsa hem haýal diýmek däl. Ýaşyl ms berýän Free Hysteria serwerleri Premium sanawynda hem durýar (Premium-y ýok ulanyjyda ol ýerde gulply): bu şol bir serwer, Free bölüminde mugt we açyk. "
                  "Hysteria işlemeýän internetde programma özi başga serwere birikýär. Başga serwer isleýän — VPN-i öçürip, täzeden birigsin ýa-da Menýu → Serwerler-den özi saýlasyn. PUBG düwmesi öňki ýaly oýun üçin iň gowy serweri saýlaýar.\n"
