@@ -20,6 +20,13 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**194.** 28.12.2026 — **Yılbaşı modunda düğmelerin üstünde kar birikiyor (1.50.12 / 235).** Kullanıcı, Claude uygulamasındaki kar yığınının ekran görüntüsüyle: «bu tarz butonlara kar toplanmasını sağlayan kod yazabilir misin».
+- **`ui/snow.js`:** ana ekranda menü, Premium / rütbe / «VPN-de», Premium-Auto-Free, PUBG, bağlanma düğmesi ve alt kutunun üstünde kar yavaş yavaş birikir (~20 sn'de dolar). Dokunulan / parmakla silinen yerin karı taneler hâlinde dökülür, sonra yeniden birikir.
+  Düğmenin köşe eğrisine oturur, kırmızı sayı rozetinin olduğu yerde birikmez, yazıya değmez; başka sayfaya gidip gelince kaybolmaz; ❄ kapatılınca gider. Dokunmayı engellemez (`pointer-events:none`).
+- **Kasma:** birikme bitince çizim tamamen durur (0 çizim), dökülürken ~1 sn çalışır. Ekran kartsız tarayıcıda ölçüldü (bir çekirdeğin yüzdesi): karsız 24–25, karlı önce 34–35; canvas'lar üç dar şeride indirilince 30–34. Yani kar yağarken az ek yük var; gerçek telefonda ölçülmedi.
+- AI kuralı eklendi (1.50.12: kar sadece süs, ❄ ile kapanır). Sürüm karşılaştırmalı yeni özellik haberine (`APP_NEWS_NEW`) eklenmedi.
+- Test: yeni `tools/test_gar.js` 45/0 (birikme, dökülme, dinlenme, düğmeler, 10 durum × dil / rol / ekran boyu); 14810 4927/0, 14811 15/0, 1493 49/0, 1496 23/0 (yedi test aynı anda çalışırken bir kez zamanlama hatası verdi, tek başına temiz), 1503 109/0, 1504 90/0, 1506 154/0, Dünya 22/0; 18 bot testi 0 hata.
+
 **193.** 27.12.2026 — **Bot ana menüsüne «🔗 Premium aboneliği» düğmesi.** Kullanıcı: «Premium'daki aboneliği gösteren buton ekle bota».
 - Varsayım: «abonelik» = Premium sunucularının alındığı abonelik linki (`psubs`); satın alan kişiler değil (o «👑 Satılan Premium»). Bilgi önceden sadece «📱 Türkmen VPN programy» sayfasının içinde, linksiz duruyordu.
 - `psub_text()`: tam link, kod sayısı, son 3 saatte telefonda ms veren kod sayısı, protokol / ülke dağılımı, kota ve bitiş tarihi (paneller bildiriyorsa, o an sorulur), son okuma hatası. Alt düğmeler: Yenile, Ekle / sil (eski sayfa), Ana menü. Sadece kurucu görür (`FOUNDER_ONLY`).

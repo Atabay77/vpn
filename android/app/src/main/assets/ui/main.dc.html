@@ -156,6 +156,8 @@ html.ny .h2-gw{transform:translateY(var(--s)) scale(.03)}html.ny .h2-con .h2-gw{
 .h2-col{display:block;padding:9px 10px 10px 12px}.h2-col>div{display:flex;align-items:center}.h2-col .h2-ct{margin-right:0}.h2-btns{margin-top:9px}.h2-btns .h2-cbt{flex:1 1 0;min-width:0;margin:0;padding:0 8px}.h2-btns .h2-cbt+.h2-cbt{margin-left:8px}.h2-ol{box-shadow:inset 0 0 0 1px var(--r3);color:var(--ink)}
 html.lite .h2-con .h2-bob,html.lite .h2-con .h2-wb,html.lite .h2-prs::before{animation:none}html.lite .h2-pk{display:none}
 @media (prefers-reduced-motion:reduce){.h2 *{transition-duration:.01s!important;transition-delay:0s!important}.h2-bob,.h2-wv,.h2-pk,.h2-prs::before,.h2-card,.h2-fl2{animation:none!important}}
+/* 1.50.12: düwmeleriň üstündäki gar (snow.js) */
+.h2-kr{position:absolute;left:0;top:0;width:390px;height:112px;z-index:5;pointer-events:none}.h2-kr2{top:auto;bottom:172px;height:120px}.h2-kr3{top:auto;bottom:36px;height:76px}
 /* Ýeni ýyl fony: hasap home.js-de (--ns) — nur aýlawy düwmeleriň ýokarsynda galsyn */
 html.ny .c-bg,html.ny .c-day{background-position:left 50% bottom calc(0px - var(--ns,0px))}
 </helmet>
@@ -261,6 +263,7 @@ html.ny .c-bg,html.ny .c-day{background-position:left 50% bottom calc(0px - var(
         <span class="h2-bt"><sc-if value="{{notOn}}" hint-placeholder-val="{{true}}"><sc-if value="{{homeFree}}" hint-placeholder-val="{{false}}"><span class="h2-gift">{{h2Gift}}</span></sc-if><sc-if value="{{h2Cap}}" hint-placeholder-val="{{true}}"><span class="h2-cap">{{h2Cap}}</span></sc-if><span class="h2-big h2-el">{{offCard.name}}</span></sc-if><sc-if value="{{isOn}}" hint-placeholder-val="{{false}}"><span class="h2-big h2-el" style="margin-top:0">{{cur.name}}</span><span class="h2-sp2"><span class="{{h2MsC}}">{{h2Ms}}</span><i>↓{{dnText}}</i></span><sc-if value="{{h2Prt}}" hint-placeholder-val="{{false}}"><span class="h2-prt">{{h2PrtL}}: <b>{{h2Prt}}</b></span></sc-if></sc-if></span></button>
       <button onClick="{{goGlobal}}" class="h2b h2-bb h2-gb" aria-label="{{tx.p_global}}"><span class="h2-bt"><span class="h2-gch"><span class="h2-cap">{{h2Onl}}</span><sc-if value="{{h2InOn}}" hint-placeholder-val="{{true}}"><span class="h2-in"><i class="h2-dot"></i>{{h2In}} {{h2InT}}</span></sc-if></span><span class="h2-flw"><span class="h2-fl2 {{h2TkC}}"><sc-for list="{{h2Tk}}" as="tq" hint-placeholder-count="2"><span class="h2-m3 h2-el"><b>{{tq.n}}</b> {{tq.t}}</span></sc-for></span></span></span></button>
     </div>
+    <sc-if value="{{snowOn}}" hint-placeholder-val="{{false}}"><canvas class="h2-kr" width="2" height="2" aria-hidden="true"></canvas><canvas class="h2-kr h2-kr2" width="2" height="2" aria-hidden="true"></canvas><canvas class="h2-kr h2-kr3" width="2" height="2" aria-hidden="true"></canvas></sc-if>
   </div>
   </sc-if>
 

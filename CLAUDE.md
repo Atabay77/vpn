@@ -30,6 +30,7 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
 - **1.49.0 (23.12.2026, günlük 167; kullanıcı isteği): bütün sayfalar aynı tarzda.** Ortak stil `ui/ui.css` (`.n-…`: sayfa / kart / satır / düğme / pencere), sayfa mantığı `ui/pages.js`, ikonlar `index.html`'deki SVG sprite (`#i-…`) — emoji ikon
   koyma, kutu içinde kutu yapma; bakır = ana düğme, altın = sadece Premium. Yeni sınıf adı eklemeden önce `.h2-` / `.n-` içinde ara (`h2-sp` çakıştı). Bütün ekranların görüntüsü: `tools/ekranlar.js`.
 - **Elle dönen Dünya (`ui/globe.js`):** canvas yasağının tek istisnası — WebGL sadece parmak sürünce çalışır, dururken 0 kare. Dokunduktan sonra `node tools/test_dunya.js <klasör>` 0 hata vermeli (duruş, resimle örtüşme, yerine dönüş).
+- **Düğmelerdeki kar (`ui/snow.js`, 1.50.12, 28.12.2026, kullanıcı isteği):** sadece Yılbaşı modunda; dolunca çizim durur (0 kare) — sürekli çizen hâle getirme, canvas'ı bütün ekrana büyütme (kasar). Ana ekranda düğme yeri / boyu değişirse `T` ve `Z`'yi kontrol et, `node tools/test_gar.js <klasör>` 0 hata vermeli.
 - **«VPN barlagy» sayfası** (`Proof.kt` + `pages.js`): sadece gerçek ölçüm ve gerçek sayı (son 10 dk VPN'i açık telefon) — sayıyı şişirme. 1.50.0: ana ekranda sağdaki kalkan düğmesi (üstteki ad / foto profili açar); PUBG satırı = Frankfurt UDP ölçümü, «PUBG'nin kendi sunucusu» deme.
 
 ## Çalışma günlüğü (6 Aralık 2026 isteği)
