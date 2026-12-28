@@ -20,6 +20,15 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**196.** 28.12.2026 — **Hysteria önceliği kaldırıldı, eski kurala dönüldü (1.50.14 / 237 + bot).** %27 kırmızı veren Hysteria sunucusu sorulunca kullanıcı: «Al eski kurala dön, Hysteria önceliğini boş ver».
+- **Uygulama:** otomatik bağlanma (Premium / Auto / Free) artık türe bakmıyor: `State.hyFirst` ve ona bağlı her şey silindi (deneme bekleyişi, «UDP kapalı» hafızası, 2 dakikada kapatılanı atlama, ölçümde 8 Hysteria'yı öne alma). Free: çok kullanılanlar, sonra en iyi ms; Premium: renk, kendi aboneliği, ms (1.50.2 öncesindeki gibi). PUBG ve elle seçim aynı.
+  Sonradan gelen «çabuk kopan blok geride» kuralı, Free'nin 5–10 saniyelik beklemesi ve kopunca aynı sunucuya dönme duruyor.
+- **Bot:** `#tvtop`'a Hysteria kontenjanı yok (`app_hy_top` silindi; en çok kullanılan 15 kod, türü ne olursa olsun), telefona giden listede öne alma yok, çabuk kopan IP bloğu kuralı (`app_red_grp`) Hysteria'yı da sayıyor (böyle bir bloktaki yeşil Free Hysteria Premium'da da gösterilmez).
+- **Bilerek bırakılan (öncelik değil, bulma):** kod avında Hysteria'nın önce denenmesi, kanal içi arama, parmak izi, tek telefonun n/a'sıyla silinmeme, 150 yerlik listeye önce girme (onaylı 203 kod var — kaldırılsa bir kısmı listeden düşerdi), yeşil Free Hysteria'nın Premium'da kilitli görünmesi (26.12 isteği).
+- **Eski sürümler:** 1.50.2–1.50.13 yüklü telefonlar yine önce Hysteria'ya bağlanır (kural telefonun içinde). AI kuralı buna göre sürümlü yazıldı; «ne yenilik var» cevabından «önce Hysteria'ya bağlanır» çıkarıldı.
+- Test: `HyFirstTest` yerine `HyEqualTest` (6), birim testleri 192/0; `test_hy_av_bot.py` 66/0, `test_hysteria_bot.py` 43/0 (ilk denemede testin kendi hatası: kullanım kaydı gecikmeli yazılıyordu), diğer 17 bot testi 0 hata; 14810 4927/0, 14811 15/0, 1493 49/0, 1496 23/0, 1503 109/0, 1504 90/0, 1506 154/0, gar 45/0, Dünya 22/0, profil 34/0.
+  Gerçek telefonda denenmedi. APK `apk` dalında (yayınlanmadı), indirilip SHA-256 karşılaştırıldı.
+
 **195.** 28.12.2026 — **Bütün loglar okundu (28.12 13:07): liste gelince donma ve kod avı tıkanması (1.50.13 / 236 + bot).** Kullanıcı `/loglar` dosyasını gönderdi.
 - **Donma (uygulama):** 109 JS donmasının süresinin neredeyse tamamı sunucu listesi geldiği andan (`srv`, 56 kez, ortalama ~1,3 sn, en çok 4 sn). Bulunan sebep: `Server.key` / `hp` her sorulduğunda adres baştan çözülüyordu; liste ekrana verilirken her ms için bütün liste aranıyor
   (160 × 160 çözme). Ölçüldü (bu bilgisayarda, telefon çok daha yavaş): 23 ms → 0,55 ms. Şimdi bir kez hesaplanıyor (`by lazy`). Premium kontrolü de liste başına bir kez (`State.allowed(…, prem)`; önce sunucu bazında SHA-256). Sıradan sunucuda Premium hiç sorulmuyor (sonuç aynı).

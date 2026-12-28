@@ -195,15 +195,12 @@ sb.HUNT_KEEP = 5; o = [hp(c) for c in sb.hunt_codes({})]; check("sanawda ýer az
 # 7) #tvtop
 free = [f"8.8.3.{i}:443" for i in range(1, 30)]; sb.RUN["hp_ty"] = {h_: "hy2" if i < 12 else "vless-tcp-reality" for i, h_ in enumerate(free)}
 SH = {h_: [30, 40] for h_ in free}; SH[free[0]] = [2, 4]; SH[free[1]] = [5, 40]; SH[free[2]] = [0, 0]; sb.app_weak = lambda n=None: {"sh": SH, "wk": {}, "avg": {}, "dev": {}, "sc": {}}; sb.app_red_bad = lambda n=None: {free[3]}; sb.app_cut = lambda n=None: {free[4]: 1}; sb.app_wk_key = lambda h_, n=None: -SH.get(h_, [0, 1])[0]
-sb.RUN.pop("hy_top", None); t = sb.app_hy_top(free, now)
-check("«Awtomatik» öňi: ≥3 telefon we ≥25%, gyzyl / kesilen ýok, iň köp 8", set(t) <= set(free[5:12]) and len(t) == 7, t)
-SH[free[5]] = [6, 40]; SH[free[6]] = [1, 40]; t = sb.app_hy_top(free, now); check("öňden bar bolan ≥12% bolsa galýar (sanaw titremeýär)", free[5] in t and free[6] not in t, t)
-al = {"fuse": {h_: {f"d{k}": [int(now), 50, 0] for k in range(4)} for h_ in free}}
+al = {"fuse": {h_: {f"d{k}": [int(now), 50, 0] for k in range(2 if i < 12 else 4)} for i, h_ in enumerate(free)}}   # Hysteria-ny (ilki 12) az adam ulanýar
 try: u = sb.app_use_top(al, free, now)
 except Exception as e: u = repr(e)
-check("#tvtop: Hysteria + başgalary, jemi APP_USE_TOP, tertip durnukly", isinstance(u, list) and set(t) <= set(u) and len(u) == len(t) + max(2, sb.APP_USE_TOP - len(t)) and u == sorted(u), u)
-sb.RUN["hp_ty"] = {h_: "hy2:443" if i == 7 else "vless-tcp-reality:443" for i, h_ in enumerate(free)}; sb.RUN.pop("hy_top", None); u = sb.app_use_top(al, free, now); check("bir Hysteria — ýanynda ýene 14 kod (hemmeler bir serwere dykylmasyn)", len(u) == sb.APP_USE_TOP and free[7] in u, u)
-sb.RUN["hp_ty"] = {}; sb.RUN.pop("hy_top", None); check("Hysteria ýok — öňki düzgün", sb.app_hy_top(free, now) == [])
+check("#tvtop: Hysteria-a öňkülik ýok — iň köp ulanylýan 15 kod", u == sorted(free[12:27]), u)
+for h_ in free[5:12]: al["fuse"][h_] = {f"d{k}": [int(now), 50, 0] for k in range(6)}
+u = sb.app_use_top(al, free, now); check("köp ulanylýan Hysteria adaty kod ýaly girýär; gyzyl / kesilen — ýok", set(free[5:12]) <= set(u) and len(u) == sb.APP_USE_TOP and not {free[3], free[4]} & set(u), u)
 x = sb.hy_stat(); print(x); check("/hysteria hasaby", all(k in x for k in ("Hysteria avı", "VPS'te çalışan", "telefonlarda onaylı", "Programdaki listede", "Kanal içi arama", "Premium'u olmayana kilitli")))
 # 8) 26.12.2026: reňk — gyzyl Hysteria «Awtomatik»iň öňünde ýok, ýaşyl Hysteria Premium-da hem
 H = [f"8.8.1.{i}:443" for i in range(1, 12)]; Cd = [HY(h_.split(":")[0]).replace("#x", "#🇩🇪 x") for h_ in H]; VLc = VL("8.8.1.50"); fr = H + ["8.8.1.50:443"]; sb.RUN["hp_ty"] = {h_: "hy2:443" for h_ in H}
@@ -211,8 +208,6 @@ SH = {h_: [30, 40] for h_ in H}; sb.app_red_bad = lambda n=None: {H[7]}; sb.app_
 def cm(**ms): sb.RUN["cm"] = {H[int(k[1:])]: {f"d{j}": (m_, now - ago) for j, (m_, ago) in enumerate(v)} for k, v in ms.items()}
 R3 = lambda m_, ago=60: [(m_, ago)] * 3
 cm(h0=R3(150), h1=R3(700), h2=R3(900), h3=[(150, 60)], h4=R3(150, 1500), h5=[(-1, 60)] * 5 + R3(120), h6=[(100, 60), (290, 60), (2000, 60)], h7=R3(150), h8=R3(150), h9=R3(350), h10=R3(310))
-sb.RUN.pop("hy_top", None); t = sb.app_hy_top(fr, now); check("#tvtop: ýaşyl we sary Hysteria bar, gyzyl (≥ 800) ýok", {H[0], H[1]} <= set(t) and not {H[2], H[7], H[8]} & set(t), t)
-sb.RUN["hy_top"] = [H[1]]; cm(h1=R3(850)); check("öňden bar bolan 900-e çenli galýar", H[1] in sb.app_hy_top(fr, now)); cm(h1=R3(950)); check("… 900-den soň — ýok", H[1] not in sb.app_hy_top(fr, now))
 hm = {h_: [150, int(now), int(now), 0, []] for h_ in H}; sb.RUN.pop("hy_prem", None)
 cm(h0=R3(150), h1=R3(700), h2=R3(900), h3=[(150, 60)], h4=R3(150, 1500), h5=[(-1, 60)] * 5 + R3(120), h6=[(100, 60), (290, 60), (2000, 60)], h7=R3(150), h8=R3(150), h9=R3(350), h10=R3(310)); sb.RUN["cm"]["8.8.1.50:443"] = {f"d{j}": (90, now) for j in range(5)}
 Cd[10] = HY("8.8.1.11").replace("#x", "#🇷🇺 x"); p_ = sb.app_hy_prem(fr, Cd + [VLc], hm, now)

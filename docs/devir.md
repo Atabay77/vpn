@@ -140,7 +140,7 @@ cd $S/apkwt && git rm -q *.apk && cp /home/user/vpn/android/app/build/outputs/ap
 1.50.6 (günlük 186): `node tools/test_ui_1506.js` («Serwerler»de bağlı sunucunun kutusu).
 1.50.4 (günlük 184): `node tools/test_ui_1504.js` («VPN barlagy», PUBG ms; ölçüm `Proof.kt` / `Play.eu`, noktalar `Cfg.EU_UDP`; botta `/pubgms`).
 1.50.3 (günlük 183): `node tools/test_ui_1503.js` (VPN sayısı, «ID - isim», kayan sekmeler), `KeepRuleTest`; aynı sunucuya kendisi yeniden bağlanma `Health.kt` → `Keep`, `Svc.kt` → `again` / `netWatch`. Durum: `/kirmizi`.
-1.50.2 (günlük 182): `tools/test_hy_av_bot.py <klasör>` (Hysteria öncelikli kod avı: Clash / sing-box okuma, sıra, telefon kuralı, `#tvtop`); uygulamada `State.hyFirst` (`Svc.kt`) + `HyFirstTest`. Durum: `/hysteria`.
+1.50.2 (günlük 182): `tools/test_hy_av_bot.py <klasör>` (Hysteria öncelikli kod avı: Clash / sing-box okuma, sıra, telefon kuralı, `#tvtop`). Bağlanma önceliği 1.50.14'te kaldırıldı (günlük 196, `HyEqualTest`). Durum: `/hysteria`.
 
 1.50.1 (günlük 181): bot, bazadaki veritabanı klasörünün yanına kendi `hy_lib/` klasörünü indirir (aioquic, ~20 MB; «insecure» Hysteria sunucularının sertifika parmak izi için) ve `…_hy.json` hafızasını tutar; ikisi de silinebilir, bot yeniden oluşturur. Durum: `/hysteria` ve «Kod avı» paneli.
 

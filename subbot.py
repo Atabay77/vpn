@@ -2146,9 +2146,8 @@ def app_red_bad(now=None):
 
 REDG_WIN, REDG_MIN, REDG_DEV, REDG_IN, REDG_OUT = 12 * 3600, 60, 10, 20, 14
 def red_net(hp):
-    """Serweriň maşgalasy: IP — /24 blok + port, at — özi. Hysteria — hasap däl (eýesi: «ileri Hysteria»; onuň öz düzgüni app_hy_top-da)."""
+    """Serweriň maşgalasy: IP — /24 blok + port, at — özi."""
     hp = str(hp or "")
-    if (RUN.get("hp_ty") or {}).get(hp, "").startswith("hy2"): return ""
     m_ = re.fullmatch(r"(\d+\.\d+\.\d+)\.\d+:(\d+)", hp); return f"{m_[1]}.*:{m_[2]}" if m_ else hp
 
 def app_red_grp(now=None):
@@ -2179,7 +2178,7 @@ def app_hy_ms(hp, now=None):
     with CM_LOCK: ok = [v[0] for v in ((RUN.get("cm") or {}).get(str(hp)[:80]) or {}).values() if v[0] > 0 and now - v[1] < APP_CM_WIN]
     return (int(statistics.median(ok)), len(ok)) if ok else (0, 0)
 
-HY_GREEN, HY_GREEN_OUT, HY_RED = 300, 400, 800   # programmadaky reňkler: < 300 ýaşyl, < 800 sary, galany gyzyl; HY_GREEN_OUT — Premium-a giren kod şuňa çenli galýar (sanaw titremesin)
+HY_GREEN, HY_GREEN_OUT = 300, 400   # programmada < 300 ýaşyl; HY_GREEN_OUT — Premium-a giren kod şuňa çenli galýar (sanaw titremesin)
 def app_hy_prem(free_, codes, hm=None, now=None):
     """26.12.2026 (eýesi: «ýaşyl ms berýän Hysteria Premium-a hem girsin, ýöne gulply — Premium-y ýoga açyk görünmesin; şol serwer Free-de hem bolsun»):
     Free-däki Hysteria kodlaryndan soňky 20 minutda ≥2 telefonda ýaşyl (ortanja ms < 300) bolanlary — #tvboth bilen Premium-da hem görünýär.
@@ -2191,17 +2190,6 @@ def app_hy_prem(free_, codes, hm=None, now=None):
         ms, n = app_hy_ms(hp, now)
         if (app_ch_ms_ok(hm, hp, now) and ms < HY_GREEN_OUT) if hp in was else (n >= 2 and ms < HY_GREEN): out.append(hp)
     RUN["hy_prem"] = out; return out
-
-HY_TOP_IN, HY_TOP_OUT, HY_TOP_N = 25, 12, 8
-def app_hy_top(free_, now=None):
-    """25.12.2026 (eýesi: «işleýän Hysteria bar bolsa ms-e seretmän şoňa birikdir»): soňky 20 minutda telefonlarda işleýän mugt Hysteria kodlary (iň köp HY_TOP_N).
-    «Awtomatik»iň öňe alýanlary (#tvtop) — köne wersiýalar hem APK garaşman şolara birikýär. Girmek — iň az 3 telefon we ≥HY_TOP_IN%, galmak — ≥HY_TOP_OUT%
-    (sanaw her minut üýtgemesin). Köp gyzyl bolýan / ýaňy kesilen kod ýok. 26.12.2026 (eýesi: «sary bolsa-da Hysteria, gyzyl bolsa birikmese-de bolýar»): ortanja ms-i gyzyl (≥ 800) kod hem ýok."""
-    now = now or time.time(); ty_, sh_ = RUN.get("hp_ty") or {}, app_weak(now)["sh"]; no_ = set(app_red_bad(now)) | set(app_cut(now)); was = set(RUN.get("hy_top") or ()); out = []
-    for hp in free_ or ():
-        ok, n = sh_.get(str(hp)[:80], (0, 0))
-        if ty_.get(hp, "").startswith("hy2") and hp not in no_ and ok >= (1 if hp in was else 3) and ok * 100 >= n * (HY_TOP_OUT if hp in was else HY_TOP_IN) and app_hy_ms(hp, now)[0] < HY_RED + (100 if hp in was else 0): out.append(hp)
-    RUN["hy_top"] = sorted(sorted(out, key=lambda hp: (hp not in was, app_wk_key(hp, now), hp))[:HY_TOP_N]); return RUN["hy_top"]
 
 def app_use_top(a, free_=None, now=None):
     """1.47.78: soňky APP_USE_WIN-de iň köp DÜRLI telefonyň hakykatdan ulanan (maglumat geçen) mugt kodlary — iň köp APP_USE_TOP.
@@ -2215,8 +2203,7 @@ def app_use_top(a, free_=None, now=None):
     red_ = app_red_bad(now); sh_ = app_weak(now)["sh"]
     no_ = {hp for hp, (ok, n) in sh_.items() if n >= 10 and ok * 2 < n}
     cut_ = app_cut(now); sc = [x for x in sc if x[2] not in red_ and x[2] not in no_ and x[2] not in cut_]
-    hy_ = app_hy_top(free_, now); n_ = max(2, APP_USE_TOP - len(hy_))   # Hysteria — şolar + iň köp ulanylýan başgalary (iň az 2 — UDP geçmeýän telefon üçin); jemi APP_USE_TOP: az Hysteria bolanda hemmeler şolara dykylmasyn
-    return sorted(hy_ + [x[2] for x in sorted([x for x in sc if x[0] >= 2] or sc, key=lambda x: (life_rank(x[2]), -x[0], -x[1], x[2])) if x[2] not in hy_][:n_])   # 25.12.2026: ilki uzak ýaşaýan kodlar (life_rank), soň köp ulanylýanlar
+    return sorted(x[2] for x in sorted([x for x in sc if x[0] >= 2] or sc, key=lambda x: (life_rank(x[2]), -x[0], -x[1], x[2]))[:APP_USE_TOP])   # 25.12.2026: ilki uzak ýaşaýan kodlar (life_rank), soň köp ulanylýanlar
 
 def app_use_report(dev, hp, mb, pk=0):
     """1.47.78: telefon bagly mugt kodda hakykatdan internet ulandy (≥ 2 MB / 5 minut) — {hp: {telefon: [wagt, MB]}}."""
@@ -3176,7 +3163,7 @@ def hy_stat():
     pc_ = lambda x: f"%{round(100 * x[0] / x[1])}" if x[1] else "—"
     top_ = f"🚀 Hysteria avı: son 3 günde {hk_} ayrı sunucu görüldü ({nf_} dosya, {nc_} kanal) → VPS'te çalışan {len(hp_) - vx_} → telefonlarda onaylı {hl_}" + (f" · VPS'in ulaşamadığı {vx_} tanesi telefonlarda deneniyor" if vx_ else "") + (
         f"\n🔎 Kanal içi arama (24 saat): {sum(x[1] for x in hs_)} kanal arandı · son 3 günde sadece aramayla bulunan {len(hq_)} yeni sunucu → VPS'te çalışan {len(hv_)} → telefonlarda onaylı {hg_}"
-        f"\n📋 Programdaki listede: Free {len(hy_l & set(RUN.get('free_hps') or ()))} · Premium {len(hy_l & set(RUN.get('prem_hps') or ()))} · «Awtomatik»te önde {len(RUN.get('hy_top') or ())}"
+        f"\n📋 Programdaki listede: Free {len(hy_l & set(RUN.get('free_hps') or ()))} · Premium {len(hy_l & set(RUN.get('prem_hps') or ()))} · «Awtomatik»te öne alınan {len(hy_l & set(RUN.get('use_top') or ()))}"
         + ("\n👑 Yeşil Free Hysteria Premium'a KONMUYOR: programdaki admin panelinde «Premium: diňe abuna / sadece abonelik» açık" if app_cfg(load_db_ro()).get("prem_own") else f"\n👑 Yeşil (300 ms altı) olduğu için Premium'da da görünen Free Hysteria: {len(RUN.get('hy_prem') or ())} — Premium'u olmayana kilitli") +
         f"\n📱 Telefonlarda ms verme oranı (son 20 dk): Hysteria {pc_(r_[0])}, diğer kodlar {pc_(r_[1])}\n")
     return top_ + ("🔧 Hazır «insecure» Hysteria kodları: " + (f"{len(C)} sunucu denendi → {sum(1 for v in C.values() if v[0])} tanesi cevap verdi ve düzeltildi → şu an {len(L_)} tanesi VPS'te çalışıyor → {nl} tanesi telefonlarda onaylı, programda" if C else "henüz denenmedi (ilk kod avında başlar)")
@@ -4523,7 +4510,7 @@ def app_sync(force=False, fast=False):
                 try:
                     ms_, ts_ = int(v_[0]), float(v_[1])
                     ok_ = float(v_[2]) if len(v_) > 2 else (ts_ if ms_ > 0 else 0)   # 22.12.2026: soňky IŞLÄN wagty — öň bir telefonyň n/a-sy gowy kody sanawyň iň soňuna zyňýardy
-                    if now_r - ok_ < 3 * 3600 and not app_dead10(v_, now_r): return (0, app_wk_key(app_x_hp(c), now_r) - (100 if is_hy2(c) else 0), life_rank(app_x_hp(c)), int(av_.get(app_x_hp(c)) or 0) or (ms_ if ms_ > 0 else 9999))
+                    if now_r - ok_ < 3 * 3600 and not app_dead10(v_, now_r): return (0, app_wk_key(app_x_hp(c), now_r), life_rank(app_x_hp(c)), int(av_.get(app_x_hp(c)) or 0) or (ms_ if ms_ > 0 else 9999))
                     if ms_ <= 0 and now_r - ts_ < 3600: return (2, 0, 0, 0)
                 except Exception: pass
                 return (1, 0, 0, 0)
@@ -7008,9 +6995,9 @@ APP_V150_RULE = ("\n🆕 " + APP_V150_VER + " WE ONDAN TÄZE WERSIÝADA (ulanyjy
                  "- 1.50.11-den başlap: programmanyň wersiýasy baş ekranyň ýokarsynda, «Türkmen VPN» adynyň gapdalynda ýazylýar. «Wersiýam näçe?» diýene şol ýere bakmagy aýt. Altyn «Premium» düwmesi şol ýerde, çepde: aşagynda mugt synag, baha ýa-da galan gün ýazylýar.\n"
                  "- 1.50.12-den başlap: Ýeni ýyl tertibinde baş ekranyň düwmeleriniň üstüne gar üýşýär; barmagyň bilen syrsaň ýa-da düwmä bassaň dökülýär, soň täzeden üýşýär. Bu diňe bezeg. Islemeýän — baş ekranyň sag ýokarsyndaky ❄ düwmesine basyp Ýeni ýyl tertibini öçürip bilýär.\n"
                  "- 1.50.13-den başlap: serwer sanawy täzelenende ekranyň doňmagyny azaltmak üçin düzediş bar. «Programma doňýar / kasýar» diýene ilki wersiýasyny barlat, köne bolsa täzelemegi maslahat ber.\n"
-                 "- Awtomatik birikme (Free, Auto, Premium) iň kiçi ms-li serweri däl-de, ilki işleýän Hysteria serwerini saýlaýar: Türkmenistanda iň gowy işleýän görnüş şol. Hysteria-nyň ms-i ýaşyl ýa-da sary bolsa — şoňa; gyzyl bolsa (1.50.7-den başlap) oňa öňkülik ýok, iň gowy jogap berýän serwere birikýär. "
-                 "«Näme üçin ms-i uly serwere birikdi?» diýene şuny düşündir — ms uly bolsa hem haýal diýmek däl. Ýaşyl ms berýän Free Hysteria serwerleri Premium sanawynda hem durýar (Premium-y ýok ulanyjyda ol ýerde gulply): bu şol bir serwer, Free bölüminde mugt we açyk. "
-                 "Hysteria işlemeýän internetde programma özi başga serwere birikýär. Başga serwer isleýän — VPN-i öçürip, täzeden birigsin ýa-da Menýu → Serwerler-den özi saýlasyn. PUBG düwmesi öňki ýaly oýun üçin iň gowy serweri saýlaýar.\n"
+                 "- Awtomatik birikme (Free, Auto, Premium): 1.50.14-den başlap programma görnüşine (Hysteria, VLESS, Shadowsocks) seretmän, iň gowy jogap berýän serweri saýlaýar. 1.50.2–1.50.13 wersiýalarda ilki işleýän (ýaşyl ýa-da sary ms-li) Hysteria serwerine birikýär — ol wersiýalarda ms-i has uly serwere birikse, sebäbi şol. "
+                 "«Näme üçin ms-i uly serwere birikdi?» diýene: iň kiçi ms hemişe iň gowy diýmek däl — birikenden soň köp kesilýän serwerler yzda goýulýar, ms uly bolsa hem haýal diýmek däl. Ýaşyl ms berýän Free Hysteria serwerleri Premium sanawynda hem durýar (Premium-y ýok ulanyjyda ol ýerde gulply): bu şol bir serwer, Free bölüminde mugt we açyk. "
+                 "Başga serwer isleýän — VPN-i öçürip, täzeden birigsin ýa-da Menýu → Serwerler-den özi saýlasyn. PUBG düwmesi öňki ýaly oýun üçin iň gowy serweri saýlaýar.\n"
                  "- 1.50.3-den başlap: baş ekranyň ýokarsynda «ID - adyň» durýar (ID-ä bassa göçürilýär, ada bassa profil açylýar); nyşanlaryň hatarynda sagda ýaşyl nokatly «… VPN-de» — häzir VPN-i açyk adamlar (soňky 10 minut), basylsa «VPN barlagy» açylýar. Aşakdaky Global chatyň ýanyndaky san — programmanyň içindäkiler. "
                  "Telefon Wi-Fi bilen mobil internetiň arasynda geçende ýa-da birikme asylyp galanda programma şol serwere özi täzeden birikýär (birnäçe sekunt garaşmaly); açylmasa — VPN-i öçürip, täzeden birikdirsin.\n"
                  "- Haýsy serwere birikendigini görmek: Serwerler sahypasynda bagly serwer sanawyň başynda, ýaşyl gutuda «Bagly» belligi bilen durýar (1.50.6-dan başlap); gyzyl «Jogap ýok» bolsa — VPN-i öçürip, täzeden birikmeli.\n"
@@ -7024,7 +7011,7 @@ APP_V150_RULE = ("\n🆕 " + APP_V150_VER + " WE ONDAN TÄZE WERSIÝADA (ulanyjy
 
 APP_NEWS_VER = "1.50.8"   # 26.12.2026: «näme täzelik bar?» — şu wersiýadan başlap täze jogap (öň 14.12-niň köne jogabyny berýärdi). Uly täzelik çyksa APP_NEWS_NEW we GAI_R_ANS["upd_new"] täzelenmeli
 APP_NEWS_OLD = "uly üýtgeşik ýok; VPN-ler gowy işläp başlady; Free-däki kodlar hem indi Premium ýaly göni birikýär (garaşman); işlemeýän (n/a) kodlar sanawda görünmeýär."
-APP_NEWS_NEW = ("aşakdakylardan 2–3 sanysyny öz sözüň bilen aýt (hemmesini sanama; «başga näme?» diýse — galanlaryny): programmanyň ähli sahypalary täze görnüşde, baş ekranda Dünýä; Hysteria serwerleri köpeldi we programma ilki şolara birikýär; "
+APP_NEWS_NEW = ("aşakdakylardan 2–3 sanysyny öz sözüň bilen aýt (hemmesini sanama; «başga näme?» diýse — galanlaryny): programmanyň ähli sahypalary täze görnüşde, baş ekranda Dünýä; Hysteria serwerleri köpeldi; "
                 "«VPN barlagy» — haýsy saýtyň açylýanyny we PUBG ms-ini görkezýär; baş ekranda birikdirilen protokol, Serwerler sahypasynda bagly serwer ýaşyl gutuda; internet çalşanda ýa-da birikme asylyp galanda özi täzeden birikýär; "
                 "profil çarçuwalary täze; Premium-da söhbetde öz reňkiň we «Profilime kim seretdi».")
 
@@ -8736,9 +8723,9 @@ GAI_R_ANS = {   # niýet → (türkmençe jogaplar, orsça jogaplar)
     "upd": (["Uly uytgesik yok, VPN-ler gowy islap baslady", "Kodlar gowy islap basdy, Free-daky kodlar hem indi goni catylya",
              "Free kodlar hem indi Premium yaly goni birikya, islemeyan kodlar hem gorunenok", "Kop uytgesik yok, kodlar gowylandy, Free hem goni birikya"],
             ["Больших изменений нет, VPN стал работать лучше, Free теперь подключается сразу"]),
-    "upd_new": (["Programma taze gornuse gecdi, Hysteria serwerler kopeldi, ozi ilki sola birikya", "VPN barlagy goslady, haysy sayt acylyanyny we PUBG ms-ini gorkezya",   # 26.12.2026: 1.50.8
+    "upd_new": (["Programma taze gornuse gecdi, Hysteria serwerler hem kopeldi", "VPN barlagy goslady, haysy sayt acylyanyny we PUBG ms-ini gorkezya",   # 26.12.2026: 1.50.8
                  "Internet calsanda ozi tazeden birikya indi, bas ekranda haysy protokoldadygyny hem gorkezya", "Hysteria serwerler kop goslady, Free-de hem bar, gowy isleya"],
-                ["Новый дизайн, больше серверов Hysteria, к ним подключается в первую очередь", "Добавили проверку VPN, видно какие сайты открываются и ms для PUBG"]),
+                ["Новый дизайн и больше серверов Hysteria", "Добавили проверку VPN, видно какие сайты открываются и ms для PUBG"]),
     "dunno": (["Bilemok dos 🤷", "Hm, bilemok bu barada", "Bilemok, sen nahili pikir edyan?"], ["Не знаю 🤷", "Хз, а ты как думаешь?"]),   # 14.12.2026: «Düşünmedim, anygrak ýaz» aýryldy — düşnükli soraga ýazyjyny günäkärleýärdi
     "q_past": (["Yok heniz, sen?", "Heniz yok 😄", "Yok dos, heniz yok"], ["Пока нет, а ты?"]),
     "q_place": (["Heniz yok, gowymy ol yer?", "Yok, bir gun gitjek nesip bolsa", "Heniz barmadym, sen boldunmy?"], ["Пока не был, как там?"]),

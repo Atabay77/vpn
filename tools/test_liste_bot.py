@@ -178,7 +178,7 @@ check("%14–20 — öňden bellikli bolsa galýar", "192.0.2.*:19999" in grp(("
 check("%14–20 — täze girmeýär", not grp(("192.0.2", 19999, 300, 50, 40), ok_)); check("az birikme / az telefon — netije ýok", not grp(("192.0.2", 19999, 50, 30, 30), ok_) and not grp(("192.0.2", 19999, 300, 90, 5), ok_))
 check("hat umumy erbet (hemmesi %30) — hiç kim günäli däl", not grp(("192.0.2", 19999, 300, 90, 40), ("198.51.100", 443, 1000, 300, 50)))
 check("birnäçe erbet blok biri-birini gizlemeýär", len(grp(*[(f"192.0.{k_}", 19999, 300, 84, 40) for k_ in range(2, 7)], ok_)) == 5)
-sb.RUN["hp_ty"] = {f"192.0.2.{i}:19999": "hy2:19999" for i in range(1, 30)}; sb.RUN.pop("red_g", None); check("Hysteria — bu düzgüniň daşynda", not grp(("192.0.2", 19999, 300, 90, 40), ok_))
+sb.RUN["hp_ty"] = {f"192.0.2.{i}:19999": "hy2:19999" for i in range(1, 30)}; sb.RUN.pop("red_g", None); check("Hysteria — düzgün oňa hem degişli (öňkülik aýryldy)", "192.0.2.*:19999" in grp(("192.0.2", 19999, 300, 90, 40), ok_))
 [sb.RUN.__setitem__(k_, v_) if v_ is not None else sb.RUN.pop(k_, None) for k_, v_ in _sv.items()]; [sb.RUN.pop(k_, None) for k_ in ("red_g", "red_bad")]
 sb.RUN["notm"] = (time.time(), {"das1"}); conn("das1", hp(1), time.time()); check("Türkmen internetinde däl telefon — hasap däl", "das1" not in sb.RUN["red_c"])
 
