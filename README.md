@@ -20,6 +20,11 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**197.** 28.12.2026 — **Kullanıcı: «Yeni sürüm yeni sürüm… ne gerek var, kullanıcılar bu yüzden VPN'i silecek».**
+- Kural CLAUDE.md'ye yazıldı: her değişiklikte APK çıkarılmaz, uygulama işleri biriktirilir. 1.50.14 yayınlanmadı (kullanıcılar görmüyor).
+- Bakıldı: güncelleme zaten sessiz iniyor (bildirim / zorunluluk yok), inince ana ekranda «Täzele» kartı çıkıyor. İkinci kaynak bot: `app_dev_old` son yayınlanandan bir sürüm bile eski olana «programman köne, ilki täzele» dedirtiyor (son 200 Mergen cevabının 8'i; destek AI'si de aynı talimatı alıyor).
+- **Açık soru:** bu cevap sadece gerçekten eski sürümlere (öneri: 1.50.0'dan eski) denilsin mi — kod değişmedi, cevap bekleniyor.
+
 **196.** 28.12.2026 — **Hysteria önceliği kaldırıldı, eski kurala dönüldü (1.50.14 / 237 + bot).** %27 kırmızı veren Hysteria sunucusu sorulunca kullanıcı: «Al eski kurala dön, Hysteria önceliğini boş ver».
 - **Uygulama:** otomatik bağlanma (Premium / Auto / Free) artık türe bakmıyor: `State.hyFirst` ve ona bağlı her şey silindi (deneme bekleyişi, «UDP kapalı» hafızası, 2 dakikada kapatılanı atlama, ölçümde 8 Hysteria'yı öne alma). Free: çok kullanılanlar, sonra en iyi ms; Premium: renk, kendi aboneliği, ms (1.50.2 öncesindeki gibi). PUBG ve elle seçim aynı.
   Sonradan gelen «çabuk kopan blok geride» kuralı, Free'nin 5–10 saniyelik beklemesi ve kopunca aynı sunucuya dönme duruyor.

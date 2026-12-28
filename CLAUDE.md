@@ -44,6 +44,8 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
   büyük dosyayı 1 MB parçalara böl (`split`), `curl --retry` ile parça parça indir; `curl -m` sınırı koyma.
 
 ## Dosya teslimi
+- **Sık sürüm çıkarma (28.12.2026, günlük 197; kullanıcı kızdı: «yeni sürüm yeni sürüm… kullanıcılar bu yeni sürümler yüzünden VPN'i silecek»):** her değişiklikte sürüm artırıp APK derleme. Önce botla çözülebilir mi bak. APK gerektiren iş koda yazılır, test edilir, BİRİKTİRİLİR;
+  yeni APK sadece kullanıcı isteyince ya da VPN'i çalışmaz yapan ciddi hata olunca. Aşağıdaki «her zaman ikisini ver» kuralında APK linki = eldeki son APK (yenisini derlemek demek değil).
 - **23.12.2026 isteği:** her iş bitince HER ZAMAN ikisini de ver: en son APK linki + `subbot.py` (dosya değişmemiş olsa bile).
 - **APK her zaman GitHub `apk` dalından link olarak verilir** (sohbete dosya olarak GÖNDERME — Claude uygulaması
   dosyayı kendi içinde indiriyor, ilerleme görünmüyor):
