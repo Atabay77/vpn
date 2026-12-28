@@ -6994,7 +6994,7 @@ APP_V150_RULE = ("\n🆕 " + APP_V150_VER + " WE ONDAN TÄZE WERSIÝADA (ulanyjy
                  "- 1.50.10-dan başlap: birikenden az wagtdan soň köp adamda kesilýän serwerler awtomatik saýlawda yza goýulýar (iň çalt ms görkezse-de). «Birikýär, 1–2 minutdan soň gyzyl bolýar» diýene: öçürip täzeden birikdirsin ýa-da başga serwer saýlasyn.\n"
                  "- 1.50.11-den başlap: programmanyň wersiýasy baş ekranyň ýokarsynda, «Türkmen VPN» adynyň gapdalynda ýazylýar. «Wersiýam näçe?» diýene şol ýere bakmagy aýt. Altyn «Premium» düwmesi şol ýerde, çepde: aşagynda mugt synag, baha ýa-da galan gün ýazylýar.\n"
                  "- 1.50.12-den başlap: Ýeni ýyl tertibinde baş ekranyň düwmeleriniň üstüne gar üýşýär; barmagyň bilen syrsaň ýa-da düwmä bassaň dökülýär, soň täzeden üýşýär. Bu diňe bezeg. Islemeýän — baş ekranyň sag ýokarsyndaky ❄ düwmesine basyp Ýeni ýyl tertibini öçürip bilýär.\n"
-                 "- 1.50.13-den başlap: serwer sanawy täzelenende ekranyň doňmagyny azaltmak üçin düzediş bar. «Programma doňýar / kasýar» diýene ilki wersiýasyny barlat, köne bolsa täzelemegi maslahat ber.\n"
+                 "- 1.50.13-den başlap: serwer sanawy täzelenende ekranyň doňmagyny azaltmak üçin düzediş bar. «Programma doňýar / kasýar» diýene: ondan köne wersiýada bu düzediş ýok, täze wersiýa programmanyň özüne gelýär (gyssagly däl).\n"
                  "- Awtomatik birikme (Free, Auto, Premium): 1.50.14-den başlap programma görnüşine (Hysteria, VLESS, Shadowsocks) seretmän, iň gowy jogap berýän serweri saýlaýar. 1.50.2–1.50.13 wersiýalarda ilki işleýän (ýaşyl ýa-da sary ms-li) Hysteria serwerine birikýär — ol wersiýalarda ms-i has uly serwere birikse, sebäbi şol. "
                  "«Näme üçin ms-i uly serwere birikdi?» diýene: iň kiçi ms hemişe iň gowy diýmek däl — birikenden soň köp kesilýän serwerler yzda goýulýar, ms uly bolsa hem haýal diýmek däl. Ýaşyl ms berýän Free Hysteria serwerleri Premium sanawynda hem durýar (Premium-y ýok ulanyjyda ol ýerde gulply): bu şol bir serwer, Free bölüminde mugt we açyk. "
                  "Başga serwer isleýän — VPN-i öçürip, täzeden birigsin ýa-da Menýu → Serwerler-den özi saýlasyn. PUBG düwmesi öňki ýaly oýun üçin iň gowy serweri saýlaýar.\n"
@@ -7123,7 +7123,8 @@ async def app_ai_reply(app, tid):
     rules_ = app_ai_rules_base(a, u_.get("ver"))
     rules_ += ("\n\nULANYJY HAKDA (diňe zerur bolanda ulan, ulanyja sanama): programmasynyň wersiýasy: v" + str(u_.get("ver") or "?")
                + (f"; iň täze wersiýa: v{latest_}" if latest_ else "")
-               + (" — KÖNE WERSIÝA: VPN işlemeýär / haýal / açylanok diýse ILKI programmany täzelemegi aýt (da.gd/tmvpn2); täzelänsoň hem işlemese — adaty maslahat" if app_dev_old(a, t["dev"]) else "") + f"; Premium: {'bar' if app_dev_prem(a, t['dev']) else 'ýok'}"
+               + (" — KÖNE WERSIÝA: VPN işlemeýär / haýal / açylanok diýse ILKI programmany täzelemegi aýt (da.gd/tmvpn2); täzelänsoň hem işlemese — adaty maslahat" if app_dev_old(a, t["dev"]) else
+                  " — bu wersiýa gowy, köne däl: özi soramasa täzelemegi maslahat berme, adaty kömek ber (VPN-i öçürip täzeden birikmek, başga serwer)" if u_.get("ver") else "") + f"; Premium: {'bar' if app_dev_prem(a, t['dev']) else 'ýok'}"
                + f"; telefon: {str(u_.get('model') or '?')}; häzir: {tm_now().strftime('%d.%m %H:%M')}.")
     old_site_ = lambda x_: "turkmenvpn.ru" in str(x_.get("t") or "").lower()   # 1.47.38: köne saýt (ýapyldy) — köne bellikler AI-y ýalňyşdyrmasyn
     notes = [n_ for n_ in notes if not old_site_(n_)]
@@ -9615,11 +9616,12 @@ def app_gai_mute(a, o, why, src="AI", key="ai", see=""):
 GAI_OLD_ANS = (["Programman kone, ilki tazele: da.gd/tmvpn2", "Senin programman kone wersiya, tazesini yukle: da.gd/tmvpn2",
                 "Ilki programmany tazele dos, kone wersiyada otyrsyn: da.gd/tmvpn2"], ["У тебя старая версия, сначала обнови: da.gd/tmvpn2"])
 
+APP_OLD_VER = "1.50.0"   # 28.12.2026 (eýesi: «täze wersiýa, täze wersiýa… ulanyjylar VPN-i pozar»): «köne, ilki täzele» diňe mundan köne wersiýa aýdylýar (öň — iň täzesinden bir san köne bolsa hem)
 def app_dev_old(a, dv):
     """14.12.2026 (eýesi: «köne wersiýa ulanyp işlänok diýýänler bar — AI profilinden wersiýasyny bilsin»):
-    ulanyjynyň programmasy iň täze wersiýadan (upd_link) köne bolsa True. Wersiýa / iň täzesi näbelli bolsa — False (aýdylmaýar)."""
+    ulanyjynyň programmasy hakykatdan köne (APP_OLD_VER-den we ýaýradylan wersiýadan köne) bolsa True. Wersiýa / iň täzesi näbelli bolsa — False (aýdylmaýar)."""
     v_ = str(((a.get("devs") or {}).get(str(dv or "")) or {}).get("ver") or ""); l_ = str((a.get("upd_link") or {}).get("ver") or "")
-    return bool(v_ and l_ and re.fullmatch(r"[\d.]+", v_) and _vk(v_) < _vk(l_))
+    return bool(v_ and l_ and re.fullmatch(r"[\d.]+", v_) and _vk(v_) < min(_vk(l_), _vk(APP_OLD_VER)))
 
 # ---- 14.12.2026 (eýesi: «API-li AI-nyň her jogabyny ýazsyn, 2-3 görnüşini hem; API ýok wagty meňzeş soraga şolardan jogap bersin»):
 #      API-li Mergeniň jogaplary GLRN_FILE-a ýazylýar (bazada däl — uly bolmasyn; ätiýaçlyga girýär). Fonda AI her soragyň 3 başga ýazylyşyny

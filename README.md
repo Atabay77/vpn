@@ -23,7 +23,8 @@ TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 **197.** 28.12.2026 — **Kullanıcı: «Yeni sürüm yeni sürüm… ne gerek var, kullanıcılar bu yüzden VPN'i silecek».**
 - Kural CLAUDE.md'ye yazıldı: her değişiklikte APK çıkarılmaz, uygulama işleri biriktirilir. 1.50.14 yayınlanmadı (kullanıcılar görmüyor).
 - Bakıldı: güncelleme zaten sessiz iniyor (bildirim / zorunluluk yok), inince ana ekranda «Täzele» kartı çıkıyor. İkinci kaynak bot: `app_dev_old` son yayınlanandan bir sürüm bile eski olana «programman köne, ilki täzele» dedirtiyor (son 200 Mergen cevabının 8'i; destek AI'si de aynı talimatı alıyor).
-- **Açık soru:** bu cevap sadece gerçekten eski sürümlere (öneri: 1.50.0'dan eski) denilsin mi — kod değişmedi, cevap bekleniyor.
+- Kullanıcı «Evet yap» dedi → bot: «köne, ilki täzele» sadece 1.50.0'dan eski sürüme söylenir (`APP_OLD_VER`); diğerlerine normal yardım (destek AI'sine «özi soramasa täzelemegi maslahat berme» talimatı). 1.50.13 donma maddesinden «wersiýasyny barlat» çıkarıldı. APK derlenmedi.
+- Test: `test_mergen_rules.py` 141/0 (2 yeni), 18 bot testi + `test_hy_av_bot.py` 0 hata.
 
 **196.** 28.12.2026 — **Hysteria önceliği kaldırıldı, eski kurala dönüldü (1.50.14 / 237 + bot).** %27 kırmızı veren Hysteria sunucusu sorulunca kullanıcı: «Al eski kurala dön, Hysteria önceliğini boş ver».
 - **Uygulama:** otomatik bağlanma (Premium / Auto / Free) artık türe bakmıyor: `State.hyFirst` ve ona bağlı her şey silindi (deneme bekleyişi, «UDP kapalı» hafızası, 2 dakikada kapatılanı atlama, ölçümde 8 Hysteria'yı öne alma). Free: çok kullanılanlar, sonra en iyi ms; Premium: renk, kendi aboneliği, ms (1.50.2 öncesindeki gibi). PUBG ve elle seçim aynı.

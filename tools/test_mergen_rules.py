@@ -171,6 +171,8 @@ check("gai_fix tekst", S.gai_fix("Yokarkyň näme", "Chat duzgunleri 📜 bir ok
 # 14.12.2026 (eýesi: «köne wersiýa ulanyp işlänok diýýänler bar»): köne wersiýa — ilki täzele; täze — adaty jogap
 a_ = {"devs": {"o": {"ver": "1.47.90"}, "n": {"ver": "1.48.5"}}, "upd_link": {"ver": "1.48.5"}}
 check("app_dev_old", S.app_dev_old(a_, "o") and not S.app_dev_old(a_, "n") and not S.app_dev_old({"devs": a_["devs"]}, "o"))
+b_ = {"devs": {k: {"ver": k} for k in ("1.49.9", "1.50.0", "1.50.8", "1.50.11")}, "upd_link": {"ver": "1.50.14"}}; check("«köne» diňe 1.50.0-dan köne — 1.50.8 däl", [k for k in b_["devs"] if S.app_dev_old(b_, k)] == ["1.49.9"])
+r = S.gai_rule({"t": "vpn işlänok"}, "q", "Mergen"); check("köne däl + işlänok → adaty kömek, täzele diýmeýär", r and "tmvpn2" not in str(r) and "tazele dos" not in str(r), r)
 r = S.gai_rule({"t": "vpn işlänok", "_old": True}, "q", "Mergen"); check("köne wersiýa + işlänok → täzele", "da.gd/tmvpn2" in str(r) and "kone" in str(r).lower(), r)
 r = S.gai_rule({"t": "vpn işlänok"}, "q", "Mergen"); check("täze wersiýa + işlänok → adaty", r in S.GAI_BAD_ANS, r)
 r = S.gai_rule({"t": "vpn işlänok", "_live": True}, "q", "Mergen"); check("1.49.0 + işlänok → «VPN barlagy»", "VPN barlagy" in str(r), r)
