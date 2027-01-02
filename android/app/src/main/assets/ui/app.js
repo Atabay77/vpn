@@ -139,13 +139,16 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
   const gOffTx = (l, i) => (({ ru: ['Чат временно отключён', 'Сообщения можно читать. Писать можно будет, когда чат снова включат.', 'Чат временно отключён — сейчас писать можете только вы.'],
     tr: ['Chat geçici olarak kapalı', 'Mesajları okuyabilirsiniz. Chat açılınca tekrar yazabilirsiniz.', 'Chat geçici olarak kapalı — şu an sadece siz yazabilirsiniz.'] })[l]
     || ['Chat wagtlaýynça öçürilen', 'Habarlary okap bilersiňiz. Chat açylanda ýene ýazyp bilersiňiz.', 'Chat wagtlaýynça öçürilen — häzir diňe siz ýazyp bilýärsiňiz.'])[i];
-  const CUT = (l) => ({ ru: ['Убавить дни', 'Убавить {d} дн.', '{n}: убавить срок Premium на {d} дн.? Если осталось меньше — Premium закончится.', 'Срок Premium уменьшен на {d} дн.', 'Premium закончился', 'Срок Premium уменьшен на {d} дн.'],
+  const CUT = (l) => ({ ru: ['Убавить дни', 'Минус {d} дн.', '{n}: убавить срок Premium на {d} дн.? Если осталось меньше — Premium закончится.', 'Срок Premium уменьшен на {d} дн.', 'Premium закончился', 'Срок Premium уменьшен на {d} дн.'],
     tr: ['Gün eksilt', '{d} gün eksilt', '{n}: Premium süresinden {d} gün eksiltilsin mi? Kalan gün daha azsa Premium biter.', 'Premium süresinden {d} gün eksiltildi', 'Premium bitti', 'Premium sürenizden {d} gün eksiltildi'] })[l]
     || ['Gün aýyr', '{d} gün aýyr', '{n}: Premium möhletinden {d} gün aýrylsynmy? Galan gün az bolsa — Premium gutarýar.', 'Premium möhletinden {d} gün aýryldy', 'Premium gutardy', 'Premium möhletiňizden {d} gün aýryldy'];
-  const cutUi = (C, ok, dev, name, px, s) => { const n = parseInt(s.pDays, 10), X = CUT(s.lang), d = n > 0 ? String(n) : '';
-    return { cutOn: !!ok && !!px && /\d/.test(px.left || ''), cutT: d ? X[1].replace('{d}', d) : X[0],   // möhletsiz Premium («çäksiz») — san ýok
-      cut: () => { if (!d) { C.say('⚠️ ' + C.T()[s.lang].gv_bad); return; }
-        C.confirm(X[2].replace('{n}', name).replace('{d}', d), X[1].replace('{d}', d), () => { act('premcut', { dev, d: +d, id: Date.now() }); C.setState({ pDays: '' }); C.say(C.T()[s.lang].k_wait); }); } }; };
+  const ADD = (l) => ({ ru: ['Добавить дни', 'Плюс {d} дн.', '{n}: добавить к сроку Premium {d} дн.?', 'Срок Premium увеличен на {d} дн.', 'Сколько дней'], tr: ['Gün ekle', '{d} gün ekle', '{n}: Premium süresine {d} gün eklensin mi?', 'Premium süresine {d} gün eklendi', 'Kaç gün'] })[l]
+    || ['Gün goş', '{d} gün goş', '{n}: Premium möhletine {d} gün goşulsynmy?', 'Premium möhletine {d} gün goşuldy', 'Näçe gün'];
+  // own — eýesi: 0 ýazyp «goş» bassa — möhletsiz (give0), edil «Ber» ýaly
+  const cutUi = (C, ok, dev, name, px, s, give0) => { const n = parseInt(s.pDays, 10), d = n > 0 ? String(n) : '', go = (X, k, inf) => () => { if (!d) { if (inf && n === 0) inf(); else C.say('⚠️ ' + C.T()[s.lang].gv_bad); return; }
+      C.confirm(X[2].replace('{n}', name).replace('{d}', d), X[1].replace('{d}', d), () => { act(k, { dev, d: +d, id: Date.now() }); C.setState({ pDays: '' }); C.say(C.T()[s.lang].k_wait); }, k === 'premcut'); };
+    const on = !!ok && !!px && /\d/.test(px.left || ''), lb = (X) => d ? X[1].replace('{d}', d) : X[0];   // möhletsiz Premium («çäksiz») — san ýok
+    return { cutOn: on, cutNo: !on, cutPh: give0 ? C.T()[s.lang].pr_daysPh : ADD(s.lang)[4], cutT: lb(CUT(s.lang)), addT: lb(ADD(s.lang)), cut: go(CUT(s.lang), 'premcut'), add: go(ADD(s.lang), 'premadd', give0) }; };
   const isUban = (dev) => { if (UBsrc !== INFO.ubans) { UBsrc = INFO.ubans; UBS = new Set(INFO.ubans || []); } return UBS.has(dev); };   // 1.47.41: doly gadagan — adynyň ýanynda gyzyl «BAN»
   const isPrem = (dev) => { if (PDSsrc !== INFO.pdevs) { PDSsrc = INFO.pdevs; PDS = new Set(INFO.pdevs || []); } return PDS.has(dev) && !isOwnShown(dev); };
   // 1.32: mugt birikme wagty (minut, 0 = wagtsyz) — eýesi admin panelinden; «1 sagat» ýazgylary şoňa görä
@@ -180,7 +183,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
     if (c.length !== 2) return ''; const k = String.fromCharCode(c[0] - 0x1F1E6 + 97, c[1] - 0x1F1E6 + 97); return FLAGS.has(k) ? k : ''; };
   const withFc = (o) => { if (!o) return o; const fc = fcc(o.f); return Object.assign({}, o, { fc, hasFc: !!fc, noFc: !fc }); };
   const dmPrev = (m, tx, me) => (m.f === me ? '↩ ' : '') + (m.ph ? '📷 ' + tx.dm_photo : m.st ? m.st : m.sys === 'acc' ? tx.dm_acced : m.x || '');
-  const GI = {}, NI = {}, imgAsked = {};
+  const GI = {}, NI = {}, imgAsked = {}, imgBad = {};
   const VI = {}, vidAsked = {};   // 1.39: hekaýa wideolary (id → data:video)   // Global chat / habar suratlary
   const EMOJI = ['😀', '😁', '😂', '🤣', '😊', '🙂', '😉', '😍', '🥰', '😘', '😎', '🤔', '😅', '😴', '😭', '😡', '😱', '🥳', '👍', '👎', '🙏', '👏', '💪', '🤝', '👋', '🔥', '❤️', '💔', '💯', '🎉', '✅', '❌', '⚡', '🚀', '⭐', '🌙', '☀️', '🎮', '📶', '🔒', '💬', '🇹🇲'];
   // tepkiler: {re: habaryň kimligi, e: emoji, off: aýyrmak}; her adamyň bir habara bir tepkisi
@@ -603,23 +606,26 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       // 1.46.4: berkidilen habar
       { const am4 = admMe(), PN = GPIN && Date.now() - GPIN.at < 15 * 60000 ? (GPIN.id ? GPIN : null) : (INFO.gpin && INFO.gpin.id ? INFO.gpin : null);
         const canP = !!s.admOn && (am4.role === 'f' || am4.perm === 'all' || am4.perm === 'chat');
-        r.gPinH = PN ? '📌 ' + (PN.n || tx.g_pinT) : tx.g_pinT; r.gPinTxt = PN ? PN.t : tx.g_pin; r.gPinGo = PN ? () => {   // 14.12.2026: suratly berkidilen habar (düzgünler) — habar köne bolsa hem suraty özi açylýar
+        r.gPinH = PN ? '📌 ' + (PN.n || tx.g_pinT) : tx.g_pinT; r.gPinTxt = PN ? PN.t : ''; r.gPinGo = PN ? () => {   // 14.12.2026: suratly berkidilen habar (düzgünler) — habar köne bolsa hem suraty özi açylýar
           // 14.12 agşam (eýesi: «düzgünler hâlâ yazı halinde — basınca başka şeffaf ekranda X basana kadar görünsün»): ýarym-dury penjire
-          this.setState({ pinOv: PN.id }); if (PN.pi && !GI[PN.pi]) askImg('g', PN.pi); } : null;   // surat gelende penjirede özi görünýär
+          this.setState({ pinOv: PN.id }); } : null;
+        if (PN && PN.pi && !GI[PN.pi] && (s.page === 'global' || s.pinOv === PN.id)) askImg('g', PN.pi);   // 02.01.2027: chat açylanda surat öňünden alynýar; alynmasa gaýtadan soralýar (öň bir gezek soralyp, boş penjire galýardy)
         r.gPinX = !!PN && canP;
         // 02.01.2027: eýesi chaty botdan öçürdi (#tvgoff) — ýazylýan ýer ýapyk, öňki habarlar okalýar; eýesi ýazyp bilýär
         { const off = !!INFO.goff, mine = roleOf(me) === 'o'; r.gOffOn = off && !mine; r.gWrOn = !r.gOffOn; r.gOffC = r.gOffOn ? 'gb-x' : ''; r.gOffT = gOffTx(s.lang, 0); r.gOffS = gOffTx(s.lang, 1); r.gRuleT = off ? gOffTx(s.lang, 2) : tx.g_rule;
-          r.gPinOn = !(off && PN && /^goff/.test(PN.id || '')); if (r.gOffOn) r.gEdOn = r.gRpOn = false; }
+          r.gPinOn = !!PN && !(off && /^goff/.test(PN.id || ''));   // berkidilen habar ýok — setir hem ýok (öň basylmaýan nusga ýazgy durýardy)
+          if (r.gOffOn) r.gEdOn = r.gRpOn = false; }
         { const ov = !!PN && s.pinOv === PN.id, pm = ov ? (G.find((q) => q.id === PN.id) || {}) : {};
           r.pinOvOn = ov; r.pinOvH = '📌 ' + ((PN && PN.n) || tx.g_pinT); r.pinOvX = () => this.setState({ pinOv: '' });
           r.pinOvT = ov ? String(PN.f || (pm.t && pm.t.length > String(PN.t || '').length ? pm.t : '') || PN.t || '').replace(/\s+·\s+/g, '\n• ') : '';
           const rImg = ov && PN.n === 'Chat düzgünleri' && /^(Gadagan:|📜 Global chatyň düzgünleri)/.test(String(PN.t || '')) ? 'img/rules.webp' : '';   // 14.12.2026: standart düzgünleriň suraty programmada hem bar
           r.pinOvImg = ov ? ((PN.pi && GI[PN.pi]) || rImg) : ''; r.pinOvHasImg = !!r.pinOvImg; r.pinOvWait = ov && !!PN.pi && !GI[PN.pi] && !rImg;
-          if (rImg && !PN.f) r.pinOvT = ''; }
+          r.pinOvBad = r.pinOvWait && !!imgBad['g' + PN.pi]; r.pinOvBadT = ({ ru: 'Фото не загрузилось — пробуем ещё раз.', tr: 'Fotoğraf inmedi — tekrar deneniyor.' })[s.lang] || 'Surat ýüklenmedi — gaýtadan synanyşylýar.';
+          if ((rImg && !PN.f) || (ov && PN.pi && r.pinOvT === '📷')) r.pinOvT = ''; }
         r.gPinUn = (e) => { if (e && e.stopPropagation) e.stopPropagation(); act('gpin', { id: '' }); GPIN = { id: '', at: Date.now() }; this.say('📌 ' + tx.g_pinOff); this.setState({ gTick: (this.state.gTick || 0) + 1 }); };
         this._canPin = canP;   // 1.46.5: 📌 — habary basyp saklanda menýuda
-        this.pinMsg = (id) => { const m = G.find((q) => q.id === id) || {}, n = m.i === me ? this.meName : (m.n || '?'), t = (m.t || (m.st ? m.st : m.pi ? '📷' : '')).slice(0, 200), pi = m.pi || '';
-          act('gpin', { id, n, t, pi }); GPIN = { id, n, t, pi, at: Date.now() }; this.say('📌 ' + tx.g_pinOk); this.setState({ gTick: (this.state.gTick || 0) + 1 }); }; }
+        this.pinMsg = (id) => { const m = G.find((q) => q.id === id) || {}, n = m.i === me ? this.meName : (m.n || '?'), f = m.t || (m.st ? m.st : m.pi ? '📷' : ''), t = f.slice(0, 200), pi = m.pi || '';   // f — doly tekst
+          act('gpin', { id, n, t, pi, f }); GPIN = { id, n, t, pi, f, at: Date.now() }; this.say('📌 ' + tx.g_pinOk); this.setState({ gTick: (this.state.gTick || 0) + 1 }); }; }
       if (s.page === 'global') lvAsk(gl.map((m) => m.i));
       const inN = Math.max(+INFO.inApp || 0, +INFO.online || 0), onl = inN > 0 ? tx.g_online.replace('{n}', String(inN)) : '';   // 1.49.3: programmanyň içindäkiler (VPN öçük hem); köne bot — VPN sany
       r.gOnline = onl;
@@ -1216,7 +1222,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
           const give = (n) => this.confirm(tx.pr_qGive.replace('{n}', r.up.name || '?').replace('{p}', n === 7 ? ({ ru: '1 неделя', tr: '1 hafta' }[s.lang] || '1 hepde') : n === 30 ? tx.pr_m : n === 365 ? tx.pr_y : n === 0 ? '♾' : n + ' ' + tx.pr_days), '👑 ' + tx.pr_giveBtn,
             () => { act('prem', { dev: d, d: n }); this.setState({ pDays: '' }); }, false);
           const selIs = roleOf(d) === 's', nmU = r.up.name || '?';
-          Object.assign(r.up, cutUi(this, actP && isF2, d, nmU, px, s));
+          Object.assign(r.up, cutUi(this, actP && (isF2 || (sel2 && ['o', 'a', 's'].indexOf(roleOf(d)) < 0)), d, nmU, px, s, isF2 ? () => give(0) : null));   // satyjy — diňe özüniň Premium berenleri (A.prem-de diňe şolar bar)
           Object.assign(r.up, { premAct: actP, premNeed: false,   // 1.47: «admin paneline giriň» ýok premGoAdm: () => this.setState({ page: 'admin' }),
             selOn: actP && isF2 && d !== me1, selCls: selIs ? 'sel-off' : '', selT: selIs ? tx.sl_off : tx.sl_on,
             selTog: () => this.confirm((selIs ? tx.sl_qOff : tx.sl_qOn).replace('{n}', nmU), selIs ? tx.sl_off : tx.sl_on, () => act('mksel', { dev: d, on: !selIs }), false) });
@@ -1232,7 +1238,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
           Object.assign(r.up, { canPrem: canP && !!s.admOn, premOwn: actP && isF2, premNow: tx.pr_now.replace('{v}', px ? px.left : isPrem(d) ? '✓' : tx.pr_none),
             premW: () => give(7), premWT: ({ ru: '1 неделя', tr: '1 hafta' }[s.lang] || '1 hepde'),
             premM: () => give(30), premY: () => give(365), premD: () => { const n = parseInt(this.state.pDays, 10); if (!(n >= 0)) { this.say('⚠️ ' + tx.gv_bad); return; } give(n); } });
-        } else if (r.up) Object.assign(r.up, { canPrem: false, premOwn: false, cutOn: false, premNow: '', premAct: false, premNeed: false, selOn: false, rmOn: false, trOn: false, fbOn: false });
+        } else if (r.up) Object.assign(r.up, { canPrem: false, premOwn: false, cutOn: false, cutNo: false, premNow: '', premAct: false, premNeed: false, selOn: false, rmOn: false, trOn: false, fbOn: false });
         // 1.47: hemmä — ID (TM-kod) we göçürmek; eýesi / doly admin — «ℹ️ Ulanyjy maglumaty»
         if (r.isUprof && r.up && s.upDev) { const d = s.upDev, id2 = typeof NB.codeOf === 'function' ? NB.codeOf(d) || '' : '';
           r.up.idOn = !!id2; r.up.idT = id2; r.up.cpId2 = () => { NB.copy(id2); this.say('✓ ' + tx.copied); };
@@ -1268,7 +1274,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
             now: tx.pr_now.replace('{v}', px ? px.left : PR ? (pexp === 0 ? '♾' : dlT) : tx.pr_none),
             premW: () => give(7), premWT: ({ ru: '1 неделя', tr: '1 hafta' }[s.lang] || '1 hepde'),
             premM: () => give(30), premY: () => give(365), premD: () => { const n = parseInt(this.state.pDays, 10); if (!(n >= 0)) { this.say('⚠️ ' + tx.gv_bad); return; } give(n); } };
-          Object.assign(r.mp, cutUi(this, r.mp.on && isF2, me1, this.meName || '?', px, s)); } }
+          Object.assign(r.mp, cutUi(this, r.mp.on && isF2, me1, this.meName || '?', px, s, () => give(0))); } }
       ['srvList', 'gList'].forEach((k) => { if (Array.isArray(r[k])) r[k] = r[k].map(withFc); });
       // 1.23: eýesi serweri basyp saklap 30 sekunt gizleýär (diňe öz ekranynda)
       window.__isOwn = myRole === 'o';
@@ -2018,7 +2024,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
     } else if (e.k === 'plock') {   // 1.43: Premium serwer saýlandy (Premium ýok)
       C.say('👑 ' + tx.pr_lock); up.psh = true; up.pstep = 1;
     } else if (e.k === 'img') {
-      if (!e.d) { setTimeout(() => { delete imgAsked[(e.kind || 'g') + e.id]; }, 20000); return; }   // 1.46.1: alyp bolmady — 20 sn soň gaýtadan
+      if (!e.d) { const k_ = (e.kind || 'g') + e.id; imgBad[k_] = 1; C.setState({ gTick: (C.state.gTick || 0) + 1 }); setTimeout(() => { delete imgAsked[k_]; if (C.state.pinOv) C.setState({ gTick: (C.state.gTick || 0) + 1 }); }, 20000); return; }   // 1.46.1: alyp bolmady — 20 sn soň gaýtadan
       (e.kind === 'n' ? NI : GI)[e.id] = e.d;
       up.gTick = (s.gTick || 0) + 1;
       if (PZ && e.kind !== 'n' && e.id === PZ) { PZ = null; up.zoom = e.d; }   // 14.12.2026: berkidilen düzgünleriň suraty
@@ -2070,6 +2076,7 @@ var RX_NICK = (function () { try { return new RegExp('^[\\p{L}\\p{N}_ .\\-]{3,20
       else if (d.msg === 'payok') { C.say('💳 ' + tx.ps_ok); up.payT = null; up.payImg = ''; up.payNoImg = false; LS.set('payInfo', null); }
       else if (d.msg && d.msg.indexOf('xp:') === 0) { const q = d.msg.split(':'); UPX[q[3]] = { lv: +q[1], xp: +q[2] }; LVB[q[3]] = [+q[1], Date.now()]; LS.set('lvb', LVB); C.say('✅ ' + tx.gv_ok.replace('{l}', q[1]).replace('{x}', q[2])); }
       else if (d.msg && d.msg.indexOf('pext:') === 0) { const q = d.msg.split(':'); C.say('✅ ' + (({ ru: 'Продлено: {n} чел., +{d} дн.', tr: '{n} kişinin süresi +{d} gün uzadı' })[s.lang] || '{n} adamyň möhleti +{d} gün uzaldyldy').replace('{n}', q[1]).replace('{d}', q[2])); act('get'); }
+      else if (d.msg && d.msg.indexOf('premadd:') === 0) C.say('✅ ' + ADD(s.lang)[3].replace('{d}', d.msg.split(':')[2]));
       else if (d.msg && d.msg.indexOf('premcut:') === 0) { const q = d.msg.split(':'); C.say('✅ ' + (+q[3] ? CUT(s.lang)[3].replace('{d}', q[2]) : CUT(s.lang)[4])); }
       else if (d.msg && d.msg.indexOf('prem:') === 0) C.say('👑 ' + tx.pr_given);   // 1.43
       else if (d.msg === 'aperm') C.say('✅ ' + tx.ap_ok);   // 1.44

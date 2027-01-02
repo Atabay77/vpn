@@ -317,7 +317,8 @@ object Chat {
 
     /** Global chat suraty ýa-da habaryň suraty (n/<id>). */
     fun img(kind: String, id: String) {
-        if (!Regex("^[\\w-]{4,40}$").matches(id) || !Fs.on()) return
+        if (!Regex("^[\\w-]{4,40}$").matches(id)) return
+        if (!Fs.on()) { Msg.events.add(JSONObject().put("k", "img").put("kind", kind).put("id", id).put("d", "")); return }   // sanaw entek gelmedi — programma 20 sn soň gaýtadan sorasyn (öň jogapsyz galyp, surat hiç açylmaýardy)
         val coll = if (kind == "n") "n" else "gi"
         Thread {
             val d = Fs.get("$coll/$id")?.first?.let { Msg.dec(it) }?.let { runCatching { JSONObject(it).optString("ph") }.getOrNull() } ?: ""

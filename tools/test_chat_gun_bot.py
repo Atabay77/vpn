@@ -88,11 +88,60 @@ async def main():
     r = await R(PZ, 30, "6"); check("gutaranda — galan garaşma doly yzyna", abs(exp("GIFT") - g0_ + 10 * day) < 5 and "KP" not in cfg()["keys"], (exp("GIFT") - g0_) / day)
     e1 = exp("KA"); r = await adm("o", "AAAABBBBCCCC", D(OWN), {"a": "premcut", "dev": D(A1), "d": 3, "id": 7}); check("programma: eýesi aýyrýar", r.get("msg") == f"premcut:{D(A1)}:3:{e1 - 3 * day}" and exp("KA") == e1 - 3 * day, r)
     r = await adm("o", "AAAABBBBCCCC", D(OWN), {"a": "premcut", "dev": D(A1), "d": 3, "id": 7}); check("programma: gaýtalanan haýyş — bir gezek", exp("KA") == e1 - 3 * day and not r.get("err"), r)
-    r = await adm("s", "SSSSSSSSSSSS", D(80), {"a": "premcut", "dev": D(A1), "d": 3, "id": 8}); check("satyjy aýryp bilmeýär", exp("KA") == e1 - 3 * day)
+    NT = []; sb.bg_notify = lambda app, t, **k: NT.append((t, k))
+    SE = lambda d, n, i: adm("s", "SSSSSSSSSSSS", D(80), {"a": "premcut", "dev": D(d), "d": n, "id": i})
+    r = await SE(A1, 3, 8); check("satyjy: başganyň beren Premium-yndan aýryp bilmeýär", exp("KA") == e1 - 3 * day and "siz bermediňiz" in (r.get("err") or "") and not NT, r)
+    sb.app_mut(lambda x: x["keys"].update({"KS": {**key(7, now + 20 * day), "by": "prem:Satyjy"}, "KSI": {**key(8, 0), "by": "prem:Satyjy"}, "KSO": {**key(OWN2, now + 9 * day), "by": "prem:Satyjy"}, "KSS": {**key(80, now + 9 * day), "by": "prem:Satyjy"}}) or x["devs"].update({D(i): {"nick": f"N{i}", "f": now, "l": now, "ver": "1.50.16"} for i in (7, 8, 80)}))
+    es = exp("KS"); order.clear(); r = await SE(7, 4, 20); check("satyjy: öz müşderisinden aýyrýar", r.get("msg") == f"premcut:{D(7)}:4:{es - 4 * day}" and exp("KS") == es - 4 * day, r)
+    check("satyjy: eýesine habar (sessiz, telefon belgisi bilen), müşderi hem bilýär", len(NT) == 1 and "gün eksiltti" in NT[0][0] and "Satyjy" in NT[0][0] and NT[0][1].get("own", {}).get("d") == D(7) and (D(7), {"k": "premcut", "d": 4, "exp": es - 4 * day}) in order, (NT, order))
+    check("satyjynyň sanawynda täze möhlet", next(q for q in r["prem"] if q["dev"] == D(7))["exp"] == es - 4 * day and {q["dev"] for q in r["prem"]} == {D(7), D(8), D(OWN2), D(80)}, r.get("prem"))
+    r = await SE(7, 4, 20); check("satyjy: gaýtalanan haýyş — bir gezek, ikinji habar ýok", exp("KS") == es - 4 * day and len(NT) == 1, NT)
+    r = await SE(8, 4, 21); check("satyjy: möhletsiz — degilmeýär", "möhletsiz" in (r.get("err") or "") and "KSI" in cfg()["keys"], r)
+    r = await SE(1, 1, 23); e7 = exp("KA"); sb.app_prem_give(D(A1), 7, "Satyjy", sold=True); r = await SE(A1, 2, 24); check("satyjy: başganyň açanyny uzaldan bolsa — onuň müşderisi, sanawda hem bar", exp("KA") == e7 + 5 * day and not r.get("err") and D(A1) in {q["dev"] for q in r["prem"]}, r)
+    sb.app_mut(lambda x: x["psale"].append([now + 5, D(A1), 7, "Başga"])); r = await SE(A1, 2, 25); check("soň başga satyjy satan bolsa — indi onuňky däl", exp("KA") == e7 + 5 * day and bool(r.get("err")), r); e1 = exp("KA") + 3 * day
+    for who_, k_ in ((OWN2, "KSO"), (80, "KSS"), (OWN, "KO")): e9 = exp(k_); r = await SE(who_, 2, 30 + who_); check("satyjy: admin / eýesi / özi — bolmaýar " + k_, exp(k_) == e9 and bool(r.get("err")), r)
+    r = await SE(7, 99, 22); check("satyjy: galan günden köp — gutarýar", r.get("msg") == f"premcut:{D(7)}:99:0" and "KS" not in cfg()["keys"] and "Premium bitti" in NT[-1][0], (r, NT))
     r = await adm("p", "DDDDEEEEFFFF", D(OWN2), {"a": "premcut", "dev": D(OWN), "d": 3, "id": 9}); check("Owner 2 esasy eýesine degip bilmeýär", exp("KO") == now + 9 * day, r)
     r = await adm("o", "AAAABBBBCCCC", D(OWN), {"a": "premcut", "dev": D(INF), "d": 3, "id": 10}); check("programma: möhletsiz — düşündiriş", "möhletsiz" in (r.get("err") or ""), r)
     r = await adm("o", "AAAABBBBCCCC", D(OWN), {"a": "premcut", "dev": D(A1), "d": 0, "id": 11}); check("programma: 0 gün — ýalňyş", bool(r.get("err")) and exp("KA") == e1 - 3 * day, r)
     t, kb = await tap("pxt"); check("Premium uzat sahypasynda düwme", ("➖ Bir kişiden gün eksilt", "pcut") in btns(kb)); t, _ = await cmd(sb.cmd_premeksi, "N1", "1"); check("/premeksi nik gün → önizleme", exp("KA") == e1 - 3 * day and "N1" in t, t)
+
+    print("— Premium-a gün goşmak —")
+    SA = lambda d, n, i, **k: adm("s", "SSSSSSSSSSSS", D(80), {"a": "premadd", "dev": D(d), "d": n, "id": i, **k}); OA = lambda d, n, i: adm("o", "AAAABBBBCCCC", D(OWN), {"a": "premadd", "dev": D(d), "d": n, "id": i})
+    sb.app_mut(lambda x: x["keys"].update({"KT7": {**key(7, now + 20 * day), "by": "prem:Satyjy"}, "G7": {"exp": now + 15 * day, "ts": now, "by": "gift", "dev": D(7)}})); NT.clear(); order.clear(); s0 = list(cfg()["psale"]); l0 = list(cfg().get("prem_log") or []); e_ = exp("KT7"); g_ = exp("G7")
+    pl0 = sb.app_prem_plan(cfg()["keys"]["KT7"], D(7), sb.app_prem_last(cfg()))[1]
+    r = await SA(7, 5, 50); check("satyjy: öz müşderisine gün goşýar", r.get("msg") == f"premadd:{D(7)}:5:{e_ + 5 * day}" and exp("KT7") == e_ + 5 * day, r); check("müşderä «uzaldyldy» habary, eýesine bildiriş", (D(7), {"k": "prem", "key": "KT7", "d": 5, "exp": e_ + 5 * day, "x": 1}) in order and len(NT) == 1 and "gün ekledi" in NT[0][0] and "5 gün" in NT[0][0], (order, NT))
+    check("satuw sany we tarif üýtgemeýär, duran açar garaşýar", cfg()["psale"] == s0 and (cfg().get("prem_log") or []) == l0 and sb.app_prem_plan(cfg()["keys"]["KT7"], D(7), sb.app_prem_last(cfg()))[1] == pl0 and exp("G7") == g_ + 5 * day, (pl0, exp("G7") - g_))
+    r = await SA(7, 5, 50); check("gaýtalanan haýyş — bir gezek", exp("KT7") == e_ + 5 * day and len(NT) == 1)
+    r = await SE(7, 5, 51); check("goşup, soň aýyrsaň — öňki ýaly", exp("KT7") == e_ and exp("G7") == g_, (exp("KT7") - e_, exp("G7") - g_))
+    r = await SA(7, 31, 52); check("satyjy: 30 günden köp bolmaýar", exp("KT7") == e_ and "30" in (r.get("err") or ""), r); e3 = exp("KB3") if "KB3" in cfg()["keys"] else None
+    for who_, k_ in ((PZ, None), (80, "KSS"), (OWN, "KO"), (8, "KSI")): e9 = exp(k_) if k_ else None; r = await SA(who_, 2, 60 + who_); check(f"satyjy: goşup bolmaýan {who_}", bool(r.get("err")) and (not k_ or exp(k_) == e9), r)
+    r = await OA(7, 40, 53); check("eýesi: islendik adama, 30-dan köp hem", exp("KT7") == e_ + 40 * day and r.get("msg", "").startswith("premadd:"), r)
+    r = await adm("p", "DDDDEEEEFFFF", D(OWN2), {"a": "premadd", "dev": D(OWN), "d": 3, "id": 54}); check("Owner 2 esasy eýesine — bolmaýar", bool(r.get("err")), r)
+    e_ = exp("KT7"); await tap("padd"); L = await write("N7 6"); go = [x[1] for x in btns(L[-1][1]) if x[1].startswith("pay:")]; check("botda: nik + gün → önizleme", len(go) == 1 and exp("KT7") == e_ and "ekle" in L[-1][0], L); t, _ = await tap(go[0]); check("botda: goşuldy", exp("KT7") == e_ + 6 * day and "6 gün eklendi" in t, t); await tap(go[0]); check("botda: ikinji basyş — ýok", exp("KT7") == e_ + 6 * day)
+    await tap("padd", 999); check("başga adam basyp bilmeýär (goşmak)", 999 not in sb.STATE); t, kb = await tap("pxt"); check("iki düwme ýanaşyk", [("➕ Bir kişiye gün ekle", "padd"), ("➖ Bir kişiden gün eksilt", "pcut")] == [x for x in btns(kb) if x[1] in ("padd", "pcut")])
+
+    print("— berkidilen habar bir gezek, hemişelik —")
+    FS = {}; WR = []
+    def fw(pr, path, b, key=None, create=True):
+        if create and path in FS: raise RuntimeError("HTTP 409 Document already exists")
+        FS[path] = b; WR.append(path)
+    sb.fs_write = fw; sb.fs_get = lambda pr, path: FS.get(path); sb.fs_delete = lambda pr, L: [FS.pop(q, None) for q in L]; sb.app_mut(lambda x: x.update({"fs_ok": True, "fs_proj": "p"}))
+    PO = []; sb.ntfy_pub = lambda *a, **k: PO.append(a) or True; sb.app_relay = lambda *a, **k: "http://x"
+    long_ = "Dostlar! " + "Uzyn düşündiriş sözleri " * 20; sb.RUN["g_recent"] = {"gm0000000500": {"i": D(OWN), "n": "Eyesi", "t": long_, "id": "gm0000000500", "ts": now}}
+    G_ = lambda i, **r: adm("o", "AAAABBBBCCCC", D(OWN), {"a": "gpin", "id": i, "n": "Eyesi", **r})
+    await G_("gm0000000500", t=long_[:200]); check("köne programma: doly tekst botuň ýadyndan", pin().get("f") == long_[:1500] and pin()["t"] == long_[:200], pin())
+    await G_("gm0000000501", t=long_[:200], f=long_ + "SOŇY"); check("täze programma: doly tekst özi bilen", pin()["f"].endswith("SOŇY"), pin())
+    await G_("gm0000000502", t="gysga", f="gysga"); check("gysga habarda artyk f ýok", "f" not in pin(), pin()); check("suratsyz — saklamak gerek däl", sb.app_pin_keep() is False)
+    FS["gi/ph77"] = "v1.surat"; WR.clear(); await G_("gm0000000503", t="📷", f="📷", pi="ph77"); check("suratly: ilki täzelenýär", sb.app_pin_keep() is True and WR == ["gi/ph77"] and FS["gi/ph77"] == "v1.surat", WR)
+    check("5 günüň içinde gaýtalanmaýar, soň gaýtalanýar", not sb.app_pin_keep(now + 4 * day) and sb.app_pin_keep(now + 6 * day) and len(WR) == 2, WR)
+    FS.clear(); check("surat ýok bolsa — ýalňyş «täzelendi» diýmeýär", not sb.app_pin_keep(now + 20 * day) and not FS)
+    sb.RUN.pop("pin_keep_try", None); await G_(""); check("aýrylsa — setir ýok, saklamak ýok", not has("#tvpin") and not sb.app_pin_keep())
+    for n_ in (1, 2): gid = sb.app_rules_pin(cfg()); check(f"/kurallar {n_}-nji gezek — suraty bilen", bool(gid) and pin()["id"] == gid and str(pin().get("pi") or "").startswith("airules"), pin())
+    k_ = "gi/" + pin()["pi"]; FS.pop(k_); check("düzgün suraty pozulan bolsa — bot özi gaýtarýar", sb.app_pin_keep(now + 40 * day) and k_ in FS)
+    check("gollanma suraty bot täzeden açylanda hem bar (409 ýok)", all((sb.RUN.pop("gai_guide", None), sb.app_gai_guide_pi(cfg()))[1] for _ in (1, 2)))
+    src = open(sb.__file__, encoding="utf-8").read(); check("bot düzgünleri wagtal-wagtal täzeden ýazmaýar", "rules repin" not in src and not hasattr(sb, "GCHAT_RULES_EVERY"))
+    p0 = pin(); sb.app_mut(lambda x: x.update({"gai_off": True})); check("AI öçük — berkidilen habar durýar", pin() == p0)
 
     print("— Free PUBG → Premium PUBG, Ýeni ýyl —")
     plt = {"h1:1": [[now - 60, D(i), 1500, 1] for i in range(4)], "h2:1": [[now - 60, D(i), 1500, 1] for i in range(9)], "h3:1": [[now - 60, D(1), 1500, 1]], "h4:1": [[now - 60, D(i), 1500, 1] for i in range(20)]}

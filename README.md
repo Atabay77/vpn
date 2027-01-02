@@ -20,6 +20,18 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**201.** 02.01.2027 — gün ekleme / eksiltme satıcıda da + sabit mesaj kalıcı (kullanıcı: «Sadece eksiltmemi var gün eklemede olsun 2 side olsun», «Gün eksiltme profilde olucak kullanicilarin satyjydada görünücek», «berkidilen habarlara basınca acmiyor … tek seferlik berkidilsin herzaman onda dursun … Telegramdaki gibi»). **1.50.16 (239)** derlendi, test sürümü.
+  - **Gün eksiltme, satıcı:** kullanıcı profilinde «Premium ber» kutusunda gün yeri + «Gün aýyr». Satıcı sadece KENDİ müşterisinden eksiltir (Premium'u o açmış ya da son satışı o yapmış — `app_prem_mine`; kural botta, uygulamaya güvenilmez). Admin / satıcı / sahip / kendisi, süresiz Premium — olmaz.
+    Her eksiltmede sahibe sessiz bildirim (kim, kimden, kaç gün, yeni bitiş) + programdaki kalkan listesi. Başkasının açtığı Premium'u uzatan satıcı müşterisini «Premium alanlar»da görmüyordu — artık görüyor.
+  - **Gün ekleme (`premadd`):** aynı kutuda yan yana «Gün goş» ve «Gün aýyr» (sahip, kendi profilin ve satıcı). Premium'u olan kişinin süresine eklenir; satış sayısına / haftalık–aylık ayrımına yazılmaz, duran açar da o kadar bekler. Satıcı bir kezde en çok 30 gün (`PADD_SEL`), sadece kendi müşterisine; sahibe bildirim gider.
+    Sahip: sınır yok; 0 yazıp «Gün goş» = süresiz (eski «Ber» gibi). Premium'u olmayana sahipte eski «Ber» satırı durur. Botta «⏫ Premium uzat» sayfasında «➕ Bir kişiye gün ekle».
+  - **Sabit mesaj — neden açılmıyordu:** AI'nin kapalı olması DEĞİL (sabit mesaj bazada durur, bot kodu AI kapalıyken de gönderir). Koddan ve tarayıcı testinden bulunan hatalar: (1) fotoğraflı sabitte fotoğraf bir kez istenip inmezse bir daha istenmiyordu → boş pencere, dönen işaret;
+    liste gelmeden istenirse telefon hiç cevap vermiyordu (`Chat.img`); (2) sabit mesaj YOKKEN de «Berkidilen habar» başlıklı hazır bir yazı duruyordu, basınca hiçbir şey olmuyordu. Kullanıcının telefonundaki hangisiydi — bilinmiyor.
+    Düzeltme: fotoğraf chat açılınca önceden istenir, gelmezse 20 sn'de bir yeniden + açıklama; sabit yoksa şerit de yok; uzun mesajın tamamı (`f`) sabitle birlikte durur (önce 200 harf; eski sürümden sabitlenince bot kendi hafızasından tamamlar).
+  - **Bir kez sabitle, hep dursun:** bot kuralları her 250 mesajda yeniden yazıp eskisini silmiyor artık. Sabit mesajın fotoğrafı relay'de 30 günde silinirdi → `app_pin_keep` 5 günde bir tazeler (AI'den bağımsız). Chat mesajı eskiyip gitse de sabit tam açılır.
+  - Yolda bulunan hata: kurallar / Premium rehber resmi ikinci kez yazılınca relay «zaten var» (409) diyordu, bot resimsiz devam ediyordu → `create=False`.
+  - Test: `test_chat_gun_bot.py` 104 / 0, `test_ui_1515.js` 119 / 0 (TM / RU / TR, 390 ve 320), diğer bot + ekran testleri 0 hata, Gradle testleri + derleme tamam. Gerçek telefonda denenmedi.
+
 **200.** 02.01.2027 — normal Premium fiyatları bottan değişir (kullanıcı: «Normal premium fiyatlarini degistire biliyormuyuz?»). Yeni sürüm YOK.
   - Önce: normal fiyat kodda sabitti (`APP_PLANS` 50 / 100 / 700), bottan sadece indirim yapılabiliyordu. Şimdi `/fiyat` (ve «📱 Programma» sayfasında «💰 Premium fiyatları» düğmesi; `/indirim` aynı ekranı açar):
     «💰 Normal fiyatı değiştir» → haftalık / aylık / yıllık sorar → özet → yayınla. Duyuru gitmez, üstü çizili yazı çıkmaz. Kayıt: `pbase` (sadece varsayılandan farklı olanlar).
