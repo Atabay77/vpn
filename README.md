@@ -20,6 +20,16 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**200.** 02.01.2027 — normal Premium fiyatları bottan değişir (kullanıcı: «Normal premium fiyatlarini degistire biliyormuyuz?»). Yeni sürüm YOK.
+  - Önce: normal fiyat kodda sabitti (`APP_PLANS` 50 / 100 / 700), bottan sadece indirim yapılabiliyordu. Şimdi `/fiyat` (ve «📱 Programma» sayfasında «💰 Premium fiyatları» düğmesi; `/indirim` aynı ekranı açar):
+    «💰 Normal fiyatı değiştir» → haftalık / aylık / yıllık sorar → özet → yayınla. Duyuru gitmez, üstü çizili yazı çıkmaz. Kayıt: `pbase` (sadece varsayılandan farklı olanlar).
+  - Uygulama: `#tvpp` eski = yeni gelince çizgi göstermiyor (1.47.94'ten beri aynı hesap, koddan bakıldı) → APK gerekmedi. Ana ekrandaki «… TMT-dan» ve yıllık «ayda ~…» da kendisi değişir. 1.47.94'ten eski sürümler koddaki eski fiyatı gösterir.
+  - İndirim sürerken normal fiyat değişirse: çizili fiyat ve «Habarlar» yazısı düzelir (yeniden bildirim gitmez); artık daha ucuz olmayan indirim kalkar, özet bunu önceden söyler. Uzun süre kısa süreden ucuz yazılırsa uyarı.
+  - Sayı kontrolü: «25.5» önceden 255 okunabilirdi (noktasız alınıyordu) → artık kabul edilmez; en çok 10 000.
+  - AI / Mergen: fiyat satırı kendisi değişir + «eski konuşmalardaki fiyat eskidir, söyleme» kuralı.
+  - **Bulgu:** AI'nin chatte yolladığı «Premium nädip almaly?» resminde eski fiyatlar, eski tasarım ve gerçek bir satıcının adı vardı → `tools/prem_surat.js` ile programın bugünkü ekranlarından yeniden yapıldı: fiyat yok, ad yok.
+  - Test: `tools/test_fiyat_bot.py` 37/0, bütün bot testleri 0 hata, `test_chat_gun_bot.py` 62/0; Premium sayfası 60 / 120 / 1000 ile TM / RU / TR görüntüsüne bakıldı. Canlı botta henüz denenmedi.
+
 **199.** 02.01.2027 — **1.50.15 (238) derlendi.** Kullanıcı: «Yeni sürümü ver her zaman ama gerekmedikçe yapma dedim» → kural netleşti (CLAUDE.md): istenen iş uygulama değişikliği istiyorsa APK sormadan verilir, istemiyorsa sürüm çıkmaz.
 - İçinde günlük 198'in uygulama işleri: 1 dakika kuralı, Yılbaşı modunun silinmesi, Premium PUBG paylaşımı, kapalı chat ekranı, profilde «Gün aýyr». Yeni özellik eklenmedi.
 - AI kuralları 1.50.15'e göre güncellendi (aynı sunucudan kaçınma 1 dakika, Premium PUBG listesi). Yayın yapılmadı; APK `apk` dalında.
