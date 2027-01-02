@@ -28,9 +28,9 @@
   }
   /** Beýiklige görä ýerler (390 inli ekran): gorizont, şaryň merkezi, çykýan ýeri. */
   function geom(H, prem) {
-    const u = Math.max(390 / 1080, H / 1935), v = Math.max(390 / 1080, H / 2500), hz = H - 877 * u, ns = Math.max(0, 202 - (H - 1530 * v)), tp = Math.min(H < 760 && prem ? 153 : 182, H - 446);
-    const Y = tp + 150 + Math.max(0, (H - 576 - tp) * 0.22), sy = H - 1530 * v + ns;
-    return { ns, Y, v: '--Y:' + f(Y) + 'px;--a:' + f(H + 30 - Y) + 'px;--b:' + f(Math.max(hz + 84, Y + 96) - Y) + 'px;--hz:' + f(hz) + 'px;--sy:' + f(sy) + 'px;--s:' + f(sy - Y) + 'px' };
+    const u = Math.max(390 / 1080, H / 1935), hz = H - 877 * u, tp = Math.min(H < 760 && prem ? 153 : 182, H - 446);
+    const Y = tp + 150 + Math.max(0, (H - 576 - tp) * 0.22);
+    return { Y, v: '--Y:' + f(Y) + 'px;--a:' + f(H + 30 - Y) + 'px;--b:' + f(Math.max(hz + 84, Y + 96) - Y) + 'px;--hz:' + f(hz) + 'px' };
   }
   const strip = (t) => String(t || '').replace(/^[^\wА-яЁёÀ-ž]+/, '');
 
@@ -61,9 +61,9 @@
     const sv = on ? cur : s.pick >= 0 ? off : {};
     r.h2SvF = sv.fc || ''; r.h2SvE = !sv.fc && sv.f ? sv.f : ''; r.h2SvB = !sv.f;
     r.h2Gift = strip(r.autoFreeT); r.h2Cap = r.homeFree ? '' : tx.sv_pickL; r.h2Q = strip(tx.q_title);
-    r.h2Onl = s.lang === 'ru' ? 'Общий чат' : tx.p_global; r.h2In = o.online > 0 ? String(o.online).replace(/\B(?=(\d{3})+$)/g, ' ') : ''; r.h2InT = T[1]; r.h2InOn = !!r.h2In; { const lv = String(o.live || '').split(' '); r.h2Lv1 = lv[0] || ''; r.h2Lv2 = lv.slice(1).join(' '); r.h2LvC = (r.nyOk ? 'h2-lv2' : '') + (o.H < 640 && cd.length ? ' h2-lv0' : ''); r.h2Me = o.me || 'Profil'; r.h2Mc = r.h2Me.length > 15 ? 'h2-ml' : ''; }   // 25.12.2026 (eýesi): «VPN barlagy» sagdaky nyşan, ýokarky ýazgy profili açýar
+    r.h2Onl = s.lang === 'ru' ? 'Общий чат' : tx.p_global; r.h2In = o.online > 0 ? String(o.online).replace(/\B(?=(\d{3})+$)/g, ' ') : ''; r.h2InT = T[1]; r.h2InOn = !!r.h2In; { const lv = String(o.live || '').split(' '); r.h2Lv1 = lv[0] || ''; r.h2Lv2 = lv.slice(1).join(' '); r.h2LvC = o.H < 640 && cd.length ? 'h2-lv0' : ''; r.h2Me = o.me || 'Profil'; r.h2Mc = r.h2Me.length > 15 ? 'h2-ml' : ''; }   // 25.12.2026 (eýesi): «VPN barlagy» sagdaky nyşan, ýokarky ýazgy profili açýar
       // 1.49.3 (eýesi): san ýene Global chat ýerinde — programmanyň içindäkiler (VPN öçük hem); ýokarda diňe «VPN barlagy»
-    const tk = (r.ticker || []).filter((q) => q.n && q.n !== '🌐').slice(-2), id = tk.length ? tk[tk.length - 1].id : ''; r.h2Tk = tk.length ? tk.map((q) => ({ n: q.n + ':', t: String(q.t || '').replace(/\s+/g, ' ') })) : [{ n: '', t: T[2] }];
+    const tk = (r.ticker || []).filter((q) => q.n && q.n !== '🌐').slice(-2), id = tk.length ? tk[tk.length - 1].id : ''; r.h2Tk = o.goff ? [{ n: '', t: o.goff }] : tk.length ? tk.map((q) => ({ n: q.n + ':', t: String(q.t || '').replace(/\s+/g, ' ') })) : [{ n: '', t: T[2] }];
     if (id !== TK) { if (TK) TA = !TA; else TA = null; TK = id; } r.h2TkC = TA == null || !id ? '' : TA ? 'h2-fa' : 'h2-fb2';   // 1.49.3: soňky iki habar; täzesi gelende bir gezek aşakdan süýşýär
     if (window.GLOBE) window.GLOBE.sync(on, rt.on ? rt.fc : '', (o.co || {})[String(rt.fc || '').toUpperCase()]);   // 1.49.0: elde aýlanýan Dünýä
   }

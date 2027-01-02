@@ -54,7 +54,8 @@ object Sub {
     @Volatile var site = "https://da.gd/tmvpn2"   // 1.47.38: turkmenvpn.ru ýapyldy; 1.47.27: täze wersiýa ýüklenýän sahypa (#tvsite — bloklansa bot çalşýar)
     @Volatile var ubans: Set<String> = emptySet()                      // doly gadagan edilenler (diňe VPN, 20 min)
     @Volatile var pp: List<Int> = emptyList()   // 1.47.94: #tvpp — Premium bahalary: täze (hepde aý ýyl) + köne (hepde aý ýyl); /indirim
-    @Volatile var ny = true                      // 1.47.94: #tvny — Ýeni ýyl tertibi (bot /yeniyil)
+    @Volatile var gOff = false                   // 02.01.2027: #tvgoff — Global chat wagtlaýynça öçük (bot: 💬 Chat)
+    @Volatile var pgs: Set<String> = emptySet()  // 02.01.2027: #tvpgp — iň köp oýnalýan mugt PUBG serwerleri Premium-yň PUBG-sinde hem (diňe Premium zarpynda gelýär)
     @Volatile var pin = ""   // 1.46.4: Global chatda berkidilen habar (JSON: id, n, t)
     @Volatile var roles: Map<String, Pair<String, String>> = emptyMap()   // telefon → (o = owner / a = admin, nik)
     @Volatile var sct: Map<String, String> = emptyMap()   // 1.47.53: satyjy → {"tg","imo","link"} (JSON) — «Satyja ýaz» platformalary
@@ -94,7 +95,7 @@ object Sub {
     fun meta(text: String) {
         val k = HashMap<String, Long>(); val u = HashMap<String, Pair<String, String>>(); var a: Pair<String, String>? = null
         val kd = HashMap<String, String>(); val kn2 = HashMap<String, Int>(); val rl = HashMap<String, Pair<String, String>>(); val sc = HashMap<String, String>(); val ub = HashSet<String>(); val nw = ArrayList<Triple<String, Long, String>>(); var se = 60; var fa = false; var fc = ""; var aiOn = false; val bn = HashSet<String>(); var rel = ""; val rl3 = ArrayList<String>(); var rsid = ""; var fp = ""; var fk = ""; var fd = "(default)"; var fb = ""; var gc3 = Triple("", "", ""); var gcd = "(default)"; val fr = HashSet<String>(); val bo = HashSet<String>(); val tp = ArrayList<String>(); var pk: HashSet<String>? = null; var pn = ""
-        var pp2: List<Int> = emptyList(); var ny2 = true; val av = HashMap<String, Long>(); val pl2 = LinkedHashSet<String>(); val sk2 = HashSet<String>()
+        var pp2: List<Int> = emptyList(); var go2 = false; val ps2 = HashSet<String>(); val av = HashMap<String, Long>(); val pl2 = LinkedHashSet<String>(); val sk2 = HashSet<String>()
         var os2 = false; var gp2 = false; var rt2 = ""; var pb2 = ""; var um2 = false; var as2 = false; var tr2 = Triple(false, 20, 48); val tu2 = HashMap<String, Long>()
         for (l in body(text).lineSequence()) {
             val p = l.trim().split(Regex("\\s+"))
@@ -104,7 +105,8 @@ object Sub {
             }
             if (p.size >= 2 && p[0] == "#tvkp:") pk = HashSet(p[1].split(',').filter { it.length >= 8 })
             if (p.size >= 7 && p[0] == "#tvpp:") p.subList(1, 7).map { it.toIntOrNull() ?: -1 }.takeIf { l -> l.all { it in 1..100000 } }?.let { pp2 = it }
-            if (p.size >= 2 && p[0] == "#tvny:") ny2 = p[1] != "0"
+            if (p.size >= 2 && p[0] == "#tvgoff:") go2 = p[1] == "1"
+            if (p.size >= 2 && p[0] == "#tvpgp:") ps2.addAll(p[1].split(',').map { it.trim() }.filter { it.contains(':') })
             if (p.size >= 2 && p[0] == "#tvosel:") os2 = p[1] == "1"
             if (p.size >= 2 && p[0] == "#tvgp:") gp2 = p[1] == "1"
             if (p.size >= 2 && p[0] == "#tvtg:" && Regex("^https://(t\\.me|telegram\\.me)/[A-Za-z0-9_+/\\-]{3,64}$").matches(p[1])) tg = p[1]
@@ -143,7 +145,7 @@ object Sub {
         Bridge.choose(rel, rl3, relPick).takeIf { it != rel }?.let { pk2 -> if (fb == rel) fb = pk2; rel = pk2 }   // 13.12.2026: telefonyň barlap saýlan köprüsi
         rels = rl3; relSid = rsid
         trOn = tr2.first; trMin = tr2.second; trH = tr2.third; trUsed = tu2
-        pp = pp2; ny = ny2; avg = av; play = pl2.toList(); shaky = sk2
+        pp = pp2; gOff = go2; pgs = ps2; avg = av; play = pl2.toList(); shaky = sk2
         osel = os2; gp = gp2; rt = rt2; pbuy = pb2; updSite = um2; autoSw = as2
         keys = k; upd = u; ad = a; kdev = kd; kn = kn2; roles = rl; sct = sc; ubans = ub; news = newsFs ?: nw; sess = se; fast = fa; fcmApp = fc; ai = aiOn; bans = bn; relay = rel; fsProj = fp; fsKey = fk; fsDb = fd; fsBase = fb; gcProj = gc3.first; gcKey = gc3.second; gcApp = gc3.third; gcDb = gcd; free = fr; top = tp; both = bo; pkeys = pk; pin = pn
     }

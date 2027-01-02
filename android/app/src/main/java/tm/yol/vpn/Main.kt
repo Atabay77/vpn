@@ -175,7 +175,7 @@ open class Main : Activity() {
     override fun onStart() {
         super.onStart(); State.subs += listener; Msg.visible = true; Msg.onlineOpen(this); Msg.kick(); onState(); backAt = android.os.SystemClock.elapsedRealtime()
         Stall.backAt = backAt; Stall.start(this); h.removeCallbacks(jsProbe); jsMax = 0L; jsMaxEv = ""; h.postDelayed(jsProbe, 200)   // 13.12.2026: donma ölçegi (/donma)
-        Mus.ny = getSharedPreferences("p", 0).getBoolean("nyUi", true); Mus.start(this)   // 1.47.94: fon aýdymy
+        Mus.start(this)   // 1.47.94: fon aýdymy
         h.removeCallbacks(tick); h.post(tick)
     }
 
@@ -300,7 +300,7 @@ open class Main : Activity() {
                 .put("roles", JSONObject().apply { Sub.roles.forEach { (d, rn) -> put(d, JSONArray().put(rn.first).put(rn.second)) } })
                 .put("sct", JSONObject().apply { Sub.sct.forEach { (d, j) -> runCatching { put(d, JSONObject(j)) } } })   // 1.47.53
                 .put("uban", Lic.banned(c)).put("clone", Lic.clone(c)).put("lite", lite(c)).put("gpin", runCatching { JSONObject(Sub.pin) }.getOrNull() ?: JSONObject.NULL)
-                .put("nkb", Lic.bonus(c)).put("kson", Lic.kill(c)).put("pp", JSONArray(Sub.pp)).put("ny", Sub.ny)
+                .put("nkb", Lic.bonus(c)).put("kson", Lic.kill(c)).put("pp", JSONArray(Sub.pp)).put("goff", Sub.gOff)
                 .put("tr", JSONObject().put("on", Sub.trOn).put("m", Sub.trMin).put("h", Sub.trH).put("at", maxOf((Sub.trUsed[Msg.dev(c).take(8)] ?: 0L) * 1000, Msg.trAt(c))))   // 1.47.57: synag Premium — soňky synag (ms)
                 .put("disg", runCatching { packageManager.getComponentEnabledSetting(android.content.ComponentName(c, "tm.yol.vpn.Calc")) == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED }.getOrDefault(false))
                 .put("adm", Msg.admPw(c) != null).put("admMe", Msg.admMe(c) ?: JSONObject()).toString()
@@ -310,7 +310,7 @@ open class Main : Activity() {
             val a = JSONArray()
             val c = this@Main; val adm = Msg.admPw(c) != null; val prem = Lic.prem(c)   // 28.12.2026: bir gezek (öň her serwer üçin SHA-256)
             Sub.list.forEach { s -> a.put(JSONObject().put("key", s.key).put("flag", s.flag).put("country", s.country).put("title", s.title).put("proto", s.proto).put("game", s.game).put("ru", State.ruOf(s))
-                .put("free", (Sub.free.isEmpty() && Sub.pkeys == null) || s.hp in Sub.free).put("lock", !State.allowed(c, s, prem)).put("both", s.hp in Sub.both)
+                .put("free", (Sub.free.isEmpty() && Sub.pkeys == null) || s.hp in Sub.free).put("lock", !State.allowed(c, s, prem)).put("both", s.hp in Sub.both).put("pgp", s.hp in Sub.pgs)
                 .put("noudp", State.noUdp(s))   // 1.47.44: PUBG-a ýaramaýar (UDP), ýöne işleýär
                 .also { o -> if (adm) (State.why[s.key] ?: State.badWhy(s))?.let { o.put("err", it) } }) }   // 1.43: mugt / Premium (1.47.34: Hysteria n/a sebäbi — diňe adminlere)
             val p = JSONObject(); State.pings.forEach { (k, v) -> p.put(k, if (v > 0 && State.badKey(k)) -1L else v) }   // 1.47.32: barlagdan geçmedik — n/a (aşakda)
@@ -383,7 +383,6 @@ open class Main : Activity() {
         @JavascriptInterface fun tap() = Snd.play(this@Main, R.raw.tap, 0.4f)
         @JavascriptInterface fun mus(on: Boolean) = ui { Mus.setOn(this@Main, on) }   // 1.47.94: fon aýdymy
         @JavascriptInterface fun musOn(): Boolean = Mus.on(this@Main)
-        @JavascriptInterface fun musNy(ny: Boolean) = ui { if (Mus.ny != ny) { Mus.ny = ny; getSharedPreferences("p", 0).edit().putBoolean("nyUi", ny).apply(); Mus.stop(); Mus.start(this@Main) } }
         @JavascriptInterface fun refresh() = Thread {
             val ok = Sub.refresh(this@Main)
             State.pings.clear(); push(JSONObject().put("k", "srv").put("ok", ok).put("manual", true))

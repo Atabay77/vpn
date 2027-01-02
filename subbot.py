@@ -1001,13 +1001,16 @@ def app_meta(cfg):
     if tu_: out.append("#tvtu: " + ",".join(tu_[-1500:]))
     if RUN.get("app_on"): out.append(f"#tvon: {int(RUN['app_on'])}")
     if RUN.get("app_in"): out.append(f"#tvin: {int(RUN['app_in'])}")   # 1.49.3: programmanyň içindäkiler (VPN öçük hem)
-    if (cfg.get("gpin") or {}).get("id"):   # 1.46.4: Global chatda berkidilen habar
+    if cfg.get("gch_off"):   # 02.01.2027: chat wagtlaýynça öçük — täze programma ýazylýan ýeri ýapýar; köneler berkidilen habarda görýär (asyl berkidilen habar bazada durýar)
+        out.append("#tvgoff: 1")
+        out.append("#tvpin: " + base64.urlsafe_b64encode(json.dumps({"id": f"goff{int(cfg['gch_off'])}", "n": "Global chat", "t": GCH_OFF_T, "f": GCH_OFF_T}, ensure_ascii=False).encode()).decode().rstrip("="))
+    elif (cfg.get("gpin") or {}).get("id"):   # 1.46.4: Global chatda berkidilen habar
         g_ = cfg["gpin"]; out.append("#tvpin: " + base64.urlsafe_b64encode(json.dumps({"id": g_["id"], "n": g_.get("n", ""), "t": g_.get("t", ""), **({"pi": g_["pi"]} if g_.get("pi") else {}), **({"f": g_["f"]} if g_.get("f") else {})}, ensure_ascii=False).encode()).decode().rstrip("="))   # 14.12.2026: pi — 1.48.5+ basylanda suraty açýar
     out.append(f"#tvsess: {app_sess(cfg)}")
     if cfg.get("fs_fast"): out.append("#tvfast: 1")
     if cfg.get("fcm_app"): out.append(f"#tvfcm: {cfg['fcm_app']}")
     gc_ = gc_cfg(cfg)
-    if gc_ and gc_.get("ok"): out.append(f"#tvgc: {gc_['proj']} {gc_['key']} {gc_['app']}" + (f" {gc_['db']}" if gc_.get("db") and gc_["db"] != "(default)" else ""))   # 13.12.2026: Global chat Google-da (diňe chat; galany VPS-de)
+    if gc_ and gc_.get("ok") and not bz_act(cfg): out.append(f"#tvgc: {gc_['proj']} {gc_['key']} {gc_['app']}" + (f" {gc_['db']}" if gc_.get("db") and gc_["db"] != "(default)" else ""))   # 13.12.2026: Global chat Google-da (diňe chat; galany VPS-de)
     try: ai_on = ai_ready() and load_db_ro().get("ai_sup", True)
     except Exception: ai_on = False
     if ai_on: out.append("#tvai: 1")
@@ -1054,7 +1057,7 @@ def app_meta(cfg):
         if pb_: out.append("#tvpq: " + base64.urlsafe_b64encode(json.dumps(pb_, ensure_ascii=False).encode()).decode().rstrip("="))   # 1.47.41: «#tvpb» däl — Premium zarpy hem «#tvpb» (programma soňkusyny okap sanawy boş görýärdi)
     except Exception as e: log.info("meta rt/pb: %s", e)
     out.append(f"#tvtg: {cfg.get('tg_url') or APP_TG_URL}")
-    out.append("#tvny: " + ("0" if cfg.get("ny_off") else "1"))   # 12.12.2026: /yeniyil — Ýeni ýyl tertibi (1.47.94+; adaty açyk)
+    out.append("#tvny: 0")   # 02.01.2027: Ýeni ýyl tertibi aýryldy. Setir galmaly — 1.47.94–1.50.14 programmalar setir ýok bolsa tertibi açyk hasaplaýar
     ds_ = app_disc(cfg)   # 12.12.2026: /indirim — «#tvpp: täze(hepde aý ýyl) köne(hepde aý ýyl)» (1.47.94+: köne baha üsti çyzylan)
     out.append("#tvpp: " + " ".join(str(ds_.get(dd, pp)) for dd, pp in APP_PLANS) + " " + " ".join(str(pp) for _, pp in APP_PLANS))
     out.append("#tvgp: 1")   # 1.47.31: Global chat habarlary bot arkaly (app_gpost)
@@ -2548,6 +2551,14 @@ def app_play_line(a, hps, now=None):
     pl = app_play(a, now); L = sorted((h for h in hps if app_play_good(pl.get(h))), key=lambda h: -pl[h][0])[:5]
     return ["#tvpl: " + ",".join(L)] if L else []
 
+PGP_N = 5
+def app_pg_shared(a, hps, now=None):
+    """02.01.2027 (eýesi: «Free'deki en çok kullanılan PUBG sunucuları Premium'un PUBG'sine de girsin»): oýunçysy iň köp mugt PUBG serwerleri (≥2 adam, iň köp PGP_N).
+    Derrew taşlanýan serwer (≥3 oýunçy, app_play_k > 1,25) — ýok. «#tvpgp» diňe Premium zarpynda gidýär; Free-den çykmaýar."""
+    pl = app_play(a, now)
+    L = [h for h in hps if h in pl and pl[h][1] >= 2 and not (pl[h][1] >= 3 and app_play_k(pl[h]) > 1.25)]
+    return sorted(L, key=lambda h: (-pl[h][1], -pl[h][2], h))[:PGP_N]
+
 def app_pg_pick(a, codes, php, now=None):
     """PUBG kodlaryny saýlaýar. codes — sanawdaky ähli kod (öz atlary bilen). Dönüş: {"free": [hp…], "prem": [hp…], "dem": {hp…}, "st": sanlar}.
     Mugt: diri (soňky 3 sagatda telefonda ms), oýun UDP-si geçýär, oýundaky ms çägiň aşagynda; Russiýa — diňe çykyşy subut edilen (ms çäksiz, ilki).
@@ -2623,6 +2634,7 @@ def app_pg_view(a):
     if not xray_bin(): t += "⚠️ VPS'te Xray bulunamadı — UDP kontrolü yapılamıyor\n"
     if fr: t += "\n<b>Free</b>\n<blockquote expandable>" + "\n".join(map(row, fr[:25])) + "</blockquote>"
     if pr: t += "\n<b>Premium</b>\n<blockquote expandable>" + "\n".join(map(row, pr[:20])) + "</blockquote>"
+    if RUN.get("pg_shared"): t += f"\n<b>Free'den Premium'a da giren (en çok oyuncu): {len(RUN['pg_shared'])}</b> — yeni APK'dan itibaren görünür\n<blockquote expandable>" + "\n".join(map(row, RUN["pg_shared"])) + "</blockquote>"
     if st.get("dem"): t += f"\n<b>Premium'dan PUBG'den çıkarılan: {len(st['dem'])}</b> — adında PUBG var ama oyun trafiğini geçirmiyor; normal Premium sunucusu olarak duruyor\n<blockquote expandable>" + "\n".join(f"<code>{esc(h[:40])}</code>" for h in st["dem"][:10]) + "</blockquote>"
     if st.get("over") and not a.get("eu_raw"): t += f"\n<i>Sınırın altında yeterli sunucu olmadığı için en iyi {PG_MIN} taneye kadar biraz yavaşlar da eklendi (en çok {PG_SLOW} ms). İstemezsen <code>/pubgms {lim}</code> yaz — sınır kesin olur.</i>\n"
     t += pgt_txt(now)
@@ -4549,11 +4561,12 @@ def app_sync(force=False, fast=False):
             if (rd_ := sorted(app_red_bad() & set(free_ or ()))): inner.append("#tvred: " + ",".join(rd_))   # 1.50.10: birikenden soň köp kesilýänler — telefon başga işleýäni saýlaýar (sanawda galýar)
             pgh_ = {app_x_hp(c) for c in codes if app_is_game(c)}   # 25.12.2026: adamlaryň uzak oýnaýan PUBG serwerleri (mugt we Premium aýratyn)
             inner += app_play_line(cfg, pgh_ & free_set); plp_ = app_play_line(cfg, pgh_ - free_set)
+            RUN["pg_shared"] = [] if cfg.get("prem_own") else app_pg_shared(cfg, pgh_ & free_set); pgp_ = ["#tvpgp: " + ",".join(RUN["pg_shared"])] if RUN["pg_shared"] else []
             # 17.12.2026 (eýesi: «Premium-y ýok ulanyjylarda Premium-daky kanal kodlary açyk görünýär»): #tvboth diňe Premium zarpynyň içinde —
             #   diňe Premium açary bar telefon açyp görýär (Sub.expandPrem → meta); Premium-syz telefonda kanal kodlary diňe Free-de. APK gerek däl.
             both_set_ = set(both_) if both_l_ else set()
             inner += msf_
-            inner += app_prem_env(cfg, pcodes, ysec, both_l_ + (msp_ + plp_ if pcodes else []), [c for c in fcodes if app_x_hp(c) in both_set_])   # 17.12.2026 (eýesi: «iki tarapda-da bolsun, Premium-syzlara Premium-da gulply»)
+            inner += app_prem_env(cfg, pcodes, ysec, both_l_ + pgp_ + (msp_ + plp_ if pcodes else []), [c for c in fcodes if app_x_hp(c) in both_set_])   # 17.12.2026 (eýesi: «iki tarapda-da bolsun, Premium-syzlara Premium-da gulply»)
             fv_ = app_force_ver(cfg)   # 1.47.50: zorunlu täzelenme — köne wersiýa sanawy açyp bilmeýär
             meta.append(app_y_line(cfg, fv_ or APP_YVER, fcodes, inner, ysec))
             if not cfg.get("xoff"):   # geçiş döwri: 1.47.0–1.47.15 köne şifr (#tvx) bilen işleýär — eýesi /koruma bilen öçürende diňe asyl 1.47.16+ işleýär
@@ -5050,6 +5063,7 @@ def app_view(db):
     rows.append([B("📊 İzleme", "app_st"), B("📢 Reklam", "app_ad")])
     rows.append([B("⭐ Bahalar", "arates"), B("💬 Satyjy salgylary", "asl")])   # 1.47.55: biletler aýryldy; 1.47.56: satyjy salgylary düwme bilen
     rows.append([B("📰 Programa habar", "anews"), B("🌐 Global chat", "agc")])
+    rows.append([B("🗄 Her şey bazadan: " + ("🟢" if cfg.get("bz_on") else "⚪️"), "bz"), B("💬 Chat: " + ("🔴 kapalı" if cfg.get("gch_off") else "🟢 açık"), "gco")])   # 02.01.2027
     rows.append([B(f"🔐 Programma adminleri ({len(cfg.get('apw') or {})})", "apw")])
     rel_ = (os.environ.get("RELAY_URL") or cfg.get("relay") or "")
     fsl_ = ("🖥 Baza: VPS" if cfg.get("fs_mode") == "vps" else "🔥 Firestore (VPN-siz)") + (" ✅" if cfg.get("fs_ok") else (" ❌" if cfg.get("fs_mode") == "vps" else ""))
@@ -5386,6 +5400,46 @@ def relay_url_norm(t):
     if not re.match(r"^https?://", t): t = "http://" + t
     if not re.search(r":\d{2,5}$", t) and not t.startswith("https://"): t += ":8090"   # 13.12.2026: https köpri (onrender.com) — port ýok (443)
     return t if re.fullmatch(r"https?://[\w.\-]+(:\d{2,5})?", t) else ""
+
+# ---- 02.01.2027 (eýesi: «Chati, admin paneli we diğer şeyleri baza VPS'den çalıştıran sistem ekle; başınca her şey ona geçsin, kapatınca eski durumuna dönsün») ----
+# Kodlar, hususy habarlar we haýyşlar öňem bazadan; Google-da diňe Global chat we admin jogabynyň ikinji ýoly galýardy (#tvgc). Açyk bolsa setir iberilmeýär —
+# ýaýradylan programmalar hem baza geçýär (täze APK gerek däl). Bot Google nobatyny okamagyny dowam edýär: täzelenmedik telefonyň habary ýitmeýär.
+def bz_act(cfg):
+    """Hemme zat bazadan işlemelimi. Ähli köpri öçen bolsa (KOPRI_FAILS gezek barlanan) — telefonlar VPN-siz baza ýetip bilmeýär: Google ýoly wagtlaýyn gaýdýar."""
+    return bool(cfg.get("bz_on")) and RUN.get("kopri_ok") != []
+
+def bz_view(note=""):
+    """🗄 Hemme zat bazadan — ýagdaý we düwme."""
+    a = app_cfg(load_db_ro()); on_ = bool(a.get("bz_on")); gc_ = gc_cfg(a); g_ = bool(gc_ and gc_.get("ok")); ok_ = RUN.get("kopri_ok"); n_ = len(kopri_all(a))
+    st_ = "🟢 AÇIK — her şey bazadan" if on_ and bz_act(a) else "🟡 AÇIK, ama çalışan köprü yok — chat şimdilik Google'dan" if on_ else "⚪️ KAPALI — chat ve admin panelinin bir kısmı Google'dan" if g_ else "⚪️ KAPALI (Google zaten kurulu değil, her şey bazada)"
+    t = ((note + "\n\n" if note else "") + f"🗄 <b>Her şey bazadan</b>\n<blockquote>{st_}\n🌉 Köprü: " + ("kontrol ediliyor" if ok_ is None else f"{len(ok_)} / {n_} çalışıyor") + "</blockquote>\n"
+         "<b>Açınca:</b> Global chat ve admin paneli de sunucu listesi, özel mesajlar ve istekler gibi baza VPS'ten çalışır. Telefonlar birkaç dakikada kendisi geçer, yeni APK gerekmez.\n"
+         "<b>Kapatınca:</b> eski haline döner (chat Google'dan).\n"
+         "<i>Bildirimler (telefonu uyandıran push) ve APK indirme bazada olamaz: biri Google, biri GitLab. Bütün köprüler kapanırsa chat kendiliğinden Google'a döner, köprü açılınca geri gelir.</i>")
+    return t, KB([[B("⚪️ Kapat — eski haline dön", "bz:0", "danger") if on_ else B("🟢 Aç — her şey bazaya geçsin", "bz:1", "success")], [B("🌉 Köprüler", "kop"), B("🔄 Yenile", "bz")], [B("◀️ Programma", "app_v")]])
+
+def bz_set(on, uid=0):
+    """Dönüş: ýazgy. Açmazdan öň bazanyň habar serweri barlanýar."""
+    if on:
+        a = app_cfg(load_db_ro()); base_ = (os.environ.get("RELAY_URL") or a.get("relay") or "").strip().rstrip("/")
+        try: ok_ = bool(base_) and relay_health(base_)[0]
+        except Exception as e: log.info("bz: %s", e); ok_ = False
+        if not ok_: return "❌ Bazadaki haber sunucusu cevap vermiyor — değiştirilmedi."
+    app_mut(lambda x: x.__setitem__("bz_on", 1) if on else x.pop("bz_on", None)); RUN["app_dirty"] = True; audit(uid, f"baza {'aç' if on else 'kapat'}")
+    return "✅ Açıldı: telefonlar birkaç dakika içinde bazaya geçer." if on else "✅ Kapatıldı: eski haline döndü."
+
+# ---- 02.01.2027 (eýesi: «Chati kapatma sistemi ekle bota, kapatınca chat wagtlaýynça öçürilen yazsın») ----
+GCH_OFF_T = "Chat wagtlaýynça öçürilen"
+def gch_view(note=""):
+    a = app_cfg(load_db_ro()); off_ = a.get("gch_off")
+    t = ((note + "\n\n" if note else "") + "💬 <b>Global chat</b>\n<blockquote>" + (f"🔴 KAPALI — {tm_fmt(int(off_))} tarihinden beri" if off_ else "🟢 AÇIK") + "</blockquote>\n"
+         f"<b>Kapatınca:</b> chatta «{GCH_OFF_T}» yazar, kimse yazamaz (sen yazabilirsin), Mergen de susar. Eski mesajlar, özel mesajlar ve VPN çalışmaya devam eder.\n"
+         "<i>Kimseye susturma / ceza verilmez. Açınca chat ve sabitlenmiş mesaj eskisi gibi döner.</i>")
+    return t, KB([[B("🟢 Chati aç", "gco:1", "success") if off_ else B("🔴 Chati kapat", "gco:0", "danger")], [B("📜 Son mesajlar", "agc"), B("◀️ Programma", "app_v")]])
+
+def gch_set(on, uid=0):
+    app_mut(lambda x: x.pop("gch_off", None) if on else x.setdefault("gch_off", int(time.time()))); RUN["app_dirty"] = True; audit(uid, f"chat {'aç' if on else 'kapat'}")
+    return "✅ Chat açıldı." if on else "✅ Chat kapatıldı. Telefonlarda birkaç dakika içinde görünür."
 
 RELAY_KUR = "curl -fsSL https://raw.githubusercontent.com/Atabay77/vpn/claude/inceleme-aagn5q/relay/kur.sh"
 
@@ -6151,6 +6205,66 @@ async def app_pext_run(g, days, who, rid):
     t_ = asyncio.create_task(send_()); RUN.setdefault("pext_t", set()).add(t_); t_.add_done_callback(RUN["pext_t"].discard)
     return len(L_)
 
+def app_prem_live(x, dev, now=None):
+    """Telefonyň häzir işleýän hakyky Premium açary (synag däl; iň uzagy, möhletsiz — öňde) ýa-da None."""
+    now = now or time.time()
+    L_ = [(float("inf") if not v.get("exp") else v["exp"], k_) for k_, v in (x.get("keys") or {}).items()
+          if app_key_prem(v) and not v.get("trial") and app_key_devs(v) == [dev] and (not v.get("exp") or v["exp"] > now)]
+    return max(L_)[1] if L_ else None
+
+def app_prem_cut(dev, days, who, rid):
+    """02.01.2027 (eýesi: «profillerde elle gün eksiltme»): Premium möhletinden gün aýyrmak. Dönüş: {"st": ok / end / none / inf / dup, "exp": täze möhlet}.
+    Möhlet häzirden öňe geçse — Premium gutarýar (end). Möhletsiz Premium-dan gün aýrylmaýar (inf). Aýratyn defter «prem_cut»: satuw sany, tarif («prem_log» / «psale») üýtgemeýär."""
+    now = time.time(); res = {}
+    def f(x):
+        res.clear(); L_ = x.setdefault("prem_cut", [])
+        old_ = next((q for q in L_ if q.get("id") == str(rid)), None)   # programma jogap gijä galanda haýyşy gaýtadan iberýär — iki gezek aýrylmasyn
+        if old_: res.update(st="dup", exp=old_.get("exp") or 0); return
+        k_ = app_prem_live(x, dev, now)
+        if not k_: res["st"] = "none"; return
+        v = x["keys"][k_]
+        if not v.get("exp"): res["st"] = "inf"; return
+        cut_ = min(days * 86400, int(v["exp"] - now))
+        for w in (x.get("keys") or {}).values():   # Premium wagtynda «duran» adaty açar (app_key_pause): goşulan wagtyň şonça bölegi yzyna alynýar
+            if app_key_devs(w) == [dev] and not w.get("prem") and w.get("exp") and int(w.get("pz") or 0) > 0:
+                p_ = min(cut_, int(w["pz"])); w["exp"] = int(w["exp"]) - p_; w["pz"] = int(w["pz"]) - p_
+        if v["exp"] - days * 86400 <= now + 60:
+            for q_ in [q_ for q_, w in x["keys"].items() if app_key_prem(w) and dev in app_key_devs(w)]: x["keys"].pop(q_)
+            res.update(st="end", exp=0)
+        else: v["exp"] = int(v["exp"] - days * 86400); res.update(st="ok", exp=v["exp"])
+        L_.append({"id": str(rid), "ts": int(now), "dev": dev, "d": int(days), "by": str(who)[:32], "exp": res["exp"]}); del L_[:-100]
+    app_mut(f)
+    return dict(res)
+
+async def app_prem_cut_run(dev, days, who, rid):
+    """Aýyrmak → sanaw derrew → telefona habar. Köne programmalar (1.50.14 we öňki) täze möhleti sanawdan iň köp 5 minutda görýär."""
+    r = await asyncio.to_thread(app_prem_cut, dev, days, who, rid)
+    if r["st"] in ("ok", "end"):
+        RUN["app_dirty"] = True; await app_key_fast()
+        try: await asyncio.to_thread(app_send, dev, {"k": "punprem"} if r["st"] == "end" else {"k": "premcut", "d": int(days), "exp": r["exp"]})
+        except Exception as e: log.info("premcut %s: %s", dev, e)
+    return r
+
+def pcut_parse(a, t):
+    """«TM-XXXXX 5» / «nik 5» → (telefon, gün) ýa-da (None, sebäp)."""
+    m = re.fullmatch(r"(.+?)\s+-?(\d{1,4})\s*(?:gün|gun|g)?", str(t or "").strip(), re.I)
+    if not m or not 1 <= int(m.group(2)) <= 3650: return None, "⚠️ Böyle yaz: <code>TM-XXXXX 5</code> (kişinin ID'si ya da adı, sonra gün sayısı)."
+    dv = app_dev_find(a, m.group(1))
+    return (dv, int(m.group(2))) if dv else (None, "⚠️ Kişi bulunamadı — ID'yi profilden kopyala.")
+
+def pcut_view(dv, days):
+    """Barlag: kim, häzirki möhlet → täze möhlet."""
+    a = app_cfg(load_db_ro()); k_ = app_prem_live(a, dv); bk_ = [B("◀️ Geri", "pxt")]; h_ = f"➖ <b>Premium'dan gün eksilt</b>\n<blockquote>{app_who(a, dv)}\n"
+    if not k_: return h_ + "Aktif Premium'u yok.</blockquote>", KB([bk_])
+    e_ = int(a["keys"][k_].get("exp") or 0)
+    if not e_: return h_ + "Premium'u süresiz (♾) — gün eksiltilemez. Önce profilinden Premium'u kaldırıp günlü ver.</blockquote>", KB([bk_])
+    n_ = e_ - days * 86400
+    return h_ + f"Şimdi: {tm_fmt(e_)}\nYeni: " + (tm_fmt(n_) if n_ > time.time() + 60 else "<b>Premium biter</b> (kalan günden fazla)") + "</blockquote>", KB([[B(f"✅ {days} gün eksilt", f"pcy:{dv}:{days}:{int(time.time())}", "danger")], bk_])
+
+def pcut_txt(r, days):
+    return {"ok": f"✅ {days} gün eksiltildi. Yeni bitiş: <b>{tm_fmt(r.get('exp') or 0)}</b>", "end": "✅ Kalan gün bitti — Premium kapandı.", "none": "⚠️ Aktif Premium'u yok.",
+            "inf": "⚠️ Süresiz Premium'dan gün eksiltilemez.", "dup": "ℹ️ Bu zaten yapıldı (tekrar eksiltilmedi)."}[r["st"]]
+
 def pext_view(g="", days=0, note=""):
     """⏫ Premium uzatma: topar → gün → barlag → uzat."""
     a = app_cfg(load_db_ro()); G = app_pext_groups(a); n_ = {k_: len(G[k_]) for k_ in PEXT_G}
@@ -6167,7 +6281,7 @@ def pext_view(g="", days=0, note=""):
     L_ = "\n".join(f"• {tm_fmt(q['ts'])} — {PEXT_G.get(q['g'], '?')}: {q['n']} kişi, +{q['d']} gün ({esc(q.get('by') or '?')})" for q in reversed((a.get("prem_ext") or [])[-5:]))
     return h_ + (f"<blockquote>🗓 Haftalık alanlar: <b>{n_['w']}</b> kişi\n📆 Aylık alanlar: <b>{n_['m']}</b> kişi\nDiğer (yıllık, özel, süresiz): {G['o']} — bunlara dokunulmaz</blockquote>\n"
                  "Sadece Premium'u şu an devam edenler (deneme Premium'u sayılmaz)." + (f"\n\n<b>Son uzatmalar</b>\n{L_}" if L_ else "")), KB(
-        [[B(f"🗓 Haftalık ({n_['w']})", "pxt:w", "primary"), B(f"📆 Aylık ({n_['m']})", "pxt:m", "primary")], [B("◀️ Ana menü", "menu")]])
+        [[B(f"🗓 Haftalık ({n_['w']})", "pxt:w", "primary"), B(f"📆 Aylık ({n_['m']})", "pxt:m", "primary")], [B("➖ Bir kişiden gün eksilt", "pcut")], [B("◀️ Ana menü", "menu")]])
 
 async def app_prem_resync(dev):
     """14.12.2026 (eýesi: «Premium-y bar, serwerleri gulply diýýär» — Ali_06): telefonda saklanan açar Premium açar däl (açar habary ýitdi /
@@ -6952,8 +7066,8 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Adynyň ýanynda gyzyl «⛔ BAN» — doly gadagan edilen ulanyjy; 👑 PREMIUM — Premium-ly ulanyjy.
 - Her ulanyjynyň @belgisi we TM-XXXXX ID-si profilde.
 - Derejeler: 20 dereje (Bürünç I … Rowaýat, soňra 5 sany garly Ýeni ýyl derejesi: Gar ýyldyzy, Buz kristaly, Aýaz, Gyş şasy, Aýaz baba — iň ýokarylar); bal ýygnadygyňça dereje ösýär. 15–20-nji derejeleriň her biri +30 gün Premium sowgat berýär.
-- Ýeni ýyl tertibi: baş sahypada Ýeni ýyl arka fon suratlary (ertir / agşam / gijeki arça), ak gar ýagýar, Global chatda awatarlarda Täze ýyl şlýapasy (awataryň çep-ýokarky gyrasynda, çarçuwanyň üstünde; profilde ýok). Baş sahypanyň sagyndaky ❄️ düwmesi bilen öçürip / açyp bolýar (adaty açyk).
-- Aýdym: programma açylanda orta sesde (50%) aýdym çalýar (Ýeni ýyl tertibinde — Ýeni ýyl aýdymy). Baş sahypadaky aýdym düwmesi açma-ýapma görnüşinde (uzyn düwmejik, içinde aýlanýan plastinka): açyk — sagda we aýlanýar, ýapyk — çepde; basyp öçürip / açyp bolýar.
+- Ýeni ýyl tertibi (gar, arçaly arka fon, şlýapa, ❄ düwmesi) 2027-nji ýylyň ýanwarynda aýryldy. Soraýana: «Ýeni ýyl geçdi, ol bezeg aýryldy» diý. Derejelerdäki garly nyşanlar galýar.
+- Aýdym: programma açylanda orta sesde (50%) aýdym çalýar. Baş sahypadaky aýdym düwmesi açma-ýapma görnüşinde (uzyn düwmejik, içinde aýlanýan plastinka): açyk — sagda we aýlanýar, ýapyk — çepde; basyp öçürip / açyp bolýar.
 - 20 minutlyk mugt synag Premium wagty gutaran badyna Premium serwerden özi aýrylýar (telefonyň sagadyny üýtgetmek kömek etmeýär) — Free serwere birikiň ýa-da Premium alyň.
 - Premium kodlar has güýçli — 1–2 sekuntda birikýär (Free — adatça 5–10 sekunt).
 - Arka fondan VPN açyk wagty programma açylanda gara ekran bolmaýar. Programma uzak wagt fonda durandan soň açylanda birnäçe sekunt doňsa: biraz garaşyň we iň täze wersiýany gurnaň (programmanyň özüne gelýär: Sazlamalar → «Täzele»). Sazlamalar → diag basylsa telefonyň senesi / wagty we serwer sany görünýär (goldaw üçin skrinşot).
@@ -6964,7 +7078,7 @@ APP_HOME_RULE = ("\n🏠 BAŞ SAHYPADA DÜWMELERIŇ ÝERI — " + APP_HOME_VER +
                  "VPN öçükkä ýanýan Derweze durýar, birikende kraterden uly Dünýä çykýar (üstünde birikilen ýurduň baýdagy, ady, ms-i we Türkmenistandan çyzyk). "
                  "Ýokary sagda: habarlar (jaň), dil (baýdak), menýu (☰). Onuň aşagynda: «Premium», dereje, TM-ID (basylsa göçürilýär). "
                  "Uly düwmäniň edil ýokarsynda: Premium / Auto / Free we PUBG. Uly düwmäniň çepinde «VPN-i gizle» we «Açar» (ähli açarlaryň), sagynda «Telegram» we «Aýdym». "
-                 "Iň aşakdaky zolakda: çepde serwer (basylsa Serwerler açylýar), sagda Global chat. Galan wagt ýokarda ýazylýar, «Uzalt» onuň içinde. ❄️ (Ýeni ýyl tertibi) — «Birikdirildi» ýazgysynyň sagynda.")
+                 "Iň aşakdaky zolakda: çepde serwer (basylsa Serwerler açylýar), sagda Global chat. Galan wagt ýokarda ýazylýar, «Uzalt» onuň içinde.")
 
 APP_WEAK_VER = "1.48.12"   # 23.12.2026: zaýyf internet — şol wersiýa çap edilmese AI aýtmaýar
 APP_WEAK_RULE = ("\n📶 INTERNETI GOWŞAK TELEFON — " + APP_WEAK_VER + " we ondan täze wersiýada: Serwerler sahypasynda köp adamyň ulanýan serwerleri ortaça ms bilen derrew görünýär we «Awtomatik» "
@@ -6993,7 +7107,6 @@ APP_V150_RULE = ("\n🆕 " + APP_V150_VER + " WE ONDAN TÄZE WERSIÝADA (ulanyjy
                  "- Birikýärkä programmany arka fona atsaň hem birikme dowam edýär. Free 5–10 sekuntda birikýär (1.50.9-dan başlap), Premium — derrew. «Free näme üçin haýal birikýär?» diýene: Free-de şeýle, bir gezek basyp garaşsyn (gaýta-gaýta basmasyn), garaşasy gelmese — Premium.\n"
                  "- 1.50.10-dan başlap: birikenden az wagtdan soň köp adamda kesilýän serwerler awtomatik saýlawda yza goýulýar (iň çalt ms görkezse-de). «Birikýär, 1–2 minutdan soň gyzyl bolýar» diýene: öçürip täzeden birikdirsin ýa-da başga serwer saýlasyn.\n"
                  "- 1.50.11-den başlap: programmanyň wersiýasy baş ekranyň ýokarsynda, «Türkmen VPN» adynyň gapdalynda ýazylýar. «Wersiýam näçe?» diýene şol ýere bakmagy aýt. Altyn «Premium» düwmesi şol ýerde, çepde: aşagynda mugt synag, baha ýa-da galan gün ýazylýar.\n"
-                 "- 1.50.12-den başlap: Ýeni ýyl tertibinde baş ekranyň düwmeleriniň üstüne gar üýşýär; barmagyň bilen syrsaň ýa-da düwmä bassaň dökülýär, soň täzeden üýşýär. Bu diňe bezeg. Islemeýän — baş ekranyň sag ýokarsyndaky ❄ düwmesine basyp Ýeni ýyl tertibini öçürip bilýär.\n"
                  "- 1.50.13-den başlap: serwer sanawy täzelenende ekranyň doňmagyny azaltmak üçin düzediş bar. «Programma doňýar / kasýar» diýene: ondan köne wersiýada bu düzediş ýok, täze wersiýa programmanyň özüne gelýär (gyssagly däl).\n"
                  "- Awtomatik birikme (Free, Auto, Premium): 1.50.14-den başlap programma görnüşine (Hysteria, VLESS, Shadowsocks) seretmän, iň gowy jogap berýän serweri saýlaýar. 1.50.2–1.50.13 wersiýalarda ilki işleýän (ýaşyl ýa-da sary ms-li) Hysteria serwerine birikýär — ol wersiýalarda ms-i has uly serwere birikse, sebäbi şol. "
                  "«Näme üçin ms-i uly serwere birikdi?» diýene: iň kiçi ms hemişe iň gowy diýmek däl — birikenden soň köp kesilýän serwerler yzda goýulýar, ms uly bolsa hem haýal diýmek däl. Ýaşyl ms berýän Free Hysteria serwerleri Premium sanawynda hem durýar (Premium-y ýok ulanyjyda ol ýerde gulply): bu şol bir serwer, Free bölüminde mugt we açyk. "
@@ -7004,7 +7117,7 @@ APP_V150_RULE = ("\n🆕 " + APP_V150_VER + " WE ONDAN TÄZE WERSIÝADA (ulanyjy
                  "- Haýsy protokol bilen birikdi (Hysteria, VLESS, Shadowsocks): birikenden soň baş ekranyň aşagynda, ýurduň we ms-iň aşagynda ýazylýar (1.50.8-den başlap).\n"
                  "- 1.50.4-den başlap «VPN barlagy»-nda PUBG ms-i saýtlardan öň, birnäçe sekuntda çykýar. Russiýa serwerinde YouTube, Instagram, TikTok, Telegram açylmasa — serwer bozuk däl: Russiýa ol saýtlary özi çäklendirýär; oýun üçin «PUBG · Ýewropa» setirindäki ms-e seretsin, saýtlar üçin başga ýurt saýlasyn. "
                  "«Ýewropa nokady jogap bermedi» — serwer erbet diýmek däl, diňe ölçeg nokady jogap bermedi: oýunda synap görsün.\n"
-                 "- Birigensoň «Hiç zat açylmaýarmy?» kartasy çyksa: VPN-i öçürip, täzeden birikdiriň — başga ýurda birikýär.\n"
+                 "- Birigensoň «Hiç zat açylmaýarmy?» kartasy çyksa: VPN-i öçürip, derrew (1 minudyň içinde) täzeden birikdiriň — başga serwere birikýär. Has giç birikdirilse ýene öňki iň gowy serwere birikip biler — bu adaty.\n"
                  "- «0 serwer», «serwer ýok», «serwer sanawy gelmedi»: indi ekranda «Serwer sanawy ýüklenmedi» kartasy we kiçi harp bilen sebäp kody bar; «Gaýtala» düwmesine bassyn. Kod NET — internet gowşak ýa-da ýok (Wi-Fi / mobil interneti çalşyp görsün); WAGT ýa-da TLS — telefonyň senesi / wagty nädogry "
                  "(Sazlamalar → Sene we wagt → «Awtomatik»); SYR ýa-da LIB — programma doly gurnalmandyr: pozup, da.gd/tmvpn2-den täzeden gurnasyn; başga kod — sanaw wagtlaýyn açylmaýar, birnäçe minutdan gaýtalasyn. Kody bilmeseň — «Kartanyň aşagyndaky kody ýazyň» diý.\n"
                  "- Habaryňy pozanda ilki «pozulýar» diýip durýar, hemmelerden pozulansoň ýitýär (internet ýok bolsa birneme garaşmaly).")
@@ -7046,6 +7159,9 @@ def app_ai_rules_base(a, ver=""):
     if not app_st_cfg(a)["on"]:   # 14.12.2026: /synag dur — synag öçük bolsa AI-ň köne «20 minut mugt synap gör» düzgünini ulanmasyn
         rules_ += ("\n⛔ MUGT SYNAG PREMIUM HÄZIR ÖÇÜK: «🎁 ... minut mugt synap gör» düwmesi programmada ýok. Ony teklip etme / maslahat berme; "
                    "soraýana: «Häzir mugt synag ýok — Premium üçin baş sahypadaky «👑 Premium» → satyja ýazyň» diý (satyjydan 15 minutlyk synag soramak bolýar).")
+    if a.get("gch_off"):   # 02.01.2027
+        rules_ += ("\n💬 GLOBAL CHAT HÄZIR WAGTLAÝYNÇA ÖÇÜRILEN (eýesi öçürdi): hiç kim ýazyp bilmeýär, bu ýalňyşlyk ýa-da ses öçürmek däl. «Chat işlänok / ýazyp bilemok» diýene: "
+                   "«Chat wagtlaýynça öçürilen, soň ýene açylar» diý. Haçan açyljakdygyny oýlap tapma.")
     out_ = rules_ + "\n" + app_owner_rule(a)
     nm_ = gai_name(a)   # 13.12.2026: /mergen bilen ady üýtgedilen bolsa
     return out_ if nm_ == GAI_NAME else out_.replace("Mergen", nm_).replace("Мерген", nm_)
@@ -7523,6 +7639,7 @@ async def app_on_msg(app, fid, o):
     if k == "cc": await asyncio.to_thread(app_cc_report, dev, o.get("hp"), o.get("c")); return   # 1.47.31: PUBG serweriň telefondan çykyş ýurdy
     if k == "alog": await asyncio.to_thread(alog_add, dev, o.get("e")); return   # 1.47: admin log
     if k == "gmen":   # 1.47: Global chatda jogap / @agzamak — şol adama bildiriş (programma ýapyk bolsa-da)
+        if a.get("gch_off") and dev not in app_founder_devs(a): return   # chat öçük — habar goýulmady
         rl_ = RUN.setdefault("gmen_at", {})
         if time.time() - rl_.get(dev, 0) < 3 or dev in (a.get("ubans") or []) or dev in (a.get("gbans") or []): return
         rl_[dev] = time.time()
@@ -8134,7 +8251,7 @@ Jogaby diňe JSON görnüşinde ber: {"replies": [{"id": "habaryň belgisi", "te
 
 def app_gai_pick(rows, a, now):
     """1.47.46: gmod-dan geçen täze adam habarlary [(o, wagt)] → AI-a [(o, çagyryldymy)]. Çäk ýok (eýesiniň islegi) — AI özi saýlaýar."""
-    if a.get("gai_off"): return []   # 13.12.2026 gije: API-siz hem işleýär
+    if a.get("gai_off") or a.get("gch_off"): return []   # 13.12.2026 gije: API-siz hem işleýär
     st = RUN.setdefault("gai", {"at": [], "ids": []}); st.setdefault("ids", [])
     ids_db = set(a.get("gai_ids") or []); out = []; fo_ = set(app_founder_devs(a))
     for o, ts_ in rows:
@@ -9009,7 +9126,7 @@ def gai_noimg_said(j, pids):
 def app_gai_post(a, text, o, pi=None):
     """AI habaryny Global chata goýýar (VPS + Firestore), soraga jogap görnüşinde. pi — 1.47.51: surat (gi/ belgisi)."""
     fid = a.get("fid")
-    if not fid or not text: return False
+    if not fid or not text or a.get("gch_off"): return False   # 02.01.2027: chat öçük — Mergen hem ýazmaýar
     gid = "ai" + uuid.uuid4().hex[:18]; now = int(time.time())
     m = {"i": GAI_DEV, "n": gai_name(a), "t": text, "id": gid, "ts": now}
     if o.get("id"): m["rp"] = {"i": str(o.get("id") or "")[:40], "n": str(o.get("n") or "")[:32], "t": str(o.get("t") or "")[:90]}   # 1.47.81: bellik (ses öçürildi) — alyntysyz
@@ -9041,7 +9158,7 @@ def app_gai_post(a, text, o, pi=None):
 def app_gai_react(a, o, e):
     """13.12.2026 (eýesi: «düşündim diýenden soň 👍 ýeterlik ýa-da tepki»): Mergen habara tepki goýýar — tekst ýazmaýar (Telegram ýaly)."""
     fid = a.get("fid"); tid = str(o.get("id") or "")
-    if not fid or not tid or not e: return False
+    if not fid or not tid or not e or a.get("gch_off"): return False
     gid = "ai" + uuid.uuid4().hex[:18]; now = int(time.time())
     m = {"i": GAI_DEV, "n": gai_name(a), "t": "", "id": gid, "ts": now, "re": tid[:40], "e": str(e)[:8]}
     ok_ = False
@@ -10258,6 +10375,7 @@ def _app_gpost(dev, r, a):
     app_gauth_load(fid)
     if gid in GAUTH and GAUTH[gid] != dev: return (False, "bad_req", gid)   # başganyň kimligini ulanmak bolmaýar
     if GAUTH.get(gid) == dev: return (True, "", gid)   # 1.47.56: şol habar eýýäm goýuldy (telefon gaýtadan / iki ýoldan iberdi) — «rate» diýip ýalňyş görkezilmesin
+    if a.get("gch_off") and not owner_ and not r.get("dl"): return (False, "srv", gid)   # 02.01.2027: chat wagtlaýynça öçük («srv» — köne programmada «biraz soňra synanyşyň»; ceza / ses öçürmek ýok)
     o = {"i": dev, "n": str(r.get("n") or "")[:32], "t": str(r.get("t") or "")[:600], "id": gid, "ts": int(now)}
     for f_, n_ in (("st", 16), ("pi", 40), ("vc", 700), ("re", 40), ("e", 8), ("dl", 40), ("ed", 40)):
         if r.get(f_): o[f_] = str(r[f_])[:n_]
@@ -11237,6 +11355,16 @@ async def app_adm(app, dev, o):
                 rid_ = f"a{r.get('id') or int(now)}"; n_ = await app_pext_run(g_, d_, who, rid_)
                 if n_ is None: n_ = next((q["n"] for q in app_cfg(load_db_ro()).get("prem_ext") or [] if q.get("id") == rid_), 0)   # gaýtadan gelen haýyş — jogap şol
                 msg = f"pext:{n_}:{d_}"
+        elif act == "premcut" and f_:   # 02.01.2027: Premium möhletinden gün aýyrmak (diňe eýesi)
+            dv = str(r.get("dev") or "")
+            try: d_ = int(r.get("d") or 0)
+            except Exception: d_ = 0
+            if not DEV_RE.match(dv) or dv not in (a.get("devs") or {}): err = "ulanyjy tapylmady"
+            elif o2 and dv in fdevs_: err = "esasy admin"
+            elif not 1 <= d_ <= 3650: err = "1–3650 gün"
+            else:
+                r_ = await app_prem_cut_run(dv, d_, who, f"a{r.get('id') or int(now)}"); err = {"none": "Premium-y ýok", "inf": "möhletsiz Premium — ilki aýyryň"}.get(r_["st"], "")
+                if not err: msg = f"premcut:{dv}:{d_}:{r_.get('exp') or 0}"
         elif act == "punprem" and f_:   # 1.45: eýesi Premium-y aýyrýar (islendik adamyň, öz hem)
             dv = str(r.get("dev") or "")
             gone_ = []
@@ -14196,7 +14324,9 @@ CMD_HELP = {
     "synaglar": "20 dk deneme Premium alanlar (7 gün) + süre bitince modla Premium kullananlar 🚨 — «⛔ Engelle»",
     "chathiz": "Bot kuyruğu (admin / Premium / isim istekleri kaç sn bekliyor) + Global chat gecikmesi",
     "yer": "Botun sunucuda tuttuğu yer: en büyük dosyalar, RAM, botun takıldığı anlar — <code>/yer temizle</code> eski artıkları siler",
-    "yeniyil": "Uygulamada Yeni yıl modu (arka plan, kar, şapka, müzik) — <code>/yeniyil ac</code> / <code>kapat</code> (rütbeler kalır)",
+    "baza": "Chat ve admin paneli dahil her şey baza VPS'ten çalışsın — aç / kapat (kapatınca eski hali: chat Google'dan)",
+    "chatkapat": "Global chati geçici kapat / aç — kapalıyken «Chat wagtlaýynça öçürilen» yazar",
+    "premeksi": "Bir kişinin Premium'undan gün eksilt: <code>/premeksi TM-XXXXX 5</code> (önce gösterir, onaylarsan eksiltir)",
     "kanalkod": "@happvpn ve @supervpntm kodları her zaman Premium + Free'de (silinmez) — <code>/kanalkod ac</code> / <code>kapat</code>",
     "indirim": "Yeni yıl indirimi: haftalık / aylık / yıllık yeni Premium fiyatı (0 = değiştirme) → uygulamada eski fiyat üstü çizili + «Habarlar» duyurusu + AI",
     "gonder": "Yayınlanan son sürümü (<code>/taze</code> ile çıkan; test APK'sı değil) Telegram kanala gönderir (altında «Türkmen VPN - 1.47.xx 🎉»); aynı sürüm tekrar: <code>/gonder tekrar</code>",
@@ -14235,7 +14365,7 @@ async def cmd_vpn(u: Update, c: ContextTypes.DEFAULT_TYPE):
 
 # 14.12.2026 (eýesi: «komutları tarihe göre sırala, en yeniler en altta»): her komutun depoya ilk girdiği wagt (git log -S).
 # Täze komut bu ýere ýazylmasa — sanawyň iň aşagynda (iň täze) durýar.
-CMD_DATE = dict(x.split(" ") for x in "start 2026-10-21T03:53|id 2026-10-21T03:54|admin 2026-11-09T07:11|unadmin 2026-11-09T07:12|acilkod 2026-11-09T07:13|gmail 2026-11-09T07:14|dlpage 2026-11-15T05:50|mailretry 2026-11-15T06:18|gmailalt 2026-11-15T06:36|reach 2026-11-15T07:20|fcm 2026-11-15T07:54|gocur 2026-11-21T08:00|owner2 2026-11-21T08:35|minver 2026-11-22T02:54|pubgfree 2026-11-22T02:55|koruma 2026-11-23T15:48|pubgms 2026-11-24T09:54|tazelenme 2026-11-24T17:40|sayt 2026-11-24T17:41|vpsip 2026-11-24T18:27|chatgorag 2026-11-28T08:04|gchat 2026-11-28T15:16|chatai 2026-11-29T07:28|vpn 2026-11-29T08:14|otogecis 2026-11-29T11:54|chathiz 2026-12-05T07:18|satyjylink 2026-12-05T07:37|synag 2026-12-05T12:52|olcum 2026-12-06T07:41|aiban 2026-12-06T10:49|synaglar 2026-12-06T15:57|taze 2026-12-07T15:20|aimodel 2026-12-12T07:07|sowgatlar 2026-12-12T07:08|gonder 2026-12-12T07:11|indirim 2026-12-12T07:12|kanalkod 2026-12-12T07:13|yeniyil 2026-12-12T07:16|gfire 2026-12-12T14:44|donma 2026-12-12T17:42|kopri 2026-12-13T04:02|indir 2026-12-13T05:12|mergen 2026-12-13T10:53|natest 2026-12-13T11:43|kodtest 2026-12-13T15:58|kurallar 2026-12-13T16:13|apikapat 2026-12-14T01:29".split("|"))
+CMD_DATE = dict(x.split(" ") for x in "start 2026-10-21T03:53|id 2026-10-21T03:54|admin 2026-11-09T07:11|unadmin 2026-11-09T07:12|acilkod 2026-11-09T07:13|gmail 2026-11-09T07:14|dlpage 2026-11-15T05:50|mailretry 2026-11-15T06:18|gmailalt 2026-11-15T06:36|reach 2026-11-15T07:20|fcm 2026-11-15T07:54|gocur 2026-11-21T08:00|owner2 2026-11-21T08:35|minver 2026-11-22T02:54|pubgfree 2026-11-22T02:55|koruma 2026-11-23T15:48|pubgms 2026-11-24T09:54|tazelenme 2026-11-24T17:40|sayt 2026-11-24T17:41|vpsip 2026-11-24T18:27|chatgorag 2026-11-28T08:04|gchat 2026-11-28T15:16|chatai 2026-11-29T07:28|vpn 2026-11-29T08:14|otogecis 2026-11-29T11:54|chathiz 2026-12-05T07:18|satyjylink 2026-12-05T07:37|synag 2026-12-05T12:52|olcum 2026-12-06T07:41|aiban 2026-12-06T10:49|synaglar 2026-12-06T15:57|taze 2026-12-07T15:20|aimodel 2026-12-12T07:07|sowgatlar 2026-12-12T07:08|gonder 2026-12-12T07:11|indirim 2026-12-12T07:12|kanalkod 2026-12-12T07:13|gfire 2026-12-12T14:44|donma 2026-12-12T17:42|kopri 2026-12-13T04:02|indir 2026-12-13T05:12|mergen 2026-12-13T10:53|natest 2026-12-13T11:43|kodtest 2026-12-13T15:58|kurallar 2026-12-13T16:13|apikapat 2026-12-14T01:29|baza 2027-01-02T10:00|chatkapat 2027-01-02T10:01|premeksi 2027-01-02T10:02".split("|"))
 def cmd_sorted(cmds):
     L_ = list(dict.fromkeys(cmds))
     return sorted(L_, key=lambda c: (CMD_DATE.get(c, "9999"), L_.index(c)))
@@ -14892,18 +15022,25 @@ async def cmd_kanalkod(u: Update, c: ContextTypes.DEFAULT_TYPE):
         + "\n\n<code>/kanalkod ac</code> · <code>/kanalkod kapat</code>", parse_mode="HTML",
         reply_markup=KB([[B("🟢 Aç", "kk:1", "success"), B("⚪️ Kapat", "kk:0", "danger")]]))
 
-async def cmd_yeniyil(u: Update, c: ContextTypes.DEFAULT_TYPE):
-    """12.12.2026: /yeniyil [ac|kapat] — programmada Ýeni ýyl tertibi (arka fon suratlary, gar, şlýapalar, aýdym). Derejeler galýar."""
+async def cmd_baza(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """02.01.2027: /baza [ac|kapat] — Global chat we admin paneli hem baza VPS-den."""
     uid = u.effective_user.id
     if not is_fo(uid): return
-    a_ = (c.args or [""])[0].lower()
-    if a_ in ("ac", "aç", "on", "1"): app_mut(lambda x: x.pop("ny_off", None)); RUN["app_dirty"] = True
-    elif a_ in ("kapat", "off", "0", "dur"): app_mut(lambda x: x.__setitem__("ny_off", True)); RUN["app_dirty"] = True
-    on_ = not app_cfg(load_db_ro()).get("ny_off")
-    await c.bot.send_message(uid, f"🎄 <b>Yeni yıl modu</b>: {'🟢 AÇIK' if on_ else '⚪️ KAPALI'} <i>(1.47.94+)</i>\n"
-        "Açık: yılbaşı arka planları (sabah / akşam / gece), kar, Global chat avatarlarında şapka, yılbaşı müziği. Kullanıcı kendi telefonunda da kapatabilir.\n"
-        "Kapalı: hepsi kalkar, eski görünüm döner (yeni yıl rütbeleri kalır).\n\n<code>/yeniyil ac</code> · <code>/yeniyil kapat</code>",
-        parse_mode="HTML", reply_markup=KB([[B("🟢 Aç", "ny:1", "success"), B("⚪️ Kapat", "ny:0", "danger")]]))
+    x_ = (c.args or [""])[0].lower(); n_ = await asyncio.to_thread(bz_set, x_ in ("ac", "aç"), uid) if x_ in ("ac", "aç", "kapat") else ""
+    t_, kb_ = bz_view(n_); await c.bot.send_message(uid, t_, parse_mode="HTML", reply_markup=kb_)
+
+async def cmd_chatkapat(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """02.01.2027: /chatkapat — Global chaty wagtlaýynça öçürmek / açmak."""
+    uid = u.effective_user.id
+    if not is_fo(uid): return
+    t_, kb_ = gch_view(); await c.bot.send_message(uid, t_, parse_mode="HTML", reply_markup=kb_)
+
+async def cmd_premeksi(u: Update, c: ContextTypes.DEFAULT_TYPE):
+    """02.01.2027: /premeksi TM-XXXXX 5 — Premium möhletinden gün aýyrmak (barlag + düwme)."""
+    uid = u.effective_user.id
+    if not is_fo(uid): return
+    dv, d_ = pcut_parse(app_cfg(load_db_ro()), " ".join(c.args or []))
+    t_, kb_ = pcut_view(dv, d_) if dv else (d_, None); await c.bot.send_message(uid, t_, parse_mode="HTML", reply_markup=kb_)
 
 GONDER_CHAN = -1003652109682   # 12.12.2026: eýesiniň Telegram kanaly (ID 3652109682) — /gonder
 
@@ -15729,6 +15866,11 @@ async def msg_handler(u: Update, c: ContextTypes.DEFAULT_TYPE):
             t_, kb_ = app_relay_view(app_cfg(load_db()))
             await u.message.reply_text("✅ Baza bellendi (hemme zat şu VPS-de saklanýar). Indi «🌐 Öňdäki VPS» belläň — telefonlar şoňa birikýär.\n\n" + t_, parse_mode="HTML", reply_markup=kb_)
 
+        elif act == "pcut":   # 02.01.2027: Premium-dan gün eksilt — «TM-XXXXX 5»
+            dv_, d_ = pcut_parse(app_cfg(load_db_ro()), u.message.text)
+            if not dv_: STATE[uid] = st; await u.message.reply_text(d_, parse_mode="HTML", reply_markup=back("pxt")); return
+            t_, kb_ = pcut_view(dv_, d_); await u.message.reply_text(t_, parse_mode="HTML", reply_markup=kb_); return
+
         elif act == "pext":   # 25.12.2026: toplu Premium uzatma — gün elle
             m_ = re.fullmatch(r"\+?(\d{1,3})(?:\s*g[uü]n)?", txt.strip().lower())
             if not m_ or not 1 <= int(m_.group(1)) <= PEXT_MAX:
@@ -16476,9 +16618,16 @@ async def cb(u: Update, c: ContextTypes.DEFAULT_TYPE):
         if not t_: await q.answer("Komut bulunamadı", show_alert=True); return
         await q.answer(); await c.bot.send_message(uid, t_, parse_mode="HTML", disable_web_page_preview=True)
 
-    elif a.startswith("ny:") and is_fo(uid):   # 12.12.2026: /yeniyil düwmeleri
-        on_ = a.endswith("1"); app_mut(lambda x: x.pop("ny_off", None) if on_ else x.__setitem__("ny_off", True)); RUN["app_dirty"] = True
-        await q.answer("🟢 Yeni yıl modu açık" if on_ else "⚪️ Yeni yıl modu kapalı", show_alert=True)
+    elif (a in ("bz", "gco") or a.startswith(("bz:", "gco:"))) and is_fo(uid):   # 02.01.2027: hemme zat bazadan / chaty öçürmek
+        v_, set_ = (bz_view, bz_set) if a.startswith("bz") else (gch_view, gch_set); n_ = await asyncio.to_thread(set_, a.endswith("1"), uid) if ":" in a else ""
+        await safe_edit(q, *v_(n_))
+
+    elif (a == "pcut" or a.startswith("pcy:")) and is_fo(uid):   # 02.01.2027: Premium-dan gün eksilt
+        if a == "pcut":
+            STATE[uid] = {"action": "pcut"}
+            await safe_edit(q, *prompt("➖ <b>Kimden kaç gün eksiltilsin?</b>", "Kişinin ID'si ve gün sayısını yaz. Örnek: <code>TM-XXXXX 5</code>\nID profilinde yazar (basınca kopyalanır).", "pxt")); return
+        _, dv_, d_, ts_ = a.split(":"); r_ = await app_prem_cut_run(dv_, int(d_), "Owner", f"b{dv_}{ts_}"); audit(uid, f"premium -{d_} gün: {dv_} → {r_['st']}")
+        await safe_edit(q, pcut_txt(r_, int(d_)), KB([[B("➖ Başka kişi", "pcut")], [B("◀️ Geri", "pxt")]]))
 
     elif a.startswith("kk:") and is_fo(uid):   # 12.12.2026: /kanalkod düwmeleri
         on_ = a.endswith("1"); app_mut(lambda x: x.__setitem__("ch_keep", on_)); RUN["app_dirty"] = True
@@ -22387,7 +22536,7 @@ def main():
     app.add_handler(CommandHandler("gonder", cmd_gonder))   # 12.12.2026
     app.add_handler(CommandHandler("indirim", cmd_indirim))   # 12.12.2026
     app.add_handler(CommandHandler("kanalkod", cmd_kanalkod))   # 12.12.2026
-    app.add_handler(CommandHandler("yeniyil", cmd_yeniyil))   # 12.12.2026
+    app.add_handler(CommandHandler("baza", cmd_baza)); app.add_handler(CommandHandler("chatkapat", cmd_chatkapat)); app.add_handler(CommandHandler("premeksi", cmd_premeksi))   # 02.01.2027
     app.add_handler(CommandHandler("aimodel", cmd_aimodel))
     app.add_handler(CommandHandler("aikey", cmd_aikey))   # 17.12.2026   # 12.12.2026   # 7.12.2026: Final / sessiz wersiýa
     app.add_handler(CommandHandler("chathiz", cmd_chathiz))   # 1.47.53

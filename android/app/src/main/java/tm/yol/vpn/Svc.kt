@@ -93,7 +93,7 @@ object State {
     fun allowed(ctx: Context?, s: Server, prem: Boolean? = null): Boolean = ctx == null || (Sub.free.isEmpty() && Sub.pkeys == null) || s.hp in Sub.free || (prem ?: Lic.prem(ctx))   // 1.47: täze bot (#tvkp bar) — mugt sanaw boş bolsa hem Premium serwerler açylmaýar
     private fun cands(): List<Server> {
         val c = app
-        if (c != null && pubg(c)) return Sub.list.filter { it.game && allowed(c, it) && !bad(it) && !noUdp(it) }.let { g -> if (Lic.prem(c) && Sub.free.isNotEmpty()) g.filter { it.hp !in Sub.free }.ifEmpty { g } else g }   // 12.12.2026: Premium-ly telefonda PUBG — diňe Premium abunasynyň kodlary (kanal kodlary däl; ýok bolsa öňküsi ýaly)   // 1.47: PUBG düwmesi; 1.47.32: barlagdan geçmedik / Russiýa däl — ýok
+        if (c != null && pubg(c)) return Sub.list.filter { it.game && allowed(c, it) && !bad(it) && !noUdp(it) }.let { g -> if (Lic.prem(c) && Sub.free.isNotEmpty()) g.filter { it.hp !in Sub.free || it.hp in Sub.pgs }.ifEmpty { g } else g }   // 12.12.2026: Premium-ly telefonda PUBG — diňe Premium abunasynyň kodlary (kanal kodlary däl; ýok bolsa öňküsi ýaly)   // 1.47: PUBG düwmesi; 1.47.32: barlagdan geçmedik / Russiýa däl — ýok
         val base = Sub.list.filter { !ruOf(it) && allowed(c, it) && !bad(it) }   // 1.47.42: «Awtomatik» — PUBG serwerleri hem (Russiýa däl bolsa); Russiýa diňe PUBG bölüminde
         if (c == null || Sub.free.isEmpty() || !Lic.prem(c)) return base
         if (autoBoth(c)) return base   // 1.47.9: Auto — ikisinden iň gowy ms
@@ -396,6 +396,12 @@ object State {
         val l = (listOf(hp) + recent(ctx).filter { it != hp }).take(RECENT_N)
         ctx.getSharedPreferences("p", 0).edit().putString("recent", l.joinToString(" ")).apply()
     }
+    /** 02.01.2027 (eýesi: «VPN-i ýapyp 1 minudyň içinde açsa — başga serwere, giç açsa — ýene maslahat berilýän serwere»): soňky serwerler diňe öçürilenden soň
+     *  AVOID_MS içinde (ýa-da VPN açykka serwer çalşylanda) saýlanmaýar. Basylan pursatda hasaplanýar (Svc.onStartCommand) — sanaw täzelenýänçä wagt geçip gitmesin. */
+    const val AVOID_MS = 60_000L
+    @Volatile var avoid = false
+    fun offMark(ctx: Context, now: Long = System.currentTimeMillis()) = ctx.getSharedPreferences("p", 0).edit().putLong("offAt", now).apply()
+    fun avoidNow(ctx: Context, on: Boolean, now: Long = System.currentTimeMillis()): Boolean = on || now - ctx.getSharedPreferences("p", 0).getLong("offAt", 0L) in 0 until AVOID_MS
     /** Soňky birikilenleri aýyrýar: iň köp 3-si; galan ýok bolsa 2-si, 1-i (az serwerli bölümde hem öňkä derrew gaýdyp gelmesin). Hemmesi aýrylsa — sanaw üýtgemeýär. */
     internal fun avoidRecent(all: List<Server>, rec: List<String>): List<Server> {
         for (k in minOf(RECENT_N, rec.size) downTo 1) {
@@ -409,8 +415,9 @@ object State {
         noPing = false; noNet = false
         val all = cands()
         if (all.isEmpty()) return null
-        if (premAuto(ctx)) premFirst(all, true, recent(ctx))?.let { how = "prem"; return it }   // 1.48.12: soňky 3 serwer — şol reňkiň içinde yzda (premKnown)
-        val c = avoidRecent(all, recent(ctx))
+        val rec = if (avoid) recent(ctx) else emptyList()
+        if (premAuto(ctx)) premFirst(all, true, rec)?.let { how = "prem"; return it }   // 1.48.12: soňky 3 serwer — şol reňkiň içinde yzda (premKnown)
+        val c = avoidRecent(all, rec)
         if (c.size < all.size) {
             bestIn(ctx, c)?.let { return it }
             if (noNet) return null
@@ -895,6 +902,7 @@ class Svc : VpnService() {
         val reconnect = State.now == State.ON && Lic.start(this) > 0   // sunucu değiştirmek süreyi sıfırlamaz
         if (!reconnect) Lic.setStart(this, 0)
         want = true
+        State.avoid = State.avoidNow(this, State.now == State.ON)
         State.set(State.WAIT)
         h.removeCallbacks(tick); h.post(tick)
         val g = ++gen
@@ -958,7 +966,7 @@ class Svc : VpnService() {
             State.onAt = System.currentTimeMillis(); premAtOn = Lic.prem(this)
             State.set(State.ON); wasOn = true; onFlag(this, true); netWatch(true)
             runCatching { getSystemService(NotificationManager::class.java).cancel(3) }   // köne «VPN öçdi / ýapyldy» habary
-            State.recentAdd(this, s.hp)   // 1.47.90: indiki awtomatik birikmede soňky 3 serwer saýlanmaýar
+            State.recentAdd(this, s.hp)   // 1.47.90: öçürip 1 minudyň içinde täzeden birikilse soňky 3 serwer saýlanmaýar
             Msg.start(applicationContext); Msg.kick()
             // 1.47.87: nähili saýlandy (top — köp ulanylýan kod, ping, slow…), näçe wagt, barlagdaky tizlik — bota «cs» (/olcum)
             runCatching { Msg.send(this, org.json.JSONObject().put("k", "cs").put("hp", s.hp).put("w", if (sel != null) "sel" else State.how).put("t", tSel)
@@ -1043,6 +1051,7 @@ class Svc : VpnService() {
     }
 
     private fun stop() {
+        if (wasOn) State.offMark(this)
         want = false; gen++; wasOn = false; onFlag(this, false); State.dead = false; State.hl.reset()
         h.removeCallbacks(tick); netWatch(false)
         Lic.setStart(this, 0)

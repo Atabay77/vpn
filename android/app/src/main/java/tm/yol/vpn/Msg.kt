@@ -596,7 +596,7 @@ object Msg {
             }
             if (o.optString("k") == "trialno" && o.optString("why") == "wait" && o.optLong("left") > 0) p.edit().putLong("trAt", System.currentTimeMillis() - (Sub.trH * 3600L - o.optLong("left")) * 1000).apply()
             if (o.optString("k") == "punprem") Lic.setOwnOff(c, true) else if (o.optString("k") == "prem") Lic.setOwnOff(c, false)   // 1.46.4: eýesi hem
-            if (o.optString("k") == "prem" || o.optString("k") == "punprem" || o.optString("key").isNotEmpty()) subDue = true   // 1.43: täze açar abuna faýlynda — derrew täzele (1.45: Premium aýryldy hem; 1.48.10: islendik açar — sowgat, çagyryş, satyn alnan)
+            if (o.optString("k") in setOf("prem", "punprem", "premcut") || o.optString("key").isNotEmpty()) subDue = true   // 1.43: täze açar abuna faýlynda — derrew täzele (1.45: Premium aýryldy hem; 1.48.10: islendik açar — sowgat, çagyryş, satyn alnan)
             if (o.optString("k") == "uban") {   // 1.47.21: möhletsiz gadaganlyk — VPN derrew kesilýär; açylanda abuna sanawyna garaşylmaýar
                 val on = o.optBoolean("on"); Lic.setBanned(c, on)
                 if (!on) Sub.ubans = Sub.ubans - dev(c)

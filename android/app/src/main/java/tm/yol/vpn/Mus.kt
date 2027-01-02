@@ -8,7 +8,6 @@ import android.media.MediaPlayer
 object Mus {
     private var mp: MediaPlayer? = null
     private var cur = 0
-    @Volatile var ny = true                     // Ýeni ýyl tertibi (UI-dan)
     fun on(ctx: Context) = ctx.getSharedPreferences("p", 0).getBoolean("mus", true)
     fun playing() = runCatching { mp?.isPlaying == true }.getOrDefault(false)
 
@@ -20,7 +19,7 @@ object Mus {
     /** Programma öňe çykanda (onStart) we tertip üýtgände. */
     fun start(ctx: Context) {
         if (!on(ctx)) return
-        val res = if (ny) R.raw.mus_ny else R.raw.mus_main
+        val res = R.raw.mus_main
         if (mp != null && cur == res) { runCatching { if (mp?.isPlaying != true) mp?.start() }; return }
         stop()
         mp = runCatching {

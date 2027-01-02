@@ -3,10 +3,10 @@
 const { chromium } = require('playwright'); const { spawn } = require('child_process'); const path = require('path'), fs = require('fs');
 const UI = path.join(__dirname, '../android/app/src/main/assets/ui'), OUT = process.argv[2] || '', PORT = +process.argv[3] || 8797, DEV = '0123456789ab';
 let ok = 0, bad = 0; const chk = (nm, c, x) => { if (c) ok++; else bad++; console.log((c ? '✅ ' : '❌ ') + nm + (x != null && (!c || typeof x === 'string') ? ' — ' + (typeof x === 'string' ? x : JSON.stringify(x)) : '')); };
-const init = ([act, st, hr, ny]) => {
+const init = ([act, st, hr]) => {
   Date.prototype.getHours = function () { return hr; };
   window.RAF = 0; const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => { window.RAF++; return raf(f); };
-  window.INFO = { dev: '0123456789ab', code: 'TM-ABCDE', ver: '1.49.0', lang: 'tk', news: [], prem: true, pexp: -1, pfree: true, online: 1248, ny: !!ny, roles: {} };
+  window.INFO = { dev: '0123456789ab', code: 'TM-ABCDE', ver: '1.49.0', lang: 'tk', news: [], prem: true, pexp: -1, pfree: true, online: 1248, roles: {} };
   window.S = { st, ms: 82, left: -1, kexp: -1, sel: '', selp: true, selb: false, act, dn: 0, up: 0, dl: -1, sess: 60, rxT: 0, txT: 0, onAt: 0 };
   window.SRV = { list: [['de1', '🇩🇪', 'Germany'], ['us1', '🇺🇸', 'United States'], ['fi1', '🇫🇮', 'Finland'], ['sg1', '🇸🇬', 'Singapore']].map((q) => ({ key: q[0], flag: q[1], country: q[2], title: q[2], proto: 'VLESS', free: true })), pings: { de1: 82, us1: 210, fi1: 90, sg1: 190 } };
   const f = { state: () => JSON.stringify(window.S), info: () => JSON.stringify(window.INFO), servers: () => JSON.stringify(window.SRV), mig: () => '{}', dmList: () => '[]', take: () => '[]', img: () => '', musOn: () => false };
@@ -15,8 +15,8 @@ const init = ([act, st, hr, ny]) => {
 (async () => {
   const srv = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: UI, stdio: 'ignore' }); await new Promise((r) => setTimeout(r, 700));
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); if (OUT) fs.mkdirSync(OUT, { recursive: true });
-  const open = async (act, st, hr, H, ny, touch) => { const cx = await b.newContext({ viewport: { width: 390, height: H || 844 }, deviceScaleFactor: 2, hasTouch: !!touch, isMobile: !!touch }), p = await cx.newPage(), errs = []; p.on('pageerror', (e) => errs.push(String(e))); p.on('console', (m) => { if (/globe/.test(m.text())) errs.push(m.text()); });
-    await p.addInitScript(init, [act, st, hr == null ? 12 : hr, ny]); await p.goto('http://127.0.0.1:' + PORT + '/index.html'); await p.waitForFunction(() => window.C && document.querySelector('.h2')); await p.waitForTimeout(3600); return { p, cx, errs }; };
+  const open = async (act, st, hr, H, touch) => { const cx = await b.newContext({ viewport: { width: 390, height: H || 844 }, deviceScaleFactor: 2, hasTouch: !!touch, isMobile: !!touch }), p = await cx.newPage(), errs = []; p.on('pageerror', (e) => errs.push(String(e))); p.on('console', (m) => { if (/globe/.test(m.text())) errs.push(m.text()); });
+    await p.addInitScript(init, [act, st, hr == null ? 12 : hr]); await p.goto('http://127.0.0.1:' + PORT + '/index.html'); await p.waitForFunction(() => window.C && document.querySelector('.h2')); await p.waitForTimeout(3600); return { p, cx, errs }; };
   const shot = async (p, n) => { const q = await p.evaluate(() => { const r = document.querySelector('.h2-gw').getBoundingClientRect(); return { x: 0, y: Math.max(0, r.top - 24), width: 390, height: 348 }; }); return p.screenshot({ clip: q, path: OUT ? path.join(OUT, n + '.png') : undefined }); };
   const mode = (p) => p.evaluate(() => window.GLOBE.state()), sp = (p) => p.evaluate(() => !!document.querySelector('.h2-turn')), mid = (p) => p.evaluate(() => { const r = document.querySelector('.h2-hit').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
   const diff = (p, a, c) => p.evaluate(async ([a, c]) => { const L = (s) => new Promise((r) => { const i = new Image(); i.onload = () => { const k = document.createElement('canvas'); k.width = i.width; k.height = i.height; const x = k.getContext('2d'); x.drawImage(i, 0, 0); r(x.getImageData(0, 0, i.width, i.height).data); }; i.src = 'data:image/png;base64,' + s; }); const A = await L(a), B = await L(c); let s = 0, n = 0, m = 0; for (let i = 0; i < A.length; i += 4) { const d = (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2])) / 3; s += d; n++; if (d > 60) m++; } return [s / n, m / n]; }, [a.toString('base64'), c.toString('base64')]);
@@ -49,8 +49,8 @@ const init = ([act, st, hr, ny]) => {
     chk('ýalňyş ýok (3)', !errs.length, errs); await cx.close();
     const o = await open('', 'off'); chk('VPN öçükkä şar ýok, basylýan ýer ýok', await o.p.evaluate(() => getComputedStyle(document.querySelector('.h2-hit')).display === 'none')); await o.cx.close();
   });
-  run.push(async () => {   // 4) hakyky barmak (touch) + Täze ýyl + gowşak telefon: aşak çekende «täzelemek» açylmaýar, ilkinji çalt hereket hem işleýär
-    const { p, cx, errs } = await open('de1', 'on', 23, 844, true, true), cd = await cx.newCDPSession(p), M = await mid(p); await shot(p, 'a_ny_surat');
+  run.push(async () => {   // 4) hakyky barmak (touch) + gije + gowşak telefon: aşak çekende «täzelemek» açylmaýar, ilkinji çalt hereket hem işleýär
+    const { p, cx, errs } = await open('de1', 'on', 23, 844, true), cd = await cx.newCDPSession(p), M = await mid(p); await shot(p, 'a_gije_surat');
     await p.evaluate(() => { window.PR = 0; const f = window.C.pullRefresh; window.C.pullRefresh = function () { window.PR++; return f && f.apply(this, arguments); }; setInterval(() => { const s = window.GLOBE.state(); if (s && !window.T1) window.T1 = performance.now(); }, 4); document.addEventListener('pointerdown', () => { window.T0 = window.T0 || performance.now(); }, true); });
     await cd.send('Emulation.setCPUThrottlingRate', { rate: 5 });
     const T = (type, x, y) => cd.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
@@ -58,7 +58,7 @@ const init = ([act, st, hr, ny]) => {
     await T('touchStart', M[0] - 40, M[1]); for (let i = 1; i <= 8; i++) { await T('touchMove', M[0] - 40 + i * 14, M[1] + i * 2); await p.waitForTimeout(14); } await T('touchEnd'); await p.waitForTimeout(900);
     const q = await p.evaluate(() => [window.T1 ? Math.round(window.T1 - window.T0) : null, window.GLOBE.view.o, window.GLOBE.state()]); chk('ilkinji çalt hereket (5× haýal telefon) — Dünýä aýlanýar', q[0] != null && Math.abs(q[1] - 41) > 15, 'degilenden açylýança ' + q[0] + ' ms, uzaklyk ' + (q[1] || 0).toFixed(0) + ', ' + q[2]);
     await cd.send('Emulation.setCPUThrottlingRate', { rate: 1 }); await p.waitForFunction(() => !window.GLOBE.state(), null, { timeout: 12000 }); await p.waitForTimeout(400);
-    await T('touchStart', M[0], M[1] - 60); for (let i = 1; i <= 14; i++) { await T('touchMove', M[0], M[1] - 60 + i * 11); await p.waitForTimeout(16); } await p.waitForTimeout(250); const s = await mode(p); await shot(p, 'b_ny_asak'); const seen = await p.evaluate(() => [...document.body.children].some((e) => e.id !== 'app' && getComputedStyle(e).position === 'fixed' && getComputedStyle(e).display === 'flex' && +getComputedStyle(e).opacity > 0)); await T('touchEnd'); await p.waitForTimeout(500);
+    await T('touchStart', M[0], M[1] - 60); for (let i = 1; i <= 14; i++) { await T('touchMove', M[0], M[1] - 60 + i * 11); await p.waitForTimeout(16); } await p.waitForTimeout(250); const s = await mode(p); await shot(p, 'b_gije_asak'); const seen = await p.evaluate(() => [...document.body.children].some((e) => e.id !== 'app' && getComputedStyle(e).position === 'fixed' && getComputedStyle(e).display === 'flex' && +getComputedStyle(e).opacity > 0)); await T('touchEnd'); await p.waitForTimeout(500);
     const pr = await p.evaluate(() => window.PR); chk('barmak aşak 154 nokat — Dünýä aýlanýar, «täzelemek» açylmaýar', s === 'drag' && !seen && pr === 0, [s, seen, pr]);
     await T('touchStart', M[0], M[1]); await T('touchMove', M[0] + 10, M[1]); await p.waitForTimeout(80); await p.evaluate(() => { window.GLOBE.view.o = 180; window.GLOBE.view.a = 10; }); await T('touchMove', M[0] + 11, M[1]); await p.waitForTimeout(200); await shot(p, 'c_180'); await T('touchEnd');
     // şaryň daşynda aşak çekmek öňki ýaly täzeleýär

@@ -12,9 +12,9 @@ const ROLES = {
 };
 const ST = { off: { st: 'off' }, wait: { st: 'wait' }, on: { st: 'on', ms: 1482, act: 'de1', dn: 23400000, up: 310000 }, dead: { st: 'on', ms: 82, act: 'ae1', dead: true }, hold: { st: 'off', ks: true } };
 
-const init = ([role, lang, hr, ny, DEV, DAY]) => {
+const init = ([role, lang, hr, DEV, DAY]) => {
   Date.prototype.getHours = function () { return hr; };
-  const I = Object.assign({ dev: DEV, code: 'TM-ABCDE', ver: '1.48.10', lang, news: [], prem: false, pexp: -1, pfree: true, online: 1248, ny, roles: {} }, role.I || {}); const pd = /^p(\d+)$/.exec(I.pexp); if (pd) I.pexp = Date.now() + pd[1] * DAY;
+  const I = Object.assign({ dev: DEV, code: 'TM-ABCDE', ver: '1.48.10', lang, news: [], prem: false, pexp: -1, pfree: true, online: 1248, roles: {} }, role.I || {}); const pd = /^p(\d+)$/.exec(I.pexp); if (pd) I.pexp = Date.now() + pd[1] * DAY;
   const S = Object.assign({ st: 'off', ms: 0, left: 2846, kexp: -1, sel: '', selp: !!I.prem, selb: false, act: '', dn: 0, up: 0, dl: -1, sess: 60, rxT: 0, txT: 0, onAt: 0 }, role.S || {}); if (S.kexp === 'key') S.kexp = Date.now() / 1000 + 9 * 3600;
   window.INFO = I; window.S = S; window.S0 = JSON.stringify(S); window.CALLS = [];
   window.SRV = { list: [['de1', '🇩🇪', 'Germany'], ['tr1', '🇹🇷', 'Turkey'], ['ae1', '🇦🇪', 'United Arab Emirates 2'], ['ru1', '🇷🇺', 'Russia']].map((q) => ({ key: q[0], flag: q[1], country: q[2], title: q[2], proto: { de1: 'Shadowsocks', ae1: 'Hysteria' }[q[0]] || 'VLESS', free: true, game: q[0] === 'ru1' })), pings: { de1: 82, tr1: 95, ae1: 130, ru1: 210 } };
@@ -45,7 +45,7 @@ const need = (rn, st, r) => {
     ['gizle', '.h2-ibl button:nth-child(1)'], ['açar', '.h2-ibl button:nth-child(2)'], ['Telegram', '.h2-ibr button:nth-child(1)'], ['aýdym', '.h2-ibr button:nth-child(2)'], ['düwme', '.h2-cb'], ['PUBG', '.h2-pg'], ['serwer', '.h2-bb:nth-child(1)'], ['Global chat', '.h2-bb:nth-child(2)'], ['ýagdaý ýazgysy', '.h2-stt']];
   if (rn !== 'free0') L.push(['Premium', '.h2-chips>button:first-child']);
   if (r.I.prem) L.push(['seg Premium', '.h2-s0'], ['seg Auto', '.h2-s1'], ['seg Free', '.h2-s2']);
-  L.push(['ID', '.h2-idt'], ['VPN ulanýar', '.h2-vn']); if (/^eye|satyjy/.test(rn)) L.push(['aljaklar', '.h2-fbl']); if (r.ny) L.push(['❄️', '.h2-fbr']);
+  L.push(['ID', '.h2-idt'], ['VPN ulanýar', '.h2-vn']); if (/^eye|satyjy/.test(rn)) L.push(['aljaklar', '.h2-fbl']); L.push(['VPN barlagy', '.h2-lvb']);
   if (st === 'on' && !r.I.prem) L.push(['wagt', '.h2-time b']); if (st === 'on' && /^free|synag/.test(rn)) L.push(['uzalt', '.h2-ext']);
   if (st === 'on' || st === 'dead') L.push(['protokol', '.h2-prt b']);
   if (st === 'dead') L.push(['serwerler (gyzyl)', '.h2-red .h2-gld'], ['täzeden birik', '.h2-red .h2-ol']); if (st === 'hold') L.push(['KS täzeden', '.h2-red .h2-gld'], ['KS aç', '.h2-red .h2-ol']);
@@ -54,16 +54,16 @@ const need = (rn, st, r) => {
 (async () => {
   const srv = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: UI, stdio: 'ignore' }); await new Promise((r) => setTimeout(r, 700));
   const b = await chromium.launch(); const t0 = Date.now(); let steps = 0;
-  const open = async (rn, lang, hr, ny, H, still) => { const cx = await b.newContext({ viewport: { width: 390, height: H } }), p = await cx.newPage(), errs = []; p.on('pageerror', (e) => errs.push(String(e).slice(0, 200))); p.on('response', (r) => { if (r.status() >= 400 && !/favicon/.test(r.url())) errs.push(r.status() + ' ' + r.url()); });
-    await p.addInitScript(init, [ROLES[rn], lang, hr, ny, DEV, DAY]); await p.goto('http://127.0.0.1:' + PORT + '/index.html'); await p.waitForFunction(() => window.C && document.querySelector('.h2')); if (still) await p.addStyleTag({ content: '.h2 *,.h2 *::before,.h2 *::after{transition:none!important;animation:none!important}' }); await p.waitForTimeout(still ? 1300 : 900); return { p, cx, errs }; };
+  const open = async (rn, lang, hr, H, still) => { const cx = await b.newContext({ viewport: { width: 390, height: H } }), p = await cx.newPage(), errs = []; p.on('pageerror', (e) => errs.push(String(e).slice(0, 200))); p.on('response', (r) => { if (r.status() >= 400 && !/favicon/.test(r.url())) errs.push(r.status() + ' ' + r.url()); });
+    await p.addInitScript(init, [ROLES[rn], lang, hr, DEV, DAY]); await p.goto('http://127.0.0.1:' + PORT + '/index.html'); await p.waitForFunction(() => window.C && document.querySelector('.h2')); if (still) await p.addStyleTag({ content: '.h2 *,.h2 *::before,.h2 *::after{transition:none!important;animation:none!important}' }); await p.waitForTimeout(still ? 1300 : 900); return { p, cx, errs }; };
   const jobs = [];
   for (const rn of Object.keys(ROLES)) for (const lang of ['tk', 'ru', 'tr']) jobs.push(async () => {
-    const ny = jobs.length % 2 === 0 || rn === 'satyjy', r = Object.assign({ ny: true }, ROLES[rn]), { p, cx, errs } = await open(rn, lang, 23, true, 844, true);
+    const r = ROLES[rn], { p, cx, errs } = await open(rn, lang, 23, 844, true);
     const tag = '[' + rn + ' ' + lang + '] ';
     for (const st of Object.keys(ST)) { await p.evaluate((x) => { window.S = Object.assign(JSON.parse(window.S0), x); }, ST[st]); await p.waitForTimeout(1150);
       for (const H of [560, 615, 693, 760, 844, 960]) { await p.setViewportSize({ width: 390, height: H });
         for (const card of st === 'on' ? [0, 1] : [0]) { await p.evaluate((c) => window.C.setState({ tipAt: c === 1 ? Date.now() + 60000 : 0, rateCount: 0, rateNext: 0 }), card); await p.evaluate(() => new Promise((r2) => requestAnimationFrame(() => requestAnimationFrame(r2)))); steps++;
-          const L = need(rn, st, r); if (card === 1) L.push(['maslahat kartasy', '.h2-card .h2-x']);
+          let L = need(rn, st, r); if (card === 1 || (await p.$('.h2-card,.h2-red'))) L = L.filter((q) => q[1] !== '.h2-lvb'); if (card === 1) { L.push(['maslahat kartasy', '.h2-card .h2-x']); }   // karta «VPN barlagy»nyň ýerini tutýar
           const o = await p.evaluate(probe, L), T = tag + st + ' H' + H + (card ? ' karta' + card : '') + ': ';
           chk('[' + T + '] hemme düwme bar', !o.miss.length, o.miss); chk('[' + T + '] düwme basylýar', !o.hit.length, o.hit); chk('[' + T + '] ekranyň içinde', !o.edge.length, o.edge); chk('[' + T + '] çakyşma ýok', !o.over.length, o.over); chk('[' + T + '] ýazgy kesilmeýär', !o.cut.length, o.cut); } } }
     chk(tag + 'ýalňyşlyk ýok', !errs.length, errs); await cx.close(); });
@@ -71,7 +71,7 @@ const need = (rn, st, r) => {
   // her düwme öz işini edýärmi
   const CL = [
     ['.h2-av', (q) => q.page === 'profile'], ['.h2-hdr button:nth-of-type(2)', (q) => q.page === 'news'], ['.h2-hdr button:nth-of-type(3)', (q) => q.fan], ['.h2-hdr button:nth-of-type(4)', (q) => q.menu], ['.h2-chips>button:first-child', (q) => q.psh], ['.h2-chips>button:nth-child(2)', (q) => q.page === 'rank'], ['.h2-idt', (q) => q.calls.includes('copy') && q.page === 'main'], ['.h2-ttl .h2-el', (q) => q.page === 'profile'], ['.h2-vn', (q) => q.page === 'live'],
-    ['.h2-fbr', (q) => q.ny === false], ['.h2-fbl', (q) => q.rq], ['.h2-ibl button:nth-child(1)', (q) => q.ask], ['.h2-ibl button:nth-child(2)', (q) => q.keyOv], ['.h2-ibr button:nth-child(1)', (q) => q.tgSh], ['.h2-ibr button:nth-child(2)', (q) => q.calls.includes('mus')], ['.h2-cb', (q) => q.calls.includes('toggle')],
+    ['.h2-lvb', (q) => q.page === 'live'], ['.h2-fbl', (q) => q.rq], ['.h2-ibl button:nth-child(1)', (q) => q.ask], ['.h2-ibl button:nth-child(2)', (q) => q.keyOv], ['.h2-ibr button:nth-child(1)', (q) => q.tgSh], ['.h2-ibr button:nth-child(2)', (q) => q.calls.includes('mus')], ['.h2-cb', (q) => q.calls.includes('toggle')],
     ['.h2-s0', (q) => q.autoP && !q.autoB && q.pick === -1], ['.h2-s1', (q) => q.autoB], ['.h2-s2', (q) => !q.autoP && !q.autoB && q.pick === -1], ['.h2-pg', (q) => q.calls.includes('pubg')], ['.h2-bb:nth-child(1)', (q) => q.page === 'servers'], ['.h2-bb:nth-child(2)', (q) => q.page === 'global'],
     ['.h2-ext', (q) => q.page === 'invite', 'free', 'on'], ['.h2-red .h2-gld', (q) => q.page === 'servers', 'satyjy', 'dead'], ['.h2-red .h2-ol', (q) => q.calls.includes('connect'), 'satyjy', 'dead'], ['.h2-red .h2-gld', (q) => q.calls.includes('connect'), 'satyjy', 'hold'], ['.h2-red .h2-ol', (q) => q.calls.includes('vpnOff'), 'satyjy', 'hold'],
     ['.h2-card .h2-cbt', (q) => q.calls.includes('update'), 'satyjy', 'off', { upd: '9.9.9' }], ['.h2-card .h2-x', (q) => !q.warn, 'acar', 'off', null, {}, 'warn'], ['.h2-card .h2-gld', (q) => q.page === 'invite', 'acar', 'off', null, {}, 'warn'],
@@ -79,18 +79,18 @@ const need = (rn, st, r) => {
     ['.h2-card .h2-x', (q) => !q.tip, 'free', 'on', null, { tipAt: 9e15 }] ];
   const groups = {}; CL.forEach((c, n) => { const rn = c[2] || 'satyjy'; let k = 0; while ((groups[rn + '#' + k] || []).length >= 6) k++; (groups[rn + '#' + k] = groups[rn + '#' + k] || []).push([n, c]); });
   if (process.env.SHOTS) { jobs.length = 0; for (const k in groups) delete groups[k]; }   // diňe surat
-  Object.keys(groups).forEach((gk) => jobs.unshift(async () => { const rn = gk.split('#')[0]; const { p, cx, errs } = await open(rn, 'tk', 11, true, 760, true);
+  Object.keys(groups).forEach((gk) => jobs.unshift(async () => { const rn = gk.split('#')[0]; const { p, cx, errs } = await open(rn, 'tk', 11, 760, true);
     for (const [n, c] of groups[gk]) { const nm = '[' + rn + ' ' + (c[3] || 'off') + '] basmak ' + c[0];
       await p.evaluate(([x, sx, set]) => { window.S = Object.assign(JSON.parse(window.S0), x, sx || {}); window.C.setState(Object.assign({ page: 'main', fan: false, menu: false, psh: false, rq: false, keyOv: false, tgSh: '', ask: null, tipAt: 0, rateCount: 9, newsBan: false, warnHidden: false, pick: -1, autoP: true, autoB: false }, set || {})); window.C.setState({ cf: null, confirm: null }); }, [ST[c[3] || 'off'], c[4], c[5]]); await p.waitForTimeout(1300);
       if (c[5]) { await p.evaluate((set) => window.C.setState(set), c[5]); await p.waitForTimeout(120); }
       const before = await p.evaluate(() => { window.CALLS = []; return document.body.innerHTML.length; }); const e = await p.$(c[0]); if (!e) { chk(nm + ' — düwme ýok', false); continue; } await e.click({ timeout: 3000 }).catch((x) => chk(nm + ' — basylmady', false, String(x).slice(0, 200))); await p.waitForTimeout(350);
-      const q = await p.evaluate(() => { const s = window.C.state; return { page: s.page, fan: s.fan, menu: s.menu, psh: s.psh, rq: s.rq, keyOv: s.keyOv, tgSh: !!s.tgSh, pick: s.pick, autoP: s.autoP, autoB: s.autoB, newsBan: s.newsBan, warn: !!document.querySelector('.h2-card .h2-x'), tip: !!document.querySelector('.h2-card .h2-x'), rateNext: s.rateNext, stars: s.stars, ny: document.documentElement.classList.contains('ny'), calls: window.CALLS.map((x) => x[0]), len: document.body.innerHTML.length }; }); q.ask = q.len > before + 200;
+      const q = await p.evaluate(() => { const s = window.C.state; return { page: s.page, fan: s.fan, menu: s.menu, psh: s.psh, rq: s.rq, keyOv: s.keyOv, tgSh: !!s.tgSh, pick: s.pick, autoP: s.autoP, autoB: s.autoB, newsBan: s.newsBan, warn: !!document.querySelector('.h2-card .h2-x'), tip: !!document.querySelector('.h2-card .h2-x'), rateNext: s.rateNext, stars: s.stars, calls: window.CALLS.map((x) => x[0]), len: document.body.innerHTML.length }; }); q.ask = q.len > before + 200;
       chk(nm, c[1](q), q); }
     chk('[' + rn + '] ýalňyşlyk ýok', !errs.length, errs); await cx.close(); }));
   let i = 0; await Promise.all(Array.from({ length: 8 }, async () => { while (i < jobs.length) await jobs[i++](); }));
   console.log(steps + ' ýagdaý, ' + ((Date.now() - t0) / 1000).toFixed(0) + ' sn');
 
-  if (OUT) { const shot = async (n, rn, lang, hr, ny, H, st, set, w) => { const { p, cx } = await open(rn, lang, hr, ny, H, false); await p.evaluate((x) => { window.S = Object.assign(JSON.parse(window.S0), x); }, ST[st]); if (set) await p.evaluate((x) => window.C.setState(x), set); await p.waitForTimeout(w || 4200); if (set) { await p.evaluate((x) => window.C.setState(x), set); await p.waitForTimeout(400); } await p.screenshot({ path: OUT + '/' + n + '.png' }); await cx.close(); };
+  if (OUT) { const shot = async (n, rn, lang, hr, H, st, set, w) => { const { p, cx } = await open(rn, lang, hr, H, false); await p.evaluate((x) => { window.S = Object.assign(JSON.parse(window.S0), x); }, ST[st]); if (set) await p.evaluate((x) => window.C.setState(x), set); await p.waitForTimeout(w || 4200); if (set) { await p.evaluate((x) => window.C.setState(x), set); await p.waitForTimeout(400); } await p.screenshot({ path: OUT + '/' + n + '.png' }); await cx.close(); };
     const Q = JSON.parse(process.env.SHOTS || '[]'); let k = 0; await Promise.all(Array.from({ length: 5 }, async () => { while (k < Q.length) await shot(...Q[k++]); })); }
   await b.close(); srv.kill(); console.log(ok + ' ✅ / ' + bad + ' ❌'); if (bad) { console.log(fails); for (const w in why) console.log(why[w].length + '× ' + w + '  ' + why[w].slice(0, 2).join(' ')); } process.exit(bad ? 1 : 0);
 })().catch((e) => { console.log('❌ HARNESS', e); process.exit(2); });

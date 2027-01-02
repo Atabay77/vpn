@@ -29,4 +29,17 @@ class RecentTest {
         assertEquals(listOf(s[0]), State.avoidRecent(listOf(s[0]), rec))         // ýeke serwer — başga ýol ýok, şoňa
         assertEquals(s, State.avoidRecent(s, emptyList()))
     }
+
+    /** 02.01.2027: öçürilenden soň 1 minudyň içinde — başga serwer; giç — ýene maslahat berilýän serwer. VPN açykka çalşylanda — hemişe başgasy. */
+    @Test fun avoidOnlyWithinOneMinute() {
+        val ctx = RuntimeEnvironment.getApplication(); val t = 1_800_000_000_000L
+        ctx.getSharedPreferences("p", 0).edit().remove("offAt").apply()
+        assertEquals(false, State.avoidNow(ctx, false, t))             // hiç öçürilmedik
+        State.offMark(ctx, t)
+        assertEquals(true, State.avoidNow(ctx, false, t + 1_000))
+        assertEquals(true, State.avoidNow(ctx, false, t + 59_999))
+        assertEquals(false, State.avoidNow(ctx, false, t + 60_000))
+        assertEquals(false, State.avoidNow(ctx, false, t - 5_000))     // telefonyň sagady yza süýşürilen
+        assertEquals(true, State.avoidNow(ctx, true, t + 600_000))
+    }
 }
