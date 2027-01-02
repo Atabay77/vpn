@@ -20,6 +20,8 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**203.** 02.01.2027 — VPN dışı: bir Word belgesi yazıldı; kalıcı kural kaydedildi (bütün meýilnamalarda dört kenar 2 sm, üstü çizili satır yazılmaz) — CLAUDE.md + Drive kural belgesi.
+
 **202.** 02.01.2027 — 1.50.16 kurulurken «Uygulama yüklenmedi.» (kullanıcının Samsung ekran görüntüsü). İncelendi, kod değişmedi:
   - GitLab `test/` dosyası derlenenle birebir aynı (SHA-256), zip sağlam; imza yayındaki 1.50.14 ile aynı; sürüm kodu 237 → 239; manifestte sürümden başka fark yok. Yani dosyanın kendisinde sorun bulunmadı.
   - Android bozuk dosya, imza çakışması, yer yokluğu ve uyumsuz telefon için ayrı metin yazar; bu genel metin. Muhtemel sebep (VARSAYIM, telefonda doğrulanmadı): Play Protect / Samsung Otomatik Engelleyici ya da kurulumun yarıda kesilmesi.
