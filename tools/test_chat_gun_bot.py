@@ -1,4 +1,4 @@
-# 02.01.2027 — «her şey bazadan» düwmesi, chaty wagtlaýyn öçürmek, Premium-dan gün aýyrmak, Free PUBG → Premium PUBG, Ýeni ýyl ýok.
+# 02.01.2027 — «Chat bazadan» düwmesi (/baza), chaty wagtlaýyn öçürmek, Premium-dan gün aýyrmak, Free PUBG → Premium PUBG, Ýeni ýyl ýok.
 # Ulanylyşy: python3 tools/test_chat_gun_bot.py /tmp/w_cg   (bukja pozulyp täzeden döredilýär; internet gerek däl)
 import os, sys, time, asyncio, importlib.util, shutil, types, json, base64
 W = sys.argv[1]; shutil.rmtree(W, ignore_errors=True); os.makedirs(W)
@@ -46,11 +46,24 @@ async def main():
     sb.gc_cfg = lambda a: {"ok": True, "proj": "proj-abcd", "key": "AIza" + "a" * 35, "app": "1:1234567:android:" + "a" * 16, "db": ""}
     g0 = has("#tvgc"); check("öçük: telefonlar Google-dan (öňki ýaly)", len(g0) == 1, meta())
     sb.relay_health = lambda u, *a, **k: (False, "x"); t, kb = await tap("bz:1"); check("bazanyň habar serweri işlemese açylmaýar", "değiştirilmedi" in t and not cfg().get("bz_on") and has("#tvgc") == g0, t)
-    sb.relay_health = lambda u, *a, **k: (True, "x"); sb.RUN["kopri_ok"] = None; t, kb = await tap("bz:1"); check("açyldy — #tvgc ýok, beýleki setirler öňki ýaly", cfg().get("bz_on") and not has("#tvgc") and "AÇIK" in t and ("⚪️ Kapat — eski haline dön", "bz:0") in btns(kb), t)
+    sb.relay_health = lambda u, *a, **k: (True, "x"); sb.RUN["kopri_ok"] = None; t, kb = await tap("bz:1"); check("açyldy — #tvgc ýok, beýleki setirler öňki ýaly", cfg().get("bz_on") and not has("#tvgc") and "AÇIK" in t and ("⚪️ Kapat — chat Google'a dönsün", "bz:0") in btns(kb), t)
     sb.RUN["kopri_ok"] = ["https://a"]; m1 = meta(); check("köpri işleýär — bazada galýar", not has("#tvgc"))
     sb.RUN["kopri_ok"] = []; check("ähli köpri öçse — Google wagtlaýyn gaýdýar", has("#tvgc") == g0); t, _ = await tap("bz"); check("ýagdaý dogry aýdylýar", "çalışan köprü yok" in t, t)
-    sb.RUN["kopri_ok"] = ["https://a"]; check("köpri açylsa — ýene baza", not has("#tvgc")); t, kb = await tap("app_v"); check("Programma sahypasynda iki düwme", ("🗄 Her şey bazadan: 🟢", "bz") in btns(kb) and ("💬 Chat: 🟢 açık", "gco") in btns(kb), btns(kb))
+    sb.RUN["kopri_ok"] = ["https://a"]; check("köpri açylsa — ýene baza", not has("#tvgc")); t, kb = await tap("app_v"); check("Programma sahypasynda iki düwme", ("⚡ Chat bazadan: 🟢", "bz") in btns(kb) and ("💬 Chat: 🟢 açık", "gco") in btns(kb), btns(kb))
     t, _ = await tap("bz:0"); check("öçürildi — edil öňki ýaly", has("#tvgc") == g0 and "bz_on" not in cfg() and sorted(set(meta()) - set(m1)) == g0, sorted(set(meta()) ^ set(m1)))
+    # bildiriş belgisi: VPS bazasy (#tvdb) bolanda #tvgc-siz hem telefon şol bir Google taslamasyny görmeli (täze gurlan programma)
+    old_ = {k: cfg().get(k) for k in ("fs_mode", "fs_ok", "fcm_app")}; rp_ = sb.app_relay_pub; sb.app_relay_pub = lambda a: "https://a"
+    sb.app_mut(lambda x: x.update({"fs_mode": "vps", "fs_ok": True, "fcm_app": "1:7654321:android:" + "b" * 16})); m0 = meta()
+    check("öçük: #tvfs ýok, öňki #tvfcm", not has("#tvfs") and len(has("#tvfcm")) == 1 and has("#tvdb"))
+    sb.app_mut(lambda x: x.__setitem__("bz_on", 1)); last = lambda k: [l for l in meta() if l.startswith(k + ":")][-1]
+    check("açyk: Push şol bir taslama, baza #tvdb-de", last("#tvfcm") == "#tvfcm: 1:1234567:android:" + "a" * 16 and last("#tvfs") == "#tvfs: proj-abcd AIza" + "a" * 35 and has("#tvdb") and not has("#tvgc"), meta())
+    check("başga hiç setir üýtgemeýär", {l.split(":")[0] for l in set(meta()) ^ set(m0)} == {"#tvgc", "#tvfcm", "#tvfs"}, set(meta()) ^ set(m0))
+    sb.app_mut(lambda x: x.pop("bz_on", None)); check("öçse — edil öňki", meta() == m0)
+    sb.app_mut(lambda x: [x.__setitem__(k, v) if v is not None else x.pop(k, None) for k, v in old_.items()]); sb.app_relay_pub = rp_
+    now_ = int(time.time()); row = lambda src, tot, ago=60: [now_ - ago, 1, 1, 0, 0, 0, 0, "1.50.14", True, 0, "", src, "abcdef", False, tot, "", 0, 0]
+    sb.RUN["gp_lat"] = [row("relay", x) for x in (1, 2, 2.4, 9, 60)] + [row("google", x) for x in (5, 6, 6.3, 7, 8)] + [row("google", 99, 90000)] * 9 + [row("relay", None)] * 3
+    t, _ = await tap("bz"); check("tizlik: ortanca, 24 sagat", "baza 2.4 sn (5 mesaj) · Google 6.3 sn (5 mesaj)" in t, t)
+    sb.RUN["gp_lat"] = []; t, _ = await tap("bz"); check("ölçeg ýok — san oýlanyp tapylmaýar", "baza ölçüm az · Google ölçüm az" in t, t)
     for w in (("ac",), ("kapat",)): t, _ = await cmd(sb.cmd_baza, *w); check("/baza " + w[0], bool(cfg().get("bz_on")) == (w[0] == "ac"), t)
     b0 = sb.load_db()["app"].copy(); await tap("bz:1", 999); await tap("gco:0", 999); await tap("pcut", 999); check("başga adam basyp bilmeýär", not cfg().get("bz_on") and not cfg().get("gch_off") and 999 not in sb.STATE)
 

@@ -20,6 +20,14 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**204.** 02.01.2027 — baza modu: sadece chat (kullanıcı: «baza modunun amacı chat daha hızlı çalışsın, kullanıcılar beklemesin; her şey bazada olunca yavaşlıyorsa sadece chat ve hususy habarlarda çalışsın»). Sadece bot değişti, yeni APK yok.
+  - **Koddan:** mod yalnız Global chat'i Google'dan bazaya geçiriyor (ek olarak admin panelinin Google yedeği kapanıyor). Hususy habarlar, sunucu listesi, kodlar, istekler iki durumda da bazada. Yani istenen kapsam zaten buydu; yanıltan addı.
+  - **Ölçüm (01.01 günlüğü, son 300 chat mesajı, gönderme → chate konma):** baza yolu ortanca 4,5–6,2 sn, Google yolu 5,3–6,5 sn. İki yolu da kullanan 11 telefonda fark ≈ 0. 28.12 günlüğünde (neredeyse hepsi baza yolu) ortanca 2,3–2,5 sn.
+    Bottan sonrası bazada kısa (sunucu → bot ≈ 1 sn, Google'da ≈ 3 sn); zaman telefon → köprü arasında gidiyor. Mesajın öbür telefonlara inme süresi ölçülmüyor. «Bazada yavaşlıyor» da «bazada kesin hızlı» da kanıtlanmadı.
+  - **Bulunan hata (koddan kanıtlı, canlıda görülmedi):** mod açıkken Google satırı hiç gitmediği için programı o sırada yeni kuran telefon bildirim (FCM) kaydı yapamıyordu → program kapalıyken hususy habar bildirimi gelmezdi. Düzeltme: bildirim için gereken iki satır (`#tvfcm`, `#tvfs`) mod açıkken de Google chat projesinden gider; veri yine bazada.
+  - Düğme / sayfa adı «⚡ Chat bazadan», metin gerçek kapsamı söyler; `/baza` sayfasında son 24 saatin ortanca hızı baza ve Google için yan yana (5 mesajdan azsa «ölçüm az»).
+  - Test: `test_chat_gun_bot.py` + diğer bot testleri 0 hata. Canlı botta denenmedi.
+
 **203.** 02.01.2027 — VPN dışı: bir Word belgesi yazıldı; kalıcı kural kaydedildi (bütün meýilnamalarda dört kenar 2 sm, üstü çizili satır yazılmaz, imza bölümü üstündekine hizalı ve sağ kenara yapışık) — CLAUDE.md + Drive kural belgesi.
 
 **202.** 02.01.2027 — 1.50.16 kurulurken «Uygulama yüklenmedi.» (kullanıcının Samsung ekran görüntüsü). İncelendi, kod değişmedi:

@@ -1039,7 +1039,10 @@ def app_meta(cfg):
     kok_ = [u_ for u_ in (RUN.get("kopri_ok") or []) if u_ != rel]; ksid_ = RUN.get("kopri_sid") or cfg.get("kopri_sid") or ""
     if rel.startswith("https://") and ksid_: out.append(f"#tvrels: {ksid_} " + " ".join([rel] + kok_))   # 13.12.2026: biri bloklansa telefon özi barlap indikä geçýär (bir köpri bolsa hem — SID telefonda durnukly galsyn)
     if cfg.get("fs_mode") == "vps":   # 1.41: Google ýok — täze programa VPS bazasy (#tvdb), köneler habar serweriniň konularyny ulanýar
-        if rel and cfg.get("fs_ok"): out.append(f"#tvdb: {rel}")
+        if rel and cfg.get("fs_ok"):
+            out.append(f"#tvdb: {rel}")
+            if gc_ and gc_.get("ok") and bz_act(cfg):   # 02.01.2027: «Chat bazadan» — #tvgc ýok bolsa täze gurlan programma bildiriş (FCM) belgisini alyp bilmeýärdi: hususy habar bildirişi gelmezdi. Maglumat bazasy #tvdb-de galýar (Fs.vps), bu iki setir diňe Push üçin
+                out.append(f"#tvfcm: {gc_['app']}"); out.append(f"#tvfs: {gc_['proj']} {gc_['key']}")
     elif cfg.get("fs_proj") and cfg.get("fs_key") and cfg.get("fs_ok"): out.append(f"#tvfs: {cfg['fs_proj']} {cfg['fs_key']}" + (f" {cfg['fs_db']}" if cfg.get("fs_db") and cfg["fs_db"] != "(default)" else ""))
     # 1.47.27: «täzelenme saklanýar» (upd_hold, adaty — açyk): täze wersiýa programmalara yglan edilmeýär — 1.47.17–1.47.26 täze wersiýa
     # görse VPN-i petikleýär we turkmenvpn.ru-ny açýar (Türkmenistanda bloklandy) — ulanyjylar ne birigip, ne täzeläp bilýärdi.
@@ -5066,7 +5069,7 @@ def app_view(db):
     rows.append([B("⭐ Bahalar", "arates"), B("💬 Satyjy salgylary", "asl")])   # 1.47.55: biletler aýryldy; 1.47.56: satyjy salgylary düwme bilen
     rows.append([B("💰 Premium fiyatları", "ind:view")])   # 02.01.2027
     rows.append([B("📰 Programa habar", "anews"), B("🌐 Global chat", "agc")])
-    rows.append([B("🗄 Her şey bazadan: " + ("🟢" if cfg.get("bz_on") else "⚪️"), "bz"), B("💬 Chat: " + ("🔴 kapalı" if cfg.get("gch_off") else "🟢 açık"), "gco")])   # 02.01.2027
+    rows.append([B("⚡ Chat bazadan: " + ("🟢" if cfg.get("bz_on") else "⚪️"), "bz"), B("💬 Chat: " + ("🔴 kapalı" if cfg.get("gch_off") else "🟢 açık"), "gco")])   # 02.01.2027
     rows.append([B(f"🔐 Programma adminleri ({len(cfg.get('apw') or {})})", "apw")])
     rel_ = (os.environ.get("RELAY_URL") or cfg.get("relay") or "")
     fsl_ = ("🖥 Baza: VPS" if cfg.get("fs_mode") == "vps" else "🔥 Firestore (VPN-siz)") + (" ✅" if cfg.get("fs_ok") else (" ❌" if cfg.get("fs_mode") == "vps" else ""))
@@ -5411,22 +5414,30 @@ def relay_url_norm(t):
     if not re.search(r":\d{2,5}$", t) and not t.startswith("https://"): t += ":8090"   # 13.12.2026: https köpri (onrender.com) — port ýok (443)
     return t if re.fullmatch(r"https?://[\w.\-]+(:\d{2,5})?", t) else ""
 
-# ---- 02.01.2027 (eýesi: «Chati, admin paneli we diğer şeyleri baza VPS'den çalıştıran sistem ekle; başınca her şey ona geçsin, kapatınca eski durumuna dönsün») ----
-# Kodlar, hususy habarlar we haýyşlar öňem bazadan; Google-da diňe Global chat we admin jogabynyň ikinji ýoly galýardy (#tvgc). Açyk bolsa setir iberilmeýär —
-# ýaýradylan programmalar hem baza geçýär (täze APK gerek däl). Bot Google nobatyny okamagyny dowam edýär: täzelenmedik telefonyň habary ýitmeýär.
+# ---- 02.01.2027 (eýesi: «Chati, admin paneli we diğer şeyleri baza VPS'den çalıştıran sistem ekle; başınca her şey ona geçsin, kapatınca eski durumuna dönsün»;
+# soň: «amacım chat daha hızlı çalışsın, her şey bazada olunca yavaşlıyorsa sadece chat ve hususy habarlarda çalışsın») ----
+# Kodlar, hususy habarlar we haýyşlar öňem bazadan; düwme diňe Global chaty geçirýär: #tvgc iberilmeýär — ýaýradylan programmalar hem baza geçýär (täze APK gerek däl).
+# Bot Google nobatyny okamagyny dowam edýär: täzelenmedik telefonyň habary ýitmeýär.
 def bz_act(cfg):
-    """Hemme zat bazadan işlemelimi. Ähli köpri öçen bolsa (KOPRI_FAILS gezek barlanan) — telefonlar VPN-siz baza ýetip bilmeýär: Google ýoly wagtlaýyn gaýdýar."""
+    """Chat bazadan işlemelimi. Ähli köpri öçen bolsa (KOPRI_FAILS gezek barlanan) — telefonlar VPN-siz baza ýetip bilmeýär: Google ýoly wagtlaýyn gaýdýar."""
     return bool(cfg.get("bz_on")) and RUN.get("kopri_ok") != []
 
+def bz_speed():
+    """Soňky 24 sagadyň chat habarlary: telefonda «iber» basylandan chata goýulýança (ortanca sekunt, sany) — baza (relay) we Google aýry."""
+    def one(k):
+        xs = sorted(r[14] for r in RUN.get("gp_lat") or [] if len(r) > 14 and r[11] == k and r[14] is not None and time.time() - r[0] < 86400)
+        return f"{xs[len(xs) // 2]:.1f} sn ({len(xs)} mesaj)" if len(xs) >= 5 else "ölçüm az"
+    return f"baza {one('relay')} · Google {one('google')}"
+
 def bz_view(note=""):
-    """🗄 Hemme zat bazadan — ýagdaý we düwme."""
+    """⚡ Chat bazadan — ýagdaý, tizlik we düwme."""
     a = app_cfg(load_db_ro()); on_ = bool(a.get("bz_on")); gc_ = gc_cfg(a); g_ = bool(gc_ and gc_.get("ok")); ok_ = RUN.get("kopri_ok"); n_ = len(kopri_all(a))
-    st_ = "🟢 AÇIK — her şey bazadan" if on_ and bz_act(a) else "🟡 AÇIK, ama çalışan köprü yok — chat şimdilik Google'dan" if on_ else "⚪️ KAPALI — chat ve admin panelinin bir kısmı Google'dan" if g_ else "⚪️ KAPALI (Google zaten kurulu değil, her şey bazada)"
-    t = ((note + "\n\n" if note else "") + f"🗄 <b>Her şey bazadan</b>\n<blockquote>{st_}\n🌉 Köprü: " + ("kontrol ediliyor" if ok_ is None else f"{len(ok_)} / {n_} çalışıyor") + "</blockquote>\n"
-         "<b>Açınca:</b> Global chat ve admin paneli de sunucu listesi, özel mesajlar ve istekler gibi baza VPS'ten çalışır. Telefonlar birkaç dakikada kendisi geçer, yeni APK gerekmez.\n"
-         "<b>Kapatınca:</b> eski haline döner (chat Google'dan).\n"
-         "<i>Bildirimler (telefonu uyandıran push) ve APK indirme bazada olamaz: biri Google, biri GitLab. Bütün köprüler kapanırsa chat kendiliğinden Google'a döner, köprü açılınca geri gelir.</i>")
-    return t, KB([[B("⚪️ Kapat — eski haline dön", "bz:0", "danger") if on_ else B("🟢 Aç — her şey bazaya geçsin", "bz:1", "success")], [B("🌉 Köprüler", "kop"), B("🔄 Yenile", "bz")], [B("◀️ Programma", "app_v")]])
+    st_ = "🟢 AÇIK — chat bazadan" if on_ and bz_act(a) else "🟡 AÇIK, ama çalışan köprü yok — chat şimdilik Google'dan" if on_ else "⚪️ KAPALI — chat Google'dan" if g_ else "⚪️ KAPALI (Google zaten kurulu değil, chat bazada)"
+    t = ((note + "\n\n" if note else "") + f"⚡ <b>Chat bazadan</b>\n<blockquote>{st_}\n🌉 Köprü: " + ("kontrol ediliyor" if ok_ is None else f"{len(ok_)} / {n_} çalışıyor") + f"\n⏱ Son 24 saat: {bz_speed()}</blockquote>\n"
+         "<b>Açınca:</b> Global chat da hususy habarlar gibi baza VPS'ten çalışır. Sunucu listesi, kodlar ve diğer işler değişmez. Telefonlar birkaç dakikada kendisi geçer, yeni APK gerekmez.\n"
+         "<b>Kapatınca:</b> chat Google'a döner (hususy habarlar yine bazada).\n"
+         "<i>⏱ = mesaj gönderilince chate konmasına kadar geçen süre (ortanca). Açıkken admin paneli sadece köprüden çalışır, Google yedeği kullanılmaz. Bütün köprüler kapanırsa chat kendiliğinden Google'a döner.</i>")
+    return t, KB([[B("⚪️ Kapat — chat Google'a dönsün", "bz:0", "danger") if on_ else B("🟢 Aç — chat bazaya geçsin", "bz:1", "success")], [B("🌉 Köprüler", "kop"), B("🔄 Yenile", "bz")], [B("◀️ Programma", "app_v")]])
 
 def bz_set(on, uid=0):
     """Dönüş: ýazgy. Açmazdan öň bazanyň habar serweri barlanýar."""
@@ -5436,7 +5447,7 @@ def bz_set(on, uid=0):
         except Exception as e: log.info("bz: %s", e); ok_ = False
         if not ok_: return "❌ Bazadaki haber sunucusu cevap vermiyor — değiştirilmedi."
     app_mut(lambda x: x.__setitem__("bz_on", 1) if on else x.pop("bz_on", None)); RUN["app_dirty"] = True; audit(uid, f"baza {'aç' if on else 'kapat'}")
-    return "✅ Açıldı: telefonlar birkaç dakika içinde bazaya geçer." if on else "✅ Kapatıldı: eski haline döndü."
+    return "✅ Açıldı: chat birkaç dakika içinde bazaya geçer." if on else "✅ Kapatıldı: chat Google'a dönüyor."
 
 # ---- 02.01.2027 (eýesi: «Chati kapatma sistemi ekle bota, kapatınca chat wagtlaýynça öçürilen yazsın») ----
 GCH_OFF_T = "Chat wagtlaýynça öçürilen"
@@ -14367,7 +14378,7 @@ CMD_HELP = {
     "synaglar": "20 dk deneme Premium alanlar (7 gün) + süre bitince modla Premium kullananlar 🚨 — «⛔ Engelle»",
     "chathiz": "Bot kuyruğu (admin / Premium / isim istekleri kaç sn bekliyor) + Global chat gecikmesi",
     "yer": "Botun sunucuda tuttuğu yer: en büyük dosyalar, RAM, botun takıldığı anlar — <code>/yer temizle</code> eski artıkları siler",
-    "baza": "Chat ve admin paneli dahil her şey baza VPS'ten çalışsın — aç / kapat (kapatınca eski hali: chat Google'dan)",
+    "baza": "Global chat baza VPS'ten çalışsın — aç / kapat + chat hızı, baza ve Google yan yana (hususy habarlar zaten hep bazada)",
     "chatkapat": "Global chati geçici kapat / aç — kapalıyken «Chat wagtlaýynça öçürilen» yazar",
     "premeksi": "Bir kişinin Premium'undan gün eksilt: <code>/premeksi TM-XXXXX 5</code> (önce gösterir, onaylarsan eksiltir)",
     "kanalkod": "@happvpn ve @supervpntm kodları her zaman Premium + Free'de (silinmez) — <code>/kanalkod ac</code> / <code>kapat</code>",
