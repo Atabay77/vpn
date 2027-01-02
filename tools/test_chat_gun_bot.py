@@ -64,6 +64,11 @@ async def main():
     check("Mergen dymýar", sb.app_gai_post(cfg(), "salam", {"i": D(A1)}) is False and sb.app_gai_react(cfg(), {"id": "x"}, "👍") is False and sb.app_gai_pick([{"i": D(A1), "t": "Mergen salam", "id": "q"}], cfg(), now) == [])
     check("AI bilýär", "ÖÇÜRILEN" in sb.app_ai_rules_base(cfg())); t, kb = await tap("app_v"); check("sahypada gyzyl", ("💬 Chat: 🔴 kapalı", "gco") in btns(kb))
     r = gp(D(OWN), 2); check("eýesi ýazyp bilýär (öçük sebäpli ret edilmeýär)", r[1] != "srv" or r[0], r)
+    for i_, nm_, x_ in ((11, "tepki", {"re": "gm1", "e": "👍", "t": ""}), (12, "stiker", {"st": "🔥", "t": ""}), (13, "surat", {"pi": "abcd1234", "t": ""}), (14, "hekaýa", {"sty": 1, "pi": "abcd1234", "t": ""}), (15, "üýtgetmek", {"ed": "gm0000000099", "t": "täze"})):
+        n_ = len(PUB); r = gp(D(A1), i_, **x_); check("öçükde köne programmadan hem geçmeýär: " + nm_, r[:2] == (False, "srv") and len(PUB) == n_, r)
+    sb.GAUTH["gm0000000098"] = D(A1); n_ = len(PUB); r = gp(D(A1), 16, dl="gm0000000098", t=""); check("öz habaryňy pozmak öçükde hem işleýär", r[0] and len(PUB) == n_ + 1, r)
+    sb.fs_query = lambda *a, **k: [(f"g/old{i:07d}", sb.app_enc("F" * 33, json.dumps(o_)), f"2027-01-02T00:00:0{i}Z") for i, o_ in enumerate(({"i": D(A1), "t": "köne wersiýadan"}, {"i": D(OWN), "t": "eýesi"}, {"i": D(A1), "dl": "gm0000000098"}))]; BR = []; sb.app_g_bridge = lambda f, rows, dels: BR.append([q[1].get("t") or "dl" for q in rows])
+    sb.app_mut(lambda x: x.update({"fs_ok": True, "fs_proj": "p"})); await sb.app_gmod(types.SimpleNamespace(bot=C_.bot)); check("gaty köne wersiýa (Google-a göni ýazýan) — diňe eýesi we pozmak geçýär", BR == [["eýesi", "dl"]], BR); sb.app_mut(lambda x: x.update({"fs_ok": False, "fs_proj": ""}))
     t, _ = await tap("gco:1"); check("açyldy — hemme zat öňki ýaly", not has("#tvgoff") and pin()["id"] == "m77" and "gch_off" not in cfg() and "ÖÇÜRILEN" not in sb.app_ai_rules_base(cfg()))
     r = gp(D(A1), 3); check("açylandan soň ulanyjy ýazýar", r[0] or r[1] != "srv", r)
     t, kb = await cmd(sb.cmd_chatkapat); check("/chatkapat — düwmeli sahypa", ("🔴 Chati kapat", "gco:0") in btns(kb) and not cfg().get("gch_off"), t)

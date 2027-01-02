@@ -7066,6 +7066,7 @@ APP_AI_RULES = """Sen «Türkmen VPN» Android programmasynyň goldaw kömekçis
 - Adynyň ýanynda gyzyl «⛔ BAN» — doly gadagan edilen ulanyjy; 👑 PREMIUM — Premium-ly ulanyjy.
 - Her ulanyjynyň @belgisi we TM-XXXXX ID-si profilde.
 - Derejeler: 20 dereje (Bürünç I … Rowaýat, soňra 5 sany garly Ýeni ýyl derejesi: Gar ýyldyzy, Buz kristaly, Aýaz, Gyş şasy, Aýaz baba — iň ýokarylar); bal ýygnadygyňça dereje ösýär. 15–20-nji derejeleriň her biri +30 gün Premium sowgat berýär.
+- «Premium günlerim azaldy / gün ýitdi»: programmanyň eýesi Premium möhletinden gün aýryp biler. Sebäbini oýlap tapma we günüňi gaýtaryp berjek diýip söz berme: «Premium alan satyjyňyza ýazyň, ol eýesi bilen anyklar» diý.
 - Ýeni ýyl tertibi (gar, arçaly arka fon, şlýapa, ❄ düwmesi) 2027-nji ýylyň ýanwarynda aýryldy. Soraýana: «Ýeni ýyl geçdi, ol bezeg aýryldy» diý. Derejelerdäki garly nyşanlar galýar.
 - Aýdym: programma açylanda orta sesde (50%) aýdym çalýar. Baş sahypadaky aýdym düwmesi açma-ýapma görnüşinde (uzyn düwmejik, içinde aýlanýan plastinka): açyk — sagda we aýlanýar, ýapyk — çepde; basyp öçürip / açyp bolýar.
 - 20 minutlyk mugt synag Premium wagty gutaran badyna Premium serwerden özi aýrylýar (telefonyň sagadyny üýtgetmek kömek etmeýär) — Free serwere birikiň ýa-da Premium alyň.
@@ -7145,7 +7146,7 @@ def app_ai_rules_base(a, ver=""):
     if ds_:   # 12.12.2026: /indirim — Ýeni ýyl arzanladyşy
         pl_ = " · ".join(f"{t_} — {ds_[dd]} TMT (öň {dict(APP_PLANS)[dd]})" if dd in ds_ else f"{t_} — {dict(APP_PLANS)[dd]} TMT" for _, dd, _, t_ in IND_KEYS)
         rules_ = rules_.replace("1 hepde — 50 TMT · 1 aý — 100 TMT · 1 ýyl — 700 TMT", pl_)
-        rules_ += f"\n🎄 ÝENI ÝYL ARZANLADYŞY (häzir dowam edýär): Premium {pl_}. Premium soraýanlara şu täze bahalary aýt we arzanladyşy ýatlat."
+        rules_ += f"\n🏷 ARZANLADYŞ (häzir dowam edýär): Premium {pl_}. Premium soraýanlara şu täze bahalary aýt we arzanladyşy ýatlat."
     lv_ = str((a.get("upd_link") or {}).get("ver") or "")
     if re.fullmatch(r"[\d.]+", lv_):   # 14.12.2026 (eýesi: «AI 1.47.92-ä Final diýip durýar — täze wersiýa barada ähli maglumaty bilsin»)
         rules_ += (f"\n📦 IŇ TÄZE WERSIÝA: {lv_}. Kim haýsy wersiýa iň täze diýip sorasa — {lv_} diý. Ondan köne wersiýadakylar: täze wersiýa programmanyň özüne gelýär "
@@ -10643,6 +10644,8 @@ async def app_gmod(app):
             ids_ += ["gi/" + x_ for x_ in str(o.get("vc") or "").split(",") if re.fullmatch(r"[\w\-]{4,40}", x_)][:14]
             gx_.append([int(now + 25 * 3600)] + ids_)
     if gx_: app_mut(lambda a_: a_.__setitem__("g_exp", (a_.get("g_exp") or []) + gx_))
+    if a.get("gch_off"):   # 02.01.2027: chat öçük — köne (1.47.31-den öňki) wersiýalaryň göni ýazanlary hem çata geçmeýär (diňe öz habaryny pozmak we eýesi)
+        fd_ = set(app_founder_devs(a)); rows = [q_ for q_ in rows if q_[1].get("rl") or q_[1].get("dl") or q_[1].get("i") in fd_]
     if app_relay():   # 1.40: köne wersiýalaryň habarlary VPS-e geçirilýär; gözegçilik we AI — VPS-den
         if junk: await asyncio.to_thread(fs_delete, a["fs_proj"], [n_ for n_, _, _ in junk])
         try: await asyncio.to_thread(app_g_bridge, fid, [(n_, o_, tmap.get(n_)) for n_, o_ in rows if not o_.get("rl")], [])
@@ -14328,7 +14331,7 @@ CMD_HELP = {
     "chatkapat": "Global chati geçici kapat / aç — kapalıyken «Chat wagtlaýynça öçürilen» yazar",
     "premeksi": "Bir kişinin Premium'undan gün eksilt: <code>/premeksi TM-XXXXX 5</code> (önce gösterir, onaylarsan eksiltir)",
     "kanalkod": "@happvpn ve @supervpntm kodları her zaman Premium + Free'de (silinmez) — <code>/kanalkod ac</code> / <code>kapat</code>",
-    "indirim": "Yeni yıl indirimi: haftalık / aylık / yıllık yeni Premium fiyatı (0 = değiştirme) → uygulamada eski fiyat üstü çizili + «Habarlar» duyurusu + AI",
+    "indirim": "Premium indirimi: haftalık / aylık / yıllık yeni Premium fiyatı (0 = değiştirme) → uygulamada eski fiyat üstü çizili + «Habarlar» duyurusu + AI",
     "gonder": "Yayınlanan son sürümü (<code>/taze</code> ile çıkan; test APK'sı değil) Telegram kanala gönderir (altında «Türkmen VPN - 1.47.xx 🎉»); aynı sürüm tekrar: <code>/gonder tekrar</code>",
     "taze": "Yeni APK'yı yayınla (GitHub «apk» dalından alır, SHA kontrol, Drive'a koyar — ön VPS gerekmez): ilk kez = Final (zorunlu + «Habarlar»), sonrakiler = sessiz (haber yok, arka planda iner)",
     "tazelenme": "Zorunlu güncelleme aç / durdur · <code>/tazelenme site</code> / <code>program</code> — yeni sürüm nereden insin",
@@ -14935,8 +14938,8 @@ def app_disc_news(a_, on):
     if on:
         ds_ = app_disc(a_)
         ln_ = "\n".join(f"• {t_}: {dict(APP_PLANS)[dd]} → {ds_[dd]} TMT" if dd in ds_ else f"• {t_}: {dict(APP_PLANS)[dd]} TMT" for _, dd, _, t_ in IND_KEYS)
-        nw = [{"id": news_id(nw), "ts": int(time.time()), "auto": APP_DISC_NEWS, "t": "🎄 Ýeni ýyl arzanladyşy — Premium arzanlady!",
-               "x": f"Ýeni ýyl mynasybetli Premium bahalary arzanlady 🎁\n\n{ln_}\n\n👉 Baş sahypadaky «👑 Premium» → möhleti we satyjyny saýlaň → satyja ýazyň."}] + nw
+        nw = [{"id": news_id(nw), "ts": int(time.time()), "auto": APP_DISC_NEWS, "t": "🏷 Arzanladyş — Premium arzanlady!",
+               "x": f"Premium bahalary arzanlady 🎁\n\n{ln_}\n\n👉 Baş sahypadaky «👑 Premium» → möhleti we satyjyny saýlaň → satyja ýazyň."}] + nw
     a_["news"] = nw[:NEWS_MAX]; return True
 
 def ind_view(a, st=None):
@@ -14947,7 +14950,7 @@ def ind_view(a, st=None):
         b_ = dict(APP_PLANS)[dd]; nv_ = (st.get("v") or {}).get(k_) if st else None
         cur_ = f"<s>{b_}</s> → <b>{ds_[dd]} TMT</b>" if dd in ds_ else f"<b>{b_} TMT</b>"
         rows.append(f"• {tr_}: {cur_}" + (f"  ✏️ yeni: <b>{nv_} TMT</b>" if nv_ else ""))
-    t_ = ("🎄 <b>Yeni yıl indirimi (Premium)</b>\n" + "\n".join(rows) + "\n\n"
+    t_ = ("🏷 <b>Premium indirimi</b>\n" + "\n".join(rows) + "\n\n"
           + ("🟢 İndirim AÇIK — uygulamada eski fiyat üstü çizili görünür (1.47.94+), «Habarlar»da duyuru var, AI yeni fiyatı söyler." if ds_ else "⚪️ İndirim yok."))
     kb_ = [[B("✏️ Fiyatları gir", "ind:start", "primary")]] + ([[B("❌ İndirimi bitir", "ind:off", "danger")]] if ds_ else [])
     return t_, KB(kb_)
@@ -14968,7 +14971,7 @@ async def ind_next(c, uid, st):
     if not v_: await c.bot.send_message(uid, "ℹ️ Hiçbir fiyat değişmedi."); return
     RUN.setdefault("ind_pend", {})[uid] = v_
     ln_ = "\n".join(f"• {tr_}: <s>{dict(APP_PLANS)[dd]}</s> → <b>{v_[k_]} TMT</b>" if k_ in v_ else f"• {tr_}: {dict(APP_PLANS)[dd]} TMT (değişmedi)" for k_, dd, tr_, _ in IND_KEYS)
-    await c.bot.send_message(uid, f"🎄 <b>Özet</b>\n{ln_}\n\n«✅ Yayınla»: uygulamalarda yeni fiyat + «Habarlar»da Yeni yıl indirimi duyurusu + AI yeni fiyatı söyler.",
+    await c.bot.send_message(uid, f"🏷 <b>Özet</b>\n{ln_}\n\n«✅ Yayınla»: uygulamalarda yeni fiyat + «Habarlar»da indirim duyurusu + AI yeni fiyatı söyler.",
                              parse_mode="HTML", reply_markup=KB([[B("✅ Yayınla", "ind:pub", "success")], [B("✖️ İptal", "t_cancel")]]))
 
 async def ind_cb(q, c, uid, a):
