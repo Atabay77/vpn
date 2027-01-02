@@ -244,7 +244,7 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
   Bu tür iş gelince ÖNCE oradaki «Düzgünler — meýilnama, raspisanie, slaýt» belgesini oku (araçlar: `araclar.zip`).
   Bu işin isim / birlik bilgilerini bu depoya yazma (depo açık).
 - **13.12.2026 isteği:** raspisanie yapınca HER ZAMAN o haftanın meýilnamalarını da birlikte yap (ayrıca istenmesini bekleme). Sadece docx.
-- **02.01.2027 isteği:** bütün meýilnamalarda (ve habarnama gibi belgelerde; raspisanie kendi ölçüsünde kalır) sayfanın dört kenarı da **2 sm**; araç / eski örnek başka kenar koyarsa değiştir. Fotoğraftan belge yazarken üstü çizili satırı yazma.
+- **02.01.2027 isteği:** bütün meýilnamalarda (ve habarnama gibi belgelerde; raspisanie kendi ölçüsünde kalır) sayfanın dört kenarı da **2 sm**; araç / eski örnek başka kenar koyarsa değiştir. Fotoğraftan belge yazarken üstü çizili satırı yazma. Her şey üstündekine hizalı ve kenara tam yapışık: imzada görev satırı sağ kenarda biter, rütbe onun ilk harfiyle aynı yerden başlar, ad onunla aynı yerde biter.
 - **22.12.2026 isteği:** kullanıcı ayrıca istemeden SLAYT / PROJEKTÖR RESMİ YAPMA (aşağıdaki 13.12 kuralı sadece istenince geçerli). Raspisanie HER ZAMAN
   pazartesiden başlar. Hepsi TEK zip'te; Word adında tarih + tema: `GG.AA.YYYY - Tema N - <tema adı>.docx`. Resmî raspisanie fotoğrafı verilirse gün / saat ondan alınır.
 - **13.12.2026 isteği (slayt yerine resim):** ynsanperwerlik derslerine pptx/tasarım slaydı YAPMA. Meýilnamanın kendi metni (Tema, Okuw soraglary,
