@@ -20,6 +20,11 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**202.** 02.01.2027 — 1.50.16 kurulurken «Uygulama yüklenmedi.» (kullanıcının Samsung ekran görüntüsü). İncelendi, kod değişmedi:
+  - GitLab `test/` dosyası derlenenle birebir aynı (SHA-256), zip sağlam; imza yayındaki 1.50.14 ile aynı; sürüm kodu 237 → 239; manifestte sürümden başka fark yok. Yani dosyanın kendisinde sorun bulunmadı.
+  - Android bozuk dosya, imza çakışması, yer yokluğu ve uyumsuz telefon için ayrı metin yazar; bu genel metin. Muhtemel sebep (VARSAYIM, telefonda doğrulanmadı): Play Protect / Samsung Otomatik Engelleyici ya da kurulumun yarıda kesilmesi.
+  - Açık: kullanıcının yeniden denemesinin sonucu ve telefondaki eski sürüm numarası.
+
 **201.** 02.01.2027 — gün ekleme / eksiltme satıcıda da + sabit mesaj kalıcı (kullanıcı: «Sadece eksiltmemi var gün eklemede olsun 2 side olsun», «Gün eksiltme profilde olucak kullanicilarin satyjydada görünücek», «berkidilen habarlara basınca acmiyor … tek seferlik berkidilsin herzaman onda dursun … Telegramdaki gibi»). **1.50.16 (239)** derlendi, test sürümü.
   - **Gün eksiltme, satıcı:** kullanıcı profilinde «Premium ber» kutusunda gün yeri + «Gün aýyr». Satıcı sadece KENDİ müşterisinden eksiltir (Premium'u o açmış ya da son satışı o yapmış — `app_prem_mine`; kural botta, uygulamaya güvenilmez). Admin / satıcı / sahip / kendisi, süresiz Premium — olmaz.
     Her eksiltmede sahibe sessiz bildirim (kim, kimden, kaç gün, yeni bitiş) + programdaki kalkan listesi. Başkasının açtığı Premium'u uzatan satıcı müşterisini «Premium alanlar»da görmüyordu — artık görüyor.
