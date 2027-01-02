@@ -20,6 +20,10 @@ görünmesin — arka planda kontrol edilsin, ms verince görünsün; (4) «Iň 
 (5) dünkü kurallar sabitine basınca «Asyl habar köne — ekranda ýok». Termux `/kodtest`: TCP açık 24/27, Xray ms 3 denemede 20/24, 2 deneme yetti 20/20,
 TCP kapalıyken ms 0/3 (iki `aw-taze` ve aw-1 #11 TCP kapalı).
 
+**199.** 02.01.2027 — **1.50.15 (238) derlendi.** Kullanıcı: «Yeni sürümü ver her zaman ama gerekmedikçe yapma dedim» → kural netleşti (CLAUDE.md): istenen iş uygulama değişikliği istiyorsa APK sormadan verilir, istemiyorsa sürüm çıkmaz.
+- İçinde günlük 198'in uygulama işleri: 1 dakika kuralı, Yılbaşı modunun silinmesi, Premium PUBG paylaşımı, kapalı chat ekranı, profilde «Gün aýyr». Yeni özellik eklenmedi.
+- AI kuralları 1.50.15'e göre güncellendi (aynı sunucudan kaçınma 1 dakika, Premium PUBG listesi). Yayın yapılmadı; APK `apk` dalında.
+
 **198.** 02.01.2027 — **Yedi istek: her şey bazadan düğmesi, 1 dakika kuralı, Yılbaşı modu kaldırıldı, PUBG paylaşımı, chat kapatma, log kontrolü, Premium'dan gün eksiltme.** Bot hazır; uygulama tarafı kodlandı ve test edildi, sürüm numarası artırılmadı / APK yayınlanmadı (sonraki APK'da).
 - **Her şey bazadan** (`/baza` ya da Programma sayfası → 🗄): Google'dan geçen tek yol Global chat ve admin panelinin bir kısmıydı (`#tvgc`); açılınca o satır gönderilmez, yayındaki telefonlar da köprü / baza yoluna geçer. Açmadan önce bazanın haber sunucusu kontrol edilir; bütün köprüler ölürse Google geçici geri gelir. Kapatınca ayarlar birebir eski hali. Bildirimler (FCM) ve APK indirme (GitLab) değişmez.
 - **1 dakika kuralı** (`Svc.kt`): son sunuculardan kaçınma sadece kapattıktan sonra 60 sn içinde yeniden açılınca. Daha geç açılırsa önerilen sunucu (Premium: en iyisi; Free: çok kullanılanlardan iyi olanı).

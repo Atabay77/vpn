@@ -136,7 +136,7 @@ cd $S/apkwt && git rm -q *.apk && cp /home/user/vpn/android/app/build/outputs/ap
 
 ### Bot / ekran nasıl test edilir
 Örnek testler: `tools/test_davet_bot.py` (bot, 10 kontrol) ve `tools/test_davet_ui.js` (ekran, Playwright); kullanımı dosyaların başında.
-02.01.2027 (günlük 198, sürüm numarası yok — sonraki APK'da): bot `/baza` (chat + admin paneli Google yerine bazadan), `/chatkapat` (Global chat'i kapat / aç), `/premeksi` (Premium'dan gün eksilt). Testler `tools/test_chat_gun_bot.py <klasör>`, `node tools/test_ui_1515.js [resim klasörü]`. Yılbaşı modu ve `test_gar.js` silindi.
+1.50.15 (günlük 198–199, 02.01.2027): bot `/baza` (chat + admin paneli Google yerine bazadan), `/chatkapat` (Global chat'i kapat / aç), `/premeksi` (Premium'dan gün eksilt). Testler `tools/test_chat_gun_bot.py <klasör>`, `node tools/test_ui_1515.js [resim klasörü]`. Yılbaşı modu ve `test_gar.js` silindi.
 1.50.7 (günlük 187): Hysteria kaynakları `HY_CH` / `HY_SITE` / `HY_CG` / `HUNT_HY_REPO`, kanal içi arama `hunt_tg_hy` (`tools/test_hy_av_bot.py <klasör>`); yeşil Hysteria Premium'da da `app_hy_prem` (`tools/test_liste_bot.py <klasör>`). Durum: `/hysteria`.
 1.50.6 (günlük 186): `node tools/test_ui_1506.js` («Serwerler»de bağlı sunucunun kutusu).
 1.50.4 (günlük 184): `node tools/test_ui_1504.js` («VPN barlagy», PUBG ms; ölçüm `Proof.kt` / `Play.eu`, noktalar `Cfg.EU_UDP`; botta `/pubgms`).

@@ -45,7 +45,8 @@ yayın adımları, kod haritası ve açık işler var. Altyapı değişince o do
 
 ## Dosya teslimi
 - **Sık sürüm çıkarma (28.12.2026, günlük 197; kullanıcı kızdı: «yeni sürüm yeni sürüm… kullanıcılar bu yeni sürümler yüzünden VPN'i silecek»):** her değişiklikte sürüm artırıp APK derleme. Önce botla çözülebilir mi bak. APK gerektiren iş koda yazılır, test edilir, BİRİKTİRİLİR;
-  yeni APK sadece kullanıcı isteyince ya da VPN'i çalışmaz yapan ciddi hata olunca. Aşağıdaki «her zaman ikisini ver» kuralında APK linki = eldeki son APK (yenisini derlemek demek değil).
+  **02.01.2027 düzeltmesi (günlük 199; kullanıcı: «yeni sürümü ver her zaman ama gerekmedikçe yapma dedim»):** kullanıcının istediği iş uygulama değişikliği gerektiriyorsa yeni APK'yı SORMADAN yap ve aynı cevapta ver («hazırlayayım mı?» diye sorma; birkaç iş tek sürümde).
+  İş sadece botla çözülüyorsa ya da küçük / kendi bulduğum bir düzeltmeyse sürüm çıkarma, biriktir; o zaman eldeki son APK'nın linkini ver.
   AI / Mergen «programmaň köne, täzele» sözünü sadece `APP_OLD_VER`'den (1.50.0) eski sürüme söyler (kullanıcı onayladı) — «son sürümden eski herkes»e geri dönme.
 - **23.12.2026 isteği:** her iş bitince HER ZAMAN ikisini de ver: en son APK linki + `subbot.py` (dosya değişmemiş olsa bile).
 - **APK her zaman GitHub `apk` dalından link olarak verilir** (sohbete dosya olarak GÖNDERME — Claude uygulaması
